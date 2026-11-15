@@ -67,12 +67,18 @@ class MusicProviderTests(unittest.TestCase):
                 provider.normalize(dict(model=profile['id'], prompt='song', **{field: 1}))
             self.assertEqual(failure.exception.field, field)
         self.assertEqual(provider.normalize(dict(model=profile['id'], prompt='song', instrumental=True))['lyrics'], '[instrumental]')
+        inferred = provider.normalize(dict(model=profile['id'], prompt='song', lyrics=lyrics))
+        self.assertEqual((inferred['instrumental'], inferred['lyrics']), (False, lyrics), 'lyrics alone mean vocals')
+        with self.assertRaises(GenerationError) as failure:
+            provider.normalize(dict(model=profile['id'], prompt='song', lyrics=lyrics, instrumental=True))
+        self.assertEqual(failure.exception.field, 'lyrics')
 
     def test_normalized_profile_defaults_are_stable_for_recovery(self):
         for identifier in ('acestep-v15-turbo-local', 'minimax-music3-mxfp8-local', 'stable-audio-3-small-local'):
             provider, profile = self.provider(identifier)
             accepted = provider.normalize(dict(model=identifier, prompt='Piano', instrumental=True))
             self.assertEqual(provider.normalize(accepted), accepted)
+            if profile['capabilities']['seed']: self.assertIsInstance(accepted['seed'], int, 'every accepted song has a reproducible seed')
             with self.assertRaises(GenerationError):
                 provider.normalize(dict(model=identifier, prompt='Piano', steps=999))
 

@@ -90,7 +90,7 @@ private struct TranslationOverlayContent: View {
                 Button(coordinator.state == .running ? "Pause" : "Resume", action: coordinator.toggle)
                 Button(coordinator.isMuted ? "Unmute" : "Mute", action: coordinator.toggleMute)
                 Spacer()
-                Button("Interrupt speech", action: coordinator.interruptSpeech).disabled(coordinator.state != .running)
+                Button("Interrupt speech") { coordinator.interruptSpeech() }.disabled(coordinator.state != .running)
             }.controlSize(.small)
         }
         .padding(16)

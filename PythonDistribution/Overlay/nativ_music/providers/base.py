@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import secrets
 from pathlib import Path
 from typing import Mapping
 from urllib.parse import urlsplit
@@ -44,7 +45,12 @@ class MusicProvider:
             if field not in allowed:
                 raise error('unsupported_control', 'This profile does not support this control.', field)
         out = dict(self.profile['defaults']); out.update(request)
+        # Lyrics without an explicit instrumental flag mean a song with vocals, never silently dropped lyrics.
+        if 'instrumental' not in request and isinstance(request.get('lyrics'), str) and request['lyrics'].strip():
+            out['instrumental'] = False
         out['model'] = self.profile['id']
+        # Fix the seed at acceptance so retries, recovery and remote runs reproduce the same song.
+        if cap['seed'] and out.get('seed') is None: out['seed'] = secrets.randbelow(2**31)
         if 'allow_remote' in out and not isinstance(out['allow_remote'], bool):
             raise error('invalid_control', 'Allow remote must be a boolean.', 'allow_remote')
         out.setdefault('allow_remote', False)
@@ -66,6 +72,8 @@ class MusicProvider:
             raise error('text_too_long', 'The lyrics exceed this profile limit.', 'lyrics')
         if not out['instrumental'] and cap['lyrics_required_for_vocals'] and not lyrics.strip():
             raise error('lyrics_required', 'Enter lyrics for vocal generation.', 'lyrics')
+        if out['instrumental'] and lyrics.strip() not in ('', '[instrumental]'):
+            raise error('invalid_control', 'Instrumental music cannot have lyrics. Turn off instrumental or remove the lyrics.', 'lyrics')
         if out['instrumental']:
             out['lyrics'] = '[instrumental]' if self.profile['provider'] in ('minimax_mlx', 'minimax_remote') else ''
         elif cap['lyrics']: out['lyrics'] = lyrics

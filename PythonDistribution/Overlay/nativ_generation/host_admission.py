@@ -22,6 +22,8 @@ _request_host=contextvars.ContextVar('nativ_host_admission',default=None)
 exclusive_owner=contextvars.ContextVar('nativ_exclusive_owner',default=False)
 _original_to_thread=asyncio.to_thread
 _MANAGER=None
+# Set by nativ_server when install() fails; local generation then refuses work.
+UNAVAILABLE=None
 
 class HostClaim:
     def __init__(self,owner):self.owner=owner;self.closed=False
