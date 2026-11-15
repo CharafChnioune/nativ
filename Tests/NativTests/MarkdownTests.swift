@@ -183,6 +183,62 @@ final class MarkdownGeometryTests: XCTestCase {
         XCTAssertEqual(cache.layout(source, width: 600, style: .init(fontSize: 15)).size, wide.size)
     }
 
+    func testCodeBlocksExposeCopyTextAndScrollLongLines() throws {
+        let command = #"log show --predicate 'process == "Nativ"' --last 1h --style compact --info"#
+        let source = "Run:\n\n```bash\n\(command)\n```\n"
+        let layout = MarkdownLayouter.layout(source, width: 260, style: .init())
+        let code = try XCTUnwrap(layout.blocks.first { $0.copyText != nil })
+        XCTAssertEqual(code.copyText, command)
+        XCTAssertTrue(code.scrollsHorizontally)
+        XCTAssertGreaterThan(code.contentSize.width, code.frame.width)
+        XCTAssertEqual(layout.blocks.filter { $0.copyText != nil }.count, 1)
+    }
+
+    func testCodeBlockCopyButtonLeavesFirstLineVisibleAndSelectable() throws {
+        func descendants(of view: NSView) -> [NSView] {
+            view.subviews.flatMap { [$0] + descendants(of: $0) }
+        }
+
+        let command = String(repeating: "W", count: 30)
+        for width: CGFloat in [270, 160] {
+            let surface = MarkdownSurface()
+            surface.configure(content: "```text\n\(command)\n```", style: .init())
+            let layout = surface.preflight(width: width)
+            XCTAssertEqual(try XCTUnwrap(layout.blocks.first).scrollsHorizontally, width == 160)
+            surface.frame = CGRect(origin: .zero, size: layout.size)
+            let window = NSWindow(
+                contentRect: surface.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.contentView = surface
+            surface.layoutSubtreeIfNeeded()
+            surface.refreshVisibleBlocks()
+
+            let views = descendants(of: surface)
+            let button = try XCTUnwrap(views.compactMap { $0 as? NSButton }.first)
+            let buttonFrame = button.convert(button.bounds, to: surface)
+            if let scroll = views.compactMap({ $0 as? NSScrollView }).first {
+                scroll.layoutSubtreeIfNeeded()
+                let document = try XCTUnwrap(scroll.documentView)
+                scroll.contentView.scroll(to: CGPoint(
+                    x: document.bounds.maxX - scroll.contentView.bounds.width, y: 0))
+                scroll.reflectScrolledClipView(scroll.contentView)
+                XCTAssertEqual(button.convert(button.bounds, to: surface), buttonFrame)
+            }
+
+            let text = try XCTUnwrap(surface.visibleTextViews.first)
+            let glyphOnScreen = text.firstRect(
+                forCharacterRange: NSRange(location: command.utf16.count - 1, length: 1),
+                actualRange: nil)
+            let glyph = surface.convert(window.convertFromScreen(glyphOnScreen), from: nil)
+            XCTAssertFalse(glyph.isEmpty)
+            XCTAssertTrue(surface.bounds.contains(glyph), "The line's final character must be visible")
+            XCTAssertFalse(buttonFrame.intersects(glyph), "Copy must not cover the first line")
+            let point = surface.convert(CGPoint(x: glyph.midX, y: glyph.midY), to: surface.superview)
+            XCTAssertTrue(surface.hitTest(point) === text, "The final character must remain selectable")
+        }
+    }
+
     func testTablesFitWrapAndKeepColumnAlignment() throws {
         let source = """
             | Name | Notes | Context |
@@ -282,6 +338,85 @@ private final class MarkdownTestFlippedView: NSView {
 
 @MainActor
 final class MarkdownDocumentImageTests: XCTestCase {
+    func testModelCardEmbeddedSVGNavigationRendersAsLinkedImages() async throws {
+        // LiquidAI/LFM3-1.7B uses partially escaped SVG data URLs with spaces,
+        // CSS media queries, and parentheses inside HTML navigation links.
+        let source = """
+        <div align="center">
+        <a href="https://console.liquid.ai/dashboard"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cstyle%3Epath%7Bstroke:%23000%7D%40media (prefers-color-scheme:dark)%7Bpath%7Bstroke:%23d1d5dc%7D%7D%3C/style%3E%3Cpath d=%22m8 6-6 6 6 6m8-12 6 6-6 6m-2-14-4 16%22/%3E%3C/svg%3E" alt=""><strong>API</strong></a>
+        </div>
+        """
+        let markdown = HuggingFaceModelReadmeFormatting.displayMarkdown(source)
+        let request = MarkdownImageRequest(markdown: markdown, baseURL: nil)
+        XCTAssertEqual(request.urls.count, 1)
+        let images = await MarkdownImages.load(request)
+        XCTAssertEqual(images.values.count, 1)
+        XCTAssertEqual(images.values.first?.value.size, CGSize(width: 16, height: 16))
+
+        for dark in [false, true] {
+            for width: CGFloat in [260, 600] {
+                let layout = MarkdownLayouter.layout(
+                    markdown, width: width, style: .init(dark: dark, images: images))
+                let text = try XCTUnwrap(layout.blocks.first?.text.first?.text)
+                XCTAssertNotNil(text.attribute(.attachment, at: 0, effectiveRange: nil))
+                XCTAssertEqual(MarkdownSelectableTextView.plainText(text), "ImageAPI")
+                for index in 0..<text.length {
+                    XCTAssertEqual(
+                        text.attribute(.link, at: index, effectiveRange: nil) as? URL,
+                        URL(string: "https://console.liquid.ai/dashboard"))
+                }
+                XCTAssertLessThan(layout.size.height, 60)
+            }
+        }
+    }
+
+    func testEmbeddedRasterImagesDecodeBase64AndPercentEncodedBytes() async throws {
+        let png = try diagramPNG()
+        let percentEncoded = png.map { String(format: "%%%02X", $0) }.joined()
+        let request = MarkdownImageRequest(
+            markdown: "![Base64](data:image/png;base64,\(png.base64EncodedString())) ![Percent](data:image/png,\(percentEncoded))",
+            baseURL: nil)
+        let loader = MarkdownImageLoader()
+        XCTAssertEqual(request.urls.count, 2)
+        for url in request.urls {
+            let data = try await loader.data(for: url)
+            XCTAssertEqual(data, png)
+        }
+        let images = await MarkdownImages.load(request, loader: loader)
+        XCTAssertEqual(images.values.count, 2)
+        XCTAssertTrue(images.values.values.allSatisfy { $0.size == CGSize(width: 640, height: 320) })
+    }
+
+    func testPendingAndInvalidEmbeddedImagesNeverExposeTheirPayloads() async throws {
+        let markdown = "[![](data:image/png;base64,invalid)API](https://example.com) ![Diagram](data:image/png,invalid)"
+        let images = await MarkdownImages.load(.init(markdown: markdown, baseURL: nil))
+        XCTAssertTrue(images.values.isEmpty)
+        for resources in [MarkdownImages.empty, images] {
+            let layout = MarkdownLayouter.layout(markdown, width: 260, style: .init(images: resources))
+            let text = try XCTUnwrap(layout.blocks.first?.text.first?.text)
+            XCTAssertEqual(MarkdownSelectableTextView.plainText(text), "ImageAPI Diagram")
+            XCTAssertEqual(
+                text.attribute(.link, at: 0, effectiveRange: nil) as? URL,
+                URL(string: "https://example.com"))
+        }
+    }
+
+    func testEmbeddedImageLoaderRejectsNonImageDataAndOversizedImages() async throws {
+        let loader = MarkdownImageLoader()
+        let cases: [(String, URLError.Code)] = [
+            ("data:text/html,%3Cb%3Ehello%3C/b%3E", .unsupportedURL),
+            ("data:image/png," + String(repeating: "a", count: 24 * 1024 * 1024 + 1), .dataLengthExceedsMaximum),
+        ]
+        for (source, expected) in cases {
+            do {
+                _ = try await loader.data(for: XCTUnwrap(URL(string: source)))
+                XCTFail("Expected embedded image rejection")
+            } catch let error as URLError {
+                XCTAssertEqual(error.code, expected)
+            }
+        }
+    }
+
     func testRelativeReferencesExcludeCodeAndMath() throws {
         let request = MarkdownImageRequest(
             markdown:
