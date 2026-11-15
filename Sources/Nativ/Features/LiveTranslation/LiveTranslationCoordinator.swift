@@ -412,7 +412,7 @@ final class LiveTranslationCoordinator: ObservableObject {
         updateOverlay()
     }
 
-    func interruptSpeech() {
+    func interruptSpeech(status completedStatus: String = "Interrupted. Listening for the next turn.") {
         guard state == .running, let session else { return }
         interrupting = true; inputEpoch = UUID(); outputOperations.invalidate(); inputOperations.invalidate()
         let token = commandOperations.invalidate()
@@ -432,7 +432,7 @@ final class LiveTranslationCoordinator: ObservableObject {
                 try await commandOperations.perform(token: token) { try await startPlaybackIfRequested(session: session, id: id) }
                 interrupting = false; speakerPaused = false
                 try await commandOperations.perform(token: token) { try await startCapture(id: id) }
-                status = "Interrupted. Listening for the next turn."
+                status = completedStatus
             } catch is CancellationError { }
             catch { if commandOperations.isCurrent(token) { fail(error, id: id) } }
         }
@@ -682,6 +682,9 @@ final class LiveTranslationCoordinator: ObservableObject {
                 guard !isMuted, !interrupting, acceptsOutput(generation: event.generation), current.state == .running,
                       event.generation == current.generation else { return }
                 try await outputOperations.perform(token: outputToken) { try await playback.enqueue(chunk) }
+            } catch let failure as TranslationFailure where failure.code == .overload {
+                // Too much speech queued ahead of playback: drop this turn's speech, keep the session listening.
+                interruptSpeech(status: "Speech was too long to play in time and was stopped. Listening for the next turn.")
             } catch is CancellationError {
                 // Muting or interrupting may cancel an in-flight conversion. Keep consuming captions.
                 guard !outputOperations.isCurrent(outputToken) || runID != id || Task.isCancelled else { throw CancellationError() }

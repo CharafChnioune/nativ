@@ -105,7 +105,7 @@ struct LiveTranslationView: View {
                     .disabled(coordinator.state == .idle || coordinator.state == .stopped)
                 Button(coordinator.isMuted ? "Unmute speech" : "Mute speech", systemImage: coordinator.isMuted ? "speaker.slash" : "speaker.wave.2", action: coordinator.toggleMute)
                 Spacer()
-                Button("Interrupt speech", action: coordinator.interruptSpeech).disabled(coordinator.state != .running)
+                Button("Interrupt speech") { coordinator.interruptSpeech() }.disabled(coordinator.state != .running)
             }
             HStack(spacing: 18) {
                 Label(coordinator.isListening ? "Listening" : "Input paused", systemImage: "mic")

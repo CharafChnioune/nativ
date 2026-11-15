@@ -131,6 +131,22 @@ final class TranslationAudioTests: XCTestCase {
         XCTAssertEqual(audioTurns.count, 1)
     }
 
+    func testSegmenterKeepsTimeMonotonicWhenACaptureBufferArrivesEarly() async throws {
+        let segmenter = TranslationSpeechSegmenter(detector: DeterministicTranslationVAD())
+        let format = TranslationPCMFormat(sampleRate: 16000, channels: 1, encoding: .signedInt16LittleEndian)
+        let session = TranslationSessionID()
+        var stamps: [UInt64] = []
+        // 341 samples (a 1024-frame 48 kHz buffer): the second 20 ms piece is stamped later than the next buffer.
+        for (index, stamp) in [UInt64(0), 19_700_000, 41_000_000].enumerated() {
+            let frame = OwnedPCMFrame(bytes: Data(repeating: 1, count: 682), format: format, captureTimestampNanoseconds: stamp,
+                                      sequence: UInt64(index), sourceID: "microphone", sessionID: session,
+                                      turnID: .init(), generation: .init())
+            for case .audio(let audio) in try await segmenter.consume(frame) { stamps.append(audio.captureTimestampNanoseconds) }
+        }
+        XCTAssertFalse(stamps.isEmpty)
+        XCTAssertEqual(stamps, stamps.sorted(), "The session rejects audio whose time goes backwards")
+    }
+
     @MainActor
     func testStopAndWaitDoesNotReleaseMicUntilDriverTeardownCompletes() async throws {
         let coordinator = AudioSessionCoordinator()

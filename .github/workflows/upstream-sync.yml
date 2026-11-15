@@ -1,7 +1,6 @@
 name: Discover upstream updates
+# Manual only: the daily automatic path is fork-upstream-sync.yml.
 on:
-  schedule:
-    - cron: "43 6 * * *"
   workflow_dispatch:
     inputs:
       upstream_sha:

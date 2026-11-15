@@ -68,6 +68,16 @@ class AssetStore:
     def __init__(self,repository,*,codec_paths=None):
         self.repo=repository; self.root=repository.root; self.codec_paths=codec_paths or {}
         for folder in ('assets','attempts','inputs','derivatives'): (self.root/folder).mkdir(exist_ok=True,mode=0o700)
+    def discard_attempts(self,jid=None):
+        """Delete working copies of finished jobs; their media already lives in assets/ (or failed)."""
+        folder=self.root/'attempts'
+        for path in ([folder/jid] if jid else list(folder.iterdir())):
+            if not path.is_dir() or path.is_symlink(): continue
+            try: done=self.repo.get_job(path.name)['state'] in TERMINAL
+            except GenerationError: done=True
+            with self.repo.lock:
+                pending=self.repo.connection.execute('SELECT 1 FROM publications WHERE job_id=?',(path.name,)).fetchone()
+            if done and not pending: shutil.rmtree(path,ignore_errors=True)
     def attempt_dir(self,job):
         path=self.root/'attempts'/job['job_id']/job['attempt_id']; path.mkdir(parents=True,exist_ok=True,mode=0o700); return path
     def confined(self,relative):
@@ -157,6 +167,7 @@ class AssetStore:
                 with self.repo.transaction():
                     self.repo.connection.execute('DELETE FROM publications WHERE job_id=?',(row['job_id'],))
                 candidate.unlink(missing_ok=True)
+        self.discard_attempts()
     def trash(self,aid):
         with self.repo.transaction():
             asset=self.repo.asset(aid)

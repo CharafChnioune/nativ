@@ -10,11 +10,13 @@ The provider catalog distinguishes the checkpoint, runtime, execution location a
 | MiniMax-Music3 MLX MXFP8 | Separate owned process using the pinned music-capable base environment | Supplied lyrics or explicit `[instrumental]`, 1–60 second ceiling, seed; fixed 30 steps | WAV, 44.1 kHz stereo |
 | Stable Audio 3 Small Music | Isolated official pure MLX process | Instrumental descriptions, 1–120 seconds, seed; fixed post-trained 8-step profile/CFG 1; progressive model release | WAV, 44.1 kHz stereo |
 | MiniMax-Music3 Remote GPU | Explicit configured SGLang-Omni service | Lyrics/description, seed, 1–30 second acoustic-frame ceiling | WAV, 32 kHz stereo |
-| MiniMax Music 3 cloud | Explicit eligible existing paid account | Description, manual lyrics or native instrumental option; no hard duration/seed controls | MP3/WAV, 44.1 kHz stereo |
+| MiniMax Music 3 cloud | Explicit eligible existing paid account | Description, manual lyrics or native instrumental option; no hard duration/seed controls | MP3 in the app (WAV through the API), 44.1 kHz stereo |
 | Lyria 3.5 | Explicit Google hosted account | Description and supplied lyrics; duration/instrumental intent in prompt; no hard duration/seed controls | MP3, 44.1 kHz stereo |
-| Stable Audio 3.0 cloud | Explicit Stability hosted account | Instrumental prompt intent, 1–380 second target, seed | MP3/WAV, 44.1 kHz stereo |
+| Stable Audio 3.0 cloud | Explicit Stability hosted account | Instrumental prompt intent, 1–380 second target, seed | MP3 in the app (WAV through the API), 44.1 kHz stereo |
 
 Durations, musical structure and lyric adherence remain generative. A requested ceiling is not a promise of an exact length. Small Music has no verified lyric-conditioned singing contract. No profile exposes reference audio, editing, continuation or stems.
+
+Every accepted request on a profile with seed control gets a fixed seed, even when none was entered, so a retry or recovery reproduces the same song and the seed is shown with the result. Lyrics sent without `instrumental` mean a song with vocals; `instrumental: true` together with lyrics is refused instead of silently dropping the lyrics. Working copies under `attempts/` are deleted once a generation has finished.
 
 ## Preparation
 

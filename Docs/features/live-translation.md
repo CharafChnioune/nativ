@@ -6,6 +6,11 @@ This feature belongs to `CharafChnioune/nativ`, an independent fork of Nativ. It
 an experimental, local turn/phrase interpreter. No language pair or main voice is
 human-qualified yet. Do not treat a working transport as proof of translation accuracy.
 
+> The evidence below was recorded for `02925862` and does not cover later main. Since then
+> (2026-11-15) the segmenter keeps audio timestamps monotonic, speech that overflows
+> playback interrupts only that turn instead of ending the session, and Apple system
+> voices are paced in real time. Current validation is the fork CI on main.
+
 The current review source is `02925862`, a copy-only update after the runtime/catalog
 behavior fixes in `5202fa1d`. The latest targeted review passed 17/17 native tests;
 the Python suite passed 171 tests with one explicit opt-in skip (172 discovered).

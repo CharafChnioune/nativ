@@ -37,6 +37,9 @@ class GenerationServiceTests(unittest.TestCase):
     def test_acestep_is_disabled_as_non_mlx_runtime(self):
         reason=self.s.readiness(dict(self.profile,id='ace',provider='acestep'))['unavailable_reason']
         self.assertIn('MLX',reason)
+        self.s.profiles['ace']=dict(self.profile,id='ace',provider='acestep')
+        self.s.profiles['h3']=dict(self.profile,id='h3',provider='minimax_h3_mlx')
+        self.assertEqual([p['id'] for p in self.s.models('music')['items']],['fixture'],'models that can never run are not offered')
     def test_runtime_with_another_builds_worker_code_asks_for_repair_before_submit(self):
         from unittest.mock import patch
         stale=type('Runtimes',(),{'ready':lambda self,pid:True,'outdated':lambda self,pid:True})()
@@ -52,6 +55,21 @@ class GenerationServiceTests(unittest.TestCase):
     def test_scheduler_publishes_one_generation(self):
         j=self.s.submit('music',{'model':'fixture','prompt':'one'},'key');self.s.start()
         self.assertEqual(self.wait_state(j['job_id'],{'succeeded'})['state'],'succeeded');self.assertEqual(Fixture.calls,1)
+    def test_unqualified_mlx_vlm_disables_only_local_generation(self):
+        from nativ_generation import host_admission
+        host_admission.UNAVAILABLE='Local generation is disabled for this mlx-vlm.'
+        try:self.assertEqual(self.s.readiness(self.profile)['unavailable_reason'],host_admission.UNAVAILABLE)
+        finally:host_admission.UNAVAILABLE=None
+        self.assertEqual(self.s.readiness(self.profile)['readiness'],'ready')
+    def test_finished_jobs_leave_no_working_copy(self):
+        j=self.s.submit('music',{'model':'fixture','prompt':'one'},'key');self.s.start()
+        job=self.wait_state(j['job_id'],{'succeeded'});attempts=Path(self.tmp.name)/'attempts'
+        end=time.monotonic()+3
+        while (attempts/j['job_id']).exists() and time.monotonic()<end: time.sleep(.01)
+        self.assertFalse((attempts/j['job_id']).exists(),'the attempt copy must be removed after publishing')
+        self.assertTrue(self.s.assets.content(job['asset_id'])[0].is_file())
+        stray=attempts/'unknown-job'/'attempt';stray.mkdir(parents=True);(stray/'worker.log').write_text('prompt')
+        self.s.assets.recover();self.assertFalse(stray.parent.exists(),'startup removes leftovers of old jobs')
     def test_cancellation_holds_worker_until_terminated(self):
         Fixture.barrier=threading.Event();j=self.s.submit('music',{'model':'fixture','prompt':'one'},'key');self.s.start()
         self.wait_state(j['job_id'],{'running'});self.s.cancel(j['job_id'])

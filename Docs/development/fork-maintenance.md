@@ -16,43 +16,28 @@ that a live candidate publication or merge has been exercised.
 
 ## Source synchronization
 
-`upstream-sync.yml` checks for the latest stable upstream release daily at 06:43
-UTC. `workflow_dispatch` also accepts a full upstream-main SHA. Schedules are
-best effort and may be disabled by GitHub after inactivity. The workflow run,
-summary and retained `upstream-review-<run-id>` artifact are the record of the
-last check. This works with Issues disabled. A conflict or blocked workflow
-change is a visible report and patch, never an invented resolution.
+`fork-upstream-sync.yml` runs daily at 05:17 UTC (and on demand). It merges
+`Neywa-Labs/nativ` main into the fork and only moves fork main when everything
+below holds; otherwise main stays untouched and the run fails, so GitHub emails
+the owner.
 
-`scripts/sync_upstream.py` resolves exact identities through GitHub, fetches full
-history into temporary repositories, and imports upstream tags only under
-`refs/upstream-tags/`. It does not execute candidate scripts, hooks, filters or
-local Actions. An already integrated source creates no commit, branch, tag, PR
-or release. A candidate name includes both the upstream SHA and current fork
-base SHA. It has a normal merge commit with those two exact parents. Main is
-never reset/rebased; accepted synchronization must use a merge commit.
+1. **Merge:** a normal merge commit with parents fork main and upstream main;
+   main is never reset, rebased or force-pushed. `Configuration/UpstreamBaseline.json`
+   records the integrated upstream SHA inside that commit.
+2. **Stops on:** a merge conflict (the summary lists the files), a merge that
+   would delete a file the fork added, or upstream workflow changes (GITHUB_TOKEN
+   cannot push those; merge such an update by hand).
+3. **Validation:** the candidate is pushed as `sync/upstream-<sha>` and runs the
+   complete fork validation (`translation-ci.yml`: Python, Swift package and the
+   full native app suite). Candidate code only ever runs with a read-only token.
+4. **Promotion:** a plain push of the validated commit to main. GitHub refuses it
+   when main moved in the meantime; the next daily run then starts fresh.
 
-Before any candidate can be pushed, the imported diff is checked for workflows,
-local Actions, build scripts, Python distribution scripts, Makefile, project and
-package configuration, submodules and attributes. This deliberately errs toward
-review for transitive script dependencies. When those paths change, discovery
-retains `candidate.patch` and its SHA256 but produces no executable branch
-bundle. Review the exact patch, then dispatch with `reviewed_patch_sha256` and
-approve the protected `fork-sync` environment. The publisher rechecks the digest,
-base, upstream tag, merge parents and resulting tree before pushing.
+`upstream-sync.yml` and `scripts/sync_upstream.py` remain available manually for
+reviewed release candidates (draft PR, protected `fork-sync` environment).
 
-Publication is a separate job that checks out the trusted workflow commit. It
-never checks out or builds the imported candidate tree with write credentials.
-Existing candidates are reused only for the same base/source and tree; branches
-containing human edits are never force-updated. A changed main creates a fresh
-candidate. `Configuration/UpstreamBaseline.json` changes inside a successful
-candidate, and advances the product baseline only when that candidate is merged.
-Moved or reused recorded tag identities are rejected.
-
-All candidates remain draft PRs for manual review. No workflow merges them. The
-`Required validation gate` must succeed, and source history must be preserved.
-Protected paths also include signing/configuration, runtime dependencies,
-translation contracts/capabilities and host audio. Do not enable automatic merge
-for these paths merely because Git reports no conflicts.
+GitHub Actions must be enabled for the fork (Actions tab → enable workflows);
+GitHub disables workflows on forks and schedules after long inactivity.
 
 ## Validation and token behavior
 

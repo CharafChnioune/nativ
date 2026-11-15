@@ -4,10 +4,17 @@ on:
     branches: [main, 'codex/**', 'sync/**']
   pull_request:
   workflow_dispatch:
+  # The daily upstream sync validates its merge candidate with exactly these jobs.
+  workflow_call:
+    inputs:
+      ref:
+        description: Exact candidate commit to validate
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
-  group: translate-validation-${{ github.event.pull_request.number || github.ref }}
+  group: translate-validation-${{ inputs.ref || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   identity:
@@ -19,14 +26,14 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Record exact combined source and base
         id: identity
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_HEAD: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail

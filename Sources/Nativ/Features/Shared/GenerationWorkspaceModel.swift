@@ -79,6 +79,11 @@ class GenerationWorkspaceModel: ObservableObject {
     func animate(image: Data, filename: String) {
         newDraft()
         if let target = Self.animationProfileID(current: profile, among: library.profiles) { selectProfile(target) }
+        // With no model chosen yet the still stays as a draft; a chosen text-only model cannot take it.
+        if let profile, !profile.stringList("operations").contains("image_to_video") {
+            errorMessage = "No ready video model can animate an image. Install a model with image-to-video, such as Wan2.2."
+            return
+        }
         operation = "image_to_video"
         do { firstFrame = try snapshot(data: image, filename: filename) } catch { errorMessage = error.localizedDescription }
     }

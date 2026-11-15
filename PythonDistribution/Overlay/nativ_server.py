@@ -1516,20 +1516,33 @@ def main() -> None:
         base_cli.argparse = original_argparse
 
 
+def install_fork_feature(name, install) -> bool:
+    """A fork feature that no longer fits a newer mlx-vlm must not take Chat down with it."""
+    try:
+        install()
+        return True
+    except Exception as error:
+        logging.getLogger("nativ.fork").error("Nativ fork feature '%s' is disabled: %s: %s", name, type(error).__name__, error)
+        return False
+
+
 install_model_load_progress()
-install_translation_local_assets(base)
+install_fork_feature("translation", lambda: install_translation_local_assets(base))
 install_runtime_settings_overlay()
 install_metrics_overlay()
 
 # Music and Video share one durable library on the existing authenticated server.
 from nativ_generation.api import install as install_generation_api
-install_generation_api(base.app)
+install_fork_feature("generation", lambda: install_generation_api(base.app))
 
-from nativ_generation.host_admission import install as install_host_admission; install_host_admission(base)
+import nativ_generation.host_admission as host_admission
+if not install_fork_feature("host-admission", lambda: host_admission.install(base)):
+    # Without memory arbitration local video and music would compete with chat models.
+    host_admission.UNAVAILABLE = "Local generation is disabled: this mlx-vlm version is not qualified for the fork's memory arbitration."
 
 # Multi-Mac pipeline inference: node routes always, cluster loading only when configured.
 import nativ_cluster
-nativ_cluster.install(base, base_generation)
+install_fork_feature("cluster", lambda: nativ_cluster.install(base, base_generation))
 
 if __name__ == "__main__":
     main()

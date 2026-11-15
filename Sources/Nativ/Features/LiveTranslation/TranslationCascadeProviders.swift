@@ -289,15 +289,19 @@ private final class TranslationApplePCMBridge: @unchecked Sendable {
     private let lock = NSRecursiveLock()
     private var active = true
     private var sequence: UInt64 = 0
+    // System speech renders much faster than real time; hold the phrase and pace it like the local phrase renderer.
+    private var phrase: [TranslationAudioChunk] = []
+    private var phraseSeconds: Double = 0
+    private var pacing: Task<Void, Never>?
     private let continuation: AsyncThrowingStream<TranslationAudioChunk, Error>.Continuation
     private let budget: TranslationAudioTransportBudget
     init(continuation: AsyncThrowingStream<TranslationAudioChunk, Error>.Continuation, budget: TranslationAudioTransportBudget) { self.continuation = continuation; self.budget = budget }
-    func invalidate() { lock.withLock { active = false } }
+    func invalidate() { lock.withLock { active = false; pacing?.cancel() } }
     func receive(_ buffer: AVAudioBuffer) {
         lock.withLock {
             guard active else { return }
             guard let pcm = buffer as? AVAudioPCMBuffer else { finish(error: "System speech returned a non-PCM buffer."); return }
-            if pcm.frameLength == 0 { active = false; continuation.finish(); return }
+            if pcm.frameLength == 0 { active = false; pace(); return }
             guard pcm.format.commonFormat == .pcmFormatFloat32, let channels = pcm.floatChannelData,
                   pcm.format.channelCount > 0, pcm.format.channelCount <= 8 else {
                 finish(error: "System speech returned an unsupported PCM format."); return
@@ -315,14 +319,30 @@ private final class TranslationApplePCMBridge: @unchecked Sendable {
                         withUnsafeBytes(of: &bits) { bytes.append(contentsOf: $0) }
                     }
                 }
-                do {
-                    let chunk = try TranslationAudioChunk(bytes: bytes, format: format, sequence: sequence).admitted(to: budget)
-                    guard case .enqueued = continuation.yield(chunk) else {
-                        finish(error: "System speech exceeded its bounded PCM queue."); return
-                    }
-                } catch { finish(error: "System speech exceeded its two-second transport budget."); return }
+                let chunk = TranslationAudioChunk(bytes: bytes, format: format, sequence: sequence)
+                phraseSeconds += (try? format.duration(byteCount: bytes.count)) ?? 0
+                guard phraseSeconds <= 12 else {
+                    finish(error: "System speech produced more than twelve seconds of phrase audio. Repeat a shorter phrase."); return
+                }
+                phrase.append(chunk)
                 sequence += 1
             }
+        }
+    }
+    private func pace() {
+        let chunks = phrase, continuation = continuation, budget = budget
+        phrase.removeAll()
+        pacing = Task { @concurrent in
+            do {
+                for chunk in chunks {
+                    try Task.checkCancellation()
+                    guard case .enqueued = continuation.yield(try chunk.admitted(to: budget)) else {
+                        throw TranslationFailure(code: .consumerOverload, message: "System speech exceeded its bounded PCM queue.")
+                    }
+                    try await Task.sleep(for: .seconds(try chunk.format.duration(byteCount: chunk.bytes.count)))
+                }
+                continuation.finish()
+            } catch { continuation.finish(throwing: error) }
         }
     }
     private func finish(error: String) { active = false; continuation.finish(throwing: TranslationFailure(code: .invalidAudio, message: error)) }

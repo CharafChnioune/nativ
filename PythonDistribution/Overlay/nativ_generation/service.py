@@ -114,7 +114,9 @@ class GenerationService:
         elif p.get('qualification')!='qualified' and not cfg.get('experimental_enabled'):reason='This profile has not passed real-model qualification. Explicit experimental opt-in is required.'
         elif self.factory is build_provider and p['modality']=='music' and not self.assets.codec_paths:reason='Repair the application’s managed audio decoder before submitting music, including paid requests.'
         elif p['deployment']=='local':
-            if not cfg.get('license_accepted'):reason='Review and accept the model license before installing or executing it.'
+            from . import host_admission
+            if host_admission.UNAVAILABLE:reason=host_admission.UNAVAILABLE
+            elif not cfg.get('license_accepted'):reason='Review and accept the model license before installing or executing it.'
             elif p['provider']=='minimax_h3_mlx' and (not cfg.get('separate_license_approved') or self.runtimes is None or not self.runtimes.manifests.get(p['id'],{}).get('manifest',{}).get('qualified_hardware')):reason='MiniMax H3 execution is blocked until separate license eligibility and reviewed hardware qualification are established.'
             elif p.get('runtime') and (self.runtimes is None or not self.runtimes.ready(p['id'])):reason='Install or repair the isolated runtime and its pinned model components.'
             elif p.get('runtime') and self.runtimes.outdated(p['id']):reason='Repair this runtime: it holds worker code from another Nativ build.'
@@ -124,7 +126,13 @@ class GenerationService:
         elif not self.credentials(p['id']):reason='Add the provider credential to Keychain, then restart the local server.'
         elif p['provider']=='minimax_cloud' and not cfg.get('account_eligible'):reason='This endpoint requires an existing eligible MiniMax account.'
         return {'readiness':'ready' if reason is None else 'unavailable','unavailable_reason':reason}
-    def models(self,modality):return {'items':[dict(p,**self.readiness(p)) for p in self.profiles.values() if p['modality']==modality],'next_cursor':None}
+    def runnable(self,p):
+        """Profiles this build can never execute stay known for old jobs but are not offered."""
+        if p['provider']=='acestep':return False
+        if p['provider']=='minimax_h3_mlx':
+            return bool(self.runtimes and self.runtimes.manifests.get(p['id'],{}).get('manifest',{}).get('qualified_hardware'))
+        return True
+    def models(self,modality):return {'items':[dict(p,**self.readiness(p)) for p in self.profiles.values() if p['modality']==modality and self.runnable(p)],'next_cursor':None}
     def _services(self,p,identity=None):
         cfg=copy.deepcopy(identity or self._config(p['id']))
         if p['deployment']=='local' and self.runtimes:
@@ -274,6 +282,8 @@ class GenerationService:
                 try:provider.shutdown()
                 except Exception:pass
             if lease:lease.close()
+            try:self.assets.discard_attempts(jid)
+            except Exception:pass
             with self._lock:self._active.pop(jid,None)
             self._wake.set()
     def _dispatch(self,job):

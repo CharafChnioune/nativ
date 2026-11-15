@@ -51,6 +51,7 @@ actor TranslationSpeechSegmenter {
     private var preRoll: [OwnedPCMFrame] = []
     private var preRollSeconds: Double = 0
     private var sequence: UInt64 = 0
+    private var lastTimestamp: UInt64 = 0
 
     init(detector: any TranslationVoiceActivityDetecting, endpointSilence: Double = 0.4) {
         self.detector = detector
@@ -59,7 +60,7 @@ actor TranslationSpeechSegmenter {
 
     func reset() {
         detector.reset(); vadBridge?.finish(); vadBridge = nil; vadSamples.removeAll(); lastDecision = false
-        turn = nil; turnSeconds = 0; silenceSeconds = 0; preRoll.removeAll(); preRollSeconds = 0; sequence = 0
+        turn = nil; turnSeconds = 0; silenceSeconds = 0; preRoll.removeAll(); preRollSeconds = 0; sequence = 0; lastTimestamp = 0
     }
 
     func consume(_ frame: OwnedPCMFrame) throws -> [TranslationSegmentationEvent] {
@@ -70,7 +71,10 @@ actor TranslationSpeechSegmenter {
         var events: [TranslationSegmentationEvent] = []
         for start in stride(from: 0, to: frame.bytes.count, by: windowBytes) {
             let end = min(start + windowBytes, frame.bytes.count)
-            let timestamp = frame.captureTimestampNanoseconds + UInt64(Double(start / sampleBytes) / frame.format.sampleRate * 1_000_000_000)
+            // Capture stamps a buffer when it is copied, so a slightly early next buffer can precede this
+            // buffer's last 20 ms piece. The session rejects time going backwards; keep it monotonic.
+            let timestamp = max(lastTimestamp, frame.captureTimestampNanoseconds + UInt64(Double(start / sampleBytes) / frame.format.sampleRate * 1_000_000_000))
+            lastTimestamp = timestamp
             let piece = OwnedPCMFrame(bytes: frame.bytes.subdata(in: start..<end), format: frame.format,
                                       captureTimestampNanoseconds: timestamp, sequence: frame.sequence,
                                       sourceID: frame.sourceID, sessionID: frame.sessionID,
