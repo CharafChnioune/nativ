@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-01T16:09:26.036Z",
-  "currentTotal": 1619,
+  "capturedAt": "2026-12-02T21:36:38.199Z",
+  "currentTotal": 1623,
   "points": [
     {
       "date": "2026-07-19T00:00:00.000Z",
@@ -81,7 +81,7 @@
     },
     {
       "date": "2026-11-29T00:00:00.000Z",
-      "value": 1619
+      "value": 1623
     }
   ]
 }
