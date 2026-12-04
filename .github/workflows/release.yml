@@ -77,7 +77,7 @@ jobs:
         if: ${{ env.RELEASE_CHANNEL == 'rc' }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: Blaizzy/mlx-vlm
+          repository: Neywa-Labs/mlx-vlm
           ref: main
           persist-credentials: false
           path: .cache/mlx-vlm
