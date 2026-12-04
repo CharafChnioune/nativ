@@ -169,6 +169,18 @@ final class MeetingTrackActivityMeter: Sendable {
         }
     }
 
+    /// How long the system track has been silent up to now. Zero until system audio has arrived.
+    func systemSilentSeconds(threshold: Int8 = MeetingTrackLevels.Thresholds().systemActive) -> Double {
+        state.withLock { state in
+            var bins = 0
+            for level in state.system.reversed() {
+                guard level < threshold else { break }
+                bins += 1
+            }
+            return Double(bins) * MeetingTrackLevels.defaultBinSeconds
+        }
+    }
+
     private static func store(_ level: Int8, bin: Int, in track: inout [Int8]) {
         if track.count <= bin {
             track.append(contentsOf: repeatElement(MeetingTrackLevels.silence, count: bin + 1 - track.count))
@@ -214,5 +226,33 @@ final class MeetingTrackActivityMeter: Sendable {
         let rootMeanSquare = (sum / Double(count)).squareRoot()
         guard rootMeanSquare > 0 else { return MeetingTrackLevels.silence }
         return Int8(max(Double(MeetingTrackLevels.silence), min(0, (20 * log10(rootMeanSquare)).rounded())))
+    }
+}
+
+/// Decides when an online meeting is over: the meeting app let go of the microphone
+/// and nothing has been playing for a while. Both are required, because some apps
+/// release the microphone whenever the user mutes.
+struct MeetingEndDetector: Sendable {
+    var requiredMeetingSeconds = 30.0
+    var quietSeconds = 60.0
+
+    private var meetingSeconds = 0.0
+    private var lastMicrophoneUse: Double?
+    private var lastUpdate: Double?
+
+    /// Call every few seconds with a steady clock. Returns true once, when the meeting has ended.
+    mutating func update(now: Double, meetingAppUsesMicrophone: Bool, systemSilentSeconds: Double) -> Bool {
+        defer { lastUpdate = now }
+        if meetingAppUsesMicrophone {
+            // A long pause between updates (sleep, a stalled timer) is not meeting time.
+            if let lastUpdate, lastMicrophoneUse != nil { meetingSeconds += min(10, max(0, now - lastUpdate)) }
+            lastMicrophoneUse = now
+            return false
+        }
+        guard meetingSeconds >= requiredMeetingSeconds, let lastMicrophoneUse,
+              now - lastMicrophoneUse >= quietSeconds, systemSilentSeconds >= quietSeconds else { return false }
+        meetingSeconds = 0
+        self.lastMicrophoneUse = nil
+        return true
     }
 }

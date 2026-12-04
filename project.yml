@@ -362,9 +362,12 @@ targets:
       - path: Sources/Nativ/Features/VoiceCapture/MeetingEvidence.swift
       - path: Sources/Nativ/Features/VoiceCapture/MeetingAXNode.swift
       - path: Sources/Nativ/Features/VoiceCapture/MeetingProviders.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingOCRDetector.swift
       - path: Sources/Nativ/Features/VoiceCapture/MeetingContext.swift
       - path: Sources/Nativ/Features/VoiceCapture/MeetingSpeakerFusion.swift
       - path: Sources/Nativ/Features/VoiceCapture/MeetingSpeakerNaming.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingNameInference.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingCalendar.swift
       - path: Sources/Nativ/Utilities/NativSystemPermissionController.swift
       - path: Sources/Nativ/Features/Extensions/NativExtensionStateStore.swift
       - path: Sources/Nativ/Features/MCP/MCPServerCatalog.swift

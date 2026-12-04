@@ -17,6 +17,8 @@ final class MeetingSpeakerNamer: ObservableObject {
             case voiceDisagrees(profileName: String)
             /// A profile with this name exists, but this voice does not sound like it.
             case voiceDoesNotMatch(profileName: String)
+            /// A profile with this name is used in other recordings and has no voice to compare with.
+            case cannotVerify(profileName: String)
             /// The name already went to another voice of this recording.
             case sharedName(otherSpeakerID: Int)
             /// The microphone says this is the owner, their known voice does not.
@@ -32,6 +34,12 @@ final class MeetingSpeakerNamer: ObservableObject {
         /// Below this similarity a same-named profile is treated as a different person.
         var plausibleSimilarity = 0.40
         var ownerSimilarity = 0.50
+        /// Choosing among the few people known to be present is far easier than among
+        /// everyone ever recorded, so these sit below the open matcher's 0.75 / 0.15.
+        var participantSimilarity = 0.55
+        var participantMargin = 0.15
+        var participantSuggestSimilarity = 0.40
+        var participantSuggestMargin = 0.08
     }
 
     @Published private(set) var pending: [String: [Pending]] = [:]
@@ -45,6 +53,8 @@ final class MeetingSpeakerNamer: ObservableObject {
     private let options: Options
     /// Reasons found while applying (they need the voice model) and not derivable from a dry look.
     private var reviewReasons: [String: [String: Pending.Reason]] = [:]
+    /// Voices that sound like a participant, but not clearly enough to link on their own.
+    private var voiceSuggestions: [String: [MeetingSpeakerCandidate]] = [:]
 
     init(store: AudioAnalyticsStore, contexts: MeetingContextStore,
          audioURL: @escaping (AudioTranscriptionRecord) -> URL?,
@@ -74,9 +84,10 @@ final class MeetingSpeakerNamer: ObservableObject {
         return profile
     }
 
-    func ownerName(evidence: MeetingEvidence?) -> String {
-        ownerProfile?.name ?? MeetingNamingPreferences.explicitOwnerName(preferences)
-            ?? evidence?.selfName ?? NSFullUserName()
+    /// The owner's name comes from this Mac, never from a label in the meeting window:
+    /// participants choose their own labels, including ones that say "(me)".
+    var ownerName: String {
+        ownerProfile?.name ?? MeetingNamingPreferences.explicitOwnerName(preferences) ?? NSFullUserName()
     }
 
     func fusion(for recordID: String) -> MeetingSpeakerFusion.Output? {
@@ -90,7 +101,7 @@ final class MeetingSpeakerNamer: ObservableObject {
         }
         return MeetingSpeakerFusion.fuse(.init(
             diarization: diarization, evidence: context.evidence, levels: context.levels,
-            attendees: context.calendar?.attendees ?? [], ownerName: ownerName(evidence: context.evidence),
+            attendees: context.calendar?.attendees ?? [], ownerName: ownerName,
             hints: context.hints, dismissed: dismissed))
     }
 
@@ -116,11 +127,11 @@ final class MeetingSpeakerNamer: ObservableObject {
 
     /// Applies every strong name and lists the rest for review. Safe to run again.
     func reconcile(recordID: String) async {
-        guard appliesAutomatically, let output = fusion(for: recordID) else {
+        guard let output = fusion(for: recordID) else {
             refresh(recordID: recordID)
             return
         }
-        for candidate in output.candidates where candidate.tier == .auto && !candidate.isDevice
+        for candidate in output.candidates where appliesAutomatically && candidate.tier == .auto && !candidate.isDevice
             && candidate.sharesNameWith == nil {
             do {
                 let reason = try await apply(candidate, recordID: recordID, confirmedByUser: false)
@@ -131,7 +142,88 @@ final class MeetingSpeakerNamer: ObservableObject {
                 lastError = error.localizedDescription
             }
         }
+        await matchParticipantVoices(recordID: recordID, named: Set(output.candidates.map(\.speakerID)))
         refresh(recordID: recordID)
+    }
+
+    // MARK: People known to be present
+
+    /// Named profiles, for "Who was there?".
+    var knownPeople: [AudioSpeakerProfile] {
+        store.speakerProfiles.filter { !Self.isPlaceholder($0.name) }
+    }
+
+    /// Everyone known to be in this meeting: picked by the user, shown by the meeting app or invited.
+    func participants(recordID: String) -> [AudioSpeakerProfile] {
+        guard let context = contexts.context(for: recordID) else { return [] }
+        let picked = Set(context.participantProfileIDs)
+        let names = Set(((context.evidence?.roster ?? []) + (context.calendar?.attendees ?? []))
+            .compactMap { MeetingNameNormalizer.normalize($0)?.key })
+        return knownPeople.filter { picked.contains($0.id) || names.contains(MeetingNameNormalizer.key($0.name)) }
+    }
+
+    /// The user says who was (not) there; voices are then matched within that group.
+    func setParticipant(_ profileID: String, present: Bool, recordID: String) async {
+        do {
+            try contexts.updateOrCreate(recordID) { context in
+                context.participantProfileIDs.removeAll { $0 == profileID }
+                if present { context.participantProfileIDs.append(profileID) }
+            }
+        } catch {
+            lastError = error.localizedDescription
+        }
+        await reconcile(recordID: recordID)
+    }
+
+    /// Voices nothing else named are compared with the known voices of the people present only.
+    private func matchParticipantVoices(recordID: String, named: Set<Int>) async {
+        voiceSuggestions[recordID] = nil
+        guard let diarization = store.record(withID: recordID)?.diarization else { return }
+        let linkedHere = Set((diarization.speakerProfileIDs ?? [:]).values)
+        let people = participants(recordID: recordID).filter { hasVoiceElsewhere($0, recordID) && !linkedHere.contains($0.id) }
+        guard !people.isEmpty else { return }
+        let fingerprint = try? AudioSpeakerReviewUndo.segmentationFingerprint(diarization)
+        let dismissed = contexts.context(for: recordID)?.dismissed.filter { $0.fingerprint == fingerprint } ?? []
+
+        struct Score {
+            let speaker: Int
+            let profile: AudioSpeakerProfile
+            let best: Double
+            let margin: Double
+        }
+        var scores: [Score] = []
+        for speaker in diarization.speakerIDs where !named.contains(speaker) {
+            let linked = diarization.speakerProfileIDs?[String(speaker)].flatMap(store.profile(withID:))
+            // Only voices that are still anonymous: unlinked, or a placeholder made for this recording.
+            guard linked == nil || (Self.isPlaceholder(linked!.name) && isFresh(linked!, recordID: recordID)) else { continue }
+            guard let voice = try? await embedding(recordID: recordID, speakerID: speaker) else { continue }
+            let ranked = people.compactMap { person in similarity(voice, to: person, excluding: recordID).map { (person, $0) } }
+                .filter { pair in !dismissed.contains { $0.speakerID == speaker && $0.nameKey == MeetingNameNormalizer.key(pair.0.name) } }
+                .sorted { $0.1 > $1.1 }
+            guard let top = ranked.first else { continue }
+            scores.append(Score(speaker: speaker, profile: top.0, best: top.1, margin: top.1 - (ranked.dropFirst().first?.1 ?? 0)))
+        }
+        var takenProfiles = Set<String>()
+        var suggestions: [MeetingSpeakerCandidate] = []
+        for score in scores.sorted(by: { $0.best > $1.best }) where takenProfiles.insert(score.profile.id).inserted {
+            var candidate = MeetingSpeakerCandidate(
+                speakerID: score.speaker, name: score.profile.name, nameKey: MeetingNameNormalizer.key(score.profile.name),
+                tier: .suggest, score: score.best, sources: [.voice], support: score.best)
+            if appliesAutomatically, score.best >= options.participantSimilarity, score.margin >= options.participantMargin {
+                candidate.tier = .auto
+                do {
+                    if let reason = try await apply(candidate, recordID: recordID, confirmedByUser: false) {
+                        reviewReasons[recordID, default: [:]][candidate.id] = reason
+                        suggestions.append(candidate)
+                    }
+                } catch {
+                    lastError = error.localizedDescription
+                }
+            } else if score.best >= options.participantSuggestSimilarity, score.margin >= options.participantSuggestMargin {
+                suggestions.append(candidate)
+            }
+        }
+        voiceSuggestions[recordID] = suggestions.isEmpty ? nil : suggestions
     }
 
     /// Recomputes what still needs the user, without changing anything.
@@ -142,7 +234,11 @@ final class MeetingSpeakerNamer: ObservableObject {
             return
         }
         var items: [Pending] = []
-        for candidate in output.candidates where !candidate.isDevice && !isSatisfied(candidate, diarization) {
+        let fromVoices = (voiceSuggestions[recordID] ?? []).filter { suggestion in
+            diarization.speakerIDs.contains(suggestion.speakerID)
+                && !output.candidates.contains { $0.speakerID == suggestion.speakerID }
+        }
+        for candidate in output.candidates + fromVoices where !candidate.isDevice && !isSatisfied(candidate, diarization) {
             let reason: Pending.Reason
             if let stored = reviewReasons[recordID]?[candidate.id] {
                 reason = stored
@@ -163,6 +259,7 @@ final class MeetingSpeakerNamer: ObservableObject {
         do {
             _ = try await apply(item.candidate, recordID: recordID, confirmedByUser: true)
             reviewReasons[recordID]?[item.candidate.id] = nil
+            voiceSuggestions[recordID]?.removeAll { $0.id == item.candidate.id }
         } catch is CancellationError {
             return
         } catch {
@@ -181,6 +278,26 @@ final class MeetingSpeakerNamer: ObservableObject {
     func dismiss(_ item: Pending, recordID: String) {
         reject(name: item.candidate.nameKey, speakerID: item.candidate.speakerID, recordID: recordID)
         reviewReasons[recordID]?[item.candidate.id] = nil
+        voiceSuggestions[recordID]?.removeAll { $0.id == item.candidate.id }
+        refresh(recordID: recordID)
+    }
+
+    /// Voices of this recording that still have no real name.
+    func unnamedSpeakers(recordID: String) -> Set<Int> {
+        guard let diarization = store.record(withID: recordID)?.diarization else { return [] }
+        return Set(diarization.speakerIDs.filter { speaker in
+            let name = diarization.speakerNames?[String(speaker)]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return name.isEmpty || Self.isPlaceholder(name)
+        })
+    }
+
+    /// Stores what the conversation itself revealed; shown as suggestions.
+    func setHints(_ hints: [MeetingNameHint], recordID: String) {
+        do {
+            try contexts.updateOrCreate(recordID) { $0.hints = Array(hints.prefix(50)) }
+        } catch {
+            lastError = error.localizedDescription
+        }
         refresh(recordID: recordID)
     }
 
@@ -294,10 +411,9 @@ final class MeetingSpeakerNamer: ObservableObject {
             if !confirmedByUser {
                 // The user unlinked this person from this voice before; do not put them back.
                 if diarization.dismissedSpeakerSuggestions?[slot]?.contains(target.id) == true { return nil }
-                if target.hasCurrentVoiceSample {
-                    let voice = try await embedding(recordID: recordID, speakerID: candidate.speakerID)
-                    if let reason = mismatch(voice, target, candidate, recordID) { return reason }
-                }
+                let voice = hasVoiceElsewhere(target, recordID)
+                    ? try await embedding(recordID: recordID, speakerID: candidate.speakerID) : nil
+                if let reason = mismatch(voice, target, candidate, recordID) { return reason }
             }
             guard let current = store.record(withID: recordID)?.diarization,
                   current.hasSameSegmentation(as: diarization) else { throw AudioSpeakerProfileError.recordingChanged }
@@ -316,10 +432,21 @@ final class MeetingSpeakerNamer: ObservableObject {
         return nil
     }
 
-    /// Display names are chosen by participants: a name alone never attaches a voice to a profile that sounds different.
+    private func hasVoiceElsewhere(_ profile: AudioSpeakerProfile, _ recordID: String) -> Bool {
+        (profile.voiceSamples ?? []).contains { $0.recordID != recordID && (try? $0.embedding.validate()) != nil }
+    }
+
+    /// Display names are chosen by participants, so a name alone never binds a voice to
+    /// an identity the library already relies on: the voice must sound like the profile,
+    /// and a profile without a voice that other recordings use needs the user's word.
     private func mismatch(_ voice: SpeakerVoiceEmbedding?, _ target: AudioSpeakerProfile,
                           _ candidate: MeetingSpeakerCandidate, _ recordID: String) -> Pending.Reason? {
-        guard (target.voiceSamples ?? []).contains(where: { $0.recordID != recordID }) else { return nil }
+        guard hasVoiceElsewhere(target, recordID) else {
+            // The owner is identified by this Mac's microphone, not by a label someone typed.
+            if candidate.isOwner { return nil }
+            let usedElsewhere = store.records(linkedToProfileID: target.id).contains { $0.id != recordID }
+            return usedElsewhere ? .cannotVerify(profileName: target.name) : nil
+        }
         let needed = candidate.isOwner ? options.ownerSimilarity : options.plausibleSimilarity
         if let voice, let score = similarity(voice, to: target, excluding: recordID), score >= needed { return nil }
         return candidate.isOwner ? .isThisYou : .voiceDoesNotMatch(profileName: target.name)

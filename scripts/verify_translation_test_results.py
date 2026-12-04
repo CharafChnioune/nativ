@@ -13,7 +13,11 @@ REQUIRED = {"CascadedTranslationBackendTests", "TranslationContentGuardTests", "
             "GenerationPersistenceTests", "GenerationAudioCoordinationTests", "MusicPresentationStateTests",
             "GenerationArtifactTests", "ChatGenerationToolTests", "GenerationClientTests",
             "GenerationAttachmentTests", "VideoPresentationStateTests", "GenerationComputeLeaseTests",
-            "VideoInputPreviewTests", "GenerationPlaybackTests"}
+            "VideoInputPreviewTests", "GenerationPlaybackTests",
+            # Automatic speaker names (fork): fusion, naming around the upstream voice matcher, readers.
+            "MeetingContextTests", "MeetingSpeakerFusionTests", "MeetingSpeakerNamingTests",
+            "MeetingProviderParserTests", "MeetingEvidenceBuilderTests", "MeetingLocatorTests",
+            "MeetingOCRDetectorTests", "MeetingNameInferenceTests"}
 REQUIRED_CASES = {("TranslationWhisperPreparationTests", "testDifferentRevisionDoesNotCreatePreparedFiles"),
                   ("TranslationWhisperPreparationTests", "testAlreadyCancelledPreparationDoesNotTouchTheCache"),
                   ("ManagedTranslationCascadeResourcesTests", "testInvalidatedPendingBeginCannotResurrectAfterCleanup"),

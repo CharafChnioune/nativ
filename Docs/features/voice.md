@@ -98,6 +98,13 @@ discovery in [Models](models.md).
 - **Microphone** — requested on first capture; required to record.
 - **Accessibility** — required so the global shortcut is detected outside the app and so the
   transcript can be inserted at the cursor.
+  With **Speaker names › Names from the meeting window** switched on (fork), also used to
+  read participant names from the meeting window while a meeting is recorded.
+- **Screen Recording** — required to record system audio. With **Also look at the meeting
+  window on screen** switched on (fork), also used to look at that window for speaker names.
+- **Calendar** — only with **Use my calendar** switched on (fork).
+
+See [Automatic speaker names](meeting-speaker-names.md).
 
 Signed local builds keep Accessibility and microphone authorization across rebuilds because the
 signer-bound identity stays stable; unsigned/ad-hoc builds may lose authorization between builds.
