@@ -22,8 +22,9 @@ struct MeetingProvider: Sendable {
         id: "teams.web", period: 0.5, markerLag: 0.3, readsAccessibility: true, needsDOMClasses: true,
         parse: MeetingParsers.teams,
         isFocus: { MeetingParsers.teamsTileName($0) != nil || MeetingCaptionParser.isRegion($0) })
+    // Meet's speaking marker is not known yet, so there are no classes worth asking the browser for.
     static let meetWeb = MeetingProvider(
-        id: "meet.web", period: 0.5, markerLag: 0.5, readsAccessibility: true, needsDOMClasses: true,
+        id: "meet.web", period: 1, markerLag: 0.5, readsAccessibility: true, needsDOMClasses: false,
         parse: MeetingParsers.meet,
         isFocus: { MeetingParsers.isParticipantList($0) || MeetingCaptionParser.isRegion($0) })
     static let generic = MeetingProvider(
