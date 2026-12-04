@@ -45,7 +45,7 @@ Nested signing mutates Mach-O bytes. The framework resource build phase refreshe
 
 ## Narrow image execution patch
 
-The selected `mlx-vlm==0.7.12` wheel has synchronous model loading, generation/editing and output encoding inside async image routes. `Patches/manifest.json` guards its exact `mlx_vlm/server/openai.py` SHA-256 and the resulting patched digest. An unexpected wheel/source layout fails packaging and requires a new source review. The patch is idempotent for its known output; it does not maintain a general dependency fork.
+The selected `mlx-vlm==0.8.3` wheel has synchronous model loading, generation/editing and output encoding inside async image routes. `Patches/manifest.json` guards its exact `mlx_vlm/server/openai.py` SHA-256 and the resulting patched digest. An unexpected wheel/source layout fails packaging and requires a new source review. The patch is idempotent for its known output; it does not maintain a general dependency fork.
 
 The packaging transformation preserves both original routes, request parsing, authentication, DTOs, metrics, responses and error behavior. It lifts each complete blocking try/load/generate/encode/error-cleanup block into a synchronous helper and awaits a dedicated serial executor. An ASGI Request never crosses threads and an async handler is never passed to `to_thread`.
 
