@@ -255,6 +255,24 @@ def preview_appcast(records):
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
+def preview_items(github, *, verify_feed=None):
+    records = release_items(github, github.releases(), verify_feed=verify_feed)
+    repository_url = f"https://github.com/{github.repository}"
+    for _, _, item in records:
+        enclosure = item.find("enclosure")
+        # parse_item has validated the source repository, tag, and archive name.
+        # Pre-transfer feeds still name the old repository, which no longer redirects.
+        source_url, archive_path = enclosure.get("url").split("/releases/download/")
+        if source_url != repository_url:
+            enclosure.set("url", f"{repository_url}/releases/download/{archive_path}")
+            tag, _ = archive_path.split("/")
+            link = item.find("link")
+            if link is not None and link.text == f"{source_url}/releases/tag/{tag}":
+                link.text = f"{repository_url}/releases/tag/{tag}"
+        github.request(enclosure.get("url"), head=True)
+    return records
+
+
 def validate_preview_release(preview):
     if preview.get("tag_name") != PREVIEW_TAG or preview.get("prerelease") is not True or preview.get("draft"):
         raise ValueError("The preview release must be a published prerelease; it must never be marked latest/stable")
@@ -286,7 +304,7 @@ def publish_preview(github, output_path, *, sign_feed=None, verify_feed=None):
         from sparkle_feed import sign_feed as sign_fork_feed, verify_feed_bytes
         sign_feed = sign_feed or sign_fork_feed
         verify_feed = verify_feed or verify_feed_bytes
-    records = release_items(github, github.releases(), check_downloads=True, verify_feed=verify_feed)
+    records = preview_items(github, verify_feed=verify_feed)
     if not records:
         raise ValueError("No completed macOS releases are available for the preview feed")
     data = preview_appcast(records)
@@ -495,7 +513,7 @@ def main():
         publish_preview(GitHub(args.repository), args.output)
     else:
         github = GitHub(args.repository)
-        records = release_items(github, github.releases(), check_downloads=True)
+        records = preview_items(github)
         # This command only generates a local feed; publish-preview uploads it.
         atomic_write(args.output, preview_appcast(records))
         print(f"Validated preview appcast with {len(records)} releases: {args.output}")
