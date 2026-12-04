@@ -49,3 +49,8 @@ xcode-lifecycle-smoke: xcode-build
 xcode-local-run: xcode-build
 	python3 scripts/sign_macos_local.py $(abspath $(NATIV_APP))
 	NATIV_ALLOW_ADHOC_DEVELOPMENT=YES ./scripts/open_macos_debug.sh $(abspath $(NATIV_APP))
+
+.PHONY: localize
+# After a build: merge newly extracted UI strings into the String Catalog (see scripts/localize.py).
+localize:
+	python3 scripts/localize.py sync

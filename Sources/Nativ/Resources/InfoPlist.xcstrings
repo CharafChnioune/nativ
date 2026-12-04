@@ -1,0 +1,54 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ records your microphone for dictation, voice notes, and meeting capture."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ neemt je microfoon op voor dicteren, spraaknotities en meeting-opnames."
+          }
+        }
+      }
+    },
+    "NSAudioCaptureUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ records system audio when you start an audio capture."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ neemt het systeemgeluid op wanneer je een audio-opname start."
+          }
+        }
+      }
+    },
+    "NSScreenCaptureUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ uses ScreenCaptureKit to record system audio when you start an audio capture."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ gebruikt ScreenCaptureKit om het systeemgeluid op te nemen wanneer je een audio-opname start."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,5120 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "#%lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "#%1$lld %2$@"
+          }
+        }
+      }
+    },
+    "%@  %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@  %2$@"
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ %@ permission" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ permission"
+          }
+        }
+      }
+    },
+    "%@ %@ voice sample" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ voice sample"
+          }
+        }
+      }
+    },
+    "%@ %@ · Stored on this Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ · Stored on this Mac"
+          }
+        }
+      }
+    },
+    "%@ (Default)" : {
+
+    },
+    "%@ (Return)" : {
+
+    },
+    "%@ / %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "%@ / %@ tokens" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ / %2$@ tokens"
+          }
+        }
+      }
+    },
+    "%@ allocated" : {
+
+    },
+    "%@ available" : {
+
+    },
+    "%@ copied" : {
+
+    },
+    "%@ detected" : {
+
+    },
+    "%@ device" : {
+
+    },
+    "%@ device image" : {
+
+    },
+    "%@ exported" : {
+
+    },
+    "%@ granted" : {
+
+    },
+    "%@ linked" : {
+
+    },
+    "%@ opens in this folder. The last folder is remembered for this tool." : {
+
+    },
+    "%@ progress" : {
+
+    },
+    "%@ prompt tokens in total" : {
+
+    },
+    "%@ providers and runtimes" : {
+
+    },
+    "%@ reused · %@ processed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ reused · %2$@ processed"
+          }
+        }
+      }
+    },
+    "%@ reused · processed count unavailable" : {
+
+    },
+    "%@ tokens" : {
+
+    },
+    "%@ words" : {
+
+    },
+    "%@ workspace" : {
+
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ free" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ free"
+          }
+        }
+      }
+    },
+    "%@ · %@ sec" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ sec"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%@ · Revision %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · Revision %2$lld"
+          }
+        }
+      }
+    },
+    "%@ — %@\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ — %2$@\n%3$@"
+          }
+        }
+      }
+    },
+    "%@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@, %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld"
+          }
+        }
+      }
+    },
+    "%@: %.1f" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$.1f"
+          }
+        }
+      }
+    },
+    "%@: %.2f–%.2f s (capture clock)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$.2f–%3$.2f s (capture clock)"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@–%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@–%2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@"
+          }
+        }
+      }
+    },
+    "%lld %@ applied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@ applied"
+          }
+        }
+      }
+    },
+    "%lld %@ in %lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@ in %3$lld %4$@"
+          }
+        }
+      }
+    },
+    "%lld / %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "%lld WPM" : {
+
+    },
+    "%lld capabilities selected" : {
+
+    },
+    "%lld fit" : {
+
+    },
+    "%lld lines" : {
+
+    },
+    "%lld lines added, %lld lines removed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld lines added, %2$lld lines removed"
+          }
+        }
+      }
+    },
+    "%lld models · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld models · %2$@"
+          }
+        }
+      }
+    },
+    "%lld more used earlier — choose a longer period" : {
+
+    },
+    "%lld need retry" : {
+
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld characters" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld characters"
+          }
+        }
+      }
+    },
+    "%lld of %lld meetings checked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld meetings checked"
+          }
+        }
+      }
+    },
+    "%lld of %lld meetings checked, %lld remaining" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld meetings checked, %3$lld remaining"
+          }
+        }
+      }
+    },
+    "%lld of %lld speakers linked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld speakers linked"
+          }
+        }
+      }
+    },
+    "%lld passages" : {
+
+    },
+    "%lld percent" : {
+
+    },
+    "%lld possible voice %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld possible voice %2$@"
+          }
+        }
+      }
+    },
+    "%lld px" : {
+
+    },
+    "%lld remaining" : {
+
+    },
+    "%lld seconds" : {
+
+    },
+    "%lld sections" : {
+
+    },
+    "%lld selected" : {
+
+    },
+    "%lld shown" : {
+
+    },
+    "%lld words" : {
+
+    },
+    "%lld × %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld × %2$lld"
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+
+    },
+    "%lld%@ messages · %lld%@ files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld%2$@ messages · %3$lld%4$@ files"
+          }
+        }
+      }
+    },
+    "%lld." : {
+
+    },
+    "%lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "%lld×%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld×%2$lld"
+          }
+        }
+      }
+    },
+    "%lld–%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "+%lld" : {
+
+    },
+    "/Applications/Humla.app/Contents/MacOS/humla-mcp" : {
+
+    },
+    "0:08" : {
+
+    },
+    "1 line" : {
+
+    },
+    "1.25×" : {
+
+    },
+    "1.5×" : {
+
+    },
+    "1×" : {
+
+    },
+    "2×" : {
+
+    },
+    "42 MB · Downloads on first use" : {
+
+    },
+    "A" : {
+
+    },
+    "A familiar name in every meeting" : {
+
+    },
+    "A mistaken match? Change the person in that meeting’s Speakers panel. Other meeting links stay the same." : {
+
+    },
+    "A secure random key is ready. Edit or replace it before saving if you prefer your own value." : {
+
+    },
+    "A speaker number belongs to one recording. This profile keeps the same person connected across meetings." : {
+
+    },
+    "API key" : {
+
+    },
+    "About 10 minutes ago" : {
+
+    },
+    "About Nativ · Live Translate fork" : {
+
+    },
+    "About auto compaction" : {
+
+    },
+    "Accept" : {
+
+    },
+    "Accept all" : {
+
+    },
+    "Accept model layers from other Macs (node)" : {
+
+    },
+    "Access" : {
+
+    },
+    "Access level" : {
+
+    },
+    "Account identity (required for safe recovery)" : {
+
+    },
+    "Account region" : {
+
+    },
+    "Acknowledge possible ongoing execution and charges" : {
+
+    },
+    "Action" : {
+
+    },
+    "Action list" : {
+
+    },
+    "Action list: %@" : {
+
+    },
+    "Actions" : {
+
+    },
+    "Actions for %@" : {
+
+    },
+    "Active Credential" : {
+
+    },
+    "Active model" : {
+
+    },
+    "Adapter unavailable" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add Capabilities" : {
+
+    },
+    "Add Folder…" : {
+
+    },
+    "Add Hugging Face Token" : {
+
+    },
+    "Add Kit" : {
+
+    },
+    "Add MCP Server" : {
+
+    },
+    "Add Microphone" : {
+
+    },
+    "Add Recording" : {
+
+    },
+    "Add Server API Token" : {
+
+    },
+    "Add Skill" : {
+
+    },
+    "Add Token" : {
+
+    },
+    "Add Tool" : {
+
+    },
+    "Add a reference image" : {
+
+    },
+    "Add a title" : {
+
+    },
+    "Add title" : {
+
+    },
+    "Add to Favorites" : {
+
+    },
+    "Add to chat" : {
+
+    },
+    "Added to the system prompt for new chats. Existing chats keep their original personalization. Edit in Settings → Personalization." : {
+
+    },
+    "Adjust the selected microphone’s input volume" : {
+
+    },
+    "Advanced" : {
+
+    },
+    "All" : {
+
+    },
+    "All %lld moments" : {
+
+    },
+    "All Sensors" : {
+
+    },
+    "All capabilities" : {
+
+    },
+    "All integrations" : {
+
+    },
+    "All locally stored dictation transcripts and retained dictation audio will be permanently deleted." : {
+
+    },
+    "All models" : {
+
+    },
+    "All results" : {
+
+    },
+    "All set aside for now" : {
+
+    },
+    "All sources" : {
+
+    },
+    "All speakers" : {
+
+    },
+    "All windows share this session. Sleep, lock and extension removal stop capture; resuming is always explicit." : {
+
+    },
+    "Allow" : {
+
+    },
+    "Allow Beta Updates" : {
+
+    },
+    "Allow HTTP to a private development address" : {
+
+    },
+    "An API key provides basic security if you’re running Nativ on a shared network." : {
+
+    },
+    "An original recording released by its speaker for TTS. Downloads under 350 KB; pronunciation, expression and cross-language quality still need your assessment." : {
+
+    },
+    "Animate" : {
+
+    },
+    "Annotate" : {
+
+    },
+    "Anyone with your Nativ server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks." : {
+
+    },
+    "Appearance" : {
+
+    },
+    "Apple speech is an explicit optional renderer. Its language and voice depend on the installed system voices." : {
+
+    },
+    "Applies only to %@ in this meeting." : {
+
+    },
+    "Applies to new and regenerated summaries." : {
+
+    },
+    "Applies to new requests. You can still stop a response when No limit is selected." : {
+
+    },
+    "Applying endpoint change — restarting server in %lld %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Applying endpoint change — restarting server in %1$lld %2$@…"
+          }
+        }
+      }
+    },
+    "Applying settings to the running server…" : {
+
+    },
+    "Arguments" : {
+
+    },
+    "Arguments arrive as JSON on stdin. Return the tool result on stdout." : {
+
+    },
+    "Artifacts" : {
+
+    },
+    "Ask" : {
+
+    },
+    "Ask the agent to create a draft pull request for this branch" : {
+
+    },
+    "Assistant" : {
+
+    },
+    "Attachment cannot be used" : {
+
+    },
+    "Audio" : {
+
+    },
+    "Audio Capture" : {
+
+    },
+    "Audio Library" : {
+
+    },
+    "Audio Source" : {
+
+    },
+    "Audio file unavailable" : {
+
+    },
+    "Audio route" : {
+
+    },
+    "Audio waveform" : {
+
+    },
+    "Authenticate Hub requests and downloads for gated models." : {
+
+    },
+    "Authorization" : {
+
+    },
+    "Auto" : {
+
+    },
+    "Auto (%@)" : {
+
+    },
+    "Auto (%lld)" : {
+
+    },
+    "Auto compact" : {
+
+    },
+    "Auto infers the language from your transcript. Select a language to override it." : {
+
+    },
+    "Auto uses the model’s recommended steps and guidance." : {
+
+    },
+    "Automatic" : {
+
+    },
+    "Automatic matching on" : {
+
+    },
+    "Automatic within this pair · experimental" : {
+
+    },
+    "Automatic · e.g. C major" : {
+
+    },
+    "Average TTFT" : {
+
+    },
+    "BPM · 30–300" : {
+
+    },
+    "Back" : {
+
+    },
+    "Back 10 seconds" : {
+
+    },
+    "Back to new tab" : {
+
+    },
+    "Baseline" : {
+
+    },
+    "Bearer …" : {
+
+    },
+    "Both languages must work in each selected model. Short, mixed or ambiguous input stops before speech; choose a direction and retranslate the retained recording. Detection scores are not translation-quality measurements." : {
+
+    },
+    "Branch changes, including uncommitted edits and new files" : {
+
+    },
+    "Bring back %lld set aside" : {
+
+    },
+    "Bring back speakers" : {
+
+    },
+    "Browse files created in this chat" : {
+
+    },
+    "Browsing capability" : {
+
+    },
+    "Bucket end" : {
+
+    },
+    "Bucket start" : {
+
+    },
+    "Built into Nativ and transcribes in the app." : {
+
+    },
+    "Built-in" : {
+
+    },
+    "Bytes per second" : {
+
+    },
+    "CLI" : {
+
+    },
+    "CSV…" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Cancel (Esc)" : {
+
+    },
+    "Cancel and remove download" : {
+
+    },
+    "Cancel annotation" : {
+
+    },
+    "Cancel dictation" : {
+
+    },
+    "Cancel editing" : {
+
+    },
+    "Cancel installation" : {
+
+    },
+    "Cancel preparation" : {
+
+    },
+    "Canonical preview ready" : {
+
+    },
+    "Capabilities" : {
+
+    },
+    "Capabilities and measured evidence" : {
+
+    },
+    "Capability" : {
+
+    },
+    "Captions" : {
+
+    },
+    "Capture Sound" : {
+
+    },
+    "Capture audio, then transcribe it locally when you finish." : {
+
+    },
+    "Change" : {
+
+    },
+    "Change Folder…" : {
+
+    },
+    "Change person for this meeting…" : {
+
+    },
+    "Change project" : {
+
+    },
+    "Change the project for this chat" : {
+
+    },
+    "Changes apply on the next request. The model may reload while the server stays running." : {
+
+    },
+    "Changes take effect immediately, including outside Nativ." : {
+
+    },
+    "Change…" : {
+
+    },
+    "Changing a person here affects only this recording. Rename a profile to update its name everywhere." : {
+
+    },
+    "Chart display" : {
+
+    },
+    "Chat" : {
+
+    },
+    "Chat Response Timeout" : {
+
+    },
+    "Chat on one side." : {
+
+    },
+    "Check Again" : {
+
+    },
+    "Check against list" : {
+
+    },
+    "Check for Updates…" : {
+
+    },
+    "Checking model download…" : {
+
+    },
+    "Checking…" : {
+
+    },
+    "China" : {
+
+    },
+    "Choose External Location…" : {
+
+    },
+    "Choose Folder…" : {
+
+    },
+    "Choose Model" : {
+
+    },
+    "Choose Your First Model" : {
+
+    },
+    "Choose a %@" : {
+
+    },
+    "Choose a folder to create a project" : {
+
+    },
+    "Choose a model and describe what you want to create. Generation continues while the server remains running." : {
+
+    },
+    "Choose a model and project folder to generate the command." : {
+
+    },
+    "Choose a model that supports tool calling to use these tools." : {
+
+    },
+    "Choose a model voice" : {
+
+    },
+    "Choose a person" : {
+
+    },
+    "Choose a person to hear their voice from another linked meeting." : {
+
+    },
+    "Choose a profile" : {
+
+    },
+    "Choose an installed model as the drafter" : {
+
+    },
+    "Choose an installed model, or use Automatic for built-in transcription on macOS 27 and later." : {
+
+    },
+    "Choose an installed voice" : {
+
+    },
+    "Choose another profile" : {
+
+    },
+    "Choose another speaker or show all speakers." : {
+
+    },
+    "Choose how Nativ asks for approval" : {
+
+    },
+    "Choose how Nativ responds. Style changes apply to new chats." : {
+
+    },
+    "Choose how much emoji and formatting Nativ uses. Changes apply to new chats." : {
+
+    },
+    "Choose someone else" : {
+
+    },
+    "Choose the capabilities this scheduled task can use." : {
+
+    },
+    "Choose the folder where standalone chats may create and edit files." : {
+
+    },
+    "Choose the folder where standalone chats may read and search." : {
+
+    },
+    "Choose the model to use for %@." : {
+
+    },
+    "Choose the model usage period" : {
+
+    },
+    "Choose the provider used for web search." : {
+
+    },
+    "Choose the provider used to read source pages." : {
+
+    },
+    "Choose the start and finish cues used across all audio capture." : {
+
+    },
+    "Choose voice recording…" : {
+
+    },
+    "Choose which metrics appear in the macOS menu bar" : {
+
+    },
+    "Choose your microphone and verify its level before recording." : {
+
+    },
+    "Choose…" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear All" : {
+
+    },
+    "Clear All Filters" : {
+
+    },
+    "Clear all dictations" : {
+
+    },
+    "Clear all recent dictations?" : {
+
+    },
+    "Clear file search" : {
+
+    },
+    "Clear filters" : {
+
+    },
+    "Clear model search" : {
+
+    },
+    "Clear review search" : {
+
+    },
+    "Clear search" : {
+
+    },
+    "Clear search and filters" : {
+
+    },
+    "Clear selection" : {
+
+    },
+    "Clear speaker search" : {
+
+    },
+    "Clear the name to restore Speaker %lld." : {
+
+    },
+    "Clear transcript search" : {
+
+    },
+    "Clear voice matches link automatically across meetings. You can rename a profile or correct a person here." : {
+
+    },
+    "Clear website data" : {
+
+    },
+    "Clear website data?" : {
+
+    },
+    "Clear website data…" : {
+
+    },
+    "Clients send this value as an Authorization Bearer token." : {
+
+    },
+    "Close" : {
+
+    },
+    "Close %@" : {
+
+    },
+    "Close access levels" : {
+
+    },
+    "Close model details" : {
+
+    },
+    "Close player" : {
+
+    },
+    "Close preview" : {
+
+    },
+    "Close search" : {
+
+    },
+    "Close search (Esc)" : {
+
+    },
+    "Close speakers panel" : {
+
+    },
+    "Cluster" : {
+
+    },
+    "Coding agent" : {
+
+    },
+    "Collapse %@" : {
+
+    },
+    "Collapse All Sections" : {
+
+    },
+    "Collapse user activity" : {
+
+    },
+    "Collapsed" : {
+
+    },
+    "Collecting live samples…" : {
+
+    },
+    "Compact" : {
+
+    },
+    "Compaction threshold" : {
+
+    },
+    "Compare with a profile" : {
+
+    },
+    "Complete" : {
+
+    },
+    "Completed" : {
+
+    },
+    "Completed turns appear here. Nothing is saved automatically." : {
+
+    },
+    "Components and licenses" : {
+
+    },
+    "Configure" : {
+
+    },
+    "Configure %@" : {
+
+    },
+    "Configure & Open" : {
+
+    },
+    "Configured" : {
+
+    },
+    "Confirm %@" : {
+
+    },
+    "Connect a remote Nativ server" : {
+
+    },
+    "Connect one or update exclusions." : {
+
+    },
+    "Connected" : {
+
+    },
+    "Connection needs attention" : {
+
+    },
+    "Contain · black background" : {
+
+    },
+    "Continue" : {
+
+    },
+    "Continue from" : {
+
+    },
+    "Continue setup" : {
+
+    },
+    "Conversation" : {
+
+    },
+    "Conversation style" : {
+
+    },
+    "Copied" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy %@" : {
+
+    },
+    "Copy API key" : {
+
+    },
+    "Copy CLI" : {
+
+    },
+    "Copy Markdown" : {
+
+    },
+    "Copy Summary" : {
+
+    },
+    "Copy Transcript" : {
+
+    },
+    "Copy branch name" : {
+
+    },
+    "Copy code" : {
+
+    },
+    "Copy commit ID" : {
+
+    },
+    "Copy completed" : {
+
+    },
+    "Copy content" : {
+
+    },
+    "Copy file name" : {
+
+    },
+    "Copy file path" : {
+
+    },
+    "Copy folder path" : {
+
+    },
+    "Copy options" : {
+
+    },
+    "Copy output" : {
+
+    },
+    "Copy plain text" : {
+
+    },
+    "Copy raw text" : {
+
+    },
+    "Copy source" : {
+
+    },
+    "Copy the active server API token" : {
+
+    },
+    "Correct Speaker %lld link" : {
+
+    },
+    "Correct speaker links for %@" : {
+
+    },
+    "Could not open page" : {
+
+    },
+    "Could not update speaker" : {
+
+    },
+    "Could not update speaker profile" : {
+
+    },
+    "Could not update speakers" : {
+
+    },
+    "Couldn’t Change Model Storage" : {
+
+    },
+    "Couldn’t Save Kit" : {
+
+    },
+    "Couldn’t Update Kits" : {
+
+    },
+    "Couldn’t complete worktree recovery" : {
+
+    },
+    "Couldn’t delete chat" : {
+
+    },
+    "Couldn’t load recommended models." : {
+
+    },
+    "Couldn’t remove tool" : {
+
+    },
+    "Couldn’t save image" : {
+
+    },
+    "Couldn’t send edit" : {
+
+    },
+    "Create" : {
+
+    },
+    "Create a %@" : {
+
+    },
+    "Create a custom Kit" : {
+
+    },
+    "Create a new external generation?" : {
+
+    },
+    "Create a profile for %@" : {
+
+    },
+    "Create a profile to get started." : {
+
+    },
+    "Create a task to run a prompt automatically on a recurring schedule." : {
+
+    },
+    "Create a transcript to turn this recording into searchable text and a summary." : {
+
+    },
+    "Create and link" : {
+
+    },
+    "Create profile" : {
+
+    },
+    "Create pull request" : {
+
+    },
+    "Create with Music" : {
+
+    },
+    "Create with Video" : {
+
+    },
+    "Create your first profile" : {
+
+    },
+    "Created by you" : {
+
+    },
+    "Creates a reusable profile and links it to this voice. Voice recognition can be enabled from the profile." : {
+
+    },
+    "Creating summary" : {
+
+    },
+    "Crop · centered fill" : {
+
+    },
+    "Current session diagnostics (not acoustic latency)" : {
+
+    },
+    "Current turn · may be revised" : {
+
+    },
+    "Currently processing" : {
+
+    },
+    "Customize Menu Bar" : {
+
+    },
+    "DFlash" : {
+
+    },
+    "Dashboard" : {
+
+    },
+    "Date" : {
+
+    },
+    "Day" : {
+
+    },
+    "Decision" : {
+
+    },
+    "Decline meeting transcription" : {
+
+    },
+    "Decode" : {
+
+    },
+    "Decode metrics" : {
+
+    },
+    "Decode speed" : {
+
+    },
+    "Decrease Chat Font Size" : {
+
+    },
+    "Default" : {
+
+    },
+    "Default values are unavailable. Auto still uses the model’s defaults when generating." : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete %@" : {
+
+    },
+    "Delete %@?" : {
+
+    },
+    "Delete %lld %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete %1$lld %2$@?"
+          }
+        }
+      }
+    },
+    "Delete %lld items?" : {
+
+    },
+    "Delete Cache" : {
+
+    },
+    "Delete Cache…" : {
+
+    },
+    "Delete Chats" : {
+
+    },
+    "Delete Kit?" : {
+
+    },
+    "Delete MCP server?" : {
+
+    },
+    "Delete Model" : {
+
+    },
+    "Delete Models" : {
+
+    },
+    "Delete Model…" : {
+
+    },
+    "Delete Recording" : {
+
+    },
+    "Delete Selected" : {
+
+    },
+    "Delete Task and Chats" : {
+
+    },
+    "Delete Task, Keep Chats" : {
+
+    },
+    "Delete cache?" : {
+
+    },
+    "Delete chat?" : {
+
+    },
+    "Delete dictation" : {
+
+    },
+    "Delete dictation?" : {
+
+    },
+    "Delete from the work pane" : {
+
+    },
+    "Delete permanently" : {
+
+    },
+    "Delete profile" : {
+
+    },
+    "Delete recording?" : {
+
+    },
+    "Delete scheduled task?" : {
+
+    },
+    "Delete selected" : {
+
+    },
+    "Delete skill?" : {
+
+    },
+    "Delete speaker profile?" : {
+
+    },
+    "Delete this action list" : {
+
+    },
+    "Deletes the model and turns Smart Search off" : {
+
+    },
+    "Deleting a worktree chat saves a recoverable snapshot here." : {
+
+    },
+    "Deleting cache" : {
+
+    },
+    "Deleting model" : {
+
+    },
+    "Deny" : {
+
+    },
+    "Deny (Esc)" : {
+
+    },
+    "Derived from the command if left empty" : {
+
+    },
+    "Describe the edit…" : {
+
+    },
+    "Describe the music…" : {
+
+    },
+    "Describe the video…" : {
+
+    },
+    "Deselect All" : {
+
+    },
+    "Details" : {
+
+    },
+    "Developer" : {
+
+    },
+    "Dictation Activity" : {
+
+    },
+    "Direction mode" : {
+
+    },
+    "Directory" : {
+
+    },
+    "Disable %@" : {
+
+    },
+    "Disconnected" : {
+
+    },
+    "Discovery never loads models or starts paid work." : {
+
+    },
+    "Disk usage" : {
+
+    },
+    "Dismiss" : {
+
+    },
+    "Dismiss last decision" : {
+
+    },
+    "Dismiss model loading error" : {
+
+    },
+    "Dismiss setup progress" : {
+
+    },
+    "Dismiss update" : {
+
+    },
+    "Dismiss warning" : {
+
+    },
+    "Dismisses this suggestion" : {
+
+    },
+    "Display frame rate" : {
+
+    },
+    "Documented ≠ technically tested ≠ qualified" : {
+
+    },
+    "Documents, code, and HTML pages created in this chat appear here. You can also import a file." : {
+
+    },
+    "Done" : {
+
+    },
+    "Double-click to rename" : {
+
+    },
+    "Download" : {
+
+    },
+    "Download actions" : {
+
+    },
+    "Download and use %@" : {
+
+    },
+    "Download model" : {
+
+    },
+    "Download or add a compatible model to a configured local model path." : {
+
+    },
+    "Download paused" : {
+
+    },
+    "Download progress" : {
+
+    },
+    "Downloaded · 42 MB" : {
+
+    },
+    "Downloading model… %lld%%" : {
+
+    },
+    "Downloading speaker model…" : {
+
+    },
+    "Downloads a voice model (about 42 MB) the first time. Voice matching runs locally." : {
+
+    },
+    "Downloads continue in the background" : {
+
+    },
+    "Download…" : {
+
+    },
+    "Drag to move" : {
+
+    },
+    "Drop files here" : {
+
+    },
+    "Due" : {
+
+    },
+    "Due (YYYY-MM-DD)" : {
+
+    },
+    "Duration" : {
+
+    },
+    "Duration %@" : {
+
+    },
+    "Dutch is in the speech list, but not the published text-language list. Dutch translation remains experimental. Unsupported speech targets are refused." : {
+
+    },
+    "EAGLE3" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Edit MCP Server" : {
+
+    },
+    "Edit Skill" : {
+
+    },
+    "Edit Tool" : {
+
+    },
+    "Edit as JSON" : {
+
+    },
+    "Edit label for this meeting" : {
+
+    },
+    "Edit last message" : {
+
+    },
+    "Edit meeting label" : {
+
+    },
+    "Edit message" : {
+
+    },
+    "Edit profile" : {
+
+    },
+    "Edit request" : {
+
+    },
+    "Edit speaker %lld label for this meeting" : {
+
+    },
+    "Edit speaker profile" : {
+
+    },
+    "Edit…" : {
+
+    },
+    "Emoji usage" : {
+
+    },
+    "Enable" : {
+
+    },
+    "Enable %@" : {
+
+    },
+    "Enable All" : {
+
+    },
+    "Enable Missing" : {
+
+    },
+    "Enable Thinking" : {
+
+    },
+    "Enable a ready-made set of capabilities for every chat." : {
+
+    },
+    "Enable automatic caching" : {
+
+    },
+    "Enable drafter" : {
+
+    },
+    "Enable or restore this extension from the Extensions page." : {
+
+    },
+    "Enable this profile" : {
+
+    },
+    "Enable this unqualified profile for deliberate testing" : {
+
+    },
+    "Enabled" : {
+
+    },
+    "Enabled globally" : {
+
+    },
+    "Enables the missing Kit capabilities" : {
+
+    },
+    "Enables this Kit" : {
+
+    },
+    "Endpoint category" : {
+
+    },
+    "Enforce JSON schema" : {
+
+    },
+    "Enter a word or phrase to activate this command." : {
+
+    },
+    "Enter full view" : {
+
+    },
+    "Enter split view" : {
+
+    },
+    "Every day" : {
+
+    },
+    "Exact transcript of the voice recording" : {
+
+    },
+    "Excel (.xlsx)…" : {
+
+    },
+    "Exclude from all microphone use" : {
+
+    },
+    "Excluded Microphones" : {
+
+    },
+    "Exclusions are remembered when a microphone reconnects and only apply within Nativ." : {
+
+    },
+    "Existing profile" : {
+
+    },
+    "Expand %@" : {
+
+    },
+    "Expand user activity" : {
+
+    },
+    "Expanded" : {
+
+    },
+    "Experimental · not qualified" : {
+
+    },
+    "Export" : {
+
+    },
+    "Export Failed" : {
+
+    },
+    "Export Original" : {
+
+    },
+    "Export file" : {
+
+    },
+    "Export selected" : {
+
+    },
+    "Export…" : {
+
+    },
+    "Extension Unavailable" : {
+
+    },
+    "External Drive Connected" : {
+
+    },
+    "External Drive Unavailable" : {
+
+    },
+    "Family" : {
+
+    },
+    "Features" : {
+
+    },
+    "File Read" : {
+
+    },
+    "File Write" : {
+
+    },
+    "File actions" : {
+
+    },
+    "File editing is confined to this folder. Protected instruction and credential configuration files still require confirmation." : {
+
+    },
+    "File editing remains unavailable in standalone chats until a folder is selected. Project chats use their project folder." : {
+
+    },
+    "File name" : {
+
+    },
+    "File path" : {
+
+    },
+    "File unavailable" : {
+
+    },
+    "Files" : {
+
+    },
+    "Files options" : {
+
+    },
+    "Filter" : {
+
+    },
+    "Filter transcript by speaker" : {
+
+    },
+    "Filter transcription models" : {
+
+    },
+    "Find a speaker" : {
+
+    },
+    "Find a speaker or meeting" : {
+
+    },
+    "Find actions" : {
+
+    },
+    "Find in Chat…" : {
+
+    },
+    "Find in chat" : {
+
+    },
+    "Find in chat (⌘F)" : {
+
+    },
+    "Find in this chat" : {
+
+    },
+    "Find in transcript" : {
+
+    },
+    "Find in transcript or speaker names" : {
+
+    },
+    "Find messages and saved files from any conversation." : {
+
+    },
+    "Finding models for this Mac…" : {
+
+    },
+    "Finish Download" : {
+
+    },
+    "Finish Setup" : {
+
+    },
+    "Finish selecting installed models" : {
+
+    },
+    "Fixed direction" : {
+
+    },
+    "Follow playback" : {
+
+    },
+    "For example, enter" : {
+
+    },
+    "Forward" : {
+
+    },
+    "Forward 10 seconds" : {
+
+    },
+    "From" : {
+
+    },
+    "From %@ in the recording" : {
+
+    },
+    "General" : {
+
+    },
+    "Generate" : {
+
+    },
+    "Generate New" : {
+
+    },
+    "Generate Secure Token" : {
+
+    },
+    "Generate summary" : {
+
+    },
+    "Generate transcript" : {
+
+    },
+    "Generated lyrics" : {
+
+    },
+    "Generation description" : {
+
+    },
+    "Generation details" : {
+
+    },
+    "Generation saved · reconnect to its original server to view this job." : {
+
+    },
+    "Get an overview, key points, and action items. The transcript is available in the Transcript tab." : {
+
+    },
+    "Global" : {
+
+    },
+    "Global Voice Shortcuts" : {
+
+    },
+    "Go to Chat" : {
+
+    },
+    "Go to original message" : {
+
+    },
+    "Granted" : {
+
+    },
+    "Group artifacts" : {
+
+    },
+    "Group by" : {
+
+    },
+    "Group by %lld" : {
+
+    },
+    "Grouping by chat is off while searching" : {
+
+    },
+    "Guidance" : {
+
+    },
+    "Guided setup" : {
+
+    },
+    "HTTPS endpoint" : {
+
+    },
+    "Hands-Free" : {
+
+    },
+    "Hands-free" : {
+
+    },
+    "Health lane" : {
+
+    },
+    "Height" : {
+
+    },
+    "Hey Nativ" : {
+
+    },
+    "Hidden" : {
+
+    },
+    "Hide API key" : {
+
+    },
+    "Hide Find in Chat" : {
+
+    },
+    "Hide activity details" : {
+
+    },
+    "Hide call details" : {
+
+    },
+    "Hide model configuration" : {
+
+    },
+    "Hide pinned summary" : {
+
+    },
+    "Hide session" : {
+
+    },
+    "Hide value" : {
+
+    },
+    "Hide work pane" : {
+
+    },
+    "Highlighted" : {
+
+    },
+    "History" : {
+
+    },
+    "Hold modifier keys, or combine them with another key." : {
+
+    },
+    "Host" : {
+
+    },
+    "Hovered %@" : {
+
+    },
+    "Hovered day" : {
+
+    },
+    "Hovered time" : {
+
+    },
+    "Hovered usage" : {
+
+    },
+    "Hugging Face Authentication" : {
+
+    },
+    "Hugging Face Cache" : {
+
+    },
+    "Hugging Face Hub" : {
+
+    },
+    "Hugging Face authentication error" : {
+
+    },
+    "Hugging Face token" : {
+
+    },
+    "Human meaning, naturalness, prosody and emotional intent still need structured review. Qualified warm/cold latency percentiles and acoustic stop-to-silence are unavailable. Other model combinations and Macs with 128 GB have not been measured." : {
+
+    },
+    "I accept unqualified automatic direction for this pair" : {
+
+    },
+    "I am using headphones for speech playback" : {
+
+    },
+    "I explicitly choose this experimental local route" : {
+
+    },
+    "I have a separate license approving this deployment" : {
+
+    },
+    "I have reviewed and accept the model and component licenses" : {
+
+    },
+    "Identifies speakers across the entire recording before transcription. Speaker IDs stay consistent throughout long recordings." : {
+
+    },
+    "Identifying speakers" : {
+
+    },
+    "Ignored files excluded" : {
+
+    },
+    "Image Settings" : {
+
+    },
+    "Image fit" : {
+
+    },
+    "Image settings" : {
+
+    },
+    "Image to Video" : {
+
+    },
+    "Import" : {
+
+    },
+    "Import a chat archive" : {
+
+    },
+    "Import chat" : {
+
+    },
+    "Import file" : {
+
+    },
+    "Import…" : {
+
+    },
+    "In progress" : {
+
+    },
+    "Include system audio" : {
+
+    },
+    "Include system audio in recordings" : {
+
+    },
+    "Included in recordings" : {
+
+    },
+    "Incomplete download" : {
+
+    },
+    "Incomplete input: %lld interval(s). Repeat the affected speech; the transcript is not continuous." : {
+
+    },
+    "Incomplete transcript" : {
+
+    },
+    "Incomplete transcript. Transcription reached its output limit." : {
+
+    },
+    "Incomplete turn" : {
+
+    },
+    "Increase Chat Font Size" : {
+
+    },
+    "Initial evaluation profile: Whisper large-v3-turbo → Gemma 4 E4B → LFM3-Omni. Combined memory and voice quality need qualification on each Mac and workload." : {
+
+    },
+    "Input" : {
+
+    },
+    "Input level" : {
+
+    },
+    "Input paused" : {
+
+    },
+    "Input tokens" : {
+
+    },
+    "Input volume" : {
+
+    },
+    "Inspect / try" : {
+
+    },
+    "Install" : {
+
+    },
+    "Install %@, then return here and refresh its status." : {
+
+    },
+    "Install a %@ on-device model to search artifacts by their contents." : {
+
+    },
+    "Install a %@ on-device model to search artifacts by their contents. You can also do this later in Settings." : {
+
+    },
+    "Installation uses the server's pinned component manifest and checks disk capacity and integrity. Weights and gated licenses require your deliberate approval; an unqualified profile stays unavailable until its hardware and license checks pass." : {
+
+    },
+    "Installed" : {
+
+    },
+    "Installed Drafters" : {
+
+    },
+    "Instructions" : {
+
+    },
+    "Instrumental" : {
+
+    },
+    "Instrumental preference (prompt hint)" : {
+
+    },
+    "Integration error" : {
+
+    },
+    "Integrations" : {
+
+    },
+    "Interrupt" : {
+
+    },
+    "Interrupt speech" : {
+
+    },
+    "Is %@ %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is %1$@ %2$@?"
+          }
+        }
+      }
+    },
+    "Item" : {
+
+    },
+    "JSON schema" : {
+
+    },
+    "JavaScript: %@" : {
+
+    },
+    "Job %@" : {
+
+    },
+    "Jump to %@" : {
+
+    },
+    "Jump to %@ in the recording" : {
+
+    },
+    "Keep Chats" : {
+
+    },
+    "Keep Download" : {
+
+    },
+    "Keep label" : {
+
+    },
+    "Keep models resident · more memory, faster reuse" : {
+
+    },
+    "Keep the current passage in view as the recording plays" : {
+
+    },
+    "Keeps your selected microphone active and a short audio history in memory. Your local speech model confirms the wake phrase." : {
+
+    },
+    "Key hint" : {
+
+    },
+    "Kit actions" : {
+
+    },
+    "Kit name" : {
+
+    },
+    "Kit status: %@" : {
+
+    },
+    "Kits" : {
+
+    },
+    "LFM3-Omni uses the selected fixed direction. Automatic direction is available experimentally in the explicit local cascade." : {
+
+    },
+    "LFM3-Omni · direct (experimental)" : {
+
+    },
+    "LFM3-Omni · same model, two passes (experimental)" : {
+
+    },
+    "LLM prompts" : {
+
+    },
+    "Language" : {
+
+    },
+    "Language direction" : {
+
+    },
+    "Last meeting %@" : {
+
+    },
+    "Later" : {
+
+    },
+    "Learn more" : {
+
+    },
+    "Learn more about access levels" : {
+
+    },
+    "Limit thinking" : {
+
+    },
+    "Link" : {
+
+    },
+    "Link a recording to this profile first so Nativ can learn from confirmed speech." : {
+
+    },
+    "Link to %@" : {
+
+    },
+    "Link to a profile" : {
+
+    },
+    "Link to action list" : {
+
+    },
+    "Linked profile" : {
+
+    },
+    "Linked to %@" : {
+
+    },
+    "Listen for hey nativ" : {
+
+    },
+    "Listening" : {
+
+    },
+    "Listening mode" : {
+
+    },
+    "Live" : {
+
+    },
+    "Live performance monitoring and hardware health for this Mac" : {
+
+    },
+    "Live settings could not be applied: %@" : {
+
+    },
+    "Live turn/phrase translation; no full-duplex claim. Original recordings are required to qualify each direction and voice." : {
+
+    },
+    "Load Anyway" : {
+
+    },
+    "Load each step separately · lower peak memory" : {
+
+    },
+    "Load per Core" : {
+
+    },
+    "Loading README…" : {
+
+    },
+    "Loading page" : {
+
+    },
+    "Local AI, native to your Mac." : {
+
+    },
+    "Local cascade · choose each model" : {
+
+    },
+    "Local files move to the %@. Generated music and video unlink only their selected generation session usage, then move to the server’s recoverable Trash when no other usages remain. Restore generated originals in their workspace; use Put Back for local files." : {
+
+    },
+    "Local models" : {
+
+    },
+    "Locate Folder…" : {
+
+    },
+    "Log In" : {
+
+    },
+    "Log Out" : {
+
+    },
+    "Looking for actions and decisions…" : {
+
+    },
+    "Looks up a forecast for a place." : {
+
+    },
+    "MEETING NOTES" : {
+
+    },
+    "MTP" : {
+
+    },
+    "Make Nativ feel personal. All settings are stored locally." : {
+
+    },
+    "Manage" : {
+
+    },
+    "Manage Capabilities" : {
+
+    },
+    "Manage local MLX models or find new ones on Hugging Face Hub." : {
+
+    },
+    "Manage model storage and additional model folders" : {
+
+    },
+    "Manage models" : {
+
+    },
+    "Manage personalization" : {
+
+    },
+    "Manage providers and runtimes…" : {
+
+    },
+    "Manage recently deleted worktrees" : {
+
+    },
+    "Manage tool" : {
+
+    },
+    "Manage…" : {
+
+    },
+    "Manual lyrics, preserved exactly" : {
+
+    },
+    "Markdown usage" : {
+
+    },
+    "Match automatically by voice" : {
+
+    },
+    "Maximum tokens per response. With Auto compact, generation is also limited by the space remaining in the context window." : {
+
+    },
+    "Meeting history" : {
+
+    },
+    "Meetings with completed transcripts and existing speaker links are hidden by default. Use Review for remaining unlinked speakers, or Any status to revisit a meeting." : {
+
+    },
+    "Memory pressure %@, %@ used" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Memory pressure %1$@, %2$@ used"
+          }
+        }
+      }
+    },
+    "Memory warning" : {
+
+    },
+    "Merges this speaker into %@, updating the saved speaker assignments for this recording." : {
+
+    },
+    "Message" : {
+
+    },
+    "Messages" : {
+
+    },
+    "Mic" : {
+
+    },
+    "Mic unavailable" : {
+
+    },
+    "Microphone" : {
+
+    },
+    "Microphone input level" : {
+
+    },
+    "Microphone only" : {
+
+    },
+    "MiniMax H3's default weight license excludes the EU, UK, Republic of Korea and USA. A public download does not grant eligibility." : {
+
+    },
+    "Model" : {
+
+    },
+    "Model Configuration" : {
+
+    },
+    "Model Folders" : {
+
+    },
+    "Model README" : {
+
+    },
+    "Model actions" : {
+
+    },
+    "Model actions — stop the server before deleting this model" : {
+
+    },
+    "Model context window" : {
+
+    },
+    "Model isn’t supported" : {
+
+    },
+    "Model memory" : {
+
+    },
+    "Model performance will appear after requests are processed." : {
+
+    },
+    "Model runtime needs repair" : {
+
+    },
+    "Model: %@" : {
+
+    },
+    "Model: %@\nProfile revision: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Model: %1$@\nProfile revision: %2$@"
+          }
+        }
+      }
+    },
+    "Models" : {
+
+    },
+    "Models %@" : {
+
+    },
+    "Models May Not Fit in Memory" : {
+
+    },
+    "Monitor token consumption, request volume, and model performance across this workspace." : {
+
+    },
+    "More message options" : {
+
+    },
+    "More work pane actions" : {
+
+    },
+    "Move this file to Trash and remove it from the chat" : {
+
+    },
+    "Move to Front" : {
+
+    },
+    "Musical hints guide generation; the resulting tempo, key and meter can vary." : {
+
+    },
+    "Mute" : {
+
+    },
+    "Mute speech" : {
+
+    },
+    "My existing account is eligible for MiniMax Music" : {
+
+    },
+    "Name" : {
+
+    },
+    "Name, e.g. Weekly team meeting" : {
+
+    },
+    "Nativ" : {
+
+    },
+    "Nativ Server" : {
+
+    },
+    "Nativ Server session statistics" : {
+
+    },
+    "Nativ Server status" : {
+
+    },
+    "Nativ app icon" : {
+
+    },
+    "Nativ chat with a webpage open beside it, showing %@." : {
+
+    },
+    "Nativ diarizes and transcribes new meetings first, then identifies speakers. Choose Process recordings to include older meetings." : {
+
+    },
+    "Nativ server" : {
+
+    },
+    "Nativ server API key" : {
+
+    },
+    "Nativ validates and saves this as your active Hugging Face login." : {
+
+    },
+    "Nativ works fully without any of these. Enable them only if you want to dictate with %@, take voice notes, or capture meetings — audio and transcription stay local to your Mac." : {
+
+    },
+    "Nativ writes only ~/.codex/nativ.config.toml. Your default Codex app and ~/.codex/config.toml are left unchanged; the local model is selected only for CLI launches using --profile nativ." : {
+
+    },
+    "Native audio" : {
+
+    },
+    "Needs diarization and transcription first" : {
+
+    },
+    "Needs setup" : {
+
+    },
+    "Needs your attention" : {
+
+    },
+    "Needs your review" : {
+
+    },
+    "Nemotron 3 Diarization" : {
+
+    },
+    "New" : {
+
+    },
+    "New Chat" : {
+
+    },
+    "New Chat in %@" : {
+
+    },
+    "New HTML page" : {
+
+    },
+    "New MCP Server" : {
+
+    },
+    "New Recording" : {
+
+    },
+    "New Scheduled Task" : {
+
+    },
+    "New Skill" : {
+
+    },
+    "New Window" : {
+
+    },
+    "New action list" : {
+
+    },
+    "New action list…" : {
+
+    },
+    "New chat" : {
+
+    },
+    "New document" : {
+
+    },
+    "New draft" : {
+
+    },
+    "New extensions available" : {
+
+    },
+    "New meetings are processed automatically after transcription." : {
+
+    },
+    "New meetings update profiles automatically. Use Process recordings to choose older meetings." : {
+
+    },
+    "New paid Music API access ended on August 20, 2026. This adapter is for existing eligible accounts." : {
+
+    },
+    "New profile" : {
+
+    },
+    "New project" : {
+
+    },
+    "New scheduled task" : {
+
+    },
+    "New speaker profile" : {
+
+    },
+    "New speaker profile name" : {
+
+    },
+    "New tab" : {
+
+    },
+    "New terminal" : {
+
+    },
+    "Next match" : {
+
+    },
+    "Next match (⌘G)" : {
+
+    },
+    "Next model page" : {
+
+    },
+    "Next models" : {
+
+    },
+    "Next page" : {
+
+    },
+    "No %@ scheduled tasks" : {
+
+    },
+    "No Active Credential" : {
+
+    },
+    "No action list yet. Link this meeting to a series, or find actions to start a new list." : {
+
+    },
+    "No action lists yet. They appear when you accept actions from a meeting, or import an existing list." : {
+
+    },
+    "No analytics yet" : {
+
+    },
+    "No automatic provider, cloud or Apple fallback. New languages need separate testing." : {
+
+    },
+    "No capabilities" : {
+
+    },
+    "No capabilities are available." : {
+
+    },
+    "No capabilities selected" : {
+
+    },
+    "No compatible downloaded models are available." : {
+
+    },
+    "No custom servers have been added." : {
+
+    },
+    "No data is available for the selected filters." : {
+
+    },
+    "No files yet" : {
+
+    },
+    "No generation" : {
+
+    },
+    "No installed language models were found. Add a model folder or download one from Models." : {
+
+    },
+    "No installed models found" : {
+
+    },
+    "No linked meetings yet" : {
+
+    },
+    "No linked speaker profiles" : {
+
+    },
+    "No matching capabilities." : {
+
+    },
+    "No matching logs" : {
+
+    },
+    "No matching models" : {
+
+    },
+    "No matching profiles." : {
+
+    },
+    "No matching projects" : {
+
+    },
+    "No matching recordings" : {
+
+    },
+    "No microphone available" : {
+
+    },
+    "No model activity" : {
+
+    },
+    "No model usage" : {
+
+    },
+    "No passages for this speaker" : {
+
+    },
+    "No playable solo speech is available" : {
+
+    },
+    "No preview" : {
+
+    },
+    "No projects yet" : {
+
+    },
+    "No recent requests" : {
+
+    },
+    "No recommended models are available right now." : {
+
+    },
+    "No requests match the current dashboard filters." : {
+
+    },
+    "No route has passed interpreting and voice qualification. Current Q8/Q4 trials used the requested language but changed a critical time and booking intent; Q4 also changed a day. Two passes did not resolve these meaning errors." : {
+
+    },
+    "No saved worktrees" : {
+
+    },
+    "No scheduled tasks" : {
+
+    },
+    "No server output" : {
+
+    },
+    "No solo voice preview available for Speaker %lld" : {
+
+    },
+    "No speaker profiles yet. Create a new profile to link this person." : {
+
+    },
+    "No speakers match this filter" : {
+
+    },
+    "No speakers waiting for review" : {
+
+    },
+    "No speech-to-text model found" : {
+
+    },
+    "No successful transcriptions were recorded in this period." : {
+
+    },
+    "No transcription model was recorded for these legacy transcripts." : {
+
+    },
+    "No voice activity yet" : {
+
+    },
+    "No work-pane save confirmed" : {
+
+    },
+    "Nodes for this Mac's chat model" : {
+
+    },
+    "Not Now" : {
+
+    },
+    "Not available" : {
+
+    },
+    "Not enough disk space" : {
+
+    },
+    "Not installed" : {
+
+    },
+    "Not now" : {
+
+    },
+    "Not pinned" : {
+
+    },
+    "Not selected" : {
+
+    },
+    "Notch styles appear around the camera on supported MacBooks. Other displays use a centered pill at the top of the screen." : {
+
+    },
+    "Notify me when this scheduled task finishes" : {
+
+    },
+    "OK" : {
+
+    },
+    "ON THIS PAGE" : {
+
+    },
+    "Offline" : {
+
+    },
+    "Omni precision" : {
+
+    },
+    "On battery, pauses after 5 minutes without keyboard, mouse, or dictation activity—or 1 minute in Low Power Mode. A successful dictation keeps listening available for at least 10 minutes. Stays ready while plugged in." : {
+
+    },
+    "One recording is kept in memory for up to 30 seconds. Stop or changing settings clears it." : {
+
+    },
+    "Only the latest 200 completed turns are retained. Earlier turns no longer available: %lld." : {
+
+    },
+    "Only you can change these answers. Profile changes apply to new chats." : {
+
+    },
+    "Open %@" : {
+
+    },
+    "Open %@ at %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open %1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "Open %@ in the side pane" : {
+
+    },
+    "Open %@ on Hugging Face Hub" : {
+
+    },
+    "Open CLI" : {
+
+    },
+    "Open Extensions" : {
+
+    },
+    "Open Login Items Settings…" : {
+
+    },
+    "Open Models" : {
+
+    },
+    "Open Preview" : {
+
+    },
+    "Open Settings…" : {
+
+    },
+    "Open Storage Settings" : {
+
+    },
+    "Open System Settings" : {
+
+    },
+    "Open a Video draft from this image" : {
+
+    },
+    "Open a recording’s Speakers panel and choose this profile for the right speaker. That meeting will appear here." : {
+
+    },
+    "Open a terminal, create a document, or open a website above. Work you and your agent create will appear here." : {
+
+    },
+    "Open file preview" : {
+
+    },
+    "Open in %@" : {
+
+    },
+    "Open in Chat" : {
+
+    },
+    "Open in Default App" : {
+
+    },
+    "Open in Music" : {
+
+    },
+    "Open in Video" : {
+
+    },
+    "Open latest linked meeting" : {
+
+    },
+    "Open local webpage" : {
+
+    },
+    "Open meeting" : {
+
+    },
+    "Open model settings" : {
+
+    },
+    "Open on Hugging Face Hub" : {
+
+    },
+    "Open recording" : {
+
+    },
+    "Open request details" : {
+
+    },
+    "Open speaker profile" : {
+
+    },
+    "Open summary for %@" : {
+
+    },
+    "Open this chat at the matching message" : {
+
+    },
+    "Open transcript at %@" : {
+
+    },
+    "Open transcript filtered to %@" : {
+
+    },
+    "Opening %@…" : {
+
+    },
+    "Operation" : {
+
+    },
+    "Optional Permissions" : {
+
+    },
+    "Options for %@" : {
+
+    },
+    "Order" : {
+
+    },
+    "Ordered turns continue while speech plays; overload stops with an incomplete-input notice." : {
+
+    },
+    "Original audio files are kept." : {
+
+    },
+    "Original is in Trash" : {
+
+    },
+    "Original · %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Original · %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Other Installed Models" : {
+
+    },
+    "Output" : {
+
+    },
+    "Output quiet" : {
+
+    },
+    "Output tokens" : {
+
+    },
+    "Overlay and shortcut" : {
+
+    },
+    "Owner" : {
+
+    },
+    "Page %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Page %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Page %lld of up to 5" : {
+
+    },
+    "Page actions" : {
+
+    },
+    "Page reading" : {
+
+    },
+    "Parakeet Redux" : {
+
+    },
+    "Paste Hugging Face token" : {
+
+    },
+    "Paste or generate a server API token" : {
+
+    },
+    "Paste the executable and any arguments on one line. Nativ launches it directly over stdio without invoking a shell." : {
+
+    },
+    "Pasted text" : {
+
+    },
+    "Pause" : {
+
+    },
+    "Pause monitoring" : {
+
+    },
+    "Pause playback" : {
+
+    },
+    "Pause recording" : {
+
+    },
+    "Paused" : {
+
+    },
+    "Pausing speaker updates…" : {
+
+    },
+    "People you meet, connected across recordings." : {
+
+    },
+    "Period" : {
+
+    },
+    "Permanently delete snapshot?" : {
+
+    },
+    "Permissions" : {
+
+    },
+    "Person" : {
+
+    },
+    "Personalization" : {
+
+    },
+    "Person’s name" : {
+
+    },
+    "Pin" : {
+
+    },
+    "Pin Model" : {
+
+    },
+    "Pin selected" : {
+
+    },
+    "Pin to the top of the model list" : {
+
+    },
+    "Pinned" : {
+
+    },
+    "Pinned chats" : {
+
+    },
+    "Pinned summary" : {
+
+    },
+    "Play" : {
+
+    },
+    "Play Speaker %lld sample" : {
+
+    },
+    "Play recording" : {
+
+    },
+    "Play segment at %@" : {
+
+    },
+    "Play speaker %lld excerpt at %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Play speaker %1$lld excerpt at %2$@"
+          }
+        }
+      }
+    },
+    "Playback device" : {
+
+    },
+    "Playback position" : {
+
+    },
+    "Playback speed" : {
+
+    },
+    "Playback starts after the complete phrase is generated. This is not streaming speech; long phrases may be refused." : {
+
+    },
+    "Port" : {
+
+    },
+    "Possible voice match" : {
+
+    },
+    "Prefill progress" : {
+
+    },
+    "Prepare LFM3-Omni" : {
+
+    },
+    "Prepare References" : {
+
+    },
+    "Prepare References Again" : {
+
+    },
+    "Prepare References uploads a private snapshot to your Nativ server and shows its exact provider-bound preview. Contain preserves the full image with black padding; Crop fills the frame with a centered crop. Neither stretches the image." : {
+
+    },
+    "Prepare Whisper tokenizer" : {
+
+    },
+    "Prepare and choose Thorsten stock voice (German, CC0)" : {
+
+    },
+    "Prepare selected speech assets" : {
+
+    },
+    "Preparing the voice model and learning from linked recordings…" : {
+
+    },
+    "Preparing voice profile" : {
+
+    },
+    "Preparing worktree" : {
+
+    },
+    "Preparing…" : {
+
+    },
+    "Preset" : {
+
+    },
+    "Press Escape to cancel" : {
+
+    },
+    "Press Return to %@." : {
+
+    },
+    "Press a key with Control, Option, Shift or Command. Audio shortcuts remain separate." : {
+
+    },
+    "Preview" : {
+
+    },
+    "Preview %@’s voice; stops at the end of the clip" : {
+
+    },
+    "Preview unavailable" : {
+
+    },
+    "Previous match" : {
+
+    },
+    "Previous match (⇧⌘G)" : {
+
+    },
+    "Previous model page" : {
+
+    },
+    "Previous models" : {
+
+    },
+    "Previous page" : {
+
+    },
+    "Previously used" : {
+
+    },
+    "Previously used · %@" : {
+
+    },
+    "Private by default" : {
+
+    },
+    "Private, local translation for spoken turns." : {
+
+    },
+    "Process %lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Process %1$lld %2$@"
+          }
+        }
+      }
+    },
+    "Process recordings" : {
+
+    },
+    "Processed tokens" : {
+
+    },
+    "Processing attachment" : {
+
+    },
+    "Profile" : {
+
+    },
+    "Profile details" : {
+
+    },
+    "Profiles and meeting links are stored on this Mac." : {
+
+    },
+    "Project Error" : {
+
+    },
+    "Project actions" : {
+
+    },
+    "Project folder" : {
+
+    },
+    "Project folder unavailable" : {
+
+    },
+    "Project tools are off" : {
+
+    },
+    "Projects" : {
+
+    },
+    "Prompt" : {
+
+    },
+    "Protect API requests with a custom Bearer token." : {
+
+    },
+    "Protect Management Access" : {
+
+    },
+    "Provider API key · saved in this Mac's Keychain" : {
+
+    },
+    "Providers" : {
+
+    },
+    "Providers and runtimes" : {
+
+    },
+    "Pull request #%lld, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pull request #%1$lld, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "Q4_K_M · 1.61 GB including audio projector" : {
+
+    },
+    "Q8_0 · 2.35 GB including audio projector" : {
+
+    },
+    "Qualification: %@. Requested settings and measured output are recorded separately." : {
+
+    },
+    "Quantize KV cache" : {
+
+    },
+    "Queue options" : {
+
+    },
+    "README unavailable" : {
+
+    },
+    "Random" : {
+
+    },
+    "Raw audio is deleted after five minutes. Transcript history and aggregate analytics stay on this Mac." : {
+
+    },
+    "Read %@’s passages" : {
+
+    },
+    "Read rate" : {
+
+    },
+    "Read time" : {
+
+    },
+    "Read/Write History" : {
+
+    },
+    "Reading document" : {
+
+    },
+    "Reading prompt" : {
+
+    },
+    "Ready to configure" : {
+
+    },
+    "Ready to link from a recording" : {
+
+    },
+    "Recent Token Activity" : {
+
+    },
+    "Recent token activity" : {
+
+    },
+    "Recently deleted worktrees" : {
+
+    },
+    "Recognizes recurring voices across meetings and keeps speaker profiles up to date. Runs locally on your Mac." : {
+
+    },
+    "Recommended models" : {
+
+    },
+    "Reconnect" : {
+
+    },
+    "Record audio and use local speech models across your Mac." : {
+
+    },
+    "Recording actions" : {
+
+    },
+    "Recording title" : {
+
+    },
+    "Recordings %lld through %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Recordings %1$lld through %2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "Recordings include audio playing in other apps." : {
+
+    },
+    "Recordings stay on your Mac until you delete them. Dictation audio expires automatically after five minutes." : {
+
+    },
+    "Recordings use only your selected microphone." : {
+
+    },
+    "Reference image preview" : {
+
+    },
+    "Referenced moments" : {
+
+    },
+    "Refresh" : {
+
+    },
+    "Refresh analytics" : {
+
+    },
+    "Refresh audio devices" : {
+
+    },
+    "Refresh files" : {
+
+    },
+    "Refresh installed models" : {
+
+    },
+    "Refresh now" : {
+
+    },
+    "Refresh readiness" : {
+
+    },
+    "Refresh the speaker list without processing recordings" : {
+
+    },
+    "Refresh voice profile" : {
+
+    },
+    "Regenerate" : {
+
+    },
+    "Regenerate as a new job" : {
+
+    },
+    "Reject" : {
+
+    },
+    "Relative paths resolve inside this folder. Absolute paths and symlinks cannot escape it." : {
+
+    },
+    "Release remote reservation…" : {
+
+    },
+    "Release the remote reservation?" : {
+
+    },
+    "Reliability target" : {
+
+    },
+    "Reload" : {
+
+    },
+    "Remark" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
+
+    },
+    "Remove %@?" : {
+
+    },
+    "Remove %@’s profile and its meeting links? Your recordings, audio, and transcripts will be kept." : {
+
+    },
+    "Remove Attachment" : {
+
+    },
+    "Remove Download" : {
+
+    },
+    "Remove Model" : {
+
+    },
+    "Remove Project" : {
+
+    },
+    "Remove Smart Search model?" : {
+
+    },
+    "Remove Token" : {
+
+    },
+    "Remove annotation" : {
+
+    },
+    "Remove download" : {
+
+    },
+    "Remove download?" : {
+
+    },
+    "Remove exclusion for %@" : {
+
+    },
+    "Remove from Favorites" : {
+
+    },
+    "Remove from Queue" : {
+
+    },
+    "Remove from queue" : {
+
+    },
+    "Remove pasted text" : {
+
+    },
+    "Remove project?" : {
+
+    },
+    "Remove quote" : {
+
+    },
+    "Remove runtime" : {
+
+    },
+    "Remove the server API token?" : {
+
+    },
+    "Remove this session usage and move unused original to Trash" : {
+
+    },
+    "Removed models are listed only if they were used in the selected period." : {
+
+    },
+    "Rename" : {
+
+    },
+    "Rename artifact" : {
+
+    },
+    "Rename file" : {
+
+    },
+    "Rename recording" : {
+
+    },
+    "Rename session" : {
+
+    },
+    "Rename session…" : {
+
+    },
+    "Rename…" : {
+
+    },
+    "Repair" : {
+
+    },
+    "Repetition penalty" : {
+
+    },
+    "Replace Folder…" : {
+
+    },
+    "Replace Server API Token" : {
+
+    },
+    "Request Details" : {
+
+    },
+    "Request access on Hugging Face Hub" : {
+
+    },
+    "Request access, then add or update the approved account’s token in Developer and retry." : {
+
+    },
+    "Request activity heatmap for %@" : {
+
+    },
+    "Request end" : {
+
+    },
+    "Request settings apply to the next message." : {
+
+    },
+    "Request start" : {
+
+    },
+    "Request volume" : {
+
+    },
+    "Requested duration: %@ seconds" : {
+
+    },
+    "Requesting…" : {
+
+    },
+    "Requests" : {
+
+    },
+    "Requests · log scale" : {
+
+    },
+    "Requires a vision-capable model" : {
+
+    },
+    "Rescan chats for new artifacts" : {
+
+    },
+    "Reset" : {
+
+    },
+    "Reset %@" : {
+
+    },
+    "Reset Chat Font Size" : {
+
+    },
+    "Reset model configuration" : {
+
+    },
+    "Reset model configuration?" : {
+
+    },
+    "Reset prompt" : {
+
+    },
+    "Response formatting" : {
+
+    },
+    "Restart" : {
+
+    },
+    "Restart shell" : {
+
+    },
+    "Restore" : {
+
+    },
+    "Restore Default" : {
+
+    },
+    "Restore Original" : {
+
+    },
+    "Restore System Default" : {
+
+    },
+    "Restore opens the saved files in a new chat. Chat messages and ignored files aren’t included. Snapshots stay here until you permanently delete them." : {
+
+    },
+    "Result" : {
+
+    },
+    "Resume" : {
+
+    },
+    "Resume monitoring" : {
+
+    },
+    "Resume playback" : {
+
+    },
+    "Resume response" : {
+
+    },
+    "Resume when you’re ready. New meetings still get speaker matching automatically." : {
+
+    },
+    "Retranslate last recording" : {
+
+    },
+    "Retry" : {
+
+    },
+    "Retry Download" : {
+
+    },
+    "Retry retained turn (expires after 30 seconds)" : {
+
+    },
+    "Return trigger word or phrase" : {
+
+    },
+    "Reuse rate not reported" : {
+
+    },
+    "Reveal in Finder" : {
+
+    },
+    "Review queue · %lld" : {
+
+    },
+    "Review reason" : {
+
+    },
+    "Review recurring tasks and their latest runs" : {
+
+    },
+    "Review runtime and model licenses" : {
+
+    },
+    "Review speakers" : {
+
+    },
+    "Run" : {
+
+    },
+    "Run Now" : {
+
+    },
+    "Run a local script with model-provided JSON." : {
+
+    },
+    "Run one chat model across several Macs over Tailscale (plain LAN addresses are refused: cluster traffic is unencrypted). Every Mac needs this same Nativ build and the same server API token." : {
+
+    },
+    "Run your coding tools with models served from this Mac." : {
+
+    },
+    "Running" : {
+
+    },
+    "Running…" : {
+
+    },
+    "Runs locally · Downloads on first use" : {
+
+    },
+    "Runs on-device — results are fastest when your Mac isn’t busy generating." : {
+
+    },
+    "Runtime diagnostics, server authentication, API endpoints, and live server output." : {
+
+    },
+    "Runtime error" : {
+
+    },
+    "Same series as “%@”?" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save & Continue" : {
+
+    },
+    "Save Token" : {
+
+    },
+    "Save and connect" : {
+
+    },
+    "Save configuration" : {
+
+    },
+    "Save image" : {
+
+    },
+    "Save label" : {
+
+    },
+    "Save meeting link" : {
+
+    },
+    "Save name" : {
+
+    },
+    "Saved %@" : {
+
+    },
+    "Saved automatically. The selected language takes precedence for both prompts. An empty prompt uses its default instructions." : {
+
+    },
+    "Saved in this chat" : {
+
+    },
+    "Saved in work pane: %@" : {
+
+    },
+    "Saving a key requires restarting the embedded server before use. For a remote canonical Nativ server, configure the provider key on that server." : {
+
+    },
+    "Say a word or phrase at the end of dictation to press Return." : {
+
+    },
+    "Say “hey nativ” and continue speaking. Pause for two seconds to transcribe, or use your dictation shortcut to finish." : {
+
+    },
+    "Scanning installed models…" : {
+
+    },
+    "Scanning models…" : {
+
+    },
+    "Scheduled" : {
+
+    },
+    "Scheduled task name" : {
+
+    },
+    "Screen Recording permission is requested only at Start. Microphone and Nativ's own output are excluded." : {
+
+    },
+    "Scroll to latest message" : {
+
+    },
+    "Search" : {
+
+    },
+    "Search all chats and files" : {
+
+    },
+    "Search capabilities" : {
+
+    },
+    "Search chats and files" : {
+
+    },
+    "Search directory" : {
+
+    },
+    "Search files" : {
+
+    },
+    "Search files by name or extension" : {
+
+    },
+    "Search logs" : {
+
+    },
+    "Search models" : {
+
+    },
+    "Search name or prompt" : {
+
+    },
+    "Search or enter a URL" : {
+
+    },
+    "Search profiles" : {
+
+    },
+    "Search projects" : {
+
+    },
+    "Search recordings, transcripts, summaries or speakers" : {
+
+    },
+    "Search results: %@" : {
+
+    },
+    "Search server logs" : {
+
+    },
+    "Search token usage models" : {
+
+    },
+    "Search transcripts, summaries and speaker names." : {
+
+    },
+    "Searching by image, video and document contents." : {
+
+    },
+    "Searching chats" : {
+
+    },
+    "Searching…" : {
+
+    },
+    "Seconds" : {
+
+    },
+    "Section" : {
+
+    },
+    "Seed" : {
+
+    },
+    "Seed %lld" : {
+
+    },
+    "Select" : {
+
+    },
+    "Select %@" : {
+
+    },
+    "Select All" : {
+
+    },
+    "Select Multiple" : {
+
+    },
+    "Select all %lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Select all %1$lld %2$@"
+          }
+        }
+      }
+    },
+    "Select multiple" : {
+
+    },
+    "Select multiple installed models" : {
+
+    },
+    "Select part of this page to add to chat" : {
+
+    },
+    "Select to update chart" : {
+
+    },
+    "Selected" : {
+
+    },
+    "Selected automatically from your local model library." : {
+
+    },
+    "Selected manually for all voice dictation." : {
+
+    },
+    "Selected time" : {
+
+    },
+    "Send again and accept possible new charges" : {
+
+    },
+    "Send edit request" : {
+
+    },
+    "Send edit request (⌘↩)" : {
+
+    },
+    "Send message" : {
+
+    },
+    "Send model-provided JSON to an HTTP endpoint." : {
+
+    },
+    "Send this request%@ to %@. Account charges may apply." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Send this request%1$@ to %2$@. Account charges may apply."
+          }
+        }
+      }
+    },
+    "Sequential mode is the initial choice, including on 16 GB Macs. Resident mode is an explicit option for Macs with more free memory, including 128 GB. Neither mode changes your models; measured capacity depends on other workloads." : {
+
+    },
+    "Series" : {
+
+    },
+    "Server API Authentication" : {
+
+    },
+    "Server API key" : {
+
+    },
+    "Server API token" : {
+
+    },
+    "Server Endpoints" : {
+
+    },
+    "Server Output" : {
+
+    },
+    "Server host" : {
+
+    },
+    "Server logs will appear here as they arrive." : {
+
+    },
+    "Server port" : {
+
+    },
+    "Server restart required" : {
+
+    },
+    "Session stats will appear when the server is ready." : {
+
+    },
+    "Set Up an API Key" : {
+
+    },
+    "Set this speaker aside for this session" : {
+
+    },
+    "Set up models and providers…" : {
+
+    },
+    "Set-aside speakers stay available in this session." : {
+
+    },
+    "Settings…" : {
+
+    },
+    "Setup starts when you send a message" : {
+
+    },
+    "Severity" : {
+
+    },
+    "Share" : {
+
+    },
+    "Shared prompt prefixes are reused automatically. Changes apply on the next request without restarting the server." : {
+
+    },
+    "Share…" : {
+
+    },
+    "Ships with Nativ" : {
+
+    },
+    "Show %@ chart" : {
+
+    },
+    "Show API key" : {
+
+    },
+    "Show All" : {
+
+    },
+    "Show Configuration in Finder" : {
+
+    },
+    "Show README for %@" : {
+
+    },
+    "Show Top %lld" : {
+
+    },
+    "Show all time" : {
+
+    },
+    "Show call details" : {
+
+    },
+    "Show compact overlay during the session" : {
+
+    },
+    "Show context and cache details" : {
+
+    },
+    "Show details for %@" : {
+
+    },
+    "Show folder in Finder" : {
+
+    },
+    "Show full reasoning" : {
+
+    },
+    "Show full transcript" : {
+
+    },
+    "Show in Finder" : {
+
+    },
+    "Show less reasoning" : {
+
+    },
+    "Show model configuration" : {
+
+    },
+    "Show pinned summary" : {
+
+    },
+    "Show speaker" : {
+
+    },
+    "Show the work pane (⌘⇧B)" : {
+
+    },
+    "Show thinking and tool activity" : {
+
+    },
+    "Show value" : {
+
+    },
+    "Showing %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Showing %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Showing %lld–%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Showing %1$lld–%2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "Shown" : {
+
+    },
+    "Shows completed document saves through the work pane during this response. Reply text alone does not save a file. Changes made through other tools are not included." : {
+
+    },
+    "Silent" : {
+
+    },
+    "Skip" : {
+
+    },
+    "Skip for Now" : {
+
+    },
+    "Smart Search" : {
+
+    },
+    "Smart Search is on" : {
+
+    },
+    "Smart Search settings" : {
+
+    },
+    "Some files could not be removed" : {
+
+    },
+    "Sort" : {
+
+    },
+    "Sort artifacts" : {
+
+    },
+    "Sort by" : {
+
+    },
+    "Sort by %@" : {
+
+    },
+    "Sort transcription models" : {
+
+    },
+    "Sort: %@" : {
+
+    },
+    "Sorted ascending" : {
+
+    },
+    "Sorted descending" : {
+
+    },
+    "Sounds" : {
+
+    },
+    "Source" : {
+
+    },
+    "Source moments" : {
+
+    },
+    "Sources" : {
+
+    },
+    "Speaker %lld" : {
+
+    },
+    "Speaker diarization" : {
+
+    },
+    "Speaker embeddings" : {
+
+    },
+    "Speaker label for this meeting" : {
+
+    },
+    "Speaker mode pauses the microphone during speech. System-audio speech requires headphones." : {
+
+    },
+    "Speaker passages unavailable" : {
+
+    },
+    "Speaker profile" : {
+
+    },
+    "Speaker profile update progress" : {
+
+    },
+    "Speaker update complete" : {
+
+    },
+    "Speaker updates paused" : {
+
+    },
+    "Speakers" : {
+
+    },
+    "Speakers that need your input appear here after their meetings are diarized and transcribed." : {
+
+    },
+    "Speaking" : {
+
+    },
+    "Speech" : {
+
+    },
+    "Speech and captions" : {
+
+    },
+    "Spoken Return" : {
+
+    },
+    "Standard" : {
+
+    },
+    "Start" : {
+
+    },
+    "Start AI Meeting Notes" : {
+
+    },
+    "Start AI meeting notes" : {
+
+    },
+    "Start Nativ's server and configure its API key in Developer settings. Generation endpoints require authentication." : {
+
+    },
+    "Start Recording" : {
+
+    },
+    "Start a new chat" : {
+
+    },
+    "Start dictation by saying “hey nativ”." : {
+
+    },
+    "Start the server and configure its API key to connect to your media library." : {
+
+    },
+    "Start transcription" : {
+
+    },
+    "Starting…" : {
+
+    },
+    "Starts local meeting transcription" : {
+
+    },
+    "Status" : {
+
+    },
+    "Steer" : {
+
+    },
+    "Steps" : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stop loading" : {
+
+    },
+    "Stop response" : {
+
+    },
+    "Stop the current response and run this message next" : {
+
+    },
+    "Stop translation" : {
+
+    },
+    "Stopped" : {
+
+    },
+    "Style" : {
+
+    },
+    "Submitted" : {
+
+    },
+    "Submitting…" : {
+
+    },
+    "Success rate" : {
+
+    },
+    "Suggested changes" : {
+
+    },
+    "Summarize older context before generation when actual context usage reaches the selected percentage. Your full chat history stays visible. Set 20–90% on a 1–100% scale. Requires a server with compaction support." : {
+
+    },
+    "Summarize this recording" : {
+
+    },
+    "Summary" : {
+
+    },
+    "Summary language" : {
+
+    },
+    "Summary settings" : {
+
+    },
+    "Swap direction and retranslate" : {
+
+    },
+    "Swap language direction" : {
+
+    },
+    "Switch Model" : {
+
+    },
+    "Switching model…" : {
+
+    },
+    "System" : {
+
+    },
+    "System Default" : {
+
+    },
+    "System audio" : {
+
+    },
+    "System audio · separate stream" : {
+
+    },
+    "System default" : {
+
+    },
+    "System prompt" : {
+
+    },
+    "System voice" : {
+
+    },
+    "TTFT" : {
+
+    },
+    "Tasks" : {
+
+    },
+    "Technically tested: Q8/Q4 loopback authentication, PCM16 realtime input/output, float32 TTS streaming, cancellation and fresh contexts. No bilingual pair or main voice is qualified." : {
+
+    },
+    "Tempo hint" : {
+
+    },
+    "Terminal actions" : {
+
+    },
+    "Terminal in this chat" : {
+
+    },
+    "Text to Video" : {
+
+    },
+    "The Q8 endurance attempt completed 160 warm turns and ten process-cold starts, then stopped after 15 minutes 22 seconds of warm-turn testing at the system-swap guard. The 30-minute requirement was not met. Global swap also includes other applications." : {
+
+    },
+    "The Whisper large-v3-turbo → Gemma 4 E4B → LFM3-Omni Q8 cascade completed two synthetic NL/EN examples with correct target text and real audio. First received PCM took 7.2/6.8 seconds, including sequential loading. These are individual observations, not acoustic latency or quality qualification." : {
+
+    },
+    "The agent wants to work in this chat’s side pane. Review the action and arguments below before allowing it." : {
+
+    },
+    "The audio file isn’t available." : {
+
+    },
+    "The combined model footprint has not been estimated. No model is changed automatically." : {
+
+    },
+    "The file cannot be read safely as a text document." : {
+
+    },
+    "The header value is saved only in Keychain." : {
+
+    },
+    "The host or IP address the local server binds to. Changes restart a running server after 3 seconds." : {
+
+    },
+    "The model wants to modify a protected instruction or credential configuration file in your authorized folder. Confirm to allow this change." : {
+
+    },
+    "The model wants to run this command on your Mac. Review it carefully before confirming." : {
+
+    },
+    "The model wants to run this script tool on your Mac. Confirm to allow its code to run." : {
+
+    },
+    "The model wants to switch to %@. The server restarts briefly; your session is kept." : {
+
+    },
+    "The partial download for %@ will be removed from the local cache." : {
+
+    },
+    "The partial download will be removed from the local cache." : {
+
+    },
+    "The port the local server listens on. Changes restart a running server after 3 seconds." : {
+
+    },
+    "The provider may still be working and charging your account. This request will not be automatically submitted again." : {
+
+    },
+    "The read_file and search_files tools remain unavailable in standalone chats until a folder is selected. Project chats use their project folder." : {
+
+    },
+    "The saved snapshot of “%@” will be removed. This cannot be undone. Any restored checkout will be kept." : {
+
+    },
+    "The selected models will be permanently removed from the local Hugging Face cache." : {
+
+    },
+    "The transcript and any retained audio will be permanently deleted." : {
+
+    },
+    "The trigger is removed from your transcript. Capitalization and trailing punctuation are ignored. Changes take effect immediately." : {
+
+    },
+    "The voice model has been updated. Nativ will refresh this voice profile from linked recordings before finding new matches." : {
+
+    },
+    "These microphones are skipped for Hey Nativ and input previews. Nativ uses another available microphone, or pauses passive listening if none are allowed." : {
+
+    },
+    "These settings apply to every chat." : {
+
+    },
+    "Thinking limits are unavailable while speculative decoding is active." : {
+
+    },
+    "This Mac" : {
+
+    },
+    "This Mac is the host: its chat model loads split across these nodes by free memory. Cluster mode serves one request at a time without prefix caching, KV quantization or draft models. Supported families include DeepSeek, GLM, Kimi and Ministral 3." : {
+
+    },
+    "This connection needs attention" : {
+
+    },
+    "This deletes the on-device Smart Search model and turns Smart Search off." : {
+
+    },
+    "This frees Nativ's reserved capacity. It does not stop provider execution, cancel charges or make resubmission safe." : {
+
+    },
+    "This is the command opened in Terminal after the server is ready." : {
+
+    },
+    "This label applies only to this recording. Link a profile to keep track of the same person across meetings." : {
+
+    },
+    "This links the new person to this speaker in this meeting." : {
+
+    },
+    "This microphone controls input volume in hardware" : {
+
+    },
+    "This model can’t be deleted while it is in use" : {
+
+    },
+    "This model has no requests in the selected period." : {
+
+    },
+    "This name will appear in every meeting linked to the profile." : {
+
+    },
+    "This permanently removes %@ from the local Hugging Face cache." : {
+
+    },
+    "This recording has no saved transcript passages to filter by speaker." : {
+
+    },
+    "This recording only" : {
+
+    },
+    "This recording's meeting details could not be read safely and were left unchanged." : {
+
+    },
+    "This removes cookies, website storage, and caches for all browser tabs in this app and signs you out of websites. Open pages will reload. Chats and documents are kept." : {
+
+    },
+    "This removes the Kit definition. Its enabled capabilities stay enabled." : {
+
+    },
+    "This removes the partially downloaded files for %@ from the local Hugging Face cache." : {
+
+    },
+    "This removes the tool and its saved request credential." : {
+
+    },
+    "This removes the tool." : {
+
+    },
+    "This restores generation settings and sets context length to the model default. Model folders, selected models, connections, and personal settings are kept." : {
+
+    },
+    "This selection includes work-pane files. Open their chat to delete them from the work pane." : {
+
+    },
+    "This sends the original prompt and references to the selected provider as a new job. Existing provider work may still be running. Account charges may apply again." : {
+
+    },
+    "This speaker changed after it was named. Undo is no longer available." : {
+
+    },
+    "This updates only the speaker link in this recording. Other meetings keep their current links." : {
+
+    },
+    "Time" : {
+
+    },
+    "Time signature hint" : {
+
+    },
+    "Title" : {
+
+    },
+    "To" : {
+
+    },
+    "Toggle Sidebar" : {
+
+    },
+    "Toggle full screen" : {
+
+    },
+    "Token end" : {
+
+    },
+    "Token start" : {
+
+    },
+    "Tool access: %@" : {
+
+    },
+    "Tool approvals" : {
+
+    },
+    "Tool calling was not detected for this model. The integration can open, but coding actions may fail." : {
+
+    },
+    "Total" : {
+
+    },
+    "Total requests" : {
+
+    },
+    "Total tokens" : {
+
+    },
+    "Total: %@" : {
+
+    },
+    "Transcribe this recording" : {
+
+    },
+    "Transcribed with %@" : {
+
+    },
+    "Transcribing" : {
+
+    },
+    "Transcript" : {
+
+    },
+    "Transcription model" : {
+
+    },
+    "Transcription model: %@" : {
+
+    },
+    "Transcription models" : {
+
+    },
+    "Translate" : {
+
+    },
+    "Translate selected text or this page" : {
+
+    },
+    "Translating" : {
+
+    },
+    "Translation route" : {
+
+    },
+    "Translation shortcut" : {
+
+    },
+    "Trigger word or phrase" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Try another search or broaden the model filter." : {
+
+    },
+    "Try another search or clear the filters." : {
+
+    },
+    "Try another search or severity filter." : {
+
+    },
+    "Try another word or phrase." : {
+
+    },
+    "TurboQuant" : {
+
+    },
+    "Turn On Smart Search" : {
+
+    },
+    "Turned off. The model stays installed." : {
+
+    },
+    "Type" : {
+
+    },
+    "Unable to read aloud" : {
+
+    },
+    "Unable to update Start at Login" : {
+
+    },
+    "Unavailable" : {
+
+    },
+    "Undo" : {
+
+    },
+    "Undo last speaker change" : {
+
+    },
+    "Unlink from this meeting" : {
+
+    },
+    "Unlinked speakers" : {
+
+    },
+    "Unmute" : {
+
+    },
+    "Unmute speech" : {
+
+    },
+    "Unpin" : {
+
+    },
+    "Unpin Model" : {
+
+    },
+    "Unpin from the top of the model list" : {
+
+    },
+    "Unpin selected" : {
+
+    },
+    "Unsupported by the selected model" : {
+
+    },
+    "Update speaker profiles" : {
+
+    },
+    "Updating speaker profiles" : {
+
+    },
+    "Updating speakers…" : {
+
+    },
+    "Usage" : {
+
+    },
+    "Usage period" : {
+
+    },
+    "Use" : {
+
+    },
+    "Use %@" : {
+
+    },
+    "Use %@ to record your first dictation." : {
+
+    },
+    "Use Another Model" : {
+
+    },
+    "Use a separate checkout when you send your first message" : {
+
+    },
+    "Use as Image Reference" : {
+
+    },
+    "Use for Page Reading" : {
+
+    },
+    "Use for Search" : {
+
+    },
+    "Use in Chat" : {
+
+    },
+    "Use this image as the next edit reference" : {
+
+    },
+    "Use this person’s name to connect their speakers across recordings." : {
+
+    },
+    "Use this person’s saved voice signature to link clear matches in new and past meetings. Ambiguous voices stay unlinked." : {
+
+    },
+    "Use this reference again" : {
+
+    },
+    "Used for voice dictation and recordings." : {
+
+    },
+    "Used: %@" : {
+
+    },
+    "Uses POST with a JSON request body." : {
+
+    },
+    "Verified" : {
+
+    },
+    "Version %@" : {
+
+    },
+    "View" : {
+
+    },
+    "View Installation Guide" : {
+
+    },
+    "View Setup Guide" : {
+
+    },
+    "View annotation details" : {
+
+    },
+    "View context capacity and prompt cache reuse" : {
+
+    },
+    "View mode" : {
+
+    },
+    "View model" : {
+
+    },
+    "View passages" : {
+
+    },
+    "View pasted text" : {
+
+    },
+    "View profile" : {
+
+    },
+    "Voice" : {
+
+    },
+    "Voice profile needs refresh" : {
+
+    },
+    "Voice profile stored on this Mac. Turning this off removes the saved voice signature and keeps your meeting links." : {
+
+    },
+    "Voice segments" : {
+
+    },
+    "Volume" : {
+
+    },
+    "Waiting" : {
+
+    },
+    "Weather lookup" : {
+
+    },
+    "Websites, documents, code and a terminal right next to your chat. You and the model work in the same pane." : {
+
+    },
+    "Welcome to Nativ" : {
+
+    },
+    "What is this Kit for?" : {
+
+    },
+    "What's new in Nativ" : {
+
+    },
+    "When Nativ asks for approval in this chat." : {
+
+    },
+    "When off, the trigger remains ordinary dictated text." : {
+
+    },
+    "While paused, move the mouse, press a key, or use your dictation shortcut to resume. Saying “hey nativ” cannot resume a paused microphone." : {
+
+    },
+    "Who is %@?" : {
+
+    },
+    "Who is Speaker %lld?" : {
+
+    },
+    "Width" : {
+
+    },
+    "Words" : {
+
+    },
+    "Words spoken over the last 14 days" : {
+
+    },
+    "Work on the other." : {
+
+    },
+    "Work pane" : {
+
+    },
+    "Working directory" : {
+
+    },
+    "Working for %@…" : {
+
+    },
+    "Worktree" : {
+
+    },
+    "Worktree ready" : {
+
+    },
+    "Worktree setup stopped" : {
+
+    },
+    "Write rate" : {
+
+    },
+    "Write time" : {
+
+    },
+    "You" : {
+
+    },
+    "You can change these any time from Settings." : {
+
+    },
+    "You can change this at any time." : {
+
+    },
+    "You can keep reading while this finishes." : {
+
+    },
+    "Your lyrics" : {
+
+    },
+    "Your profile" : {
+
+    },
+    "Your recording is being prepared" : {
+
+    },
+    "Your work, alongside your chat" : {
+
+    },
+    "ago" : {
+
+    },
+    "e.g. Concise replies" : {
+
+    },
+    "http://100.x.y.z:8080" : {
+
+    },
+    "https://example.com/tools/weather" : {
+
+    },
+    "https://search.example.com" : {
+
+    },
+    "https://your-nativ-server" : {
+
+    },
+    "of usage" : {
+
+    },
+    "seconds" : {
+
+    },
+    "to show last" : {
+
+    },
+    "{\"query\":\"test\"}" : {
+
+    },
+    "·" : {
+
+    },
+    "· %@" : {
+
+    },
+    "· %lld%%" : {
+
+    },
+    "×" : {
+
+    },
+    "—" : {
+
+    },
+    "“%@”" : {
+
+    },
+    "“%@” and its configuration will be removed." : {
+
+    },
+    "“%@” and its saved audio, transcript, and summary will be permanently deleted." : {
+
+    },
+    "“%@” will be permanently deleted." : {
+
+    },
+    "“%@” will be permanently deleted. Its worktree will be saved in Settings > Recently deleted worktrees before the checkout and branch are removed. Ignored files require confirmation and aren’t saved. The local project folder will be kept." : {
+
+    },
+    "“%@” will be removed from Nativ. Its local folder and files will not be deleted. Deleting its chats saves recoverable worktree snapshots before removing their checkouts and branches. Ignored files require confirmation and aren’t saved." : {
+
+    },
+    "↑↓ Navigate   ↵ Open   Esc Close" : {
+
+    },
+    "−%lld" : {
+
+    }
+  },
+  "version" : "1.0"
+}

@@ -142,7 +142,7 @@ enum NativPermission: String, CaseIterable, Identifiable {
         case .microphone:
             "Record your voice for dictation, voice notes, and meeting capture."
         case .accessibility:
-            "Trigger the global dictation shortcut and insert transcripts at your cursor."
+            "Trigger the global dictation shortcut, insert transcripts at your cursor, and, if enabled, read participant names from your meeting window."
         case .screenRecording:
             "Capture system audio and attach screenshots to a chat."
         }
