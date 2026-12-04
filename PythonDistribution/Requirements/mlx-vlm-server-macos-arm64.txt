@@ -30,7 +30,7 @@ mdurl==0.1.2
 miniaudio==1.71
 mlx-audio==0.6.4
 mlx-metal==0.32.4
-mlx-vlm==0.7.12
+mlx-vlm==0.8.3
 mlx==0.32.4
 multidict==6.7.1
 numpy==2.4.4

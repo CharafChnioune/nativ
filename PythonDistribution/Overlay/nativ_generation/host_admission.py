@@ -130,7 +130,7 @@ def install(base):
             fcntl.flock(0,fcntl.LOCK_EX|fcntl.LOCK_NB)
             borrowed=0
         except (OSError,ValueError):raise RuntimeError('Private Translate requires its inherited compute lease') from None
-    if str(base.__version__)!='0.7.12':raise RuntimeError('Host compute hooks require qualification for this mlx-vlm version')
+    if str(base.__version__)!='0.8.3':raise RuntimeError('Host compute hooks require qualification for this mlx-vlm version')
     host=HostAdmission(admission,borrowed_fd=borrowed);_MANAGER=host
     base.app.add_middleware(HostAdmissionMiddleware,host=host)
     async def protected_to_thread(func,*args,**kwargs):

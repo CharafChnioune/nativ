@@ -34,7 +34,7 @@ Nodes download only the safetensors files that contain their layers, directly fr
 
 ## Limits
 
-- **Model families:** only those with pipeline support in the bundled mlx-vlm 0.7.12. That includes DeepSeek V2/V3/V3.2/V4, GLM4-MoE (including GLM-4.7-Flash), GLM-MoE-DSA, Kimi K2.5, Ministral 3 (text), Muse Spark and Xing4. Qwen, Gemma, Llama and the Mistral 3 vision models are not supported yet; loading one fails with `cluster_model_unsupported`.
+- **Model families:** only those with pipeline support in the bundled mlx-vlm 0.8.3. That includes DeepSeek V2/V3/V3.2/V4, GLM4-MoE (including GLM-4.7-Flash), GLM-MoE-DSA, Kimi K2.5, Ministral 3 (text), Muse Spark and Xing4. Qwen, Gemma, Llama and the Mistral 3 vision models are not supported yet; loading one fails with `cluster_model_unsupported`.
 - **One request at a time:** the host runs with `--max-num-seqs 1`, without prefix caching, KV quantization or draft models. Nodes can only replay that cache lifecycle, and every replayed call checks that the cache offsets agree (`cluster_desync` otherwise).
 - **Node GPU:** while a node serves, it holds its Mac's compute lease, so local generation and Live Translate on that Mac wait.
 - **Lost node:** if a node drops out, requests fail with `cluster_node_lost`. Load the model again to reconnect the remaining Macs; there is no silent fallback to one Mac.

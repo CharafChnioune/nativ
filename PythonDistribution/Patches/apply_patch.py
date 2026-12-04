@@ -1,4 +1,4 @@
-"""Hash-guarded packaging-only remedy for mlx-vlm 0.7.12 image handlers."""
+"""Hash-guarded packaging-only remedy for mlx-vlm 0.8.3 image handlers."""
 from __future__ import annotations
 import ast
 import hashlib
