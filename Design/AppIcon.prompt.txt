@@ -1,0 +1,8 @@
+Nativ · Amsi app icon
+
+ImageGen references, in order
+1. Amsi Travel app icon (character and palette)
+2. Amsi TV app icon (family framing and lighting)
+3. Nativ app icon (processor glyph), website/assets/app-icon.png at fba7e615
+
+Create the Nativ macOS app icon as a third sibling in the Amsi robot family. Edit the supplied Amsi Travel and Amsi TV designs: preserve their character identity, composition, scale, red rounded-square enamel frame, inset midnight-navy field, rounded red robot head, cream face rim and antenna tip, navy glass, warm ivory oval eyes and tiny friendly smile, mitten hands, dimensional studio lighting and crisp toy materials. Replace Travel's map or TV's screen with one large square dark-navy processor package held between the two hands in the lower center. Give the chip a few broad warm metal pins visible at top and bottom. Its face carries just the original Nativ symbol from the third reference, in warm ivory: a chunky right-leaning geometric N of three slanted strokes. Use the third reference for the glyph geometry only. No map pin or badges on the robot's chest, no lettering elsewhere, no extra lines or circuit clutter. Keep the robot head the hero and the chip immediately recognizable. The red frame should fill the canvas edge to edge as in the supplied siblings with the corners midnight navy. One square, full bleed, opaque production app icon. No captions, sheet, surrounding padding, white background, or mockup.

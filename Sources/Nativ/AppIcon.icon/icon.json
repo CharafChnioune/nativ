@@ -1,22 +1,21 @@
 {
   "fill" : {
-    "linear-gradient" : [
-      "display-p3:0.12549,0.12549,0.12549,1.00000",
-      "display-p3:0.03137,0.03137,0.03137,1.00000"
-    ]
+    "solid" : "srgb:0.07000,0.01400,0.02500,1.00000"
   },
   "groups" : [
     {
       "layers" : [
         {
+          "glass" : false,
           "image-name" : "Front.png",
-          "name" : "Nativ Mark"
+          "name" : "Nativ"
         }
       ],
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0
       },
+      "specular" : false,
       "translucency" : {
         "enabled" : false,
         "value" : 0
