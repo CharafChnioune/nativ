@@ -11,7 +11,9 @@ final class MeetingObservationSession {
     static private(set) var lastEvidence: MeetingEvidence?
 
     private let reader = MeetingAXReader()
+    private let screen = MeetingWindowOCR()
     private var builder = MeetingEvidenceBuilder()
+    private var knownNames: [String] = []
     private var task: Task<Void, Never>?
     private var teardown: Task<Void, Never>?
     private var generation = UUID()
@@ -19,11 +21,13 @@ final class MeetingObservationSession {
 
     var isRunning: Bool { task != nil }
 
-    func start() {
+    /// `knownNames`: people Nativ already has profiles for; their names on screen need no settling time.
+    func start(knownNames: [String] = []) {
         cancel()
         let id = UUID()
         generation = id
         builder = MeetingEvidenceBuilder()
+        self.knownNames = knownNames
         startedUptime = ProcessInfo.processInfo.systemUptime
         let previous = teardown
         task = Task { [weak self] in
@@ -67,6 +71,13 @@ final class MeetingObservationSession {
         var lastInMeeting = 0.0
         var webAccessibilityAttempts = 0
         var failures = 0
+        // Screen fallback.
+        var labels = MeetingOCRRoster()
+        var screenSource: Int?
+        var lastLook = -Double.infinity
+        var lastTextPass = -Double.infinity
+        var lastScreenSpeaker: String?
+        var markerFromAccessibility = false
 
         while generation == id, !Task.isCancelled {
             let reads = MeetingNamingPreferences.readMeetingWindow
@@ -92,6 +103,10 @@ final class MeetingObservationSession {
                 lastInMeeting = ProcessInfo.processInfo.systemUptime
                 webAccessibilityAttempts = 0
                 failures = 0
+                labels = MeetingOCRRoster()
+                screenSource = nil
+                lastScreenSpeaker = nil
+                markerFromAccessibility = false
             }
             guard let current = target else { continue }
             guard NSRunningApplication(processIdentifier: current.processID)?.isTerminated == false else {
@@ -134,6 +149,7 @@ final class MeetingObservationSession {
                         if !reading.inMeeting { focus = nil }
                     }
                     builder.add(reading, source: source, at: now, period: provider.period)
+                    markerFromAccessibility = reading.inMeeting && reading.hasSpeakingMarker && !reading.roster.isEmpty
                     if reading.inMeeting {
                         lastInMeeting = now
                     } else if now - lastInMeeting > 30 {
@@ -142,6 +158,7 @@ final class MeetingObservationSession {
                     }
                 } else {
                     builder.gap(source: source)
+                    markerFromAccessibility = false
                     focus = nil
                     failures += 1
                     if scan.failure == .unresponsive {
@@ -149,6 +166,42 @@ final class MeetingObservationSession {
                         try? await Task.sleep(for: .seconds(failures >= 3 ? 30 : 5))
                     } else if failures >= 3 {
                         target = nil
+                    }
+                }
+            }
+
+            // The screen fallback: only when accessibility gives no speaking marker for this window.
+            let now = ProcessInfo.processInfo.systemUptime
+            if MeetingNamingPreferences.readScreen, !markerFromAccessibility, now - lastLook >= 1 {
+                // Without permission or a window there is nothing to see; try again in a few seconds.
+                lastLook = now + 4
+                if ProcessInfo.processInfo.isLowPowerModeEnabled {
+                    builder.note(.lowPower)
+                } else if let look = await screen.look(processID: current.processID, title: current.title,
+                                                       recognizeText: now - lastTextPass >= 5) {
+                    guard generation == id else { return }
+                    lastLook = now
+                    let index = screenSource ?? builder.source(.init(
+                        appName: current.appName, bundleID: current.bundleID, provider: "screen", host: current.host,
+                        title: current.title, method: .screen, markerLag: 0.6))
+                    screenSource = index
+                    if look.isVisible {
+                        if let texts = look.texts {
+                            lastTextPass = now
+                            labels.update(texts, at: now, knownNames: knownNames + builder.roster)
+                        }
+                        let speaker = look.frames.count == 1 ? labels.speaker(in: look.frames[0]) : nil
+                        // A highlighted tile whose name has not settled yet: read the text again soon.
+                        if look.frames.count == 1, speaker == nil { lastTextPass = min(lastTextPass, now - 3) }
+                        // One look can catch a hand-over; the same name twice in a row is a speaker.
+                        let confirmed = speaker != nil && speaker == lastScreenSpeaker ? speaker : nil
+                        lastScreenSpeaker = speaker
+                        builder.add(MeetingReading(inMeeting: true, roster: labels.names, speaking: confirmed.map { [$0] } ?? []),
+                                    source: index, at: now, period: 1)
+                    } else {
+                        builder.gap(source: index)
+                        builder.note(.windowNotVisible)
+                        lastScreenSpeaker = nil
                     }
                 }
             }

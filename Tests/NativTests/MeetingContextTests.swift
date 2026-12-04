@@ -151,6 +151,76 @@ final class MeetingContextTests: XCTestCase {
         XCTAssertNil(title(nil))
     }
 
+    // MARK: Calendar
+
+    func testTheRunningEventIsPickedAndOnlyPeopleAreKept() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func event(_ title: String, from: Double, to: Double, attendees: [String] = [], allDay: Bool = false,
+                   cancelled: Bool = false) -> MeetingCalendar.Candidate {
+            .init(title: title, start: now.addingTimeInterval(from * 60), end: now.addingTimeInterval(to * 60),
+                  isAllDay: allDay, isCancelled: cancelled, attendees: attendees)
+        }
+        let picked = try XCTUnwrap(MeetingCalendar.pick([
+            event("Holiday", from: -600, to: 600, allDay: true),
+            event("Cancelled sync", from: -5, to: 25, cancelled: true),
+            event("Next call", from: 5, to: 35),
+            event("Planning", from: -10, to: 20, attendees: ["Jansen, Sarah", "sarah jansen", "Robin Bakker", "Boardroom 3", "tom@example.com"]),
+            event("Focus block", from: -120, to: 60),
+        ], now: now))
+        XCTAssertEqual(picked.title, "Planning", "Of two running events the one that began last")
+        XCTAssertEqual(picked.attendees, ["Sarah Jansen", "Robin Bakker"])
+
+        XCTAssertEqual(MeetingCalendar.pick([event("Next call", from: 5, to: 35), event("Later", from: 9, to: 40)], now: now)?.title, "Next call")
+        XCTAssertNil(MeetingCalendar.pick([event("A", from: -10, to: 20), event("B", from: -10, to: 20)], now: now),
+                     "Two equally likely events: do not guess")
+        XCTAssertNil(MeetingCalendar.pick([event("Tomorrow", from: 600, to: 660), event("Earlier", from: -120, to: -30)], now: now))
+        XCTAssertNil(MeetingCalendar.pick([event("  ", from: -10, to: 20)], now: now))
+    }
+
+    // MARK: End of a meeting
+
+    func testAMeetingEndsWhenTheAppReleasedTheMicrophoneAndNothingPlays() {
+        var detector = MeetingEndDetector()
+        var now = 0.0
+        func step(_ seconds: Double, microphone: Bool, silent: Double) -> Bool {
+            var fired = false
+            for _ in 0..<Int(seconds / 5) {
+                now += 5
+                if detector.update(now: now, meetingAppUsesMicrophone: microphone, systemSilentSeconds: silent) { fired = true }
+            }
+            return fired
+        }
+        XCTAssertFalse(step(120, microphone: false, silent: 120), "No meeting app ever used the microphone")
+        XCTAssertFalse(step(60, microphone: true, silent: 0))
+        // Muted for a moment while others keep talking: the app released the microphone, the call goes on.
+        XCTAssertFalse(step(90, microphone: false, silent: 0))
+        XCTAssertFalse(step(30, microphone: true, silent: 0))
+        XCTAssertFalse(step(55, microphone: false, silent: 55))
+        XCTAssertTrue(step(10, microphone: false, silent: 65))
+        XCTAssertFalse(step(120, microphone: false, silent: 300), "Fires once")
+    }
+
+    func testAShortMicrophoneUseIsNotAMeeting() {
+        var detector = MeetingEndDetector()
+        for time in stride(from: 5.0, through: 20, by: 5) {
+            XCTAssertFalse(detector.update(now: time, meetingAppUsesMicrophone: true, systemSilentSeconds: 0))
+        }
+        for time in stride(from: 25.0, through: 300, by: 5) {
+            XCTAssertFalse(detector.update(now: time, meetingAppUsesMicrophone: false, systemSilentSeconds: time))
+        }
+    }
+
+    func testTrailingSystemSilenceIsMeasuredFromTheEnd() throws {
+        let meter = MeetingTrackActivityMeter()
+        XCTAssertEqual(meter.systemSilentSeconds(), 0)
+        meter.note(try MeetingFixtures.audioBuffer(amplitudes: [0.1, 0.1], seconds: 100), isSystem: true)
+        XCTAssertEqual(meter.systemSilentSeconds(), 0)
+        meter.note(try MeetingFixtures.audioBuffer(amplitudes: [0, 0], seconds: 102), isSystem: true)
+        XCTAssertEqual(meter.systemSilentSeconds(), 2, accuracy: 0.26)
+        meter.note(try MeetingFixtures.audioBuffer(amplitudes: [0.1, 0.1], seconds: 103), isSystem: true)
+        XCTAssertEqual(meter.systemSilentSeconds(), 0)
+    }
+
     private func withDirectory(_ body: (URL) throws -> Void) throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("meeting-context-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

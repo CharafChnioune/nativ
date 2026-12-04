@@ -38,13 +38,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ uses ScreenCaptureKit to record system audio when you start an audio capture."
+            "value" : "Nativ uses ScreenCaptureKit to record system audio when you start an audio capture. If you turn on screen reading for speaker names, it also looks at the meeting window during a recording. Pictures are never saved."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ gebruikt ScreenCaptureKit om het systeemgeluid op te nemen wanneer je een audio-opname start."
+            "value" : "Nativ gebruikt ScreenCaptureKit om het systeemgeluid op te nemen wanneer je een audio-opname start. Als je schermlezen voor sprekernamen aanzet, kijkt het tijdens een opname ook naar het meeting-venster. Beelden worden nooit bewaard."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ reads the current calendar event when you record a meeting, to title the recording and suggest who is speaking. Only if you turn this on."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ leest de huidige agenda-afspraak wanneer je een meeting opneemt, om de opname een titel te geven en voor te stellen wie er spreekt. Alleen als je dit aanzet."
           }
         }
       }

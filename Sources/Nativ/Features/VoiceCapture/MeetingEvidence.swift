@@ -8,7 +8,8 @@ struct MeetingEvidence: Codable, Equatable, Sendable {
     var sources: [Source] = []
     /// Display names as the meeting showed them, cleaned, in first-seen order.
     var roster: [String] = []
-    /// The local user's own display name when the interface marks it.
+    /// The roster entry the interface marks as the local user, when exactly one is marked.
+    /// A hint for telling "me" from the others; it never names the owner.
     var selfName: String?
     /// One name per interval. Moments with several marked speakers are left out.
     var speaking: [Interval] = []
@@ -100,6 +101,8 @@ struct MeetingEvidenceBuilder: Sendable {
     private var lines: [Int: [OpenLine]] = [:]
     /// How often a visible caption changed its text. Captions grow word by word; a chat or a list never does.
     private var captionGrowth: [Int: Int] = [:]
+    /// Names carrying a "this is you" marker. More than one means somebody typed it into their own label.
+    private var selfMarked: [String] = []
     private var captionCharacters = 0
 
     init(limits: Limits = .init()) {
@@ -147,7 +150,7 @@ struct MeetingEvidenceBuilder: Sendable {
         for raw in reading.roster + [reading.selfName].compactMap({ $0 }) {
             guard let name = MeetingNameNormalizer.normalize(raw) else { continue }
             if !evidence.roster.contains(name.name), evidence.roster.count < limits.roster { evidence.roster.append(name.name) }
-            if name.isSelf || raw == reading.selfName { evidence.selfName = evidence.selfName ?? name.name }
+            if name.isSelf || raw == reading.selfName, !selfMarked.contains(name.name) { selfMarked.append(name.name) }
         }
         if !reading.hasSpeakingMarker { note(.speakingMarkerUnavailable) }
 
@@ -235,6 +238,7 @@ struct MeetingEvidenceBuilder: Sendable {
         var copy = self
         for source in copy.evidence.sources.indices { copy.gap(source: source) }
         var result = copy.evidence
+        result.selfName = selfMarked.count == 1 ? selfMarked[0] : nil
         let limit = duration.map { max(0, $0) } ?? .infinity
         func place(_ start: Double, _ end: Double) -> (Double, Double)? {
             let from = max(0, start - origin), to = min(limit, end - origin)

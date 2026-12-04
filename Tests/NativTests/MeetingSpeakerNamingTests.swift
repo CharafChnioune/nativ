@@ -154,6 +154,25 @@ final class MeetingSpeakerNamingTests: XCTestCase {
         XCTAssertEqual(harness.profiles(named: "Sarah Jansen").count, 1)
     }
 
+    func testAVoicelessProfileOtherRecordingsRelyOnIsNotHandedToANameAlone() async throws {
+        // The user linked "Sarah Jansen" by hand in an earlier recording; her profile has no voice sample.
+        let sarah = try harness.store.createSpeakerProfile(name: "Sarah Jansen")
+        try harness.addMeeting("old", voices: [:])
+        try harness.store.linkSpeaker(speakerID: 0, recordID: "old", profileID: sarah.id)
+
+        try harness.addMeeting("m1", evidence: sarahAndTom(), voices: distinctVoices)
+        try await harness.process("m1")
+
+        XCTAssertNotEqual(harness.profile(0, in: "m1")?.id, sarah.id)
+        XCTAssertNil(harness.store.profile(withID: sarah.id)?.voiceSamples)
+        XCTAssertEqual(harness.namer.pending["m1"]?.map(\.reason), [.cannotVerify(profileName: "Sarah Jansen")])
+
+        let item = try XCTUnwrap(harness.namer.pending["m1"]?.first)
+        await harness.namer.confirm(item, recordID: "m1")
+        XCTAssertEqual(harness.profile(0, in: "m1")?.id, sarah.id)
+        XCTAssertEqual(harness.store.profile(withID: sarah.id)?.voiceSamples?.count, 1)
+    }
+
     func testVoicesAreNotRememberedWhenThatIsSwitchedOff() async throws {
         harness.defaults.set(false, forKey: MeetingNamingPreferences.rememberVoicesKey)
         let sarah = try harness.store.createSpeakerProfile(name: "Sarah Jansen")
@@ -345,6 +364,97 @@ final class MeetingSpeakerNamingTests: XCTestCase {
         XCTAssertNotEqual(harness.profile(0, in: "guest")?.id, owner.id)
         XCTAssertEqual(harness.namer.pending["guest"]?.map(\.reason), [.isThisYou])
         XCTAssertEqual(harness.store.profile(withID: owner.id)?.voiceSamples?.count, 1)
+    }
+
+    func testALabelInTheMeetingNeverDecidesWhoTheOwnerIs() async throws {
+        // A remote participant typed "(me)" into their own display name.
+        let levels = MeetingFixtures.levels(duration: 80, microphone: [0...20, 40...60], system: [20...40, 60...80])
+        try harness.addMeeting("call", diarization: MeetingFixtures.twoVoices,
+                               evidence: MeetingFixtures.evidence(roster: ["Mallory (me)", "Robin Bakker"], selfName: "Mallory"),
+                               levels: levels, voices: [0: MeetingFixtures.voice(0), 1: MeetingFixtures.voice(1)])
+        try await harness.process("call")
+
+        XCTAssertEqual(harness.name(0, in: "call"), "Robin Bakker", "The owner's name comes from this Mac")
+        XCTAssertEqual(harness.namer.ownerProfile?.name, "Robin Bakker")
+        XCTAssertFalse(harness.store.speakerProfiles.contains { $0.name == "Mallory" && $0.id == harness.namer.ownerProfile?.id })
+    }
+
+    // MARK: People known to be present
+
+    func testVoicesAreMatchedWithinThePeopleTheUserSaysWerePresent() async throws {
+        try harness.addMeeting("old", evidence: sarahAndTom(), voices: distinctVoices)
+        try await harness.process("old")
+        let sarah = try XCTUnwrap(harness.profile(0, in: "old")), tom = try XCTUnwrap(harness.profile(1, in: "old"))
+
+        // In a room, on another microphone: too different for the open voice matcher.
+        try harness.addMeeting("room", diarization: MeetingFixtures.twoVoices,
+                               voices: [0: MeetingFixtures.voice(0, similarity: 0.62), 1: MeetingFixtures.voice(1, similarity: 0.6)])
+        try await harness.process("room")
+        XCTAssertTrue(MeetingSpeakerNamer.isPlaceholder(try XCTUnwrap(harness.name(0, in: "room"))))
+        let before = harness.store.speakerProfiles.count
+
+        await harness.namer.setParticipant(sarah.id, present: true, recordID: "room")
+        XCTAssertEqual(harness.profile(0, in: "room")?.id, sarah.id)
+        XCTAssertTrue(MeetingSpeakerNamer.isPlaceholder(try XCTUnwrap(harness.name(1, in: "room"))), "Tom was not said to be there")
+
+        await harness.namer.setParticipant(tom.id, present: true, recordID: "room")
+        XCTAssertEqual(harness.profile(1, in: "room")?.id, tom.id)
+        XCTAssertEqual(harness.store.speakerProfiles.count, before - 2, "Both placeholders were folded into the known people")
+        XCTAssertEqual(harness.store.profile(withID: sarah.id)?.voiceSamples, sarah.voiceSamples)
+        XCTAssertNil(harness.namer.pending["room"])
+        XCTAssertEqual(harness.namer.applied(for: "room").first?.sources, [.voice])
+    }
+
+    func testAnUncertainParticipantVoiceIsOnlySuggested() async throws {
+        try harness.addMeeting("old", evidence: sarahAndTom(), voices: distinctVoices)
+        try await harness.process("old")
+        let sarah = try XCTUnwrap(harness.profile(0, in: "old"))
+        try harness.addMeeting("room", diarization: MeetingFixtures.twoVoices,
+                               voices: [0: MeetingFixtures.voice(0, similarity: 0.45), 1: MeetingFixtures.voice(6)])
+        try await harness.process("room")
+
+        await harness.namer.setParticipant(sarah.id, present: true, recordID: "room")
+        XCTAssertNotEqual(harness.profile(0, in: "room")?.id, sarah.id)
+        let item = try XCTUnwrap(harness.namer.pending["room"]?.first)
+        XCTAssertEqual(harness.namer.pending["room"]?.count, 1, "The unrelated voice gets no suggestion")
+        XCTAssertEqual(item.candidate.sources, [.voice])
+        XCTAssertEqual(item.reason, .weakEvidence)
+
+        await harness.namer.confirm(item, recordID: "room")
+        XCTAssertEqual(harness.profile(0, in: "room")?.id, sarah.id)
+        XCTAssertNil(harness.namer.pending["room"])
+    }
+
+    func testTheMeetingsOwnParticipantListIsEnoughToMatchVoices() async throws {
+        try harness.addMeeting("old", evidence: sarahAndTom(), voices: distinctVoices)
+        try await harness.process("old")
+        let sarah = try XCTUnwrap(harness.profile(0, in: "old")), tom = try XCTUnwrap(harness.profile(1, in: "old"))
+
+        // A meeting app that shows who is there but not who speaks.
+        try harness.addMeeting("meet", evidence: MeetingFixtures.evidence(roster: ["Tom de Vries", "Sarah Jansen", "Someone New"]),
+                               voices: [0: MeetingFixtures.voice(1, similarity: 0.6), 1: MeetingFixtures.voice(0, similarity: 0.6),
+                                        2: MeetingFixtures.voice(9)])
+        try await harness.process("meet")
+
+        XCTAssertEqual(harness.profile(0, in: "meet")?.id, tom.id)
+        XCTAssertEqual(harness.profile(1, in: "meet")?.id, sarah.id)
+        XCTAssertTrue(MeetingSpeakerNamer.isPlaceholder(try XCTUnwrap(harness.name(2, in: "meet"))))
+    }
+
+    func testConversationHintsBecomeSuggestionsForUnnamedVoicesOnly() async throws {
+        try harness.addMeeting("m1", evidence: sarahAndTom(), voices: distinctVoices)
+        try await harness.process("m1")
+        XCTAssertEqual(harness.namer.unnamedSpeakers(recordID: "m1"), [2])
+
+        harness.namer.setHints([MeetingNameHint(name: "Mila Koster", quote: "I am Mila Koster", time: 50)], recordID: "m1")
+        let item = try XCTUnwrap(harness.namer.pending["m1"]?.first)
+        XCTAssertEqual(item.candidate.speakerID, 2)
+        XCTAssertEqual(item.candidate.sources, [.conversation])
+        XCTAssertEqual(harness.name(2, in: "m1"), "Unnamed speaker 1")
+
+        await harness.namer.confirm(item, recordID: "m1")
+        XCTAssertEqual(harness.name(2, in: "m1"), "Mila Koster")
+        XCTAssertTrue(harness.namer.unnamedSpeakers(recordID: "m1").isEmpty)
     }
 
     func testForgettingTheContextKeepsAppliedNames() async throws {

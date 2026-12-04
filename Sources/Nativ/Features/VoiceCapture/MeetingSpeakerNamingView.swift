@@ -27,6 +27,7 @@ extension MeetingSpeakerCandidate.Source {
         case .roster: return String(localized: "the only other participant in \(app)")
         case .calendar: return String(localized: "the only other person invited")
         case .conversation: return String(localized: "mentioned in the conversation")
+        case .voice: return String(localized: "sounds like this participant's known voice")
         }
     }
 }
@@ -184,6 +185,8 @@ struct MeetingNamingReview: View {
             return String(localized: "The voice matches \(profileName), but the meeting showed this name (\(origin)).")
         case .voiceDoesNotMatch(let profileName):
             return String(localized: "\(profileName) is a known voice, and this one sounds different.")
+        case .cannotVerify(let profileName):
+            return String(localized: "\(profileName) is used in other recordings, but has no voice sample to compare with.")
         case .sharedName(let other):
             return String(localized: "\(currentName(other)) already has this name. They may be the same person.")
         case .isThisYou:
@@ -288,6 +291,22 @@ struct MeetingNamingReview: View {
                 .disabled(isBusy)
             }
             Button("Edit speakers", action: showSpeakers)
+            if !namer.knownPeople.isEmpty {
+                // Telling Nativ who was present lets it match the remaining voices within that group.
+                Menu("Who was there?") {
+                    let present = Set(namer.participants(recordID: record.id).map(\.id))
+                    ForEach(namer.knownPeople) { person in
+                        Toggle(person.name, isOn: Binding(
+                            get: { present.contains(person.id) },
+                            set: { isOn in
+                                changedNames = true
+                                Task { await namer.setParticipant(person.id, present: isOn, recordID: record.id) }
+                            }))
+                    }
+                }
+                .fixedSize()
+                .disabled(isBusy)
+            }
             Spacer()
             if context != nil {
                 Button("Forget meeting details", role: .destructive) { confirmsForget = true }
@@ -307,8 +326,12 @@ struct MeetingSpeakerNamingSettingsPanel: View {
     let isBusy: Bool
 
     @AppStorage(MeetingNamingPreferences.readMeetingWindowKey) private var readMeetingWindow = false
+    @AppStorage(MeetingNamingPreferences.readScreenKey) private var readScreen = false
     @AppStorage(MeetingNamingPreferences.applyAutomaticallyKey) private var applyAutomatically = true
     @AppStorage(MeetingNamingPreferences.rememberVoicesKey) private var rememberVoices = true
+    @AppStorage(MeetingNamingPreferences.suggestFromConversationKey) private var suggestFromConversation = true
+    @AppStorage(MeetingNamingPreferences.useCalendarKey) private var useCalendar = false
+    @AppStorage(MeetingNamingPreferences.stopWhenMeetingEndsKey) private var stopWhenMeetingEnds = false
     @AppStorage(MeetingNamingPreferences.ownerNameKey) private var ownerName = ""
     @State private var accessibilityGranted = MeetingAccessibilityAccess.isGranted
 
@@ -360,6 +383,16 @@ struct MeetingSpeakerNamingSettingsPanel: View {
             Divider()
                 .padding(.vertical, 14)
 
+            row(title: "Also look at the meeting window on screen",
+                detail: "For apps and browsers that cannot be read otherwise: find the highlighted speaker and the name labels in a picture of the meeting window. Pictures are analysed in memory and never saved.",
+                systemImage: "viewfinder", isOn: $readScreen)
+                .onChange(of: readScreen) { _, isOn in
+                    if isOn { NativSystemPermissionController.requestScreenCaptureAccess() }
+                }
+
+            Divider()
+                .padding(.vertical, 14)
+
             HStack(alignment: .top, spacing: 20) {
                 row(title: "Apply names automatically",
                     detail: "Clear matches are named right away. Uncertain ones wait for your review.",
@@ -370,6 +403,34 @@ struct MeetingSpeakerNamingSettingsPanel: View {
                     detail: "Learn the voice of named participants, so they are recognised in later recordings and in person.",
                     systemImage: "waveform.badge.plus", isOn: $rememberVoices)
             }
+
+            Divider()
+                .padding(.vertical, 14)
+
+            HStack(alignment: .top, spacing: 20) {
+                row(title: "Names from the conversation",
+                    detail: "Let the language model suggest names people say out loud, such as introductions. You confirm each one.",
+                    systemImage: "text.bubble.fill", isOn: $suggestFromConversation)
+                Divider()
+                    .frame(height: 52)
+                row(title: "Use my calendar",
+                    detail: "Title recordings after the current calendar event and use its invitees as candidates.",
+                    systemImage: "calendar", isOn: $useCalendar)
+                    .onChange(of: useCalendar) { _, isOn in
+                        guard isOn, !MeetingCalendar.hasAccess else { return }
+                        Task {
+                            // Without access the switch would promise something that cannot happen.
+                            if !(await MeetingCalendar.requestAccess()) { useCalendar = false }
+                        }
+                    }
+            }
+
+            Divider()
+                .padding(.vertical, 14)
+
+            row(title: "Stop when the meeting ends",
+                detail: "End the recording once the meeting app has released the microphone and nothing has played for a minute.",
+                systemImage: "stop.circle.fill", isOn: $stopWhenMeetingEnds)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .topLeading)

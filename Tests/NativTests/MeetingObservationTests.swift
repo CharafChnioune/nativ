@@ -237,6 +237,10 @@ final class MeetingEvidenceBuilderTests: XCTestCase {
         let evidence = builder.finished(origin: 0, duration: nil)
         XCTAssertEqual(evidence.selfName, "Robin Bakker")
         XCTAssertEqual(evidence.roster, ["Robin Bakker", "Sarah Jansen"])
+
+        // A second "this is me" label can only have been typed by a participant: trust neither.
+        builder.add(reading(roster: ["Robin Bakker (jij)", "Mallory (me)"]), source: source, at: 2, period: 1)
+        XCTAssertNil(builder.finished(origin: 0, duration: nil).selfName)
     }
 
     func testGrowingCaptionsAreKeptWithTheirFinalTextAndStaticListsAreNot() {
@@ -366,5 +370,138 @@ final class MeetingLocatorTests: XCTestCase {
         XCTAssertFalse(MeetingHost.titleSuggestsMeeting("Meetings of the board - Notes"))
         XCTAssertEqual(MeetingHost.app(bundleID: "com.google.Chrome.canary")?.engine, .chromium)
         XCTAssertNil(MeetingHost.app(bundleID: "com.apple.TextEdit"))
+    }
+}
+
+/// A drawable picture of a meeting window for the screen-fallback tests.
+private struct Canvas {
+    let width: Int
+    let height: Int
+    private(set) var pixels: [UInt8]
+
+    init(width: Int = 640, height: Int = 400, background: (UInt8, UInt8, UInt8) = (30, 30, 34)) {
+        self.width = width
+        self.height = height
+        pixels = [UInt8](repeating: 255, count: width * height * 4)
+        for index in 0..<(width * height) {
+            pixels[index * 4] = background.0
+            pixels[index * 4 + 1] = background.1
+            pixels[index * 4 + 2] = background.2
+        }
+    }
+
+    mutating func fill(x: Int, y: Int, width w: Int, height h: Int, _ color: (UInt8, UInt8, UInt8)) {
+        for row in max(0, y)..<min(height, y + h) {
+            for column in max(0, x)..<min(width, x + w) {
+                let index = (row * width + column) * 4
+                pixels[index] = color.0
+                pixels[index + 1] = color.1
+                pixels[index + 2] = color.2
+            }
+        }
+    }
+
+    /// A ring of the given thickness; `corner` pixels are left out at each corner, like a rounded outline.
+    mutating func outline(x: Int, y: Int, width w: Int, height h: Int, thickness: Int = 3, corner: Int = 0,
+                          _ color: (UInt8, UInt8, UInt8)) {
+        fill(x: x + corner, y: y, width: w - 2 * corner, height: thickness, color)
+        fill(x: x + corner, y: y + h - thickness, width: w - 2 * corner, height: thickness, color)
+        fill(x: x, y: y + corner, width: thickness, height: h - 2 * corner, color)
+        fill(x: x + w - thickness, y: y + corner, width: thickness, height: h - 2 * corner, color)
+    }
+
+    var bitmap: MeetingBitmap { MeetingBitmap(width: width, height: height, pixels: pixels)! }
+}
+
+@MainActor
+final class MeetingOCRDetectorTests: XCTestCase {
+    private let purple: (UInt8, UInt8, UInt8) = (123, 131, 235)
+    private let green: (UInt8, UInt8, UInt8) = (35, 217, 89)
+
+    func testASaturatedOutlineIsFoundWhereItIs() throws {
+        var canvas = Canvas()
+        canvas.outline(x: 40, y: 40, width: 280, height: 170, purple)
+        // What a tile contains: a small avatar and a name label, in other colours.
+        canvas.fill(x: 150, y: 90, width: 60, height: 60, (90, 110, 200))
+        canvas.fill(x: 52, y: 184, width: 90, height: 14, (230, 230, 230))
+        let frames = MeetingHighlightDetector.frames(in: canvas.bitmap)
+        XCTAssertEqual(frames.count, 1)
+        let frame = try XCTUnwrap(frames.first)
+        XCTAssertEqual(frame.minX, 40.0 / 640, accuracy: 0.01)
+        XCTAssertEqual(frame.minY, 40.0 / 400, accuracy: 0.01)
+        XCTAssertEqual(frame.width, 280.0 / 640, accuracy: 0.02)
+        XCTAssertEqual(frame.height, 170.0 / 400, accuracy: 0.02)
+    }
+
+    func testRoundedCornersAndTwoOutlinesAreHandled() {
+        var canvas = Canvas()
+        canvas.outline(x: 40, y: 40, width: 260, height: 150, corner: 8, purple)
+        canvas.outline(x: 340, y: 210, width: 260, height: 150, thickness: 4, corner: 8, green)
+        XCTAssertEqual(MeetingHighlightDetector.frames(in: canvas.bitmap).count, 2)
+    }
+
+    func testFilledShapesGreyOutlinesAndSmallRingsAreNotSpeakers() {
+        var filled = Canvas()
+        filled.fill(x: 40, y: 40, width: 280, height: 170, purple)
+        XCTAssertTrue(MeetingHighlightDetector.frames(in: filled.bitmap).isEmpty, "A coloured button or slide")
+
+        var grey = Canvas()
+        grey.outline(x: 40, y: 40, width: 280, height: 170, (200, 200, 200))
+        XCTAssertTrue(MeetingHighlightDetector.frames(in: grey.bitmap).isEmpty, "An ordinary tile border")
+
+        var small = Canvas()
+        small.outline(x: 40, y: 40, width: 60, height: 36, purple)
+        XCTAssertTrue(MeetingHighlightDetector.frames(in: small.bitmap).isEmpty, "A keyboard-focus ring")
+
+        var thick = Canvas()
+        thick.outline(x: 40, y: 40, width: 400, height: 260, thickness: 24, purple)
+        XCTAssertTrue(MeetingHighlightDetector.frames(in: thick.bitmap).isEmpty, "A framed slide")
+        XCTAssertNil(MeetingBitmap(width: 4, height: 4, pixels: [0, 0, 0]))
+    }
+
+    func testNameLabelsCountOnceTheyHaveSettled() {
+        var roster = MeetingOCRRoster()
+        let sarah = MeetingOCRText(text: "Sarah Jansen", box: CGRect(x: 0.08, y: 0.46, width: 0.14, height: 0.03))
+        let tom = MeetingOCRText(text: "Tom de Vries", box: CGRect(x: 0.56, y: 0.46, width: 0.14, height: 0.03))
+        let noise = ["Mute", "Deelnemers", "Share screen", "REC", "Q4 results 2026", "the quick brown fox jumps over it"]
+            .map { MeetingOCRText(text: $0, box: CGRect(x: 0.4, y: 0.9, width: 0.1, height: 0.03)) }
+        for time in [0.0, 5, 9] { roster.update([sarah, tom] + noise, at: time) }
+        XCTAssertTrue(roster.names.isEmpty, "Three looks, but not yet ten seconds")
+        roster.update([sarah, tom] + noise, at: 11)
+        XCTAssertEqual(roster.names, ["Sarah Jansen", "Tom de Vries"])
+
+        let left = CGRect(x: 0.05, y: 0.08, width: 0.44, height: 0.44), whole = CGRect(x: 0, y: 0, width: 1, height: 1)
+        XCTAssertEqual(roster.speaker(in: left), "Sarah Jansen")
+        XCTAssertNil(roster.speaker(in: whole), "Two names inside one outline say nothing")
+        XCTAssertNil(roster.speaker(in: CGRect(x: 0.3, y: 0.6, width: 0.2, height: 0.2)))
+
+        // The tiles were rearranged: the label has to settle again in its new place.
+        let moved = MeetingOCRText(text: "Sarah Jansen", box: CGRect(x: 0.56, y: 0.9, width: 0.14, height: 0.03))
+        roster.update([moved, tom], at: 12)
+        XCTAssertEqual(roster.names, ["Tom de Vries"])
+    }
+
+    func testKnownNamesNeedNoSettlingAndNameShapesAreStrict() {
+        var roster = MeetingOCRRoster()
+        roster.update([MeetingOCRText(text: "Sarah", box: CGRect(x: 0.1, y: 0.4, width: 0.1, height: 0.03))],
+                      at: 0, knownNames: ["Sarah Jansen", "Tom de Vries"])
+        XCTAssertEqual(roster.names, ["Sarah Jansen"])
+
+        XCTAssertTrue(MeetingOCRRoster.looksLikeName("Jan van der Berg"))
+        XCTAssertTrue(MeetingOCRRoster.looksLikeName("Zoë Müller-Çelik"))
+        XCTAssertFalse(MeetingOCRRoster.looksLikeName("van der"))
+        XCTAssertFalse(MeetingOCRRoster.looksLikeName("Hand opsteken"))
+        XCTAssertFalse(MeetingOCRRoster.looksLikeName("LIVE"))
+        XCTAssertFalse(MeetingOCRRoster.looksLikeName("Room 4"))
+        XCTAssertFalse(MeetingOCRRoster.looksLikeName("next steps for the team"))
+    }
+
+    func testCoverageOfAWindowByOthers() {
+        let window = CGRect(x: 100, y: 100, width: 800, height: 600)
+        XCTAssertEqual(MeetingWindowGeometry.coveredFraction(of: window, by: []), 0)
+        XCTAssertEqual(MeetingWindowGeometry.coveredFraction(of: window, by: [CGRect(x: 0, y: 0, width: 2000, height: 2000)]), 1)
+        XCTAssertEqual(MeetingWindowGeometry.coveredFraction(of: window, by: [CGRect(x: 100, y: 100, width: 400, height: 600)]),
+                       0.5, accuracy: 0.01)
+        XCTAssertEqual(MeetingWindowGeometry.coveredFraction(of: .zero, by: []), 1)
     }
 }

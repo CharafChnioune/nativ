@@ -39,7 +39,8 @@ def sign(app: pathlib.Path) -> None:
         if path.is_dir() and not path.is_symlink() and path.suffix in {'.app', '.framework', '.xpc', '.appex'}:
             codesign(path)
     with tempfile.NamedTemporaryFile(suffix='.plist') as entitlements:
-        entitlements.write(plistlib.dumps({'com.apple.security.device.audio-input': True}))
+        entitlements.write(plistlib.dumps({'com.apple.security.device.audio-input': True,
+                                           'com.apple.security.personal-information.calendars': True}))
         entitlements.flush()
         codesign(app, ('--entitlements', entitlements.name))
     run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(app)])

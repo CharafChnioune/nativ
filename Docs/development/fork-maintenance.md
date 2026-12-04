@@ -65,6 +65,11 @@ jobs. Native test results must actually contain successful test cases in:
 - `ManagedTranslationCascadeResourcesTests`
 - `TranslationStageCatalogTests`
 - `TranslationStockVoicePreparationTests`
+- `MeetingContextTests`, `MeetingSpeakerFusionTests`, `MeetingSpeakerNamingTests`,
+  `MeetingProviderParserTests`, `MeetingEvidenceBuilderTests`, `MeetingLocatorTests`,
+  `MeetingOCRDetectorTests`, `MeetingNameInferenceTests` (automatic speaker names; the
+  naming tests run against the real upstream voice matcher, so they fail loudly when an
+  upstream change breaks the assumptions in `MeetingSpeakerNaming.swift`)
 
 The result bundle is retained. A green unrelated run or an empty test plan is
 insufficient. Main changes require a new candidate and new validation. Repository
@@ -341,3 +346,24 @@ The owner/distribution setup above remains required.
 
 
 Native CI-artifacts gebruiken de bron-SHA én `github.run_attempt` in hun naam. Daardoor blijven uitkomsten van herhaalde runs ondubbelzinnig aan hun poging gekoppeld. Er wordt geen `overwrite` gebruikt: een eerdere mislukte poging blijft bewijs. Dit is een verbetering van bewijstoewijzing, geen claim dat GitHub dubbele artifactnamen bij reruns altijd afwijst.
+
+## Interface language
+
+The fork ships a Dutch interface next to English; macOS picks the one matching the
+system language. All translations live in the fork-owned String Catalog
+`Sources/Nativ/Resources/Localizable.xcstrings` (permission prompts in
+`InfoPlist.xcstrings`); upstream source files are not edited for translation. The Swift
+compiler lists every localizable string of the app target (`SWIFT_EMIT_LOC_STRINGS`).
+
+After an upstream merge that adds or rewords interface text:
+
+```sh
+make xcode-build                              # the compiler writes .stringsdata
+make localize                                 # merge new keys into the catalog
+python3 scripts/localize.py missing > /tmp/missing.json   # translate the values
+python3 scripts/localize.py apply /tmp/missing.json       # rejects changed format arguments
+```
+
+Untranslated text simply appears in English. Text that upstream passes around as a
+plain `String` (some menu items, status lines and error messages) is not reachable this
+way and stays English.

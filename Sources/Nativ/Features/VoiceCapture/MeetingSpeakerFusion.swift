@@ -24,6 +24,8 @@ struct MeetingSpeakerCandidate: Equatable, Identifiable, Sendable {
         case calendar
         /// The conversation itself named the voice.
         case conversation
+        /// Sounds like the known voice of someone who was in this meeting.
+        case voice
     }
 
     let speakerID: Int
@@ -230,9 +232,9 @@ enum MeetingSpeakerFusion {
         let selfKey: String?
 
         /// The key the owner's voice is proposed under; shown with the owner's own spelling.
+        /// Without a name from this Mac the owner stays unnamed: a meeting label is not proof.
         func key(in names: inout NameTable) -> String? {
-            if let name { return names.insert(name) }
-            return selfKey
+            name.map { names.insert($0) }
         }
 
         func matches(_ key: String, in names: NameTable) -> Bool {
@@ -241,7 +243,7 @@ enum MeetingSpeakerFusion {
             return MeetingNameNormalizer.match(name.name, other.name) != .none
         }
 
-        var isKnown: Bool { name != nil || selfKey != nil }
+        var isKnown: Bool { name != nil }
     }
 
     // MARK: Proposals

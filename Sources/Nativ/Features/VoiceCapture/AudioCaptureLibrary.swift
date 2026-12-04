@@ -305,6 +305,9 @@ final class AudioCaptureLibrary: ObservableObject {
             guard let self, self.markRecordingInterrupted() else { return }
             Task { await self.stop() }
         }
+        meetingSession.onMeetingEnded = { [weak self] in
+            Task { @MainActor [weak self] in await self?.stop() }
+        }
         meetingRecorder.onMicrophoneLevelUpdate = { [weak self] level in
             guard let self else {
                 return
@@ -482,7 +485,10 @@ final class AudioCaptureLibrary: ObservableObject {
             }
             guard captureRequestID == captureID, !isShuttingDown else { return }
             captureStartedAt = Date()
-            if kind == .meeting { meetingSession.begin() }
+            if kind == .meeting {
+                meetingSession.begin(knownNames: analytics.speakerProfiles.map(\.name),
+                                     meter: activeBackend == .systemAndMicrophone ? meetingRecorder.trackActivity : nil)
+            }
             elapsed = 0
             phase = .recording
             recordingOverlay.update(level: 0, elapsed: 0)
@@ -1050,6 +1056,7 @@ final class AudioCaptureLibrary: ObservableObject {
                     lastErrorMessage = "The transcript was saved, but the summary failed: \(error.localizedDescription)"
                 }
             }
+            if kind == .meeting { suggestSpeakerNames(recordID: recordID) }
         } catch {
             lastErrorMessage = error.localizedDescription
         }
@@ -1233,6 +1240,32 @@ final class AudioCaptureLibrary: ObservableObject {
             supportsReasoning: context.supportsReasoning, contextSize: context.contextSize,
             summaryPrompt: summaryPrompt, mergePrompt: mergePrompt, languageInstruction: summaryLanguage.instruction
         )
+    }
+
+    /// Asks the language model which names the conversation itself gives away ("Hi, I'm Mark").
+    /// Results are suggestions the user confirms; nothing is applied here.
+    func suggestSpeakerNames(recordID: String) {
+        guard MeetingNamingPreferences.suggestFromConversation,
+              let diarization = analytics.record(withID: recordID)?.diarization else { return }
+        let unnamed = speakerNaming.unnamedSpeakers(recordID: recordID)
+        guard !unnamed.isEmpty else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let context = try await self.languageModelContext()
+                let hints = try await MeetingNameInference.infer(
+                    diarization: diarization, unnamed: unnamed, maxTokens: context.maxTokens, contextSize: context.contextSize,
+                    complete: { request in
+                        let completion = try await context.client.completeChat(request)
+                        return (completion.content, completion.finishReason)
+                    }, modelID: context.modelID)
+                // Transcribed again in the meantime: the speaker numbers no longer mean the same voices.
+                guard self.analytics.record(withID: recordID)?.diarization?.hasSameSegmentation(as: diarization) == true else { return }
+                self.speakerNaming.setHints(hints, recordID: recordID)
+            } catch {
+                // No language model, or it is busy: names from the conversation are optional.
+            }
+        }
     }
 
     /// Proposes action and decision changes for a meeting against its linked series' open items.
