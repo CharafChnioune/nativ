@@ -216,6 +216,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Nativ
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
+        # The fork's Dutch UI: the compiler lists every localizable string for scripts/localize.py.
+        SWIFT_EMIT_LOC_STRINGS: YES
         MARKETING_VERSION: 1.0.0
         NATIV_RELEASE_VERSION: $(MARKETING_VERSION)
         CURRENT_PROJECT_VERSION: 1
@@ -356,6 +358,13 @@ targets:
       - path: Sources/Nativ/Features/VoiceCapture/AudioRecordExport.swift
       - path: Sources/Nativ/Features/VoiceCapture/AudioCaptureSleepMonitor.swift
       - path: Sources/Nativ/Features/VoiceCapture/SystemAudioMeetingRecorder.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingChannelActivity.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingEvidence.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingAXNode.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingProviders.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingContext.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingSpeakerFusion.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingSpeakerNaming.swift
       - path: Sources/Nativ/Utilities/NativSystemPermissionController.swift
       - path: Sources/Nativ/Features/Extensions/NativExtensionStateStore.swift
       - path: Sources/Nativ/Features/MCP/MCPServerCatalog.swift

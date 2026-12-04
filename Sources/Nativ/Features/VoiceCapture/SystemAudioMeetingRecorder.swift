@@ -49,6 +49,8 @@ final class SystemAudioMeetingRecorder: NSObject {
     private var temporaryAudioURL: URL?
     private var destinationAudioURL: URL?
     private nonisolated let audioWriter = MeetingAudioWriter()
+    /// Fork: which track was loud when, so speech can be attributed to this Mac's microphone later.
+    nonisolated let trackActivity = MeetingTrackActivityMeter()
     private var captureFailure: Error?
     private var isSavingInterruptedAudio = false
 
@@ -128,6 +130,7 @@ final class SystemAudioMeetingRecorder: NSObject {
             try? FileManager.default.removeItem(at: outputURL)
 
             try audioWriter.prepare(outputURL: temporaryURL)
+            trackActivity.reset()
             captureFailure = nil
             // Recognize delegate failures while capture startup is suspended.
             self.stream = stream
@@ -459,8 +462,10 @@ extension SystemAudioMeetingRecorder: SCStreamOutput {
         switch outputType {
         case .audio:
             audioWriter.append(sampleBuffer, track: .system)
+            trackActivity.note(sampleBuffer, isSystem: true)
         case .microphone:
             audioWriter.append(sampleBuffer, track: .microphone)
+            trackActivity.note(sampleBuffer, isSystem: false)
             let level = MeetingAudioLevelMeter.normalizedLevel(from: sampleBuffer)
             Task { @MainActor [weak self] in
                 self?.onMicrophoneLevelUpdate?(level)

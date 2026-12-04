@@ -213,6 +213,15 @@ final class AudioCaptureLibrary: ObservableObject {
     private let recordingOverlay = VoiceCaptureOverlayController()
     private let meetingJoinMonitor = MeetingJoinMonitor()
     private let meetingSuggestion = MeetingTranscriptionSuggestionController()
+    private let meetingSession = MeetingCaptureSession()
+    lazy var speakerNaming = MeetingSpeakerNamer(store: analytics, contexts: .shared, audioURL: { [weak self] record in
+        self?.audioURL(for: record)
+    }, extract: { [weak self] url, diarization, speakerID in
+        guard let self else { throw CancellationError() }
+        let client = try await self.audioAnalysisClient()
+        return try await SpeakerVoiceEmbeddingExtractor.extract(recordingURL: url, diarization: diarization,
+                                                                  speakerID: speakerID, client: client)
+    })
     private let analytics: AudioAnalyticsStore
     lazy var speakerRecognition = AudioSpeakerRecognition(store: analytics, audioURL: { [weak self] record in
         self?.audioURL(for: record)
@@ -473,6 +482,7 @@ final class AudioCaptureLibrary: ObservableObject {
             }
             guard captureRequestID == captureID, !isShuttingDown else { return }
             captureStartedAt = Date()
+            if kind == .meeting { meetingSession.begin() }
             elapsed = 0
             phase = .recording
             recordingOverlay.update(level: 0, elapsed: 0)
@@ -553,14 +563,18 @@ final class AudioCaptureLibrary: ObservableObject {
                 }
             }
 
-            let title = Self.defaultTitle(for: kind, date: captureStartedAt ?? Date())
+            let recordID = recordingURL.deletingPathExtension().lastPathComponent
+            let meetingContext = await meetingSession.finish(
+                recordID: recordID,
+                levels: activeBackend == .systemAndMicrophone ? meetingRecorder.trackActivity.snapshot() : nil,
+                duration: duration)
+            let title = meetingContext?.suggestedTitle ?? Self.defaultTitle(for: kind, date: captureStartedAt ?? Date())
             analytics.addCapture(
                 recordingURL: recordingURL,
                 kind: kind,
                 title: title,
                 durationSeconds: duration
             )
-            let recordID = recordingURL.deletingPathExtension().lastPathComponent
             stoppingTask = nil
             if saveWithoutTranscription {
                 UserDefaults.standard.set(recordID, forKey: Self.interruptedRecordingKey)
@@ -943,6 +957,7 @@ final class AudioCaptureLibrary: ObservableObject {
             return
         }
         stopPlaybackIfPlaying(record.id)
+        MeetingContextStore.shared.remove(recordID: record.id)
         if let audioURL = audioURL(for: record) {
             try? FileManager.default.removeItem(at: audioURL)
         }
@@ -1019,6 +1034,7 @@ final class AudioCaptureLibrary: ObservableObject {
             if kind == .meeting {
                 do { try await speakerRecognition.updateMeeting(recordID: recordID) }
                 catch { speakerRecognition.errorMessage = error.localizedDescription }
+                await speakerNaming.reconcile(recordID: recordID)
             }
             if automaticallySummarize {
                 do {
@@ -1113,7 +1129,7 @@ final class AudioCaptureLibrary: ObservableObject {
             transcript: transcript,
             durationSeconds: duration,
             modelID: modelID,
-            applicationName: nil,
+            applicationName: MeetingContextStore.shared.context(for: recordID)?.appName,
             kind: kind,
             title: analytics.record(withID: recordID)?.title ?? title,
             persistAudioReference: true,
@@ -1121,6 +1137,8 @@ final class AudioCaptureLibrary: ObservableObject {
             diarization: diarization,
             transcriptionFinishReason: transcriptionFinishReason
         )
+        // Names the meeting itself revealed go in before voices are matched.
+        if kind == .meeting { speakerNaming.prepare(recordID: recordID) }
     }
 
     private func audioAnalysisClient() async throws -> NativAudioClient {
@@ -1329,6 +1347,7 @@ final class AudioCaptureLibrary: ObservableObject {
     }
 
     private func resetCaptureState(hideOverlay: Bool = true) {
+        meetingSession.discard()
         captureRequestID = UUID()
         stopElapsedUpdates()
         if hideOverlay {
@@ -1579,7 +1598,7 @@ final class MeetingJoinMonitor {
         "com.brave.Browser": "Google Meet",
     ]
 
-    private static func isInputRunning(forProcessIdentifier rootProcessIdentifier: pid_t) -> Bool {
+    static func isInputRunning(forProcessIdentifier rootProcessIdentifier: pid_t) -> Bool {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyProcessObjectList,
             mScope: kAudioObjectPropertyScopeGlobal,

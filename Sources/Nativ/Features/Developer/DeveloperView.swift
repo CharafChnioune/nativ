@@ -49,6 +49,7 @@ struct DeveloperView: View {
                                     serverEndpointsPanel
                                     authenticationPanels
                                     ClusterPanel(settings: $model.settings)
+                                    MeetingSnapshotPanel()
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .onGeometryChange(for: CGFloat.self) { proxy in

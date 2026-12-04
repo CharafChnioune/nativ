@@ -88,6 +88,8 @@ struct AudioRecordingDetail: View {
             VStack(spacing: 0) {
                 toolbar
                 Divider()
+                MeetingSpeakerNamingBar(record: record, library: library, analytics: analytics,
+                                        showSpeakers: { showsSpeakers = true })
                 if isProcessing {
                     HStack {
                         AudioRecordingProgress(recordID: record.id, library: library)

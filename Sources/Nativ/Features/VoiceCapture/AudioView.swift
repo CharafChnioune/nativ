@@ -413,6 +413,7 @@ struct AudioView: View {
             ) {
                 audioInputPanel
                 captureControls
+                MeetingSpeakerNamingSettingsPanel(isBusy: captureLibrary.isBusy)
                 summarySettingsPanel
                 capturePrivacyPanel
             }
