@@ -77,7 +77,7 @@ struct ArtifactsView: View {
     let onUseInChat: (Artifact) -> Void
     let onUseAsReference: (Artifact) -> Void
 
-    @StateObject private var searchIndex = ArtifactSearchIndex()
+    @StateObject private var searchIndex = KnowledgeArtifactSearch()
     @State private var semanticMatches: [UUID]?
     @State private var searchDebounce: Task<Void, Never>?
     @State private var showsSemanticPopover = false
@@ -308,13 +308,7 @@ struct ArtifactsView: View {
         }
         Task {
             await Task.detached { config.prepareModel() }.value
-            await searchIndex.index(
-                artifacts: store.artifacts,
-                model: config.modelID,
-                client: config.client,
-                visualURLs: visualDataURLs(for:),
-                textChunks: documentTextChunks(for:)
-            )
+            await searchIndex.index(artifacts: store.artifacts, fileURL: store.fileURL(for:))
         }
     }
 

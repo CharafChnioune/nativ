@@ -15,7 +15,6 @@ final class ControlPanelChromeState: ObservableObject {
         let modelSearchPath: String
         let modelCacheVolumeIdentifier: String?
         let localModelSearchPaths: LocalModelSearchPaths
-        let embeddingModelID: String?
     }
 
     private struct SettingsProjection: Equatable {
@@ -132,8 +131,7 @@ final class ControlPanelChromeState: ObservableObject {
                 serverAPIKey: settings.serverAPIKey,
                 modelSearchPath: settings.modelSearchPath,
                 modelCacheVolumeIdentifier: settings.externalModelCache?.volumeIdentifier,
-                localModelSearchPaths: settings.localModelSearchPaths,
-                embeddingModelID: settings.embeddingModelID
+                localModelSearchPaths: settings.localModelSearchPaths
             )
         )
     }

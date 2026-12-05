@@ -124,6 +124,27 @@ final class KnowledgeEngineTests: XCTestCase {
         XCTAssertTrue(asked.contains(KnowledgeEmbeddingProfile.qwenVL.query(for: "hoeveel euro")))
     }
 
+    func testWithAFloorOnlyClearMatchesComeBack() async throws {
+        let (store, indexer, log, library) = try await engine()
+        try await indexer.add([text("Financien.md", finance), text("Feest.md", party)], to: library)
+        _ = await indexer.wait(for: library, timeout: .seconds(10))
+        let retriever = KnowledgeRetriever(store: store, embedder: TopicEmbedder(log: log), models: await indexer.models)
+
+        var query = KnowledgeQuery(text: "pinguïn", collections: [library])
+        var results = await retriever.search(query)
+        XCTAssertEqual(results.hits.count, 2, "without a floor the closest passages always come back")
+        query.textFloor = 0.5
+        results = await retriever.search(query)
+        XCTAssertTrue(results.hits.isEmpty, "nothing in these files is about penguins")
+
+        query.text = "hoeveel euro"
+        results = await retriever.search(query)
+        XCTAssertEqual(results.hits.map(\.title), ["Financien.md"])
+        query.text = "Is het feest op vrijdag?"
+        results = await retriever.search(query)
+        XCTAssertEqual(results.hits.map(\.title), ["Feest.md"], "a passage that holds the question's words is a clear match")
+    }
+
     func testABusyServerIsWaitedForAndAnUnreachableOneDoesNotStopReading() async throws {
         let (store, indexer, log, library) = try await engine()
         await log.fail(with: [.busy, .busy])

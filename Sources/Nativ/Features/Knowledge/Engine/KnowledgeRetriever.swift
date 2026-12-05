@@ -66,7 +66,8 @@ struct KnowledgeRetriever: Sendable {
                 }
                 if let vector = vectors.text {
                     passages += try await store.dense(
-                        vector, in: collection, modality: .text, tag: models.textTag, limit: Self.candidates, sources: query.sourceKeys)
+                        vector, in: collection, modality: .text, tag: models.textTag, limit: Self.candidates, floor: query.textFloor,
+                        sources: query.sourceKeys)
                 }
                 if let vector = vectors.image {
                     pictures += try await store.dense(
@@ -85,7 +86,7 @@ struct KnowledgeRetriever: Sendable {
         passages.sort { $0.score > $1.score }
         pictures.sort { $0.score > $1.score }
         var found = words.prefix(Self.candidates).map(\.ref)
-        if !passages.isEmpty {
+        if !passages.isEmpty || query.textFloor > -.infinity {
             // Vector search judges a question asked in sentences better; only a solid word match adds to it.
             let weights = tokenCounts.map { KnowledgeFTSQuery.weight(matches: $0, of: passageCount) }
             let solid = Set(await load(found.map { (ref: $0, score: 0) }).filter {

@@ -143,6 +143,9 @@ struct KnowledgeQuery: Sendable {
     var rerank = true
     /// How many passages before and after a hit are merged into it.
     var neighbours = 1
+    /// Set when only clear matches may come back: passages must be at least this similar by meaning,
+    /// and a word match must hold the question. Without it the closest passages always come back.
+    var textFloor: Float = -.infinity
 }
 
 struct KnowledgeResults: Equatable, Sendable {

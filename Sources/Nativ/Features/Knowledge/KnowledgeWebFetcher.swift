@@ -38,22 +38,15 @@ enum KnowledgeWebFetcher {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
-        let guardian = Guardian()
-        let session = URLSession(configuration: configuration, delegate: guardian, delegateQueue: nil)
+        configuration.httpShouldSetCookies = false
+        let transfer = Transfer()
+        let session = URLSession(configuration: configuration, delegate: transfer, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(for: request)
-        } catch {
-            throw guardian.refused ? Failure.notPublic : Failure.unreachable(error.localizedDescription)
-        }
-        // A public name can still point at an address inside the user's own network.
-        if guardian.reachedPrivateAddress { throw Failure.notPublic }
+        let (data, response) = try await transfer.run(request, in: session)
+
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw Failure.unreachable(HTTPURLResponse.localizedString(forStatusCode: (response as? HTTPURLResponse)?.statusCode ?? 0))
         }
-        guard data.count <= maximumBytes else { throw Failure.tooLarge }
         let type = (http.mimeType ?? "").lowercased()
         let finalURL = response.url?.absoluteString ?? normalized
         if type == "text/plain" {
@@ -164,33 +157,101 @@ enum KnowledgeWebFetcher {
         }.value
     }
 
-    /// Refuses a redirect to anything but a public web address, and notes where the page really came from.
-    private final class Guardian: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    /// One download. It stops as soon as the page is larger than `maximumBytes`, refuses redirects to
+    /// anything but a public address, and hands over the page only once it is known which address the
+    /// connection really went to: a name can be made to point inside the user's network after it was checked.
+    private final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         private let lock = NSLock()
-        private var _refused = false
-        private var _reachedPrivateAddress = false
-        var refused: Bool { lock.withLock { _refused } }
-        var reachedPrivateAddress: Bool { lock.withLock { _reachedPrivateAddress } }
+        private var data = Data()
+        private var response: URLResponse?
+        private var failure: Failure?
+        private var transportError: Error?
+        private var completed = false
+        private var addressesChecked = false
+        private var continuation: CheckedContinuation<(Data, URLResponse), Error>?
+
+        func run(_ request: URLRequest, in session: URLSession) async throws -> (Data, URLResponse) {
+            try await withCheckedThrowingContinuation { continuation in
+                lock.withLock { self.continuation = continuation }
+                session.dataTask(with: request).resume()
+            }
+        }
 
         func urlSession(
             _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
             newRequest request: URLRequest
         ) async -> URLRequest? {
             guard let target = request.url, WebReadURLPolicy.normalizedURL(target.absoluteString) != nil, await isPublic(target) else {
-                lock.withLock { _refused = true }
+                fail(.notPublic, task)
                 return nil
             }
             return request
         }
 
+        func urlSession(
+            _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse
+        ) async -> URLSession.ResponseDisposition {
+            guard response.expectedContentLength <= Int64(maximumBytes) else {
+                fail(.tooLarge, dataTask)
+                return .cancel
+            }
+            lock.withLock { self.response = response }
+            return .allow
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+            let tooLarge = lock.withLock {
+                self.data.append(data)
+                return self.data.count > maximumBytes
+            }
+            if tooLarge { fail(.tooLarge, dataTask) }
+        }
+
         func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
             for transaction in metrics.transactionMetrics {
                 guard let address = transaction.remoteAddress else { continue }
-                // The same rule as for typed addresses, applied to the address the connection really went to.
-                if WebReadURLPolicy.normalizedURL("http://" + (address.contains(":") ? "[\(address)]" : address) + "/") == nil {
-                    lock.withLock { _reachedPrivateAddress = true }
+                let host = address.split(separator: "%").first.map(String.init) ?? address
+                if WebReadURLPolicy.normalizedURL("http://" + (host.contains(":") ? "[\(host)]" : host) + "/") == nil {
+                    fail(.notPublic, nil)
                 }
             }
+            lock.withLock { addressesChecked = true }
+            finishIfReady()
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            lock.withLock {
+                completed = true
+                transportError = error
+            }
+            finishIfReady()
+            // Metrics arrive with the completion; should they not, the page is refused rather than trusted.
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self else { return }
+                let waiting = self.lock.withLock { !self.addressesChecked }
+                if waiting {
+                    self.fail(.notPublic, nil)
+                    self.lock.withLock { self.addressesChecked = true }
+                    self.finishIfReady()
+                }
+            }
+        }
+
+        private func fail(_ failure: Failure, _ task: URLSessionTask?) {
+            lock.withLock { self.failure = self.failure ?? failure }
+            task?.cancel()
+        }
+
+        private func finishIfReady() {
+            let outcome: (CheckedContinuation<(Data, URLResponse), Error>, Result<(Data, URLResponse), Error>)? = lock.withLock {
+                guard completed, addressesChecked, let continuation else { return nil }
+                self.continuation = nil
+                if let failure { return (continuation, .failure(failure)) }
+                if let transportError { return (continuation, .failure(Failure.unreachable(transportError.localizedDescription))) }
+                guard let response else { return (continuation, .failure(Failure.unreachable("no response"))) }
+                return (continuation, .success((data, response)))
+            }
+            if let (continuation, result) = outcome { continuation.resume(with: result) }
         }
     }
 }
