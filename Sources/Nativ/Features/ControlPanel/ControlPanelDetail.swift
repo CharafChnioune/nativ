@@ -314,7 +314,7 @@ struct ChatWorkspaceView: View {
 }
 
 struct ArtifactsPageHost: View {
-    private static let embeddingModelID = ArtifactSearchIndex.defaultModelID
+    private static let embeddingModelID = "mlx-community/Qwen3-VL-Embedding-2B-bf16"
     private static let embeddingModelSize: Int64 = 4_300_000_000
 
     let fileIndex: ArtifactFileIndexCoordinator
@@ -329,17 +329,10 @@ struct ArtifactsPageHost: View {
     let onUseInChat: (Artifact) -> Void
     let onUseAsReference: (Artifact) -> Void
 
-    /// The model picked under Models › Embeddings, else an installed model Smart Search has
-    /// measured settings for, else the built-in one (offered as a download).
+    /// Fork: Smart Search runs on Knowledge, so it is on with whichever model Knowledge uses for pictures;
+    /// without one the built-in model is offered as a download.
     private var smartSearchModelID: String {
-        let installed = embeddingLibrary.models.filter { $0.capabilities.contains(.embeddings) }.map(\.repoID)
-        if let chosen = settings.embeddingModelID, installed.contains(chosen) {
-            return chosen
-        }
-        if embeddingLibrary.models.contains(where: { $0.repoID == Self.embeddingModelID }) {
-            return Self.embeddingModelID
-        }
-        return installed.first(where: ArtifactSearchIndex.hasMeasuredProfile) ?? Self.embeddingModelID
+        KnowledgeHub.shared.models.imageEmbedder?.model ?? KnowledgeHub.shared.models.embedding ?? Self.embeddingModelID
     }
 
     private var semanticSearch: ArtifactSemanticSearchConfig? {

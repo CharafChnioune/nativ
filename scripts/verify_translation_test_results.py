@@ -18,8 +18,7 @@ REQUIRED = {"CascadedTranslationBackendTests", "TranslationContentGuardTests", "
             "MeetingContextTests", "MeetingSpeakerFusionTests", "MeetingSpeakerNamingTests",
             "MeetingProviderParserTests", "MeetingEvidenceBuilderTests", "MeetingLocatorTests",
             "MeetingOCRDetectorTests", "MeetingNameInferenceTests",
-            # Smart Search with other embedding models (fork): per-model scoring, index reset.
-            "ArtifactSearchIndexTests",
+            # Knowledge (fork): search in the user's own files from chats, libraries and Artifacts.
             "KnowledgeChunkerTests", "KnowledgeSearchMathTests", "KnowledgeStoreTests", "KnowledgeEngineTests",
             "ChatKnowledgeTests", "KnowledgeLibraryTests"}
 REQUIRED_CASES = {("TranslationWhisperPreparationTests", "testDifferentRevisionDoesNotCreatePreparedFiles"),
