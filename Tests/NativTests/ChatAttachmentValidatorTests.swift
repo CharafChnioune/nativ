@@ -141,16 +141,13 @@ final class ChatAttachmentValidatorTests: XCTestCase {
         }
     }
 
-    func testPDFWithoutEmbeddedTextExplainsOCRLimitation() async throws {
+    func testPDFWithoutEmbeddedTextIsReadyBecauseKnowledgeReadsItsPages() async throws {
         let validator = validator(result: .failure(.noExtractableText))
 
         let validation = try await validator.validateDocument(attachment(filename: "scan.pdf"))
 
-        guard case .blocked(let message) = validation else {
-            return XCTFail("Expected scanned PDF to be blocked")
-        }
-        XCTAssertTrue(message.contains("no selectable text"))
-        XCTAssertTrue(message.contains("OCR"))
+        // Fork: a scanned PDF is indexed with text recognition instead of being refused.
+        XCTAssertEqual(validation, .ready)
     }
 
     func testPasswordProtectedPDFExplainsHowToProceed() async throws {

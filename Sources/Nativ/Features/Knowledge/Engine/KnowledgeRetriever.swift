@@ -214,29 +214,29 @@ struct KnowledgeRetriever: Sendable {
             var chunks: [KnowledgeStoredChunk]
         }
         var windows: [Window] = []
+        /// Per file, the passages that are already part of a hit: no text is shown twice.
+        var shown: [String: Set<Int>] = [:]
         for candidate in chosen {
             let chunk = candidate.chunk
-            guard chunk.modality == .text, neighbours > 0 else {
+            let file = "\(chunk.ref.collection)|\(chunk.sourceID)"
+            guard chunk.modality == .text else {
                 windows.append(Window(best: candidate, chunks: [chunk]))
                 continue
             }
-            let around = (try? await store.chunks(
+            // A passage that already came along as the neighbour of a better one adds nothing.
+            if shown[file]?.contains(chunk.ordinal) == true { continue }
+            var run = ArraySlice([chunk])
+            if neighbours > 0, let around = try? await store.chunks(
                 ofSource: chunk.sourceID, ordinals: max(0, chunk.ordinal - neighbours)...(chunk.ordinal + neighbours), in: chunk.ref.collection
-            )) ?? [chunk]
-            let run = around.firstIndex { $0.ref == chunk.ref }.map { center in
-                Array(KnowledgeSelection.run(around: center, in: around) { Self.inSamePart($0.location, chunk.location) })
-            } ?? [chunk]
-            // Two hits whose passages overlap or touch read as one: the better-ranked one keeps its place.
-            if let index = windows.firstIndex(where: {
-                $0.best.chunk.modality == .text && $0.best.chunk.ref.collection == chunk.ref.collection
-                    && $0.best.chunk.sourceID == chunk.sourceID && Self.inSamePart($0.best.chunk.location, chunk.location)
-                    && $0.chunks.first!.ordinal <= run.last!.ordinal + 1 && run.first!.ordinal <= $0.chunks.last!.ordinal + 1
-            }) {
-                let known = Set(windows[index].chunks.map(\.ordinal))
-                windows[index].chunks = (windows[index].chunks + run.filter { !known.contains($0.ordinal) }).sorted { $0.ordinal < $1.ordinal }
-            } else {
-                windows.append(Window(best: candidate, chunks: run))
+            ), let center = around.firstIndex(where: { $0.ref == chunk.ref }) {
+                run = KnowledgeSelection.run(around: center, in: around) { Self.inSamePart($0.location, chunk.location) }
+                // A hit keeps its own neighbours and never grows into a neighbouring hit, so the best
+                // passages stay apart and in order instead of melting into one long stretch.
+                while let first = run.first, first.ref != chunk.ref, shown[file]?.contains(first.ordinal) == true { run = run.dropFirst() }
+                while let last = run.last, last.ref != chunk.ref, shown[file]?.contains(last.ordinal) == true { run = run.dropLast() }
             }
+            shown[file, default: []].formUnion(run.map(\.ordinal))
+            windows.append(Window(best: candidate, chunks: Array(run)))
         }
         return windows.map { window in
             let chunk = window.best.chunk
@@ -252,7 +252,7 @@ struct KnowledgeRetriever: Sendable {
             }
             let speakers = window.chunks.compactMap(\.speaker).flatMap { $0.components(separatedBy: ", ") }
             return KnowledgeHit(
-                id: "\(first.ref.collection.uuidString)|\(first.ref.id)",
+                id: "\(chunk.ref.collection.uuidString)|\(chunk.ref.id)",
                 collection: chunk.ref.collection,
                 sourceKey: source.key,
                 title: source.title,
@@ -263,6 +263,7 @@ struct KnowledgeRetriever: Sendable {
                 location: Self.span(from: first.location, to: last.location),
                 speaker: speakers.isEmpty ? nil : speakers.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.joined(separator: ", "),
                 text: text,
+                excerpt: String(chunk.text.dropFirst(chunk.overlap)),
                 imageURL: chunk.media.map { store.mediaDirectory(for: chunk.ref.collection).appendingPathComponent($0) },
                 score: window.best.score,
                 isReranked: window.best.isReranked

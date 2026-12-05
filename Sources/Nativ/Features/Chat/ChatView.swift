@@ -1261,6 +1261,10 @@ private struct ChatMessageRow: View, @MainActor Equatable {
                 .help("Shows completed document saves through the work pane during this response. Reply text alone does not save a file. Changes made through other tools are not included.")
             }
 
+            if message.role == .assistant, !message.isStreaming, !message.knowledgeSources.isEmpty {
+                ChatKnowledgeSourcesView(sources: message.knowledgeSources)
+            }
+
             if let responseMetrics {
                 ChatResponseMetricsRow(metrics: responseMetrics)
             }

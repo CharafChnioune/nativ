@@ -73,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
             }
         }
         setUpRoutines()
+        KnowledgeHub.shared.start(model: model)
         model.onMenuStateChanged = { [weak self] in
             self?.statusMenuController.modelStateDidChange()
         }

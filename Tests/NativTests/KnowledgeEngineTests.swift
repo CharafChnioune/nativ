@@ -317,16 +317,19 @@ final class KnowledgeEngineTests: XCTestCase {
 
         let results = await retriever.search(KnowledgeQuery(text: "zoekwoord", collections: [library]))
         let report = results.hits.filter { $0.title == "Rapport.pdf" }
-        // The hits on passages 3 and 5 of page 1 touch through passage 4 and read as one; page 2 stays apart.
-        XCTAssertEqual(report.count, 2)
-        let first = try XCTUnwrap(report.first { $0.location == .page(1) })
-        XCTAssertEqual(first.text, [
-            "rapport. De omzet groeide.", "Het zoekwoord staat hier en is belangrijk.", "De marge daalde.",
-            "Slot van de pagina met het zoekwoord.",
-        ].joined(separator: "\n"), "repeated sentences are shown once")
+        // Passages 3 and 5 of page 1 are found. Each brings its neighbours, the one between them goes to
+        // the better hit only, and neither reaches into page 2.
+        let firstPage = report.filter { $0.location == .page(1) }
+        XCTAssertEqual(firstPage.count, 2)
+        let shown = firstPage.map(\.text).joined(separator: "\n")
+        for sentence in ["De omzet groeide.", "Het zoekwoord staat hier en is belangrijk.", "De marge daalde.", "Slot van de pagina met het zoekwoord."] {
+            XCTAssertEqual(shown.components(separatedBy: sentence).count, 2, "\"\(sentence)\" is shown exactly once")
+        }
+        XCTAssertFalse(shown.contains("Pagina twee"))
+        XCTAssertTrue(firstPage.allSatisfy { $0.excerpt.contains("zoekwoord") && !$0.excerpt.contains("\n") }, "the excerpt is the passage that was found")
         XCTAssertEqual(report.first { $0.location == .page(2) }?.text, "Pagina twee noemt het zoekwoord ook.")
         XCTAssertTrue(results.hits.contains { $0.title == "Memo.txt" })
-        XCTAssertEqual(first.citation, "Rapport.pdf · p. 1")
+        XCTAssertEqual(firstPage.first?.citation, "Rapport.pdf · p. 1")
 
         let alone = await retriever.search(KnowledgeQuery(text: "zoekwoord", collections: [library], limit: 1, neighbours: 0))
         XCTAssertEqual(alone.hits.count, 1)

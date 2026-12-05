@@ -448,6 +448,9 @@ targets:
       - path: Sources/Nativ/Features/Artifacts/ArtifactSearchIndex.swift
       - path: Sources/Nativ/Features/Documents
       - path: Sources/Nativ/Features/Knowledge/Engine
+      - path: Sources/Nativ/Features/Knowledge/Chat
+      - path: Sources/Nativ/Features/Knowledge/KnowledgeHub.swift
+      - path: Sources/Nativ/Features/Knowledge/Views
       - path: Sources/Nativ/Features/Chat/ChatSessionStore.swift
       - path: Sources/Nativ/Features/Chat/ChatAnnotation.swift
       - path: Sources/Nativ/Features/Chat/ChatAnnotationActions.swift

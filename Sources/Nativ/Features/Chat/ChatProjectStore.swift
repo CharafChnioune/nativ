@@ -8,6 +8,8 @@ struct ChatProject: Identifiable, Codable, Equatable, Sendable {
     var updatedAt: Date
     var isCollapsed: Bool
     var sortOrder: Int?
+    /// Knowledge libraries every chat of this project searches.
+    var libraryIDs: [UUID]? = nil
 
     init(
         id: UUID = UUID(),

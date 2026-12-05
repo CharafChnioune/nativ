@@ -5,6 +5,7 @@ enum ChatAttachmentKind: Equatable, Sendable {
     case image
     case generatedMedia
     case document(ChatDocumentFormat)
+    case media(ChatAttachmentMediaKind)
     case unsupported
 
     var documentFormat: ChatDocumentFormat? {
@@ -205,7 +206,7 @@ extension ChatImageAttachment {
              "conf", "env", "log":
             return .document(.plainText)
         default:
-            return .unsupported
+            return ChatAttachmentMediaKind(type).map(ChatAttachmentKind.media) ?? .unsupported
         }
     }
 }

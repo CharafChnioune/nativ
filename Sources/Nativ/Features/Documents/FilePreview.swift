@@ -83,7 +83,7 @@ struct ChatAttachmentPreview: View {
                 } else {
                     unavailable
                 }
-            case .document, .unsupported:
+            case .document, .media, .unsupported:
                 QuickLookFilePreview(url: previewFile.url)
             }
         } else {

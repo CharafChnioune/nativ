@@ -35,6 +35,8 @@ actor ChatAttachmentValidator {
             return .ready
         case .document:
             return nil
+        case .media:
+            return ChatKnowledgeAttachments.validation(for: attachment)
         case .unsupported:
             return .blocked(
                 message: "“\(attachment.filename)” isn’t supported in chat yet."
@@ -55,6 +57,7 @@ actor ChatAttachmentValidator {
         } catch is CancellationError {
             throw CancellationError()
         } catch let error as DocumentTextExtractionError {
+            if ChatKnowledgeAttachments.isSearchable(error, format: format) { return .ready }
             return .blocked(message: Self.message(
                 for: error,
                 filename: attachment.filename,
