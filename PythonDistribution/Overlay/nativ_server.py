@@ -1526,7 +1526,33 @@ def install_fork_feature(name, install) -> bool:
         return False
 
 
+def install_fresh_embedding_positions(embeddings) -> None:
+    """mlx-vlm 0.8.3 keeps the position ids of a picture and applies them to the texts embedded after it."""
+    if getattr(embeddings, "_nativ_fresh_positions_installed", False):
+        return
+
+    def fresh(original):
+        def embed(model, *args, **kwargs):
+            language_model = getattr(model, "language_model", None)
+            if hasattr(language_model, "_position_ids"):
+                language_model._position_ids = None
+                language_model._rope_deltas = None
+            return original(model, *args, **kwargs)
+        return embed
+
+    embeddings._embed = fresh(embeddings._embed)
+    embeddings._embed_images = fresh(embeddings._embed_images)
+    embeddings._nativ_fresh_positions_installed = True
+
+
+def install_embedding_positions() -> None:
+    import mlx_vlm.server.embeddings as embeddings
+    install_fresh_embedding_positions(embeddings)
+
+
 install_model_load_progress()
+# Without this a question asked after a picture was indexed is compared through a distorted vector.
+install_fork_feature("embedding-positions", install_embedding_positions)
 install_fork_feature("translation", lambda: install_translation_local_assets(base))
 install_runtime_settings_overlay()
 install_metrics_overlay()
