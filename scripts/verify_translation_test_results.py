@@ -17,7 +17,9 @@ REQUIRED = {"CascadedTranslationBackendTests", "TranslationContentGuardTests", "
             # Automatic speaker names (fork): fusion, naming around the upstream voice matcher, readers.
             "MeetingContextTests", "MeetingSpeakerFusionTests", "MeetingSpeakerNamingTests",
             "MeetingProviderParserTests", "MeetingEvidenceBuilderTests", "MeetingLocatorTests",
-            "MeetingOCRDetectorTests", "MeetingNameInferenceTests"}
+            "MeetingOCRDetectorTests", "MeetingNameInferenceTests",
+            # Smart Search with other embedding models (fork): per-model scoring, index reset.
+            "ArtifactSearchIndexTests"}
 REQUIRED_CASES = {("TranslationWhisperPreparationTests", "testDifferentRevisionDoesNotCreatePreparedFiles"),
                   ("TranslationWhisperPreparationTests", "testAlreadyCancelledPreparationDoesNotTouchTheCache"),
                   ("ManagedTranslationCascadeResourcesTests", "testInvalidatedPendingBeginCannotResurrectAfterCleanup"),

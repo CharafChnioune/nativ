@@ -97,7 +97,16 @@ class RuntimeModelCapabilityTests(unittest.TestCase):
             def __call__(self, input_ids, cache=None):
                 return EmbeddingOutput()
 
-        for model in [AnnotatedEncoder, UnannotatedEncoder, EncoderWithCache]:
+        class ContrastiveOutput(EmbeddingOutput):
+            pass
+
+        class DualEncoder:
+            is_dual_encoder = True
+
+            def __call__(self, input_ids=None, pixel_values=None) -> ContrastiveOutput:
+                return ContrastiveOutput()
+
+        for model in [AnnotatedEncoder, UnannotatedEncoder, EncoderWithCache, DualEncoder]:
             with self.subTest(model=model):
                 self.assertEqual(manifest._runtime_model_capabilities(model), (False, True))
 

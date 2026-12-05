@@ -314,7 +314,7 @@ struct ChatWorkspaceView: View {
 }
 
 struct ArtifactsPageHost: View {
-    private static let embeddingModelID = "mlx-community/Qwen3-VL-Embedding-2B-bf16"
+    private static let embeddingModelID = ArtifactSearchIndex.defaultModelID
     private static let embeddingModelSize: Int64 = 4_300_000_000
 
     let fileIndex: ArtifactFileIndexCoordinator
@@ -329,6 +329,19 @@ struct ArtifactsPageHost: View {
     let onUseInChat: (Artifact) -> Void
     let onUseAsReference: (Artifact) -> Void
 
+    /// The model picked under Models › Embeddings, else an installed model Smart Search has
+    /// measured settings for, else the built-in one (offered as a download).
+    private var smartSearchModelID: String {
+        let installed = embeddingLibrary.models.filter { $0.capabilities.contains(.embeddings) }.map(\.repoID)
+        if let chosen = settings.embeddingModelID, installed.contains(chosen) {
+            return chosen
+        }
+        if embeddingLibrary.models.contains(where: { $0.repoID == Self.embeddingModelID }) {
+            return Self.embeddingModelID
+        }
+        return installed.first(where: ArtifactSearchIndex.hasMeasuredProfile) ?? Self.embeddingModelID
+    }
+
     private var semanticSearch: ArtifactSemanticSearchConfig? {
         guard ProcessInfo.processInfo.physicalMemory >= 16_000_000_000 else {
             return nil
@@ -336,7 +349,7 @@ struct ArtifactsPageHost: View {
         let baseURL =
             URL(string: "http://127.0.0.1:\(settings.serverPort)")
             ?? URL(string: "http://127.0.0.1:8080")!
-        let modelID = Self.embeddingModelID
+        let modelID = smartSearchModelID
         let modelSearchPath = settings.modelSearchPath
         let insufficientReason = downloads.capacityBlocker(
             sizeBytes: Self.embeddingModelSize,
@@ -398,7 +411,7 @@ struct ArtifactsPageHost: View {
     }
 
     private func removeSemanticSearchModel() {
-        let modelID = Self.embeddingModelID
+        let modelID = smartSearchModelID
         Task {
             try? await LocalModelDiscovery.delete(
                 repoID: modelID,

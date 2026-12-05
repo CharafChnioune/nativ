@@ -445,6 +445,7 @@ targets:
       - path: Sources/Nativ/Features/Artifacts/ArtifactFileIndexStore.swift
       - path: Sources/Nativ/Features/Artifacts/ArtifactFileIndex.swift
       - path: Sources/Nativ/Features/Artifacts/Artifact.swift
+      - path: Sources/Nativ/Features/Artifacts/ArtifactSearchIndex.swift
       - path: Sources/Nativ/Features/Documents
       - path: Sources/Nativ/Features/Chat/ChatSessionStore.swift
       - path: Sources/Nativ/Features/Chat/ChatAnnotation.swift
