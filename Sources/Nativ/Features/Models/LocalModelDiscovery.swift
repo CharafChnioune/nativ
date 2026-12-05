@@ -1666,7 +1666,11 @@ enum LocalModelDiscovery {
             modelIndex = [:]
         }
 
-        let keys = recursiveKeys(in: config).union(recursiveKeys(in: modelIndex))
+        var keys = recursiveKeys(in: config).union(recursiveKeys(in: modelIndex))
+        // The converter writes an empty `vision_config` for a text-only model; it declares no vision tower.
+        if (config["vision_config"] as? [String: Any])?.isEmpty == true {
+            keys.remove("vision_config")
+        }
         let descriptors = [modelDescriptors(in: config), modelDescriptors(in: modelIndex)]
             .joined(separator: " ")
         let primaryTask = primaryTask(
