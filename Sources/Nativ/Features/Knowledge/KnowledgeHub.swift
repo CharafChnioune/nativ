@@ -49,14 +49,21 @@ final class KnowledgeHub {
             await indexer.observeProgress { id, progress in
                 Task { @MainActor in KnowledgeHub.shared.progress[id] = progress }
             }
-            // A chat deleted while the app was closed, or by another window's crash, leaves nothing behind.
-            if let chats { _ = try? await store.sweep(keepingChats: chats) }
+            // A chat deleted while the app was closed leaves nothing behind. Without a readable list of chats nothing is swept.
+            if let chats = chats ?? Self.existingChats() { _ = try? await store.sweep(keepingChats: chats) }
             await reloadCollections()
             follow()
             await refresh()
             await syncFolders()
             recordings.start()
         }
+    }
+
+    /// The IDs of the chats on disk, or `nil` when their folder cannot be read.
+    private static func existingChats() -> Set<UUID>? {
+        let folder = ChatSessionStore().sessionURL(for: UUID()).deletingLastPathComponent()
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return nil }
+        return Set(names.filter { $0.hasSuffix(".json") }.compactMap { UUID(uuidString: ($0 as NSString).deletingPathExtension) })
     }
 
     /// A search over the index with the models and server of this moment; `nil` before `start`.
