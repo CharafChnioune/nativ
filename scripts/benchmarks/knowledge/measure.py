@@ -316,7 +316,7 @@ def measure_rerank(args, embedder: Embedder, result: dict) -> None:
         # Where a relevance floor could sit: wanted passages should score above it, the others below.
         entry["wanted_scores_p05_p25_p50"] = [percentile(right, q) for q in (0.05, 0.25, 0.5)]
         entry["other_scores_p50_p90_p99"] = [percentile(wrong, q) for q in (0.5, 0.9, 0.99)]
-        result[f"rerank_{name}_depth{depth}_{pair}"] = entry
+        result[f"rerank_{name}_depth{depth}_batch{args.rerank_batch}_{pair}"] = entry
         print(pair, json.dumps(entry), flush=True)
         save(args, result)
     result[f"memory_gb_with_{name}"] = server_memory_gb(args.server)
@@ -391,6 +391,7 @@ def main() -> None:
     parser.add_argument("--rerank-depth", type=int, default=30)
     parser.add_argument("--rerank-sets", default="nl,nl-en")
     parser.add_argument("--word-weight", type=float, default=0.5)
+    parser.add_argument("--rerank-batch", default="2", help="label only: the server's MLX_VLM_RERANK_BATCH_SIZE")
     args = parser.parse_args()
     args.label = args.label or Path(args.model).name
     args.rerank_sets = args.rerank_sets.split(",")

@@ -153,7 +153,8 @@ enum ChatConversationBranch {
             imageGenerationModelID: source.imageGenerationModelID,
             workState: source.workState,
             personalizationSnapshot: source.personalizationSnapshot,
-            accessMode: source.accessMode
+            accessMode: source.accessMode,
+            libraryIDs: source.libraryIDs
         )
     }
 }

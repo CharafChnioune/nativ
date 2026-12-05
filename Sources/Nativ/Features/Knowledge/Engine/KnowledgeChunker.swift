@@ -72,7 +72,11 @@ enum KnowledgeChunker {
             lines = []; speakers = []; start = nil; end = nil; lastSpeaker = nil; length = 0
         }
 
-        for record in records {
+        // A turn longer than a passage, such as a transcript without speakers, is cut at its sentences first.
+        let turns = records.flatMap { record in
+            record.text.count <= maximum ? [record] : split(record.text).map { KnowledgeRecord(text: $0, speaker: record.speaker, start: record.start, end: record.end) }
+        }
+        for record in turns {
             let text = record.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
             let tooLong = length + text.count > maximum

@@ -16,6 +16,8 @@ struct ChatKnowledgeSource: Identifiable, Equatable, Codable, Sendable {
     let imagePath: String?
     /// `false` when the passage was found for the question and the answer did not name it.
     let isCited: Bool
+    /// The web address of a page from a library.
+    var link: String? = nil
 }
 
 /// What a chat tool needs to search for the model.
@@ -304,7 +306,7 @@ final class ChatKnowledge {
                 ChatKnowledgeSource(
                     label: label, title: hit.title, location: hit.modality == .image && hit.location == .whole ? "" : hit.location.label,
                     kind: hit.kind, path: hit.collection == turn.chat ? nil : hit.path, excerpt: hit.excerpt, imagePath: hit.imageURL?.path,
-                    isCited: !cited.isEmpty)
+                    isCited: !cited.isEmpty, link: hit.metadata["url"])
             }
         }
     }

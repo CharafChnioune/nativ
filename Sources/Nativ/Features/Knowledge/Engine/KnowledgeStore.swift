@@ -166,7 +166,7 @@ actor KnowledgeStore {
                 UPDATE sources SET kind = ?, title = ?, path = ?, mime = ?, folder = ?, meta = ?, stamp = ?, state = ?,
                     error = CASE WHEN ? THEN '' ELSE error END WHERE key = ?
                 """, [.text(kind.rawValue), .text(input.title), path, .text(mime), folder, .text(meta), .text(stamp),
-                      .integer(state), .integer(mustRead ? 1 : 0), .text(input.key)])
+                      .integer(state), .integer(mustRead || wasMissing ? 1 : 0), .text(input.key)])
             return mustRead
         }
         try database.execute("""
@@ -194,6 +194,18 @@ actor KnowledgeStore {
         try database(for: collection).execute("UPDATE sources SET state = ?, error = ? WHERE key = ?", [
             .integer(Int64(state.rawValue)), .text(error), .text(key),
         ])
+    }
+
+    /// Marks files as gone from their folder without forgetting what was read from them.
+    func markMissing(_ keys: [String], in collection: UUID) throws {
+        let database = try database(for: collection)
+        try database.transaction {
+            for key in keys {
+                try database.execute("UPDATE sources SET state = ?, error = 'missing' WHERE key = ?", [
+                    .integer(Int64(KnowledgeSourceState.missing.rawValue)), .text(key),
+                ])
+            }
+        }
     }
 
     /// Makes every failed source pending again. Returns how many there were.
@@ -286,6 +298,42 @@ actor KnowledgeStore {
         progress.chunks = Int(row[0].int)
         progress.embedded = Int(row[1].int)
         return progress
+    }
+
+    // MARK: - Folders
+
+    func folders(in collection: UUID) throws -> [String] {
+        try database(for: collection).rows("SELECT path FROM folders ORDER BY path").map { $0[0].string }
+    }
+
+    func addFolder(_ path: String, to collection: UUID) throws {
+        try database(for: collection).execute(
+            "INSERT OR IGNORE INTO folders(path, added) VALUES (?, ?)", [.text(path), .real(Date().timeIntervalSinceReferenceDate)])
+    }
+
+    /// Unlinks a folder and forgets what was found in it. The files themselves are not touched.
+    func removeFolder(_ path: String, from collection: UUID) throws {
+        let database = try database(for: collection)
+        let keys = try database.rows("SELECT key FROM sources WHERE folder = ?", [.text(path)]).map { $0[0].string }
+        try removeSources(keys, in: collection)
+        try database.execute("DELETE FROM folders WHERE path = ?", [.text(path)])
+    }
+
+    /// The files recorded under a folder, by key, with what tells whether they changed.
+    func files(inFolder path: String, in collection: UUID) throws -> [String: (stamp: String, state: KnowledgeSourceState)] {
+        var files: [String: (stamp: String, state: KnowledgeSourceState)] = [:]
+        try database(for: collection).each("SELECT key, stamp, state FROM sources WHERE folder = ?", [.text(path)]) { row in
+            files[row[0].string] = (row[1].string, KnowledgeSourceState(rawValue: Int(row[2].int)) ?? .failed)
+        }
+        return files
+    }
+
+    /// Gives a moved file its new place and keeps everything read from it: its name and content are unchanged.
+    func relocate(_ key: String, to url: URL, in collection: UUID) throws {
+        try database(for: collection).execute(
+            "UPDATE sources SET key = ?, path = ? WHERE key = ? AND NOT EXISTS (SELECT 1 FROM sources WHERE key = ?)",
+            [.text(url.path), .text(url.path), .text(key), .text(url.path)])
+        dropMatrices(of: collection)
     }
 
     // MARK: - Vectors

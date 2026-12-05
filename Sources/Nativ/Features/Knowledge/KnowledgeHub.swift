@@ -54,6 +54,8 @@ final class KnowledgeHub {
             await reloadCollections()
             follow()
             await refresh()
+            await syncFolders()
+            recordings.start()
         }
     }
 
@@ -73,6 +75,145 @@ final class KnowledgeHub {
 
     func reloadCollections() async {
         collections = (try? await store?.collections()) ?? []
+    }
+
+    // MARK: - Libraries
+
+    /// What the last look at a linked folder found.
+    struct FolderReport: Equatable {
+        var files = 0
+        var leftOut = 0
+        var isReachable = true
+    }
+
+    private(set) var folderReports: [String: FolderReport] = [:]
+    @ObservationIgnored private lazy var watcher = KnowledgeFolderWatcher { [weak self] folder in
+        Task { await self?.syncFolder(folder) }
+    }
+
+    @discardableResult
+    func createLibrary(named name: String) async -> UUID? {
+        let id = try? await store?.createCollection(kind: .library, name: name).id
+        await reloadCollections()
+        return id
+    }
+
+    func renameLibrary(_ id: UUID, to name: String) async {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        try? await store?.renameCollection(id, to: name)
+        await reloadCollections()
+    }
+
+    /// Deletes the library's index. Its files stay where they are; chats and projects simply stop finding it.
+    func deleteLibrary(_ id: UUID) async {
+        guard collection(id)?.kind == .library || collection(id)?.kind == .recordings else { return }
+        try? await store?.deleteCollection(id)
+        progress[id] = nil
+        await reloadCollections()
+        await watchFolders()
+    }
+
+    /// Adds files to a library and links folders. Returns why a folder was refused, if any was.
+    func add(_ urls: [URL], to library: UUID) async -> [String] {
+        guard let store, let indexer else { return [] }
+        var refusals: [String] = []
+        var files: [KnowledgeSourceInput] = []
+        for url in urls.map(\.standardizedFileURL) {
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { continue }
+            if isDirectory.boolValue {
+                if let refusal = KnowledgeFolders.refusal(for: url) {
+                    refusals.append(refusal)
+                    continue
+                }
+                try? await store.addFolder(url.path, to: library)
+                await syncFolder(url.path, in: [library])
+            } else {
+                files.append(KnowledgeSourceInput(key: url.path, title: url.lastPathComponent, content: .file(url)))
+            }
+        }
+        try? await indexer.add(files, to: library)
+        await watchFolders()
+        return refusals
+    }
+
+    func remove(_ keys: [String], from library: UUID) async {
+        try? await indexer?.remove(keys, from: library)
+    }
+
+    func unlinkFolder(_ path: String, from library: UUID) async {
+        try? await store?.removeFolder(path, from: library)
+        folderReports[path] = nil
+        await watchFolders()
+    }
+
+    func retryFailed(in library: UUID) async {
+        try? await indexer?.retryFailed(in: library)
+    }
+
+    /// Fetches a web page and adds its text to a library. Fetching it again later replaces the text.
+    func addWebPage(_ address: String, to library: UUID) async throws {
+        let page = try await KnowledgeWebFetcher.fetch(address)
+        try await indexer?.add([KnowledgeSourceInput(
+            key: page.url, title: page.title, kind: .web, metadata: ["url": page.url], content: .text(page.text))], to: library)
+    }
+
+    /// Fetches every web page of a library again. Returns the pages that could not be fetched.
+    func refreshWebPages(in library: UUID) async -> [String] {
+        var failed: [String] = []
+        for source in (try? await store?.sources(in: library)) ?? [] where source.kind == .web {
+            do { try await addWebPage(source.metadata["url"] ?? source.key, to: library) } catch { failed.append(source.title) }
+        }
+        return failed
+    }
+
+    /// Meetings and voice notes, while the user has switched them on.
+    @ObservationIgnored private(set) lazy var recordings = KnowledgeRecordingsSync(hub: self)
+
+    /// Libraries a chat or project can use: the user's own and, when switched on, the recordings.
+    var searchable: [KnowledgeCollection] {
+        libraries + collections.filter { $0.kind == .recordings }
+    }
+
+    /// Looks at a linked folder again and brings the libraries that link it up to date.
+    func syncFolder(_ folder: String, in libraries: [UUID]? = nil) async {
+        guard let store, let indexer else { return }
+        var linking: [UUID] = []
+        for library in libraries ?? collections.map(\.id) where (try? await store.folders(in: library))?.contains(folder) == true {
+            linking.append(library)
+        }
+        guard !linking.isEmpty else { return }
+        let scan = await Task.detached(priority: .utility) { KnowledgeFolders.scan(URL(fileURLWithPath: folder)) }.value
+        folderReports[folder] = FolderReport(files: scan.files.count, leftOut: scan.leftOut, isReachable: scan.isReachable)
+        for library in linking {
+            guard let known = try? await store.files(inFolder: folder, in: library) else { continue }
+            let changes = KnowledgeFolders.changes(known: known, scan: scan)
+            for move in changes.moved { try? await store.relocate(move.from, to: move.to, in: library) }
+            try? await store.markMissing(changes.missing, in: library)
+            try? await indexer.remove(changes.remove, from: library)
+            try? await indexer.add(changes.read.map {
+                KnowledgeSourceInput(key: $0.path, title: $0.lastPathComponent, folder: folder, content: .file($0))
+            }, to: library)
+        }
+    }
+
+    /// Looks at every linked folder, and follows them from now on.
+    func syncFolders() async {
+        guard let store else { return }
+        for library in collections where library.kind == .library {
+            for folder in (try? await store.folders(in: library.id)) ?? [] { await syncFolder(folder, in: [library.id]) }
+        }
+        await watchFolders()
+    }
+
+    private func watchFolders() async {
+        guard let store else { return }
+        var folders: [String] = []
+        for library in collections where library.kind == .library {
+            folders += (try? await store.folders(in: library.id)) ?? []
+        }
+        watcher.watch(folders)
     }
 
     // MARK: - Chats
