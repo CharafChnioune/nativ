@@ -14,6 +14,7 @@ struct ChatToolExecutionContext: Sendable {
     let modelSearchPath: String
     let additionalModelSearchPaths: [String]
     var browsingMaximumResultBytes = ChatBrowsingBudget.maximumBytes(context: 8192)
+    var knowledge: ChatKnowledgeToolScope? = nil
     var huggingFaceToken: String? = nil
     var analyticsDatabaseURL: URL? = nil
     var generationConnection: GenerationConnection? = nil
@@ -363,6 +364,7 @@ enum ChatToolDispatcher {
         call: MLXChatToolCall,
         context: ChatToolExecutionContext
     ) async throws -> ChatToolExecutionOutcome {
+        if let outcome = try await ChatKnowledgeTools.execute(call, context: context) { return outcome }
         guard let name = call.function?.name, let handler = handlers[name] else {
             throw ChatUnknownToolError.unknownTool(call.function?.name ?? "unknown")
         }
@@ -370,6 +372,7 @@ enum ChatToolDispatcher {
     }
 
     static func failurePayload(toolName: String?, error: Error) -> String {
+        if let payload = ChatKnowledgeTools.failurePayload(toolName: toolName, error: error) { return payload }
         guard let toolName, let handler = failureHandlers[toolName] else {
             return unknownToolFailurePayload(error: error)
         }

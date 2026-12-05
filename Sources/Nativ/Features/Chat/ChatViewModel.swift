@@ -309,6 +309,7 @@ final class ChatViewModel: ObservableObject {
     private let inferenceActivity: InferenceActivityCoordinator
     private let documentContextBuilder: ChatDocumentContextBuilder
     private let attachmentValidator: ChatAttachmentValidator
+    let knowledge: ChatKnowledge
     private var sessionLoadTask: Task<Void, Never>?
     private var activeTask: Task<Void, Never>?
     private var continuationExpiryTask: Task<Void, Never>?
@@ -359,6 +360,7 @@ final class ChatViewModel: ObservableObject {
         attachmentValidator = ChatAttachmentValidator(
             extractionCache: documentExtractionCache
         )
+        knowledge = ChatKnowledge(extractionCache: documentExtractionCache)
         let now = Date()
         applyCurrentSession(
             ChatSession(
@@ -2500,7 +2502,7 @@ final class ChatViewModel: ObservableObject {
         // Derived from the format map so a newly supported extension is selectable without
         // anyone remembering to widen this list.
         panel.allowedContentTypes =
-            [.image, .text]
+            [.image, .text, .movie, .audio]
             + ChatDocumentFormat.formatsByFileExtension.keys
                 .compactMap { UTType(filenameExtension: $0) }
 
@@ -2641,7 +2643,7 @@ final class ChatViewModel: ObservableObject {
 
         for url in urls {
             do {
-                attachments.append(try ChatImageAttachment(contentsOf: url))
+                attachments.append(try ChatKnowledgeAttachments.mediaAttachment(at: url) ?? ChatImageAttachment(contentsOf: url))
             } catch {
                 failedFilenames.append(url.lastPathComponent)
             }
@@ -2921,8 +2923,12 @@ final class ChatViewModel: ObservableObject {
             throw NativChatError.invalidResponse
         }
         let documentMessages = Array(initialMessages[..<initialAssistantIndex])
+        await knowledge.prepareTurn(
+            request: queuedRequest.id, session: queuedRequest.sessionID, messages: documentMessages,
+            libraries: knowledgeLibraryIDs(for: queuedRequest.sessionID), offersTools: queuedRequest.languageModelSupportsTools)
+        defer { knowledge.finish(queuedRequest.id) }
         var documentContext = PreparedDocumentContext(
-            result: try await documentContextBuilder.contexts(for: documentMessages),
+            result: try await knowledge.contexts(for: documentMessages, request: queuedRequest.id, builder: documentContextBuilder),
             characterLimit: ChatDocumentContextBuilder.defaultMaximumCharactersPerRequest
         )
         var effectiveContextLimit: Int?
@@ -3058,6 +3064,13 @@ final class ChatViewModel: ObservableObject {
                     ? queuedRequest.resumingResponse : nil,
                 isCancelled: false
             )
+            if toolCalls.isEmpty {
+                let answer = sessionMessages(for: queuedRequest.sessionID)?.first { $0.id == assistantMessageID }?.content
+                let sources = knowledge.sources(for: queuedRequest.id, citedIn: answer ?? completion.content)
+                if !sources.isEmpty, updateMessage(assistantMessageID, in: queuedRequest.sessionID, mutate: { $0.knowledgeSources = sources }) {
+                    persistSession(queuedRequest.sessionID, updateTimestamp: false)
+                }
+            }
 
             guard advertisesTools else { return }
             if toolCalls.isEmpty {
@@ -3252,6 +3265,7 @@ final class ChatViewModel: ObservableObject {
                             context: [effectiveContextLimit, activeSettings.maxKVSize]
                                 .compactMap { $0 }.filter { $0 > 0 }.min() ?? 8192
                         ),
+                        knowledge: knowledge.toolScope(for: queuedRequest.id),
                         huggingFaceToken: imageModelPreparationContext.huggingFaceToken,
                         generationConnection: appModel.flatMap { GenerationConnectionProfiles.shared.connection(using: $0) },
                         generationConnectionIdentity: appModel.flatMap { GenerationConnectionProfiles.shared.connection(using: $0) }.map { GenerationConnectionProfiles.shared.selectedID + ":" + $0.baseURL.absoluteString },
@@ -3495,9 +3509,9 @@ final class ChatViewModel: ObservableObject {
                     nextLimit = max(0, prepared.characterLimit - 1)
                 }
                 prepared = PreparedDocumentContext(
-                    result: try await documentContextBuilder.contexts(
-                        for: messages,
-                        maximumCharactersPerRequest: nextLimit
+                    result: try await knowledge.contexts(
+                        for: messages, request: queuedRequest.id,
+                        maximumCharactersPerRequest: nextLimit, builder: documentContextBuilder
                     ),
                     characterLimit: nextLimit
                 )
@@ -3544,7 +3558,7 @@ final class ChatViewModel: ObservableObject {
         }
 
         let advertisesToolsForModel = advertisesTools && queuedRequest.languageModelSupportsTools
-        let toolDefinitions = advertisesToolsForModel
+        let toolDefinitions = knowledge.tools(for: queuedRequest.id, adding: advertisesToolsForModel
             ? availableToolDefinitions(
                 canEditImage: precedingMessages.contains { message in
                     message.imageAttachments.contains { $0.chatAttachmentKind == .image }
@@ -3552,7 +3566,7 @@ final class ChatViewModel: ObservableObject {
                 settings: settings,
                 scope: queuedRequest.toolScope
             )
-            : []
+            : [], advertised: advertisesToolsForModel)
         let tools = toolDefinitions.isEmpty ? nil : toolDefinitions
 
         // Keep source evidence available for the final answer after the tool-round
@@ -4022,6 +4036,14 @@ final class ChatViewModel: ObservableObject {
             return currentSession?.projectID
         }
         return storedSessions.first(where: { $0.id == sessionID })?.projectID
+    }
+
+    /// The Knowledge libraries a chat searches: its own, then those of its project.
+    func knowledgeLibraryIDs(for sessionID: UUID) -> [UUID] {
+        let session = currentSessionID == sessionID ? currentSession : storedSessions.first { $0.id == sessionID }
+        let project = session?.projectID.flatMap { projectStore.project(withID: $0) }
+        var seen = Set<UUID>()
+        return ((session?.libraryIDs ?? []) + (project?.libraryIDs ?? [])).filter { seen.insert($0).inserted }
     }
 
     private func beginImageExecution(

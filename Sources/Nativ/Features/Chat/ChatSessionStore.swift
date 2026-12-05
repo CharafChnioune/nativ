@@ -37,6 +37,8 @@ struct ChatSession: Identifiable, Equatable, Codable {
     var worktree: ChatGitWorktree? = nil
     var workFilesInWorktree: Bool? = nil
     var accessMode: ChatAccessMode? = nil
+    /// Knowledge libraries this chat searches, next to those of its project.
+    var libraryIDs: [UUID]? = nil
 
     mutating func capturePersonalization(_ personalization: NativPersonalization) {
         guard personalizationSnapshot == nil else { return }
@@ -307,6 +309,7 @@ struct ChatTranscriptMessage: Identifiable, Equatable, Codable {
     var toolArguments: String?
     var annotations: [ChatAnnotation] = []
     var pastedTexts: [ChatPastedText] = []
+    var knowledgeSources: [ChatKnowledgeSource] = []
 
     init(
         id: UUID = UUID(),
@@ -370,6 +373,7 @@ struct ChatTranscriptMessage: Identifiable, Equatable, Codable {
         case toolArguments
         case annotations
         case pastedTexts
+        case knowledgeSources
     }
 
     init(from decoder: Decoder) throws {
@@ -414,6 +418,7 @@ struct ChatTranscriptMessage: Identifiable, Equatable, Codable {
             try container.decodeIfPresent([ChatPastedText].self, forKey: .pastedTexts) ?? [],
             in: content
         )
+        knowledgeSources = try container.decodeIfPresent([ChatKnowledgeSource].self, forKey: .knowledgeSources) ?? []
 
         if role == .error,
             content == NativChatError.missingAssistantContent.localizedDescription,
@@ -450,6 +455,7 @@ struct ChatTranscriptMessage: Identifiable, Equatable, Codable {
         try container.encodeIfPresent(toolArguments, forKey: .toolArguments)
         if !annotations.isEmpty { try container.encode(annotations, forKey: .annotations) }
         if !pastedTexts.isEmpty { try container.encode(pastedTexts, forKey: .pastedTexts) }
+        if !knowledgeSources.isEmpty { try container.encode(knowledgeSources, forKey: .knowledgeSources) }
     }
 
     var apiMessage: MLXChatMessage? {
@@ -1055,6 +1061,7 @@ struct ChatSessionStore {
             return false
         }
         mediaStore.removeOwner("chat:\(id.uuidString)")
+        KnowledgeChatEvents.deleted(id)
         return true
     }
 

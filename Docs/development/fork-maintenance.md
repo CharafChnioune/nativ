@@ -73,8 +73,9 @@ jobs. Native test results must actually contain successful test cases in:
 - `ArtifactSearchIndexTests` (Smart Search with an embedding model other than the built-in
   one: per-model prompts and thresholds, and a fresh index when the model changes)
 - `KnowledgeChunkerTests`, `KnowledgeSearchMathTests`, `KnowledgeStoreTests`,
-  `KnowledgeEngineTests` (Knowledge: how files are cut into passages, the search arithmetic,
-  the index on disk, and reading, indexing and searching with stand-in models)
+  `KnowledgeEngineTests`, `ChatKnowledgeTests` (Knowledge: how files are cut into passages,
+  the search arithmetic, the index on disk, reading, indexing and searching with stand-in
+  models, and what a chat pastes, searches and offers as tools)
 
 The result bundle is retained. A green unrelated run or an empty test plan is
 insufficient. Main changes require a new candidate and new validation. Repository

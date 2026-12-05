@@ -110,7 +110,7 @@ struct KnowledgeSource: Identifiable, Equatable, Sendable {
 }
 
 struct KnowledgeHit: Identifiable, Equatable, Codable, Sendable {
-    /// Collection and first chunk, unique across collections.
+    /// The collection and the passage that was found: the same for one passage however its neighbours fall.
     let id: String
     let collection: UUID
     let sourceKey: String
@@ -123,6 +123,8 @@ struct KnowledgeHit: Identifiable, Equatable, Codable, Sendable {
     let speaker: String?
     /// The passage, with neighbouring passages merged in. For a picture: the text read from it.
     let text: String
+    /// The one passage that was found, without its neighbours: what to show a person as "the source".
+    let excerpt: String
     /// A JPEG kept by the index: a photo, a rendered page or a video frame.
     let imageURL: URL?
     /// The reranker's 0...1 relevance when `isReranked`, otherwise the fused rank score.
@@ -188,5 +190,14 @@ enum KnowledgeError: LocalizedError, Equatable {
         case .database(_, let message): "The knowledge index could not be read: \(message)"
         case .unsupportedSchema(let version): "The knowledge index was made by a newer version of the app (\(version))."
         }
+    }
+}
+
+/// Lets the chat store report a deleted chat without knowing what Knowledge is.
+enum KnowledgeChatEvents {
+    @MainActor static var onDeleted: ((UUID) -> Void)?
+
+    static func deleted(_ id: UUID) {
+        Task { @MainActor in onDeleted?(id) }
     }
 }
