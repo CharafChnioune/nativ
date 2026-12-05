@@ -2,6 +2,16 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    " (%@)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (%@)"
+          }
+        }
+      }
+    },
     "#%lld %@" : {
       "localizations" : {
         "en" : {
@@ -114,6 +124,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ (Return)"
+          }
+        }
+      }
+    },
+    "%@ (project)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (project)"
           }
         }
       }
@@ -684,12 +704,42 @@
         }
       }
     },
+    "%lld could not be read" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld niet leesbaar"
+          }
+        }
+      }
+    },
+    "%lld files" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bestanden"
+          }
+        }
+      }
+    },
     "%lld fit" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld passend"
+          }
+        }
+      }
+    },
+    "%lld libraries" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bibliotheken"
           }
         }
       }
@@ -756,6 +806,32 @@
         }
       }
     },
+    "%lld newest files indexed, %lld older ones left out" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld newest files indexed, %2$lld older ones left out"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld nieuwste bestanden geïndexeerd, %lld oudere overgeslagen"
+          }
+        }
+      }
+    },
+    "%lld no longer found" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld niet meer gevonden"
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -784,6 +860,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld van %lld tekens"
+          }
+        }
+      }
+    },
+    "%lld of %lld files ready" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld files ready"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld van %lld bestanden klaar"
           }
         }
       }
@@ -1172,6 +1264,16 @@
         }
       }
     },
+    "A reranker reads the best results again and puts the most relevant first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een herrangschikker leest de beste resultaten opnieuw en zet de meest relevante bovenaan."
+          }
+        }
+      }
+    },
     "A secure random key is ready. Edit or replace it before saving if you prefer your own value." : {
       "localizations" : {
         "nl" : {
@@ -1188,6 +1290,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Een sprekernummer hoort bij één opname. Dit profiel houdt dezelfde persoon over meetings heen gekoppeld."
+          }
+        }
+      }
+    },
+    "A speech model turns the sound of audio and video into searchable text." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een spraakmodel maakt van het geluid in audio en video doorzoekbare tekst."
           }
         }
       }
@@ -1422,6 +1534,16 @@
         }
       }
     },
+    "Add Files or Folders…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden of mappen toevoegen…"
+          }
+        }
+      }
+    },
     "Add Folder…" : {
       "localizations" : {
         "nl" : {
@@ -1518,6 +1640,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voeg tool toe"
+          }
+        }
+      }
+    },
+    "Add Web Page" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webpagina toevoegen"
+          }
+        }
+      }
+    },
+    "Add Web Page…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webpagina toevoegen…"
           }
         }
       }
@@ -3928,6 +4070,26 @@
         }
       }
     },
+    "Could not be read" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kon niet worden gelezen"
+          }
+        }
+      }
+    },
+    "Could not fetch: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kon niet ophalen: %@"
+          }
+        }
+      }
+    },
     "Could not open page" : {
       "localizations" : {
         "nl" : {
@@ -4494,6 +4656,26 @@
         }
       }
     },
+    "Delete Library" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliotheek verwijderen"
+          }
+        }
+      }
+    },
+    "Delete Library…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliotheek verwijderen…"
+          }
+        }
+      }
+    },
     "Delete MCP server?" : {
       "localizations" : {
         "nl" : {
@@ -4700,6 +4882,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verwijder deze actielijst"
+          }
+        }
+      }
+    },
+    "Delete “%@”?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” verwijderen?"
           }
         }
       }
@@ -5180,6 +5372,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zet bestanden hier neer"
+          }
+        }
+      }
+    },
+    "Drop files or folders here, or use Add Files or Folders." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep bestanden of mappen hierheen, of gebruik Bestanden of mappen toevoegen."
           }
         }
       }
@@ -5924,6 +6126,26 @@
         }
       }
     },
+    "Files are linked, not copied. A folder keeps growing with the library." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden worden gekoppeld, niet gekopieerd. Een map groeit mee met de bibliotheek."
+          }
+        }
+      }
+    },
+    "Files are searched by their words only. A search model also finds them by meaning, in any language, and finds pictures." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden worden nu alleen op hun woorden doorzocht. Een zoekmodel vindt ze ook op betekenis, in elke taal, en vindt plaatjes."
+          }
+        }
+      }
+    },
     "Files options" : {
       "localizations" : {
         "nl" : {
@@ -6114,6 +6336,16 @@
         }
       }
     },
+    "Folders that grow with the library" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappen die meegroeien"
+          }
+        }
+      }
+    },
     "Follow playback" : {
       "localizations" : {
         "nl" : {
@@ -6190,6 +6422,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10 seconden vooruit"
+          }
+        }
+      }
+    },
+    "Found in your files" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gevonden in je bestanden"
           }
         }
       }
@@ -7004,6 +7246,22 @@
         }
       }
     },
+    "Indexing attachments: %lld of %lld files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Indexing attachments: %1$lld of %2$lld files"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bijlagen indexeren: %lld van %lld bestanden"
+          }
+        }
+      }
+    },
     "Initial evaluation profile: Whisper large-v3-turbo → Gemma 4 E4B → LFM3-Omni. Combined memory and voice quality need qualification on each Mac and workload." : {
       "localizations" : {
         "nl" : {
@@ -7094,6 +7352,36 @@
         }
       }
     },
+    "Install Reranker" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herrangschikker installeren"
+          }
+        }
+      }
+    },
+    "Install Search Model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoekmodel installeren"
+          }
+        }
+      }
+    },
+    "Install Speech Model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraakmodel installeren"
+          }
+        }
+      }
+    },
     "Install a %@ on-device model to search artifacts by their contents." : {
       "localizations" : {
         "nl" : {
@@ -7110,6 +7398,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installeer een lokaal model van %@ om artefacten op inhoud te doorzoeken. Je kunt dit ook later doen in Instellingen."
+          }
+        }
+      }
+    },
+    "Install a speech model to read audio" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer een spraakmodel om audio te lezen"
           }
         }
       }
@@ -7410,6 +7708,16 @@
         }
       }
     },
+    "Knowledge" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kennis"
+          }
+        }
+      }
+    },
     "LFM3-Omni uses the selected fixed direction. Automatic direction is available experimentally in the explicit local cascade." : {
       "localizations" : {
         "nl" : {
@@ -7542,6 +7850,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laat het taalmodel namen suggereren die mensen hardop zeggen, zoals bij een voorstelronde. Je bevestigt elke naam."
+          }
+        }
+      }
+    },
+    "Libraries" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliotheken"
+          }
+        }
+      }
+    },
+    "Libraries this chat searches" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliotheken die deze chat doorzoekt"
+          }
+        }
+      }
+    },
+    "Library" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliotheek"
           }
         }
       }
@@ -7866,6 +8204,26 @@
         }
       }
     },
+    "Make a library of files, folders and web pages, then connect it to a chat or a project. The AI searches it and shows where every answer comes from." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak een bibliotheek van bestanden, mappen en webpagina's en koppel die aan een chat of project. De AI doorzoekt hem en laat zien waar elk antwoord vandaan komt."
+          }
+        }
+      }
+    },
+    "Make libraries on the Knowledge page." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak bibliotheken op de pagina Kennis."
+          }
+        }
+      }
+    },
     "Manage" : {
       "localizations" : {
         "nl" : {
@@ -8032,6 +8390,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meetingvenster"
+          }
+        }
+      }
+    },
+    "Meetings and voice notes with a transcript become a library that chats can search. Dictations are never included." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergaderingen en spraaknotities met een transcript worden een bibliotheek die chats kunnen doorzoeken. Dictaten gaan er nooit in."
           }
         }
       }
@@ -8698,6 +9066,16 @@
         }
       }
     },
+    "New Library" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe bibliotheek"
+          }
+        }
+      }
+    },
     "New MCP Server" : {
       "localizations" : {
         "nl" : {
@@ -9148,6 +9526,16 @@
         }
       }
     },
+    "No longer found; still searchable" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet meer gevonden; nog wel doorzoekbaar"
+          }
+        }
+      }
+    },
     "No matching capabilities." : {
       "localizations" : {
         "nl" : {
@@ -9284,6 +9672,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nog geen projecten"
+          }
+        }
+      }
+    },
+    "No readable text was found on this page." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op deze pagina is geen leesbare tekst gevonden."
           }
         }
       }
@@ -9428,6 +9826,16 @@
         }
       }
     },
+    "No text, speech or picture found" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen tekst, spraak of beeld gevonden"
+          }
+        }
+      }
+    },
     "No transcription model was recorded for these legacy transcripts." : {
       "localizations" : {
         "nl" : {
@@ -9528,6 +9936,16 @@
         }
       }
     },
+    "Not reachable. Its files stay searchable until it is back." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet bereikbaar. De bestanden blijven doorzoekbaar tot de map terug is."
+          }
+        }
+      }
+    },
     "Not selected" : {
       "localizations" : {
         "nl" : {
@@ -9554,6 +9972,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notch-stijlen verschijnen rond de camera op ondersteunde MacBooks. Andere beeldschermen gebruiken een gecentreerde pilvorm boven in het scherm."
+          }
+        }
+      }
+    },
+    "Nothing found." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niets gevonden."
           }
         }
       }
@@ -9628,6 +10056,16 @@
         }
       }
     },
+    "Only public web addresses (http or https) can be added." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen openbare webadressen (http of https) kunnen worden toegevoegd."
+          }
+        }
+      }
+    },
     "Only the latest 200 completed turns are retained. Earlier turns no longer available: %lld." : {
       "localizations" : {
         "nl" : {
@@ -9638,12 +10076,32 @@
         }
       }
     },
+    "Only the search index is deleted. Your files, folders and recordings stay where they are." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen de zoekindex wordt verwijderd. Je bestanden, mappen en opnames blijven waar ze zijn."
+          }
+        }
+      }
+    },
     "Only you can change these answers. Profile changes apply to new chats." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alleen jij kunt deze antwoorden wijzigen. Profielwijzigingen gelden voor nieuwe chats."
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Openen"
           }
         }
       }
@@ -9830,6 +10288,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open in %@"
+          }
+        }
+      }
+    },
+    "Open in Browser" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Openen in browser"
           }
         }
       }
@@ -10382,6 +10850,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Naam van persoon"
+          }
+        }
+      }
+    },
+    "Pictures searchable; install a speech model to search what is said" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beelden doorzoekbaar; installeer een spraakmodel om ook te zoeken in wat er gezegd wordt"
           }
         }
       }
@@ -11018,6 +11496,16 @@
         }
       }
     },
+    "Protected with a password" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beveiligd met een wachtwoord"
+          }
+        }
+      }
+    },
     "Provider API key · saved in this Mac's Keychain" : {
       "localizations" : {
         "nl" : {
@@ -11324,6 +11812,16 @@
         }
       }
     },
+    "Recordings" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnames"
+          }
+        }
+      }
+    },
     "Recordings %lld through %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -11396,6 +11894,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vernieuw"
+          }
+        }
+      }
+    },
+    "Refresh Web Pages" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webpagina's verversen"
           }
         }
       }
@@ -11750,6 +12258,16 @@
         }
       }
     },
+    "Remove from the library. The file itself is not touched." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit de bibliotheek halen. Het bestand zelf blijft onaangeroerd."
+          }
+        }
+      }
+    },
     "Remove pasted text" : {
       "localizations" : {
         "nl" : {
@@ -11826,6 +12344,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hernoem"
+          }
+        }
+      }
+    },
+    "Rename Library" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliotheek hernoemen"
           }
         }
       }
@@ -12786,6 +13314,16 @@
         }
       }
     },
+    "Search a library from this chat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een bibliotheek doorzoeken vanuit deze chat"
+          }
+        }
+      }
+    },
     "Search all chats and files" : {
       "localizations" : {
         "nl" : {
@@ -12846,6 +13384,16 @@
         }
       }
     },
+    "Search in" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoeken in"
+          }
+        }
+      }
+    },
     "Search logs" : {
       "localizations" : {
         "nl" : {
@@ -12862,6 +13410,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoek modellen"
+          }
+        }
+      }
+    },
+    "Search my recordings" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mijn opnames doorzoeken"
           }
         }
       }
@@ -12952,6 +13510,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoek in transcripten, samenvattingen en sprekernamen."
+          }
+        }
+      }
+    },
+    "Search your own files, folders, web pages and recordings from any chat." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doorzoek je eigen bestanden, mappen, webpagina's en opnames vanuit elke chat."
+          }
+        }
+      }
+    },
+    "Searched by words only: no search model is available right now." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen op woorden gezocht: er is nu geen zoekmodel beschikbaar."
           }
         }
       }
@@ -14696,6 +15274,16 @@
         }
       }
     },
+    "The file is no longer where it was." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bestand staat niet meer waar het stond."
+          }
+        }
+      }
+    },
     "The header value is saved only in Keychain." : {
       "localizations" : {
         "nl" : {
@@ -14766,6 +15354,26 @@
         }
       }
     },
+    "The page could not be fetched: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De pagina kon niet worden opgehaald: %@"
+          }
+        }
+      }
+    },
+    "The page is fetched by this Mac and its text is added to the library. Fetch it again with Refresh Web Pages." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze Mac haalt de pagina op en voegt de tekst toe aan de bibliotheek. Haal hem opnieuw op met Webpagina's verversen."
+          }
+        }
+      }
+    },
     "The partial download for %@ will be removed from the local cache." : {
       "localizations" : {
         "nl" : {
@@ -14832,6 +15440,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De geselecteerde modellen worden definitief uit de lokale Hugging Face-cache verwijderd."
+          }
+        }
+      }
+    },
+    "The server is stopped. Files are read, but searching by meaning starts when it runs." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server is gestopt. Bestanden worden gelezen, maar zoeken op betekenis begint zodra hij draait."
           }
         }
       }
@@ -14942,6 +15560,16 @@
         }
       }
     },
+    "This address does not lead to a web page." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit adres leidt niet naar een webpagina."
+          }
+        }
+      }
+    },
     "This connection needs attention" : {
       "localizations" : {
         "nl" : {
@@ -14978,6 +15606,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dit is het commando dat in Terminal wordt geopend zodra de server gereed is."
+          }
+        }
+      }
+    },
+    "This kind of file cannot be read" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit soort bestand kan niet worden gelezen"
           }
         }
       }
@@ -15038,6 +15676,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze naam verschijnt in elke meeting die aan het profiel is gekoppeld."
+          }
+        }
+      }
+    },
+    "This page is larger than 5 MB." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze pagina is groter dan 5 MB."
           }
         }
       }
@@ -15292,6 +15940,16 @@
         }
       }
     },
+    "Too large" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te groot"
+          }
+        }
+      }
+    },
     "Tool access: %@" : {
       "localizations" : {
         "nl" : {
@@ -15502,6 +16160,26 @@
         }
       }
     },
+    "Try Failed Files Again" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mislukte bestanden opnieuw proberen"
+          }
+        }
+      }
+    },
+    "Try a search in this library…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probeer een zoekopdracht in deze bibliotheek…"
+          }
+        }
+      }
+    },
     "Try another search or broaden the model filter." : {
       "localizations" : {
         "nl" : {
@@ -15628,6 +16306,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maak laatste sprekerwijziging ongedaan"
+          }
+        }
+      }
+    },
+    "Unlink" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontkoppelen"
           }
         }
       }
@@ -15878,6 +16566,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gebruik in chat"
+          }
+        }
+      }
+    },
+    "Use in Project" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruiken in project"
           }
         }
       }
@@ -16148,6 +16846,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wachten"
+          }
+        }
+      }
+    },
+    "Waiting to be read" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wacht om gelezen te worden"
           }
         }
       }
@@ -16462,6 +17170,16 @@
         }
       }
     },
+    "Your own knowledge" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je eigen kennis"
+          }
+        }
+      }
+    },
     "Your profile" : {
       "localizations" : {
         "nl" : {
@@ -16532,6 +17250,16 @@
         }
       }
     },
+    "https://" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://"
+          }
+        }
+      }
+    },
     "https://example.com/tools/weather" : {
       "localizations" : {
         "nl" : {
@@ -16558,6 +17286,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "https://your-nativ-server"
+          }
+        }
+      }
+    },
+    "indexing by meaning: %lld of %lld passages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "indexing by meaning: %1$lld of %2$lld passages"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "indexeren op betekenis: %lld van %lld fragmenten"
           }
         }
       }

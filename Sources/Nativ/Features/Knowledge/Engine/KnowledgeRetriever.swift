@@ -32,7 +32,8 @@ struct KnowledgeRetriever: Sendable {
     static let pictureCandidates = 20
     /// Next to vector search, a word match counts only when the passage contains at least this share of the question.
     static let wordCoverage = 0.5
-    static let rerankDepth = 30
+    /// Measured: reranking the best 20 is as good as the best 30, in two thirds of the time.
+    static let rerankDepth = 20
     /// Pictures cost the reranker far more than text.
     static let rerankPictures = 8
     static let perSource = 3

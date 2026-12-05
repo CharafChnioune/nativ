@@ -7,11 +7,12 @@ final class KnowledgeExtension: NativHostExtension {
     static let identifier = "io.github.charafchnioune.nativ.knowledge"
     static let pageID = identifier + ".page"
 
+    // The sidebar shows these titles as they are, so they are translated here.
     let manifest = NativExtensionManifest(
-        id: identifier, version: "1.0.0", minimumNativVersion: "1.0.0", displayName: "Knowledge",
-        summary: "Search your own files, folders, web pages and recordings from any chat.", developer: "Nativ fork contributors",
+        id: identifier, version: "1.0.0", minimumNativVersion: "1.0.0", displayName: String(localized: "Knowledge"),
+        summary: String(localized: "Search your own files, folders, web pages and recordings from any chat."), developer: "Nativ fork contributors",
         systemImage: "books.vertical", included: true, enabledByDefault: true, runtime: .builtIn,
-        contributions: .init(sidebar: [.init(id: pageID, title: "Knowledge", systemImage: "books.vertical", order: 240)])
+        contributions: .init(sidebar: [.init(id: pageID, title: String(localized: "Knowledge"), systemImage: "books.vertical", order: 240)])
     )
 
     private let projects: ChatProjectStore

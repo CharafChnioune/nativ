@@ -380,6 +380,7 @@
 		61598EC22589683F1A54B047 /* ChatConfigurationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF9F903E2609C4A522C19CF /* ChatConfigurationView.swift */; };
 		61AE0970D1318169A13E3D27 /* MeetingAudioAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C1378045EB065B7C220267 /* MeetingAudioAnalysis.swift */; };
 		61B74FF22C64919414E24849 /* KnowledgeFolderSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBBD3E66615E11642FDD23AD /* KnowledgeFolderSync.swift */; };
+		61FA9F99E60F5FC1E49EA9A3 /* KnowledgeQualificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2EA285F54159CE96400CA6E /* KnowledgeQualificationTests.swift */; };
 		6216A2FD0DD0B9ADC46321D3 /* VoiceWakeWordFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A62A2672627129E1C83525 /* VoiceWakeWordFeatures.swift */; };
 		621A980FB6DB72D28B897D5B /* ReleaseVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F46907258A26CF631CB3BD /* ReleaseVersion.swift */; };
 		62271B5CBA97128FDF1D9F49 /* ChatSpeechPreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15917D98CA703BC9594DF937 /* ChatSpeechPreparation.swift */; };
@@ -1534,6 +1535,7 @@
 		B1DC9B27547E82B74589D6B5 /* MCPServerCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServerCatalogTests.swift; sourceTree = "<group>"; };
 		B2B4E4C18BE15963B0652999 /* TranslationInterpreterPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationInterpreterPrompt.swift; sourceTree = "<group>"; };
 		B2C9302F4D15D41E0F664EA7 /* LiveTranslationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTranslationView.swift; sourceTree = "<group>"; };
+		B2EA285F54159CE96400CA6E /* KnowledgeQualificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeQualificationTests.swift; sourceTree = "<group>"; };
 		B306ABB44474B5871FDC8158 /* KnowledgeIndexer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeIndexer.swift; sourceTree = "<group>"; };
 		B352835BEC2B00D50C0F89D2 /* MCPServerCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServerCatalog.swift; sourceTree = "<group>"; };
 		B3A721B07262EFFDF44CC505 /* MarkdownImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownImages.swift; sourceTree = "<group>"; };
@@ -2852,6 +2854,7 @@
 				0AFF358F2E8BA1DED392E1B5 /* KnowledgeChunkerTests.swift */,
 				73F4C09AB418B58FA050CA94 /* KnowledgeEngineTests.swift */,
 				6D9E86A9A0EDE7B1B60AC9E2 /* KnowledgeLibraryTests.swift */,
+				B2EA285F54159CE96400CA6E /* KnowledgeQualificationTests.swift */,
 				C817919A9FCC368DE954C767 /* KnowledgeSearchMathTests.swift */,
 				D1CD17662D4FF697DBE00414 /* KnowledgeStoreTests.swift */,
 				8A02B8B96F6C192BCE3BA56F /* LaunchSplashPreferencesTests.swift */,
@@ -4006,6 +4009,7 @@
 				A6527F94AB290F403017ED37 /* KnowledgeLibraryTests.swift in Sources */,
 				2CACF94FB248458FE6B27112 /* KnowledgeMedia.swift in Sources */,
 				4E3E5E90FF40D2F26CB71DDE /* KnowledgeModelCatalog.swift in Sources */,
+				61FA9F99E60F5FC1E49EA9A3 /* KnowledgeQualificationTests.swift in Sources */,
 				278EFC79A70C838483244612 /* KnowledgeRecordingsSync.swift in Sources */,
 				9498AA2287EAFD1E5BDD1156 /* KnowledgeRetriever.swift in Sources */,
 				7A21D2756B9852F077B6B7D8 /* KnowledgeSearchMath.swift in Sources */,
