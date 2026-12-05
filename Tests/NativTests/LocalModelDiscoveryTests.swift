@@ -194,6 +194,21 @@ final class LocalModelDiscoveryTests: XCTestCase {
         XCTAssertTrue(model.capabilities.contains(.text))
     }
 
+    func testEmptyVisionConfigDoesNotMakeATextModelVisionCapable() async throws {
+        // What the converter writes for a text-only model (Flint) against a model with a vision tower.
+        let configs: [String: [String: Any]] = ["fixture/text-only": [:], "fixture/with-tower": ["hidden_size": 1152]]
+        for (repoID, visionConfig) in configs {
+            let snapshot = snapshotURL(repoID: repoID)
+            try writeJSON(["model_type": "flint", "vision_config": visionConfig], to: snapshot.appendingPathComponent("config.json"))
+            try write("", to: snapshot.appendingPathComponent("model.safetensors"))
+        }
+        let models = try await LocalModelDiscovery.scan(searchPaths: searchPaths)
+        XCTAssertEqual(models.count, configs.count)
+        for model in models {
+            XCTAssertEqual(model.capabilities.contains(.vision), model.repoID == "fixture/with-tower", model.repoID)
+        }
+    }
+
     func testNemotronOmniModelsAreSelectableAndNotRejectedAtStartup() async throws {
         let repoIDs = [
             "nativ-community/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-NVFP4",
