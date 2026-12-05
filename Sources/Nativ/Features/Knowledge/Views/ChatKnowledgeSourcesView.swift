@@ -42,10 +42,10 @@ struct ChatKnowledgeSourcesView: View {
     static func symbol(for source: ChatKnowledgeSource) -> String {
         if source.imagePath != nil { return "photo" }
         switch source.kind {
-        case .document, .records: return "doc.text"
+        case .document: return "doc.text"
         case .image: return "photo"
         case .video: return "film"
-        case .audio: return "waveform"
+        case .audio, .records: return "waveform"
         case .web: return "globe"
         }
     }
@@ -73,6 +73,9 @@ private struct ChatKnowledgeSourceDetail: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxHeight: 240)
+            }
+            if let link = source.link, let url = URL(string: link) {
+                Button("Open in Browser") { NSWorkspace.shared.open(url) }
             }
             if let path = source.path {
                 HStack {

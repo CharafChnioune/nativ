@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
     private let voiceDictationExtension = VoiceDictationExtension()
     private let liveTranslationExtension = LiveTranslationExtension()
     private lazy var extensionManager = NativExtensionManager(
-        builtInExtensions: [voiceDictationExtension, liveTranslationExtension]
+        builtInExtensions: [voiceDictationExtension, liveTranslationExtension, KnowledgeExtension(projects: controlPanelDependencies.projects)]
     )
     private let runtime = SystemRuntimeMonitor()
     private let routineStore = RoutineStore.shared

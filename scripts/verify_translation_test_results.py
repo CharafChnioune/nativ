@@ -21,7 +21,7 @@ REQUIRED = {"CascadedTranslationBackendTests", "TranslationContentGuardTests", "
             # Smart Search with other embedding models (fork): per-model scoring, index reset.
             "ArtifactSearchIndexTests",
             "KnowledgeChunkerTests", "KnowledgeSearchMathTests", "KnowledgeStoreTests", "KnowledgeEngineTests",
-            "ChatKnowledgeTests"}
+            "ChatKnowledgeTests", "KnowledgeLibraryTests"}
 REQUIRED_CASES = {("TranslationWhisperPreparationTests", "testDifferentRevisionDoesNotCreatePreparedFiles"),
                   ("TranslationWhisperPreparationTests", "testAlreadyCancelledPreparationDoesNotTouchTheCache"),
                   ("ManagedTranslationCascadeResourcesTests", "testInvalidatedPendingBeginCannotResurrectAfterCleanup"),

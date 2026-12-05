@@ -492,6 +492,8 @@ struct ChatComposer<ContextHeader: View>: View {
                         .fixedSize()
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { workspacePickerWidth = $0 }
 
+                        ChatKnowledgeBar(chat: viewModel)
+
                         ChatAccessPicker(selection: viewModel.currentAccessMode,
                                          onSelect: viewModel.setAccessMode)
                             .fixedSize()

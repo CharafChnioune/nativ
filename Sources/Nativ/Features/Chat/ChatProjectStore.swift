@@ -221,6 +221,12 @@ final class ChatProjectStore: ObservableObject {
         try? persist()
     }
 
+    func setLibraryIDs(_ ids: [UUID], for id: UUID) {
+        guard let index = projects.firstIndex(where: { $0.id == id }) else { return }
+        projects[index].libraryIDs = ids.isEmpty ? nil : ids
+        try? persist()
+    }
+
     func setCollapsed(_ id: UUID, collapsed: Bool) {
         guard let index = projects.firstIndex(where: { $0.id == id }) else {
             return

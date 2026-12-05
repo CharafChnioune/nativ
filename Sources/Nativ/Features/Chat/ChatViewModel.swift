@@ -4038,6 +4038,20 @@ final class ChatViewModel: ObservableObject {
         return storedSessions.first(where: { $0.id == sessionID })?.projectID
     }
 
+    /// The libraries the current chat picked itself, apart from those of its project.
+    var currentChatLibraryIDs: [UUID] { currentSession?.libraryIDs ?? [] }
+    var currentProjectLibraryIDs: [UUID] { currentSession?.projectID.flatMap { projectStore.project(withID: $0)?.libraryIDs } ?? [] }
+
+    func setKnowledgeLibraries(_ ids: [UUID]) {
+        guard !isLoadingSessions, let currentSessionID, canModifySession(currentSessionID),
+              var session = currentSessionSnapshot else { return }
+        session.libraryIDs = ids.isEmpty ? nil : ids
+        guard saveSession(session) else { return }
+        currentSession = session
+        upsertStoredSession(session)
+        objectWillChange.send()
+    }
+
     /// The Knowledge libraries a chat searches: its own, then those of its project.
     func knowledgeLibraryIDs(for sessionID: UUID) -> [UUID] {
         let session = currentSessionID == sessionID ? currentSession : storedSessions.first { $0.id == sessionID }

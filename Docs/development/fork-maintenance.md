@@ -76,6 +76,8 @@ jobs. Native test results must actually contain successful test cases in:
   `KnowledgeEngineTests`, `ChatKnowledgeTests` (Knowledge: how files are cut into passages,
   the search arithmetic, the index on disk, reading, indexing and searching with stand-in
   models, and what a chat pastes, searches and offers as tools)
+- `KnowledgeLibraryTests` (libraries: what a linked folder contributes, how its changes are
+  followed, web pages and recordings)
 
 The result bundle is retained. A green unrelated run or an empty test plan is
 insufficient. Main changes require a new candidate and new validation. Repository
