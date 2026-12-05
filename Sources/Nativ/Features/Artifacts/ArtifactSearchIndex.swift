@@ -14,20 +14,56 @@ final class ArtifactSearchIndex: ObservableObject {
         var text: [[Float]] = []
     }
 
+    /// Smart Search's built-in model. An index saved without a model name was made with it.
+    static let defaultModelID = "mlx-community/Qwen3-VL-Embedding-2B-bf16"
+
+    /// How one model family is queried and judged. Scores of different families are not comparable.
+    struct Profile: Equatable {
+        // Images need a caption-style prompt; text retrieval needs a query prompt.
+        var visualPrefix = "a photo of "
+        /// `nil`: the model cannot judge text against text, so only pictures and video frames are searched.
+        var textPrefix: String? = "Query: "
+        /// A picture above this score is a match on its own.
+        var visualThreshold: Float = 0.35
+        /// Below it, a picture still counts when it is above `visualFloor` and within `visualSpread`
+        /// of the best picture: a broad query ("a bird") scores lower than a specific one.
+        var visualFloor: Float = .infinity
+        var visualSpread: Float = 0
+        var textThreshold: Float = 0.50
+
+        /// Contrastive (CLIP-style) encoders align text with pictures only. Measured with Mistral
+        /// Multimodal Embed on 20 labelled photos and 22 queries, in English and Dutch: a specific
+        /// query scored 0.204 and up on its picture and at most 0.198 on the others; broad queries
+        /// scored 0.16-0.21 on theirs. These values found 46 of 48 wanted pictures with 5 others.
+        /// Text against text is unusable: a file name scored as high as a real match for one-word
+        /// queries. A small sample: adjust when real libraries show misses or noise.
+        static let contrastive = Profile(
+            visualPrefix: "", textPrefix: nil, visualThreshold: 0.20, visualFloor: 0.16, visualSpread: 0.05
+        )
+    }
+
+    /// Models besides the built-in one whose prompts and thresholds were measured.
+    // shortcut: knows Mistral Multimodal Embed by name; measure a profile before adding another model.
+    static func hasMeasuredProfile(_ model: String) -> Bool {
+        model.localizedCaseInsensitiveContains("Mistral-Multimodal-Embed")
+    }
+
+    static func profile(for model: String) -> Profile {
+        hasMeasuredProfile(model) ? .contrastive : Profile()
+    }
+
     private var vectors: [UUID: StoredVectors] = [:]
+    private var indexModel: String
     private let storageURL: URL
 
-    private static let visualThreshold: Float = 0.35
-    private static let textThreshold: Float = 0.50
-
-    init() {
+    init(storageURL: URL? = nil) {
         let support = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)
             .first ?? FileManager.default.temporaryDirectory
-        storageURL = support
+        self.storageURL = storageURL ?? support
             .appendingPathComponent(NativBuildIdentity.applicationSupportDirectoryName, isDirectory: true)
             .appendingPathComponent("Artifact Vectors.json")
-        vectors = Self.load(storageURL)
+        (indexModel, vectors) = Self.load(self.storageURL)
         indexedCount = vectors.count
     }
 
@@ -47,50 +83,81 @@ final class ArtifactSearchIndex: ObservableObject {
         }
         isIndexing = true
         defer { isIndexing = false }
+        adopt(model)
 
         let liveIDs = Set(artifacts.map(\.id))
         vectors = vectors.filter { liveIDs.contains($0.key) }
 
         for artifact in artifacts where vectors[artifact.id] == nil {
-            if Task.isCancelled {
+            // A search with another model may have started the index over meanwhile.
+            if Task.isCancelled || indexModel != model {
                 break
             }
             if let stored = await Self.embed(
                 artifact: artifact, model: model, client: client,
-                visualURLs: visualURLs, textChunks: textChunks
-            ) {
+                visualURLs: visualURLs, textChunks: Self.profile(for: model).textPrefix == nil ? nil : textChunks
+            ), indexModel == model {
                 vectors[artifact.id] = stored
                 indexedCount = vectors.count
             }
         }
-        Self.save(vectors, to: storageURL)
+        Self.save(vectors, model: indexModel, to: storageURL)
     }
 
     func search(query: String, model: String, client: NativEmbeddingsClient, limit: Int = 400) async -> [UUID]? {
+        adopt(model)
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !vectors.isEmpty else {
             return nil
         }
-        // Images need a caption-style prompt; text retrieval needs a query prompt.
-        guard let visualVector = try? await client.embed(text: "a photo of \(trimmed)", model: model),
-              let textVector = try? await client.embed(text: "Query: \(trimmed)", model: model) else {
+        let profile = Self.profile(for: model)
+        guard let visualVector = try? await client.embed(text: profile.visualPrefix + trimmed, model: model) else {
             return nil
         }
-        let queryVisual = Self.normalized(visualVector)
-        let queryText = Self.normalized(textVector)
+        var queryText: [Float] = []
+        if let textPrefix = profile.textPrefix {
+            guard let textVector = try? await client.embed(text: textPrefix + trimmed, model: model) else {
+                return nil
+            }
+            queryText = Self.normalized(textVector)
+        }
+        return Self.rank(
+            vectors, visual: Self.normalized(visualVector), text: queryText, profile: profile, limit: limit
+        )
+    }
 
-        let ranked = vectors
-            .compactMap { id, stored -> (id: UUID, score: Float)? in
-                let bestVisual = stored.visual.map { Self.dot(queryVisual, $0) }.max() ?? -1
-                let bestText = stored.text.map { Self.dot(queryText, $0) }.max() ?? -1
-                guard bestVisual > Self.visualThreshold || bestText > Self.textThreshold else {
+    static func rank(
+        _ vectors: [UUID: StoredVectors], visual queryVisual: [Float], text queryText: [Float],
+        profile: Profile, limit: Int
+    ) -> [UUID] {
+        let scored = vectors.map { id, stored in
+            (
+                id: id,
+                visual: stored.visual.map { Self.dot(queryVisual, $0) }.max() ?? -1,
+                text: stored.text.map { Self.dot(queryText, $0) }.max() ?? -1
+            )
+        }
+        let bestVisual = scored.map(\.visual).max() ?? -1
+        let visualCutoff = min(profile.visualThreshold, max(profile.visualFloor, bestVisual - profile.visualSpread))
+        let ranked = scored
+            .compactMap { entry -> (id: UUID, score: Float)? in
+                guard entry.visual > visualCutoff || entry.text > profile.textThreshold else {
                     return nil
                 }
-                return (id, max(bestVisual, bestText))
+                return (entry.id, max(entry.visual, entry.text))
             }
             .sorted { $0.score > $1.score }
             .prefix(limit)
         return ranked.map(\.id)
+    }
+
+    /// Vectors of another model cannot be compared with this one's: a model change starts the index over.
+    func adopt(_ model: String) {
+        guard model != indexModel else {
+            return
+        }
+        clear()
+        indexModel = model
     }
 
     func clear() {
@@ -106,7 +173,7 @@ final class ArtifactSearchIndex: ObservableObject {
         model: String,
         client: NativEmbeddingsClient,
         visualURLs: (Artifact) async -> [String],
-        textChunks: (Artifact) async -> [String]
+        textChunks: ((Artifact) async -> [String])?
     ) async -> StoredVectors? {
         var stored = StoredVectors()
 
@@ -116,6 +183,9 @@ final class ArtifactSearchIndex: ObservableObject {
             }
         }
 
+        guard let textChunks else {
+            return stored.visual.isEmpty ? nil : stored
+        }
         let metadata = [artifact.filename, artifact.sessionTitle, artifact.prompt ?? ""]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
@@ -151,22 +221,31 @@ final class ArtifactSearchIndex: ObservableObject {
 
     // MARK: - Persistence
 
-    private static func load(_ url: URL) -> [UUID: StoredVectors] {
-        guard let data = try? Data(contentsOf: url),
-              let raw = try? JSONDecoder().decode([String: StoredVectors].self, from: data)
-        else {
-            return [:]
+    private struct Saved: Codable {
+        var model: String
+        var vectors: [String: StoredVectors]
+    }
+
+    private static func load(_ url: URL) -> (model: String, vectors: [UUID: StoredVectors]) {
+        guard let data = try? Data(contentsOf: url) else {
+            return (defaultModelID, [:])
         }
+        // Before the model was recorded the file held the vectors alone.
+        let saved = (try? JSONDecoder().decode(Saved.self, from: data))
+            ?? Saved(
+                model: defaultModelID,
+                vectors: (try? JSONDecoder().decode([String: StoredVectors].self, from: data)) ?? [:]
+            )
         var result: [UUID: StoredVectors] = [:]
-        for (key, value) in raw {
+        for (key, value) in saved.vectors {
             if let id = UUID(uuidString: key) {
                 result[id] = value
             }
         }
-        return result
+        return (saved.model, result)
     }
 
-    private static func save(_ vectors: [UUID: StoredVectors], to url: URL) {
+    private static func save(_ vectors: [UUID: StoredVectors], model: String, to url: URL) {
         var raw: [String: StoredVectors] = [:]
         for (id, value) in vectors {
             raw[id.uuidString] = value
@@ -175,7 +254,7 @@ final class ArtifactSearchIndex: ObservableObject {
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        guard let data = try? JSONEncoder().encode(raw) else {
+        guard let data = try? JSONEncoder().encode(Saved(model: model, vectors: raw)) else {
             return
         }
         try? data.write(to: url, options: .atomic)

@@ -86,6 +86,16 @@ Separate models can be assigned per role and loaded concurrently, memory permitt
 | `speechToTextModelID` | Dictation and transcription. |
 | `embeddingModelID` | Smart search and embeddings. |
 
+Smart Search in Artifacts uses the model selected for Embeddings. Without a selection it uses
+the built-in `mlx-community/Qwen3-VL-Embedding-2B-bf16` when that is installed, otherwise an
+installed model it has measured settings for (Mistral Multimodal Embed). Prompts and score
+thresholds are measured per model family (`ArtifactSearchIndex.Profile`); any other embedding
+model runs with the built-in model's values. Changing the model rebuilds the search index.
+
+Mistral Multimodal Embed is a contrastive model: it matches a query against pictures and video
+frames, not against text. With it, Smart Search finds images and videos by what they show;
+documents and file names are found by the ordinary word search only.
+
 The server preloads the selected language model at startup. A selection whose architecture is
 non-generative (for example a text encoder) is not preloaded — the server starts and loads a
 model on demand instead ([`NativModel.startServer`](../../Sources/Nativ/NativModel.swift)).

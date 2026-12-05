@@ -133,8 +133,12 @@ def _runtime_model_capabilities(model: type) -> tuple[bool, bool]:
     generates_text = "cache" in parameters or callable(getattr(model, "generate", None))
     # Encoder loaders expose EmbeddingOutput; some omit the return annotation.
     output = inspect.signature(forward).return_annotation
-    embeds = getattr(output, "__name__", None) == "EmbeddingOutput" or (
-        "EmbeddingOutput" in getattr(getattr(forward, "__code__", None), "co_names", ())
+    # Dual encoders (text and image towers) return their own EmbeddingOutput subclass;
+    # is_dual_encoder is the flag the embeddings route itself goes by.
+    embeds = (
+        getattr(output, "__name__", None) == "EmbeddingOutput"
+        or "EmbeddingOutput" in getattr(getattr(forward, "__code__", None), "co_names", ())
+        or getattr(model, "is_dual_encoder", False) is True
     )
     return generates_text and not embeds, embeds
 
