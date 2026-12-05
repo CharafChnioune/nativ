@@ -245,9 +245,11 @@ final class KnowledgeHub {
         if paths != searchPaths, let found = try? await LocalModelDiscovery.scan(searchPaths: paths) {
             searchPaths = paths
             installed = found.map {
-                KnowledgeModelCatalog.Installed(
+                // The server's Whisper cannot run without its tokenizer files, which some copies lack.
+                let complete = $0.snapshotURL.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent("preprocessor_config.json").path) }
+                return KnowledgeModelCatalog.Installed(
                     id: $0.repoID, embeds: $0.capabilities.contains(.embeddings), reranks: $0.capabilities.contains(.reranking),
-                    transcribes: $0.capabilities.contains(.speechToText))
+                    transcribes: $0.capabilities.contains(.speechToText) && complete != false)
             }
         }
         isServerRunning = model.isRunning

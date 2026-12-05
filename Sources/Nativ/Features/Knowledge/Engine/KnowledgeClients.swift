@@ -105,8 +105,8 @@ struct KnowledgeServer: KnowledgeEmbedding, KnowledgeReranking, KnowledgeTranscr
 
     private struct TranscriptionReply: Decodable {
         struct Segment: Decodable {
-            let start: Double
-            let end: Double
+            let start: Double?
+            let end: Double?
             let text: String
         }
         let text: String?

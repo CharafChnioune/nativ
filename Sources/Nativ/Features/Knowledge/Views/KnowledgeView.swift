@@ -90,7 +90,8 @@ private struct KnowledgeModelStatus: View {
 
     static let embedding = (id: "mlx-community/Qwen3-VL-Embedding-2B-bf16", size: Int64(4_270_000_000))
     static let reranker = (id: "mlx-community/Qwen3-VL-Reranker-2B-bf16", size: Int64(4_270_000_000))
-    static let speech = (id: "mlx-community/whisper-large-v3-turbo", size: Int64(1_610_000_000))
+    /// Whisper with its tokenizer files: the server's speech runtime needs both.
+    static let speech = (id: "mlx-community/whisper-large-v3-turbo-asr-fp16", size: Int64(1_620_000_000))
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
