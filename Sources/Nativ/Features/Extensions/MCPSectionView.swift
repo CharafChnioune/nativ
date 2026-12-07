@@ -206,12 +206,11 @@ private struct MCPServerRow: View {
                             Label("Delete", systemImage: "trash")
                         }
                     } label: {
-                        Image(systemName: "ellipsis")
+                        Image(systemName: "ellipsis").accessibilityLabel("Actions")
                     }
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .frame(width: 22)
-                    .accessibilityLabel("Actions")
                 }
                 Toggle("", isOn: Binding(get: { server.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()

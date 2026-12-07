@@ -197,11 +197,10 @@ private struct KitCard: View {
                         Divider()
                         Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
                     } label: {
-                        Image(systemName: "ellipsis")
+                        Image(systemName: "ellipsis").accessibilityLabel("Kit actions")
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
-                    .accessibilityLabel("Kit actions")
                 }
             }
             VStack(alignment: .leading, spacing: 3) {

@@ -298,11 +298,10 @@ private struct KnowledgeLibraryDetail: View {
                     Button("Delete Library…", role: .destructive) { isConfirmingDelete = true }
                 }
             } label: {
-                Image(systemName: "ellipsis.circle")
+                Image(systemName: "ellipsis.circle").accessibilityLabel("Actions")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .accessibilityLabel("Actions")
         }
     }
 

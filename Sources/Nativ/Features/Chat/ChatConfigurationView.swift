@@ -630,6 +630,7 @@ struct ModelConfigurationView: View {
         } label: {
             Image(systemName: "chevron.up.chevron.down")
                 .font(.footnote.weight(.semibold))
+                .accessibilityLabel("Choose an installed model as the drafter")
         }
         .menuIndicator(.hidden)
         .fixedSize()

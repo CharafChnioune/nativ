@@ -13316,6 +13316,16 @@
         }
       }
     },
+    "Report an Issue" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meld een probleem"
+          }
+        }
+      }
+    },
     "Request Details" : {
       "localizations" : {
         "nl" : {

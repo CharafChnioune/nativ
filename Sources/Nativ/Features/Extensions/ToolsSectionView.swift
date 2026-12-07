@@ -378,11 +378,11 @@ private struct ToolRow: View {
                 } label: {
                     Image(systemName: "ellipsis")
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel("Manage tool")
                 }
                 .menuStyle(.borderlessButton)
                 .frame(width: 18)
                 .help("Manage tool")
-                .accessibilityLabel("Manage tool")
             }
         }
         .padding(.vertical, 9)

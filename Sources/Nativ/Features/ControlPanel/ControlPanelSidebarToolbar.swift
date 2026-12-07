@@ -74,7 +74,8 @@ extension ControlPanelView {
                     }
                 }
             } label: {
-                footerIcon(systemName: "ladybug")
+                // A Menu forgets a name set on itself once a dialog has opened; its icon keeps one.
+                footerIcon(systemName: "ladybug").accessibilityLabel("Report an Issue")
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -141,7 +142,7 @@ extension ControlPanelView {
         @ViewBuilder content: () -> Content
     ) -> some View {
         content()
-            // On the control itself: from the container the name reaches a Button but not a Menu, which then reads as its icon.
+            // Names the Button inside. A Menu takes its name from its icon (`issueReportMenu`).
             .accessibilityLabel(tooltip)
             .frame(width: 40, height: 40)
             .background {

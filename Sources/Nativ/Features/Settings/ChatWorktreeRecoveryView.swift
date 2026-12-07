@@ -80,10 +80,9 @@ struct ChatWorktreeRecoveryView: View {
             Menu {
                 Button("Delete permanently", systemImage: "trash", role: .destructive) { pendingDelete = snapshot }
             } label: {
-                Image(systemName: "ellipsis").frame(width: 20, height: 20)
+                Image(systemName: "ellipsis").frame(width: 20, height: 20).accessibilityLabel("Options for \(snapshot.title)")
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .accessibilityLabel("Options for \(snapshot.title)")
         }
     }
 

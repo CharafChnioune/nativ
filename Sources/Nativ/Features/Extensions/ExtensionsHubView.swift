@@ -516,12 +516,11 @@ private struct SkillRow: View {
                         Label("Delete", systemImage: "trash")
                     }
                 } label: {
-                    Image(systemName: "ellipsis")
+                    Image(systemName: "ellipsis").accessibilityLabel("Actions")
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .frame(width: 22)
-                .accessibilityLabel("Actions")
                 Toggle("", isOn: Binding(get: { skill.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()
                     .toggleStyle(.switch)
