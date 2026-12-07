@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Maintain the fork's String Catalog (Sources/Nativ/Resources/Localizable.xcstrings).
 
-English source text is the key. Upstream code is never edited for translation:
-the Swift compiler extracts its strings and this tool merges them into the catalog.
+English source text is the key. The Swift compiler extracts the text it can see and
+`sync` merges it into the catalog. Text it cannot see (an enum raw value, a title from a
+manifest, a status from the server) gets a manual key with `add`; the app looks such text
+up where it is shown (`String.uiLocalized`).
 
   sync               merge strings from the last build's .stringsdata into the catalog
   missing [--lang]   print untranslated keys as a JSON object {key: ""}
   apply FILE         store {key: translation} from a JSON file for --lang
+  add FILE           like apply, for keys that are not in the catalog yet (manual keys)
   stats [--lang]     print how many keys are translated
+
+A translation is a string, or the plural forms {"one": "%lld model", "other": "%lld models"}.
 """
 from __future__ import annotations
 
@@ -55,18 +60,38 @@ def missing(catalog: dict, language: str) -> dict[str, str]:
             if key.strip() and translatable(entry) and not is_translated(entry, language)}
 
 
-def apply(catalog: dict, translations: dict[str, str], language: str) -> list[str]:
+def unit(text: str) -> dict:
+    return {"stringUnit": {"state": "translated", "value": text}}
+
+
+def apply(catalog: dict, translations: dict, language: str) -> list[str]:
     """Returns the rejected keys; a rejected key keeps its previous state."""
     rejected = []
     for key, value in translations.items():
         entry = catalog["strings"].get(key)
-        if entry is None or not isinstance(value, str) or not value.strip() \
-                or specifiers(key) != specifiers(value):
+        plural = isinstance(value, dict)
+        forms = list(value.values()) if plural else [value]
+        if entry is None or (plural and "other" not in value) or not all(
+                isinstance(text, str) and text.strip() and specifiers(key) == specifiers(text) for text in forms):
             rejected.append(key)
             continue
-        entry.setdefault("localizations", {})[language] = {
-            "stringUnit": {"state": "translated", "value": value}}
+        entry.setdefault("localizations", {})[language] = (
+            {"variations": {"plural": {form: unit(text) for form, text in value.items()}}} if plural else unit(value))
     return rejected
+
+
+def add(catalog: dict, translations: dict, language: str) -> tuple[list[str], list[str]]:
+    """Creates manual keys for text the compiler cannot see and translates them.
+
+    Returns the rejected keys and the keys that exist already; neither is changed."""
+    present = sorted(key for key in translations if key in catalog["strings"])
+    new = {key: value for key, value in translations.items() if key not in catalog["strings"]}
+    for key in new:
+        catalog["strings"][key] = {"extractionState": "manual"}
+    rejected = apply(catalog, new, language)
+    for key in rejected:
+        del catalog["strings"][key]
+    return rejected, present
 
 
 def sync() -> None:
@@ -78,7 +103,7 @@ def sync() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["sync", "missing", "apply", "stats"])
+    parser.add_argument("command", choices=["sync", "missing", "apply", "add", "stats"])
     parser.add_argument("file", nargs="?", type=Path)
     parser.add_argument("--lang", default="nl")
     args = parser.parse_args()
@@ -95,8 +120,14 @@ def main() -> None:
         print(f"{args.lang}: {done} of {len(keys)} strings translated")
     else:
         if args.file is None:
-            parser.error("apply needs a JSON file")
-        rejected = apply(catalog, json.loads(args.file.read_text(encoding="utf-8")), args.lang)
+            parser.error(f"{args.command} needs a JSON file")
+        translations = json.loads(args.file.read_text(encoding="utf-8"))
+        if args.command == "add":
+            rejected, present = add(catalog, translations, args.lang)
+            for key in present:
+                print(f"Already in the catalog, not changed: {key!r}", file=sys.stderr)
+        else:
+            rejected = apply(catalog, translations, args.lang)
         save(catalog)
         if rejected:
             print(f"Rejected {len(rejected)} entries (unknown key, empty text or changed format arguments):",
