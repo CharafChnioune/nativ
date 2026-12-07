@@ -8485,6 +8485,16 @@
         }
       }
     },
+    "License text" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licentietekst"
+          }
+        }
+      }
+    },
     "Limit thinking" : {
       "localizations" : {
         "nl" : {
@@ -13835,6 +13845,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Controleer sprekers"
+          }
+        }
+      }
+    },
+    "Review the pinned component license" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekijk de licentie van het vastgezette component"
           }
         }
       }

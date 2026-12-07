@@ -267,8 +267,10 @@ private struct GenerationRuntimeStatusRow: View {
                         }
                     }
                     ForEach(Array((values["licenses"]?.arrayValue ?? []).enumerated()), id: \.offset) { _, license in
-                        if let name = license.stringValue { Text(name) }
-                        else if let license = license.objectValue { Text(license["name"]?.stringValue ?? license["id"]?.stringValue ?? "Review the pinned component license") }
+                        HStack {
+                            Text(GenerationLicenseDescription.label(license) ?? String(localized: "Review the pinned component license"))
+                            if let source = GenerationLicenseDescription.source(license) { Link("License text", destination: source) }
+                        }
                     }
                 }.font(.caption).padding(.top, 5)
             }.font(.caption).textSelection(.disabled)

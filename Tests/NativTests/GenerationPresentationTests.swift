@@ -260,6 +260,20 @@ final class VideoPresentationStateTests: XCTestCase {
         }
         XCTAssertEqual(GenerationPresetDescription.label(["width": .number(704), "height": .number(448), "frame_count": .number(97), "fps": .number(24)]), "704 × 448 · 97 frames at 24 fps · approximately 4.04 seconds")
     }
+    func testLicenseRowsNameTheComponentItsLicenseAndWhereToReadIt() {
+        let runtime: GenerationJSONValue = .object(["component": .string("ltx-2-mlx runtime"), "spdx": .string("MIT"),
+                                                    "source": .string("https://github.com/xocialize/ltx-2-mlx/blob/8ebae0a/LICENSE")])
+        XCTAssertEqual(GenerationLicenseDescription.label(runtime), "ltx-2-mlx runtime · MIT")
+        XCTAssertEqual(GenerationLicenseDescription.source(runtime)?.host, "github.com")
+        let weights: GenerationJSONValue = .object(["component": .string("LTX-2.5 weights"), "requires_acceptance": .bool(true),
+                                                    "source": .string("http://example.com/LICENSE")])
+        XCTAssertEqual(GenerationLicenseDescription.label(weights), "LTX-2.5 weights")
+        XCTAssertNil(GenerationLicenseDescription.source(weights), "only https pages are linked")
+        XCTAssertEqual(GenerationLicenseDescription.label(.string("MIT")), "MIT")
+        XCTAssertNil(GenerationLicenseDescription.source(.string("MIT")))
+        XCTAssertNil(GenerationLicenseDescription.label(.object(["requires_acceptance": .bool(true)])), "the view then shows its fallback sentence")
+    }
+
     func testAnimateLeavesATextOnlyProfileForAReadyLocalImageToVideoProfile() throws {
         func profile(_ id: String, _ operations: String, readiness: String = "ready") throws -> GenerationProfile {
             try JSONDecoder().decode(GenerationProfile.self, from: Data(#"{"id":"\#(id)","modality":"video","provider":"p","deployment":"local","model":"m","qualification":"experimental","profile_revision":"r","display_name":"\#(id)","readiness":"\#(readiness)","capabilities":{"operations":[\#(operations)]},"defaults":{}}"#.utf8))
