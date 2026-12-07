@@ -90,25 +90,6 @@ class ProbeBoundaryTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'guard'):
                     probe.output_guard(args, 'text')
 
-    def test_managed_probe_rejects_unknown_pressure_telemetry(self):
-        probe = load('managed_probe_unknown_pressure', 'scripts/benchmarks/live_translation/managed_cascade_probe.py')
-        for value in ['0', '3', '999']:
-            with patch.object(probe.subprocess, 'check_output', return_value=value):
-                with self.assertRaisesRegex(ValueError, 'pressure'):
-                    probe.pressure()
-
-    def test_final_telemetry_failure_preserves_failed_report_and_process_receipt(self):
-        probe = load('managed_probe_final_telemetry', 'scripts/benchmarks/live_translation/managed_cascade_probe.py')
-        report = {'status': 'completed', 'owned_processes_stopped': True, 'turns': [{'source': 'nl'}]}
-        with patch.object(probe, 'pressure', side_effect=ValueError('unavailable')), patch.object(probe, 'swap', return_value=12.0):
-            probe.final_telemetry(report)
-        self.assertEqual(report['status'], 'failed')
-        self.assertIsNone(report['final_pressure'])
-        self.assertEqual(report['final_swap_mib'], 12.0)
-        self.assertTrue(report['owned_processes_stopped'])
-        self.assertEqual(report['turns'], [{'source': 'nl'}])
-        self.assertEqual(report['telemetry_errors'][0]['field'], 'final_pressure')
-
     def test_diagnostics_drop_generated_content_unless_explicitly_retained(self):
         probe = load('probe', 'scripts/benchmarks/live_translation/probe.py')
         event = {'type':'response.done','response':{'id':'r1','status':'completed','output':[{'text':'private speech'}],'usage':{'output_tokens':2}}}

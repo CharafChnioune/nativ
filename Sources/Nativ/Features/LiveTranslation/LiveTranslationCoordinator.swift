@@ -10,7 +10,7 @@ final class LiveTranslationCoordinator: ObservableObject {
     let settings: LiveTranslationSettings
     let modelStore: TranslationModelStore
     @Published private(set) var state: TranslationSessionState = .idle
-    @Published private(set) var status = "Ready to prepare"
+    @Published private(set) var status = String(localized: "Ready to prepare")
     @Published private(set) var errorMessage: String?
     @Published private(set) var inputLevel: Float = 0
     @Published private(set) var outputLevel: Float = 0
@@ -29,23 +29,13 @@ final class LiveTranslationCoordinator: ObservableObject {
     @Published private(set) var shortcutMessage: String?
     @Published private(set) var canRetry = false
     @Published private(set) var canReplay = false
-    @Published private(set) var detectedDirection: TranslationLanguagePair?
-    @Published private(set) var isPreparingRecognition = false
     @Published private(set) var isPreparingModels = false
-    @Published private(set) var isPreparingSpeech = false
     @Published private(set) var resourceAssessment = TranslationResourceAssessment(hardware: .current(), selectedWeightBytes: nil)
+    /// Omni models found on Hugging Face, uncensored builds first.
+    let omniModels = TranslationOmniModels()
 
     var configurationProvider: (@MainActor () -> VoiceTranscriptionConfiguration?)?
-    struct CascadeServices: Sendable {
-        let runtime: TranslationCascadeRuntime
-        let resources: any TranslationCascadeResources
-        let omniEndpoint: @Sendable () async throws -> LFMRuntimeEndpoint
-    }
-    var cascadeBackendProvider: (@MainActor (LiveTranslationSettings.Value, CascadeServices) async throws -> any TranslationBackend)?
-    var recognitionPreparationProvider: (@MainActor (LiveTranslationSettings.Value) async throws -> Void)?
-    var speechPreparationProvider: (@MainActor (LiveTranslationSettings.Value) async throws -> String)?
     private let runtime = TranslationRuntimeController()
-    private let cascadeRuntime = TranslationCascadeRuntime()
     private let capture = TranslationAudioCapture()
     private let systemCapture = TranslationSystemAudioCapture()
     private let playback = TranslationAudioPlayback()
@@ -103,10 +93,17 @@ final class LiveTranslationCoordinator: ObservableObject {
             // @Published emits before storage changes. Defer UI application until it contains the new value.
             Task { @MainActor [weak self] in
                 guard let self, self.settings.value == value else { return }
-                let requiresReset = value.requiresFreshSession(comparedTo: self.observedSettings)
+                let previous = self.observedSettings
+                let requiresReset = value.requiresFreshSession(comparedTo: previous)
                 self.observedSettings = value
-                if requiresReset, [.running, .preparing, .paused].contains(self.state) || self.isPreparingModels || self.modelStore.isPreparing || self.isPreparingRecognition || self.isPreparingSpeech {
-                    self.end(state: .paused, message: "Settings changed. Resume to start a fresh context.", unload: false)
+                if requiresReset, [.running, .preparing, .paused].contains(self.state) {
+                    let continues = self.state == .running && value.changesOnlySpeakers(comparedTo: previous)
+                    self.end(state: .paused, message: String(localized: "Settings changed. Resume to start a fresh context."), unload: false)
+                    // The other person answers: keep listening without a second click.
+                    if continues { self.start() }
+                } else if requiresReset, self.isPreparingModels, value.changesDownload(comparedTo: previous) {
+                    // Only another choice of files stops a download; languages and devices do not.
+                    self.stop()
                 }
                 self.installShortcut()
                 self.refreshResourceAssessment()
@@ -115,14 +112,28 @@ final class LiveTranslationCoordinator: ObservableObject {
         }
     }
 
-    var canStart: Bool { enabled && settings.value.experimentalAccepted && (settings.value.directionMode != .automatic || settings.value.automaticDirectionAccepted) && !isPreparingModels && !modelStore.isPreparing && !isPreparingRecognition && !isPreparingSpeech && state != .preparing && state != .running }
+    var canStart: Bool { enabled && !isPreparingModels && !modelStore.isPreparing && state != .preparing && state != .running }
     var providerTitle: String {
         switch settings.value.provider {
-        case .lfm3OmniDirect: "LFM3-Omni · direct"
-        case .lfm3OmniTwoPass: "LFM3-Omni · two passes"
-        case .localCascade: "Local cascade"
-        case .appleSpeech: "Apple speech"
+        case .lfm3OmniDirect: String(localized: "Fast")
+        case .lfm3OmniTwoPass: String(localized: "Fixed voice")
         }
+    }
+    /// The model this build ships with; it is used until another omni model is chosen. Read once: views ask often.
+    let bundledModel = try? TranslationModelStore.bundledManifest().model
+    func selectedManifest() throws -> TranslationModelManifest {
+        if let model = settings.value.model { return .init(model: model) }
+        return try TranslationModelStore.bundledManifest()
+    }
+    /// Chooses an omni model (nil for the bundled one) and keeps the precision when the new model has it.
+    func selectModel(_ model: TranslationModelManifest.Model?) {
+        var value = settings.value
+        value.model = model == bundledModel ? nil : model
+        let available = Set((model ?? bundledModel)?.artifacts.keys.filter { $0 != "projector" } ?? [])
+        if !available.contains(value.quantization) {
+            value.quantization = TranslationOmniCatalog.quantizationOrder.first(where: available.contains) ?? value.quantization
+        }
+        settings.value = value
     }
     var spokenOutputRequested: Bool {
         settings.value.output == .speechAndCaptions && (settings.value.source != .systemAudio || settings.value.headphones)
@@ -138,7 +149,7 @@ final class LiveTranslationCoordinator: ObservableObject {
                 guard let self, self.enabled else { return }
                 self.refreshResourceAssessment()
                 if self.memoryPressureMonitor?.data.contains(.critical) == true || !self.resourceAssessment.canAttemptLoad {
-                    self.pause(reason: "Paused for critical memory pressure. Free model workloads or choose a lighter profile, then Resume.", unload: true)
+                    self.pause(reason: String(localized: "Paused for critical memory pressure. Free model workloads or choose a lighter profile, then Resume."), unload: true)
                 }
             }
         }
@@ -146,11 +157,11 @@ final class LiveTranslationCoordinator: ObservableObject {
         monitor.resume()
         let center = NSWorkspace.shared.notificationCenter
         observers = [center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.pause(reason: "Paused for sleep. Resume when ready.", unload: true) }
+            Task { @MainActor in self?.pause(reason: String(localized: "Paused for sleep. Resume when ready."), unload: true) }
         }]
         distributedObserver = DistributedNotificationCenter.default().addObserver(
             forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.pause(reason: "Paused while locked. Resume when ready.", unload: true) }
+                Task { @MainActor in self?.pause(reason: String(localized: "Paused while locked. Resume when ready."), unload: true) }
             }
         installShortcut()
     }
@@ -172,8 +183,9 @@ final class LiveTranslationCoordinator: ObservableObject {
         await teardown?.value
     }
 
+    /// Downloads the chosen model. Only on the user's request: installing a model is their decision.
     func prepareModels() {
-        guard enabled, state != .running, state != .preparing, !isPreparingModels, !modelStore.isPreparing, !isPreparingRecognition, !isPreparingSpeech else { return }
+        guard enabled, state != .running, state != .preparing, !isPreparingModels, !modelStore.isPreparing else { return }
         errorMessage = nil
         operation?.cancel()
         let token = preparationOperations.invalidate()
@@ -184,82 +196,10 @@ final class LiveTranslationCoordinator: ObservableObject {
             defer { if self.preparationOperations.isCurrent(token) { self.isPreparingModels = false } }
             do {
                 try self.preparationOperations.check(token)
-                let manifest = try TranslationModelStore.bundledManifest()
-                _ = try await self.modelStore.prepare(manifest: manifest, cache: self.cacheURL,
+                _ = try await self.modelStore.prepare(manifest: try self.selectedManifest(), cache: self.modelCacheURL,
                                                      quantization: values.quantization, download: true)
                 try self.preparationOperations.check(token)
-                self.status = "Model verified. Press Start when ready."
-            } catch is CancellationError { }
-            catch { if self.preparationOperations.isCurrent(token) { self.errorMessage = self.describe(error) } }
-        }
-    }
-
-    func prepareRecognition() {
-        guard enabled, state != .running, state != .preparing, !isPreparingRecognition, !isPreparingModels, !isPreparingSpeech, !modelStore.isPreparing,
-              let prepare = recognitionPreparationProvider else { return }
-        operation?.cancel(); errorMessage = nil; isPreparingRecognition = true
-        let token = preparationOperations.invalidate()
-        let values = settings.value
-        status = "Preparing the pinned Whisper tokenizer…"
-        operation = Task { [weak self] in
-            guard let self else { return }
-            defer { if self.preparationOperations.isCurrent(token) { self.isPreparingRecognition = false } }
-            do {
-                let preparationLease = try GenerationComputeLease.acquire()
-                defer { preparationLease.close() }
-                try await preparationLease.prepareServerMemory(self.configurationProvider?())
-                try await self.preparationOperations.perform(token: token) { try await prepare(values) }
-                self.status = "Whisper tokenizer verified. Model weights are managed in Models."
-            } catch is CancellationError { }
-            catch { if self.preparationOperations.isCurrent(token) { self.errorMessage = self.describe(error) } }
-        }
-    }
-
-    func prepareSpeech() {
-        guard enabled, state != .running, state != .preparing, !isPreparingSpeech, !isPreparingRecognition,
-              !isPreparingModels, !modelStore.isPreparing, let prepare = speechPreparationProvider else { return }
-        operation?.cancel(); errorMessage = nil; isPreparingSpeech = true
-        let token = preparationOperations.invalidate()
-        let values = settings.value
-        status = "Preparing the selected local speech assets…"
-        operation = Task { [weak self] in
-            guard let self else { return }
-            defer { if self.preparationOperations.isCurrent(token) { self.isPreparingSpeech = false } }
-            do {
-                let preparationLease = try GenerationComputeLease.acquire()
-                defer { preparationLease.close() }
-                try await preparationLease.prepareServerMemory(self.configurationProvider?())
-                let message = try await self.preparationOperations.perform(token: token) { try await prepare(values) }
-                self.status = message
-            } catch is CancellationError { }
-            catch { if self.preparationOperations.isCurrent(token) { self.errorMessage = self.describe(error) } }
-        }
-    }
-
-    func prepareStockVoice() {
-        guard enabled, state != .running, state != .preparing, !isPreparingSpeech, !isPreparingRecognition,
-              !isPreparingModels, !modelStore.isPreparing,
-              settings.value.speechProvider == .chatterbox || settings.value.speechProvider == .localModel else { return }
-        operation?.cancel(); errorMessage = nil; isPreparingSpeech = true
-        let token = preparationOperations.invalidate()
-        let values = settings.value
-        let cache = cacheURL
-        status = "Preparing the CC0 Thorsten reference…"
-        operation = Task { [weak self] in
-            guard let self else { return }
-            defer { if self.preparationOperations.isCurrent(token) { self.isPreparingSpeech = false } }
-            do {
-                let prepared = try await self.preparationOperations.perform(token: token) {
-                    try await TranslationStockVoicePreparation.prepare(cache: cache)
-                }
-                var updated = self.settings.value
-                if values.speechProvider == .chatterbox { updated.chatterboxReferencePath = prepared.referenceURL.path }
-                else {
-                    updated.speechReferencePath = prepared.referenceURL.path
-                    updated.speechReferenceText = prepared.transcript
-                }
-                self.settings.value = updated
-                self.status = "Thorsten reference prepared (German, CC0). Cross-language voice quality is unqualified."
+                self.status = String(localized: "Model ready. Press Start when ready.")
             } catch is CancellationError { }
             catch { if self.preparationOperations.isCurrent(token) { self.errorMessage = self.describe(error) } }
         }
@@ -267,13 +207,14 @@ final class LiveTranslationCoordinator: ObservableObject {
 
     private func prepareOmniRuntime(values: LiveTranslationSettings.Value, id: UUID) async throws -> LFMRuntimeEndpoint {
         try check(id)
-        let manifest = try TranslationModelStore.bundledManifest()
-        let installation = try await modelStore.prepare(manifest: manifest, cache: cacheURL,
+        let installation = try await modelStore.prepare(manifest: try selectedManifest(), cache: modelCacheURL,
                                                          quantization: values.quantization, download: false)
         try check(id)
-        status = "Loading LFM3-Omni…"
+        status = String(localized: "Loading the translation model…")
         let endpoint = try await runtime.start(executable: TranslationRuntimeController.bundledExecutable(),
             model: installation.modelURL, projector: installation.projectorURL, contextSize: 4096)
+        try check(id)
+        await LFM3SpeechSynthesizer(endpoint: endpoint).warmUp(language: values.targetLanguage)
         try check(id)
         return endpoint
     }
@@ -293,8 +234,8 @@ final class LiveTranslationCoordinator: ObservableObject {
         let previousSession = session; session = nil
         canRetry = false; canReplay = false
         let id = UUID(); runID = id
-        minimumOutputGeneration = nil; detectedDirection = nil
-        state = .preparing; status = "Verifying model artifacts…"; errorMessage = nil
+        minimumOutputGeneration = nil
+        state = .preparing; status = String(localized: "Verifying model artifacts…"); errorMessage = nil
         interrupting = false; speakerPaused = false
         latestMetrics = [:]; capabilities = nil; sourceText = ""; translatedText = ""
         sourceAccumulator = .init(); targetAccumulator = .init(); currentTextTurn = nil
@@ -312,34 +253,15 @@ final class LiveTranslationCoordinator: ObservableObject {
                 let values = self.settings.value
                 let configuration = self.settings.configuration
                 guard values.sourceLanguage != values.targetLanguage else {
-                    throw TranslationFailure(code: .unsupportedLanguage, message: "Choose two different languages.")
+                    throw TranslationFailure(code: .unsupportedLanguage, message: String(localized: "Choose two different languages."))
                 }
                 guard values.source != .systemAudio || values.output == .captions || values.headphones else {
-                    throw TranslationFailure(code: .unsupportedOutput, message: "System audio speech requires the explicit headphones option. Captions remain available.")
+                    throw TranslationFailure(code: .unsupportedOutput, message: String(localized: "System audio speech requires the explicit headphones option. Captions remain available."))
                 }
-                let backend: any TranslationBackend
-                if values.provider == .localCascade {
-                    // Start prepares only the chosen route. Omni is loaded lazily at the speech stage.
-                    await self.runtime.stop()
-                    guard let factory = self.cascadeBackendProvider else {
-                        throw TranslationFailure(code: .invalidConfiguration, message: "The local cascade is not configured.")
-                    }
-                    let omni: @Sendable () async throws -> LFMRuntimeEndpoint = { [weak self] in
-                        guard let self else { throw CancellationError() }
-                        return try await self.prepareOmniRuntime(values: values, id: id)
-                    }
-                    let resources = ManagedTranslationCascadeResources(runtime: self.cascadeRuntime,
-                        strategy: values.cascadeMemoryStrategy,
-                        prepareSpeech: {
-                            if values.output == .speechAndCaptions && values.speechProvider == .omni { _ = try await omni() }
-                        }, stopSpeech: { [runtime = self.runtime] in await runtime.stop() })
-                    backend = try await factory(values, .init(runtime: self.cascadeRuntime, resources: resources, omniEndpoint: omni))
-                } else {
-                    await self.cascadeRuntime.stop()
-                    let endpoint = try await self.prepareOmniRuntime(values: values, id: id)
-                    backend = LFM3RealtimeBackend(endpoint: endpoint, mode: values.provider == .lfm3OmniTwoPass ? .twoPass : .direct)
-                }
-                // The cascade factory can suspend while Stop/Disable changes the app owner.
+                let endpoint = try await self.prepareOmniRuntime(values: values, id: id)
+                let backend: any TranslationBackend = LFM3RealtimeBackend(
+                    endpoint: endpoint, mode: values.provider == .lfm3OmniTwoPass ? .twoPass : .direct)
+                // Loading can suspend while Stop/Disable changes the app owner.
                 guard self.runID == id, self.enabled, !Task.isCancelled else {
                     await backend.stop()
                     throw CancellationError()
@@ -367,18 +289,18 @@ final class LiveTranslationCoordinator: ObservableObject {
                 }
                 try await self.startCapture(id: id)
                 try self.check(id)
-                self.status = "Listening · experimental"
+                self.status = String(localized: "Listening")
                 self.updateOverlay()
             } catch is CancellationError { }
             catch { self.fail(error, id: id) }
         }
     }
 
-    func pause(reason: String = "Paused. Resume when ready.", unload: Bool = false) {
-        guard state == .running || state == .preparing || state == .paused || isPreparingModels || modelStore.isPreparing || isPreparingRecognition || isPreparingSpeech else { return }
+    func pause(reason: String = String(localized: "Paused. Resume when ready."), unload: Bool = false) {
+        guard state == .running || state == .preparing || state == .paused || isPreparingModels || modelStore.isPreparing else { return }
         end(state: .paused, message: reason, unload: unload)
     }
-    func stop() { end(state: .stopped, message: "Stopped", unload: true) }
+    func stop() { end(state: .stopped, message: String(localized: "Stopped"), unload: true) }
     func toggle() { state == .running || state == .preparing ? pause() : start() }
     func setShortcutCaptureActive(_ active: Bool) {
         capturingShortcut = active
@@ -393,7 +315,7 @@ final class LiveTranslationCoordinator: ObservableObject {
         eventTask?.cancel(); eventTask = nil
         resumeCaptureTask?.cancel(); resumeCaptureTask = nil
         modelStore.cancel()
-        isPreparingRecognition = false; isPreparingModels = false; isPreparingSpeech = false
+        isPreparingModels = false
         playback.stop() // Silence is synchronous, before any awaited teardown.
         isListening = false; isSpeaking = false; isGenerating = false
         canRetry = false; canReplay = false
@@ -401,24 +323,25 @@ final class LiveTranslationCoordinator: ObservableObject {
         let old = session; session = nil; segmenter = nil
         let previous = teardown
         let previousComputeLease = computeLease; computeLease = nil
-        teardown = Task { [capture, systemCapture, runtime, cascadeRuntime] in
+        teardown = Task { [capture, systemCapture, runtime] in
             await previous?.value
             await capture.stopAndWait()
             await systemCapture.stopAndWait()
             await old?.stop()
-            if unload { await runtime.stop(); await cascadeRuntime.stop() }
+            if unload { await runtime.stop() }
             previousComputeLease?.close()
         }
         updateOverlay()
     }
 
-    func interruptSpeech(status completedStatus: String = "Interrupted. Listening for the next turn.") {
+    func interruptSpeech(status completedStatus: String = String(localized: "Interrupted. Listening for the next turn.")) {
         guard state == .running, let session else { return }
         interrupting = true; inputEpoch = UUID(); outputOperations.invalidate(); inputOperations.invalidate()
         let token = commandOperations.invalidate()
         interruptionTask?.cancel()
         resumeCaptureTask?.cancel(); resumeCaptureTask = nil
-        playback.stop(); sourceText = ""; translatedText = ""
+        // The state events of the interrupted turn are dropped below, so generation ends here.
+        playback.stop(); isGenerating = false; sourceText = ""; translatedText = ""
         sourceAccumulator = .init(); targetAccumulator = .init(); currentTextTurn = nil
         let id = runID
         interruptionTask = Task {
@@ -470,7 +393,7 @@ final class LiveTranslationCoordinator: ObservableObject {
                 try self.check(id)
                 try await self.commandOperations.perform(token: token) { try await self.startPlaybackIfRequested(session: session, id: id) }
                 self.state = .running; self.isGenerating = true
-                self.status = "Retrying the retained turn…"
+                self.status = String(localized: "Retrying the retained turn…")
                 try await self.commandOperations.perform(token: token) { try await session.retryLastTurn() }
                 try self.check(id)
                 if self.settings.value.source == .microphone && !self.settings.value.headphones && self.spokenOutputRequested && !self.isMuted {
@@ -493,13 +416,7 @@ final class LiveTranslationCoordinator: ObservableObject {
         playback.stop(); interrupting = true; canReplay = false; canRetry = false
         errorMessage = nil; isListening = false
         var corrected = settings.value
-        if let detectedDirection {
-            corrected.sourceLanguage = detectedDirection.source; corrected.targetLanguage = detectedDirection.target
-        }
-        if swappingDirection {
-            (corrected.sourceLanguage, corrected.targetLanguage) = (corrected.targetLanguage, corrected.sourceLanguage)
-        }
-        corrected.directionMode = .fixed
+        if swappingDirection { corrected.swapSpeakers() }
         // This explicit command owns the reset, avoiding the generic preference observer's stop.
         observedSettings = corrected
         settings.value = corrected
@@ -515,12 +432,11 @@ final class LiveTranslationCoordinator: ObservableObject {
                 let previous = await session.snapshot()
                 try self.commandOperations.check(token)
                 self.minimumOutputGeneration = .init(previous.generation.rawValue &+ 1)
-                self.detectedDirection = nil
                 self.sourceText = ""; self.translatedText = ""; self.currentTextTurn = nil
                 self.sourceAccumulator = .init(); self.targetAccumulator = .init()
                 try await self.commandOperations.perform(token: token) { try await self.startPlaybackIfRequested(session: session, id: id) }
                 self.interrupting = false; self.state = .running; self.isGenerating = true
-                self.status = "Retranslating the retained recording in a fresh context…"
+                self.status = String(localized: "Retranslating the retained recording in a fresh context…")
                 _ = try await self.commandOperations.perform(token: token) { try await session.replayLastTurn(languagePair: pair) }
                 try self.check(id)
                 if self.settings.value.source == .microphone && !self.settings.value.headphones && self.spokenOutputRequested && !self.isMuted {
@@ -549,17 +465,16 @@ final class LiveTranslationCoordinator: ObservableObject {
         let panel = NSSavePanel(); panel.allowedContentTypes = [.plainText]; panel.nameFieldStringValue = "Translation.txt"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try completedText.write(to: url, atomically: true, encoding: .utf8) }
-        catch { errorMessage = "Could not export the completed transcript: \(error.localizedDescription)" }
+        catch { errorMessage = String(localized: "Could not export the completed transcript: \(error.localizedDescription)") }
     }
 
-    private var cacheURL: URL {
+    var modelCacheURL: URL {
         URL(fileURLWithPath: configurationProvider?()?.modelSearchPath ?? NativSettings.defaultModelSearchPath, isDirectory: true)
     }
     func refreshResourceAssessment() {
         var weightBytes: UInt64?
-        // A partial cascade total would misrepresent the combined footprint. Its resident peak still needs measurement.
-        if settings.value.provider != .localCascade, let manifest = try? TranslationModelStore.bundledManifest(),
-           let model = manifest.model.artifacts[settings.value.quantization], let projector = manifest.model.artifacts["projector"] {
+        if let manifest = try? selectedManifest(), let model = manifest.model.artifacts[settings.value.quantization],
+           let projector = manifest.model.artifacts["projector"] {
             weightBytes = UInt64(model.size) + UInt64(projector.size)
         }
         resourceAssessment = .init(hardware: .current(), selectedWeightBytes: weightBytes)
@@ -569,7 +484,7 @@ final class LiveTranslationCoordinator: ObservableObject {
     private func fail(_ error: Error, id: UUID) {
         guard runID == id else { return }
         let message = describe(error)
-        end(state: .failed, message: "Translation stopped. Resolve the error and start again.", unload: true)
+        end(state: .failed, message: String(localized: "Translation stopped. Resolve the error and start again."), unload: true)
         errorMessage = message
     }
     private func startPlaybackIfRequested(session: TranslationSession, id: UUID,
@@ -595,7 +510,7 @@ final class LiveTranslationCoordinator: ObservableObject {
         try check(id)
         guard state == .running, !interrupting, !speakerPaused else { throw CancellationError() }
         guard let session, let format = capabilities?.inputFormat else {
-            throw TranslationFailure(code: .invalidAudio, message: "The provider did not negotiate an input audio format.")
+            throw TranslationFailure(code: .invalidAudio, message: String(localized: "The provider did not negotiate an input audio format."))
         }
         let snapshot = try await inputOperations.perform(token: token) { await session.snapshot() }
         try check(id)
@@ -661,7 +576,7 @@ final class LiveTranslationCoordinator: ObservableObject {
         canRetry = snapshot.canRetry
         canReplay = snapshot.canReplay
         if let turnID = event.turnID, currentTextTurn != turnID {
-            currentTextTurn = turnID; sourceAccumulator = .init(); targetAccumulator = .init(); detectedDirection = nil
+            currentTextTurn = turnID; sourceAccumulator = .init(); targetAccumulator = .init()
             sourceText = ""; translatedText = ""
         }
         switch event.payload {
@@ -684,7 +599,7 @@ final class LiveTranslationCoordinator: ObservableObject {
                 try await outputOperations.perform(token: outputToken) { try await playback.enqueue(chunk) }
             } catch let failure as TranslationFailure where failure.code == .overload {
                 // Too much speech queued ahead of playback: drop this turn's speech, keep the session listening.
-                interruptSpeech(status: "Speech was too long to play in time and was stopped. Listening for the next turn.")
+                interruptSpeech(status: String(localized: "Speech was too long to play in time and was stopped. Listening for the next turn."))
             } catch is CancellationError {
                 // Muting or interrupting may cancel an in-flight conversion. Keep consuming captions.
                 guard !outputOperations.isCurrent(outputToken) || runID != id || Task.isCancelled else { throw CancellationError() }
@@ -707,11 +622,11 @@ final class LiveTranslationCoordinator: ObservableObject {
             if snapshot.state == .paused {
                 state = .paused; isListening = false; inputEpoch = UUID(); inputOperations.invalidate()
                 resumeCaptureTask?.cancel(); resumeCaptureTask = nil
-                status = "Input paused. Retry the retained turn or resume a fresh session."
+                status = String(localized: "Input paused. Retry the retained turn or resume a fresh session.")
                 await capture.stopAndWait(); await systemCapture.stopAndWait()
             } else if snapshot.state == .running {
                 state = .running
-                if !speakerPaused { status = isGenerating ? "Translating · experimental" : "Listening · experimental" }
+                if !speakerPaused { status = isGenerating ? String(localized: "Translating") : String(localized: "Listening") }
             }
         case .metrics(let metric): latestMetrics[metric.name] = metric.value
         case .failure(let failure):
@@ -721,18 +636,17 @@ final class LiveTranslationCoordinator: ObservableObject {
                 isListening = false; isGenerating = false
                 playback.stop()
                 errorMessage = failure.message
-                status = "Incomplete input. Retry within 30 seconds or repeat after Resume."
+                status = String(localized: "Incomplete input. Retry within 30 seconds or repeat after Resume.")
                 await capture.stopAndWait(); await systemCapture.stopAndWait()
             } else { throw failure }
-        case .directionSelected(let selection): detectedDirection = selection.pair
-        case .contextRolledOver: break
+        case .directionSelected, .contextRolledOver: break
         }
     }
     private func beginSpeakerPause() {
         resumeCaptureTask?.cancel(); resumeCaptureTask = nil
         guard !speakerPaused else { return }
         speakerPaused = true; isListening = false; inputEpoch = UUID(); inputOperations.invalidate()
-        status = "Translating / speaking · microphone paused (speaker mode)"
+        status = String(localized: "Translating / speaking · microphone paused (speaker mode)")
         let segmenter = segmenter
         // Do not await from the capture consumer itself; teardown drains that consumer.
         speakerCaptureTeardown = Task { [capture] in
@@ -751,7 +665,7 @@ final class LiveTranslationCoordinator: ObservableObject {
                       !self.interrupting, !self.isSpeaking, !self.isGenerating else { return }
                 self.speakerPaused = false
                 try await self.startCapture(id: id)
-                self.status = "Listening · experimental"
+                self.status = String(localized: "Listening")
             } catch is CancellationError { }
             catch { self?.fail(error, id: id) }
         }

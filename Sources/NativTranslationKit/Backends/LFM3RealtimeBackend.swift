@@ -272,7 +272,8 @@ public actor LFM3RealtimeBackend: TranslationBackend {
       let speech = mode == .direct && configuration.outputMode == .speechAndCaptions
       let prompt = TranslationInterpreterPrompt.instructions(
         sourceLanguage: configuration.languagePair.source,
-        targetLanguage: configuration.languagePair.target, spokenOutput: speech)
+        targetLanguage: configuration.languagePair.target, spokenOutput: speech,
+        voice: configuration.speakingVoice)
       let update = try lfmJSON([
         "type": "session.update",
         "session": [
@@ -384,11 +385,12 @@ public actor LFM3RealtimeBackend: TranslationBackend {
       try emit(.translationText(.init(text: text, stability: .final)))
       let old = socket
       socket = nil
-      await old?.close()  // single slot must be released before same-model /tts
+      // The helper frees this socket's slot about a second later; /tts starts at once on the second slot.
+      await old?.close()
       guard token == incarnation else { return true }
       if mode == .twoPass, configuration?.outputMode == .speechAndCaptions, let configuration {
         let audio = try synthesizer.stream(
-          text: text, language: configuration.languagePair.target,
+          text: text, language: configuration.languagePair.target, voice: configuration.speakingVoice,
           budget: configuration.audioTransportBudget)
         for try await chunk in audio {
           guard token == incarnation, !Task.isCancelled else { return true }

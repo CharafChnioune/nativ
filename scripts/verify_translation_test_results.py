@@ -4,12 +4,11 @@ import argparse
 import json
 import subprocess
 
-REQUIRED = {"CascadedTranslationBackendTests", "TranslationContentGuardTests", "TranslationAutomaticDirectionTests", "TranslationModelStoreTests", "TranslationRuntimeTests", "AudioSessionCoordinatorTests",
+REQUIRED = {"LFM3BackendTests", "TranslationContentGuardTests", "TranslationModelStoreTests", "TranslationRuntimeTests", "AudioSessionCoordinatorTests",
             "TranslationAudioTests", "LiveTranslationIntegrationTests", "SoftwareUpdaterTests",
-            "TranslationLocalTransportTests", "TranslationWhisperPreparationTests",
+            "TranslationLocalTransportTests", "TranslationOmniCatalogTests",
             "TranslationResourceAssessmentTests", "TranslationHostOperationGateTests",
-            "TranslationDownloadReservationsTests", "TranslationCascadeRuntimeTests",
-            "ManagedTranslationCascadeResourcesTests", "TranslationStageCatalogTests", "TranslationStockVoicePreparationTests",
+            "TranslationDownloadReservationsTests",
             "GenerationPersistenceTests", "GenerationAudioCoordinationTests", "MusicPresentationStateTests",
             "GenerationArtifactTests", "ChatGenerationToolTests", "GenerationClientTests",
             "GenerationAttachmentTests", "VideoPresentationStateTests", "GenerationComputeLeaseTests",
@@ -21,24 +20,16 @@ REQUIRED = {"CascadedTranslationBackendTests", "TranslationContentGuardTests", "
             # Knowledge (fork): search in the user's own files from chats, libraries and Artifacts.
             "KnowledgeChunkerTests", "KnowledgeSearchMathTests", "KnowledgeStoreTests", "KnowledgeEngineTests",
             "ChatKnowledgeTests", "KnowledgeLibraryTests"}
-REQUIRED_CASES = {("TranslationWhisperPreparationTests", "testDifferentRevisionDoesNotCreatePreparedFiles"),
-                  ("TranslationWhisperPreparationTests", "testAlreadyCancelledPreparationDoesNotTouchTheCache"),
-                  ("ManagedTranslationCascadeResourcesTests", "testInvalidatedPendingBeginCannotResurrectAfterCleanup"),
-                  ("ManagedTranslationCascadeResourcesTests", "testStaleReleaseAndInvalidationCannotUnloadNextGeneration"),
-                  ("ManagedTranslationCascadeResourcesTests", "testInvalidationDuringSpeechAdmissionDrainsPreparerBeforeNextGeneration"),
-                  ("TranslationStockVoicePreparationTests", "testAlreadyCancelledStockPreparationHasNoFilesystemOrNetworkEffects"),
-                  ("TranslationStockVoicePreparationTests", "testInvalidReferenceNeverBecomesInstalledStockVoice"),
-                  ("TranslationCascadeRuntimeTests", "testStopWaitsForBundledSupervisorToReapTermIgnoringChildBeforeRestart"),
-                  ("TranslationCascadeRuntimeTests", "testReadinessWaitsForAnActualDelimiterAcrossPortFragments"),
-                  ("TranslationStageCatalogTests", "testWhisperVocabularyDeterminesWhetherCantoneseExists"),
-                  ("TranslationStageCatalogTests", "testWhisperHuggingFaceDimensionsFollowTheBundledLoaderPrecedence"),
-                  ("TranslationStageCatalogTests", "testWhisperWithoutReviewedVocabularyDoesNotInventLanguageSupport")}
+# Omni-only Translate (2026-12-06): voice per speaker, the Hugging Face model list, no cut-off speech, no rehashing.
+REQUIRED_CASES = {("LiveTranslationIntegrationTests", "testOlderCascadePreferencesBecomeOmniAndKeepTheRest"),
+                  ("TranslationOmniCatalogTests", "testOnlySpeakingLFM3BuildsWithAProjectorAreOffered"),
+                  ("TranslationOmniCatalogTests", "testManifestUsesTheHubHashesAtTheListedRevision"),
+                  ("TranslationModelStoreTests", "testVerifiedStampSkipsHashingUntilTheFileChanges"),
+                  ("TranslationAudioTests", "testPlaybackQueueHoldsALongAnswerButNotAnEndlessOne"),
+                  ("LFM3BackendTests", "testSpeakerVoiceReachesTheInstructionsAndTheSpeechRequest")}
 # Real model inference is a separate explicit qualification job. Its absence must
 # be reported, and it cannot stand in for the deterministic runtime lifecycle tests.
-OPTIONAL_QUALIFICATION = {("TranslationRuntimeTests", "testExplicitLocalRuntimeIntegration"),
-                          ("TranslationWhisperPreparationTests", "testPinnedArtifactsPrepareWithoutChangingSourceSnapshot"),
-                          ("TranslationStockVoicePreparationTests", "testPinnedStockArtifactsInstallIdempotentlyAndRequireTheirLicense"),
-                          ("TranslationCascadeInferenceTests", "testExplicitOwnedHostCascadeSyntheticInference")}
+OPTIONAL_QUALIFICATION = {("TranslationRuntimeTests", "testExplicitLocalRuntimeIntegration")}
 
 
 def verify(summary, tree, unrun=None):

@@ -22,10 +22,19 @@ struct TranslationModelInstallation: Sendable {
 }
 
 struct TranslationModelManifest: Decodable, Sendable {
-    struct Model: Decodable, Sendable {
+    struct Model: Codable, Equatable, Sendable {
         let repository: String
         let revision: String
         let artifacts: [String: TranslationModelArtifact]
+
+        /// Files are on disk at the expected sizes. Start still verifies them before loading.
+        func isDownloaded(in cache: URL, quantization: String) -> Bool {
+            guard let installation = try? installation(in: cache, quantization: quantization),
+                  let model = artifacts[quantization], let projector = artifacts["projector"] else { return false }
+            return [(installation.modelURL, model), (installation.projectorURL, projector)].allSatisfy { url, artifact in
+                ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value == artifact.size
+            }
+        }
 
         func validate() throws {
             guard repository.split(separator: "/").count == 2,
@@ -58,11 +67,11 @@ enum TranslationModelStoreError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidManifest: "The translation model manifest is invalid. Rebuild or update this fork."
-        case .missingManifest: "The bundled translation model manifest is missing. Rebuild this fork."
-        case .downloadFailed: "The model download failed. Check the connection and retry."
-        case .integrityFailure: "Model verification failed. The incomplete download was removed; retry preparation."
-        case .missingInstallation: "Prepare the selected model and its matching audio projector first."
+        case .invalidManifest: String(localized: "The translation model manifest is invalid. Rebuild or update this fork.")
+        case .missingManifest: String(localized: "The bundled translation model manifest is missing. Rebuild this fork.")
+        case .downloadFailed: String(localized: "The model download failed. Check the connection and retry.")
+        case .integrityFailure: String(localized: "Model verification failed. The incomplete download was removed; retry preparation.")
+        case .missingInstallation: String(localized: "Prepare the selected model and its matching audio projector first.")
         }
     }
 }
@@ -125,7 +134,7 @@ final class TranslationModelStore: ObservableObject {
         preparationID = id
         isPreparing = true
         isInstalled = false
-        message = "Verifying model artifacts…"
+        message = String(localized: "Verifying model artifacts…")
         completedBytes = 0
         totalBytes = 0
         let reserve = reserve
@@ -136,7 +145,7 @@ final class TranslationModelStore: ObservableObject {
                 guard self.preparationID == id else { return }
                 self.completedBytes = received
                 self.totalBytes = total
-                self.message = "Preparing model…"
+                self.message = String(localized: "Preparing model…")
             }
         }
         let operation = Task { @concurrent in
@@ -153,13 +162,13 @@ final class TranslationModelStore: ObservableObject {
             try Task.checkCancellation()
             isInstalled = true
             isPreparing = false
-            message = "Model artifacts verified"
+            message = String(localized: "Model artifacts verified")
             task = nil
             return result
         } catch {
             if preparationID == id {
                 isPreparing = false
-                message = error is CancellationError ? "Preparation cancelled" : error.localizedDescription
+                message = error is CancellationError ? String(localized: "Preparation cancelled") : error.localizedDescription
                 task = nil
             }
             throw error
@@ -198,6 +207,30 @@ final class TranslationModelStore: ObservableObject {
         return digest.finalize().map { String(format: "%02x", $0) }.joined() == artifact.sha256.lowercased()
     }
 
+    /// Hashing 2–3 GB took a few seconds at every Start. An installed file is hashed once; afterwards a
+    /// stamp beside it is trusted while the file's size, modification date and file number are unchanged.
+    nonisolated static func verifyInstalled(file: URL, artifact: TranslationModelArtifact) throws -> Bool {
+        if let stamp = try? Data(contentsOf: stampURL(for: file)),
+           let saved = try? JSONDecoder().decode(TranslationVerifiedStamp.self, from: stamp),
+           let current = TranslationVerifiedStamp(file: file, sha256: artifact.sha256), saved == current,
+           current.size == artifact.size {
+            return true
+        }
+        guard try verify(file: file, artifact: artifact) else { return false }
+        recordVerified(file: file, artifact: artifact)
+        return true
+    }
+
+    nonisolated static func recordVerified(file: URL, artifact: TranslationModelArtifact) {
+        guard let stamp = TranslationVerifiedStamp(file: file, sha256: artifact.sha256),
+              let data = try? JSONEncoder().encode(stamp) else { return }
+        try? data.write(to: stampURL(for: file), options: .atomic)
+    }
+
+    nonisolated static func stampURL(for file: URL) -> URL {
+        file.deletingLastPathComponent().appendingPathComponent("." + file.lastPathComponent + ".verified")
+    }
+
     @concurrent private static func install(
         manifest: TranslationModelManifest, cache: URL, quantization: String, download: Bool,
         reserve: @Sendable (UUID, Int64, String) throws -> Void, release: @escaping @Sendable (UUID) -> Void,
@@ -207,7 +240,7 @@ final class TranslationModelStore: ObservableObject {
         let files = [(installation.modelURL, manifest.model.artifacts[quantization]!),
                      (installation.projectorURL, manifest.model.artifacts["projector"]!)]
         var missing: [(URL, TranslationModelArtifact)] = []
-        for pair in files where try !verify(file: pair.0, artifact: pair.1) { missing.append(pair) }
+        for pair in files where try !verifyInstalled(file: pair.0, artifact: pair.1) { missing.append(pair) }
         guard !missing.isEmpty else { return installation }
         guard download else { throw TranslationModelStoreError.missingInstallation }
         let directory = installation.modelURL.deletingLastPathComponent()
@@ -248,10 +281,28 @@ final class TranslationModelStore: ObservableObject {
             } else {
                 try FileManager.default.moveItem(at: staged, to: destination)
             }
+            recordVerified(file: destination, artifact: artifact)
             completed += artifact.size
             progress(completed, total)
         }
         return installation
+    }
+}
+
+/// What a verified file looked like; any change to it means hashing again.
+private struct TranslationVerifiedStamp: Codable, Equatable {
+    let sha256: String
+    let size: Int64
+    let modified: Double
+    let fileNumber: UInt64
+
+    init?(file: URL, sha256: String) {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
+              attributes[.type] as? FileAttributeType == .typeRegular,
+              let size = (attributes[.size] as? NSNumber)?.int64Value,
+              let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970,
+              let fileNumber = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value else { return nil }
+        self.sha256 = sha256.lowercased(); self.size = size; self.modified = modified; self.fileNumber = fileNumber
     }
 }
 

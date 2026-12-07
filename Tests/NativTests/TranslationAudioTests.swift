@@ -85,12 +85,24 @@ final class TranslationAudioTests: XCTestCase {
     }
 
     @MainActor
+    func testPlaybackQueueHoldsALongAnswerButNotAnEndlessOne() throws {
+        let queue = TranslationPlaybackQueue()
+        // A 20 second answer arrives about four times faster than it plays; all of it must fit.
+        let chunks = try (0..<200).map { _ in try queue.reserve(seconds: 0.1) }
+        XCTAssertEqual(queue.pendingSeconds, 20, accuracy: 0.0001)
+        _ = try queue.reserve(seconds: 25)
+        XCTAssertThrowsError(try queue.reserve(seconds: 0.1)) { XCTAssertEqual(($0 as? TranslationFailure)?.code, .overload) }
+        queue.flush()
+        XCTAssertEqual(chunks.count, 200)
+    }
+
+    @MainActor
     func testPlaybackQueueBoundsAndStaleCompletionAfterFlush() throws {
         let queue = TranslationPlaybackQueue()
         var changes: [Bool] = []
         queue.onPlayingChanged = { changes.append($0) }
-        let first = try queue.reserve(seconds: 4)
-        XCTAssertThrowsError(try queue.reserve(seconds: 2))
+        let first = try queue.reserve(seconds: 40)
+        XCTAssertThrowsError(try queue.reserve(seconds: 6))
         queue.flush()
         let next = try queue.reserve(seconds: 3)
         queue.complete(first)

@@ -15,43 +15,27 @@ final class LiveTranslationExtension: NativHostExtension {
             .flatMap { try? JSONDecoder().decode(NativExtensionManifest.self, from: $0) }
             ?? NativExtensionManifest(
                 id: Self.identifier, version: "1.0.0", minimumNativVersion: "1.0.0", displayName: "Translate",
-                summary: "Private local translation of spoken turns.", developer: "Nativ fork contributors",
+                summary: "Private local translation of spoken turns.", developer: "Amsi Nativ fork contributors",
                 systemImage: "bubble.left.and.text.bubble.right", included: true, enabledByDefault: false,
                 runtime: .extensionFoundation, extensionPoint: "io.github.charafchnioune.nativ.nativ-extension",
                 runtimeBundleIdentifier: "io.github.charafchnioune.nativ.LiveTranslationExtension",
                 contributions: .init(sidebar: [.init(id: Self.pageID, title: "Translate", systemImage: "bubble.left.and.text.bubble.right", order: 260)],
                                      commands: [.init(id: Self.identifier + ".toggle", title: "Toggle translation"),
                                                 .init(id: Self.identifier + ".stop", title: "Stop translation")]),
-                permissions: [.microphone, .systemAudioCapture, .modelsSpeechToText, .overlay, .namespacedStorage])
+                permissions: [.microphone, .systemAudioCapture, .overlay, .namespacedStorage])
     }
     func activate(context: NativExtensionHostContext) {
+        // The chat server's model search path is where Translate keeps its own model files too.
         coordinator.configurationProvider = context.transcriptionConfiguration
-        coordinator.cascadeBackendProvider = { settings, services in
-            guard let configuration = context.transcriptionConfiguration() else { throw CancellationError() }
-            return try await TranslationCascadeProviders.make(settings: settings, configuration: configuration,
-                runtime: services.runtime, resources: services.resources, omniEndpoint: services.omniEndpoint)
-        }
-        coordinator.recognitionPreparationProvider = { settings in
-            guard let configuration = context.transcriptionConfiguration() else { throw CancellationError() }
-            _ = try await TranslationCascadeProviders.prepareRecognition(settings: settings, configuration: configuration)
-        }
-        coordinator.speechPreparationProvider = { settings in
-            guard let configuration = context.transcriptionConfiguration() else { throw CancellationError() }
-            return try await TranslationCascadeProviders.prepareSpeech(settings: settings, configuration: configuration)
-        }
         coordinator.activate()
     }
     func deactivate() {
         coordinator.deactivate()
         coordinator.configurationProvider = nil
-        coordinator.cascadeBackendProvider = nil
-        coordinator.recognitionPreparationProvider = nil
-        coordinator.speechPreparationProvider = nil
     }
     func makePage(id: String, context: NativExtensionPageContext) -> AnyView? {
         guard id == Self.pageID else { return nil }
-        return AnyView(LiveTranslationView(coordinator: coordinator, model: context.model,
-                                          titleLeadingInset: context.titleLeadingInset, openModels: context.openSpeechModels))
+        return AnyView(LiveTranslationView(coordinator: coordinator, titleLeadingInset: context.titleLeadingInset))
     }
     func performCommand(id: String) {
         switch id {

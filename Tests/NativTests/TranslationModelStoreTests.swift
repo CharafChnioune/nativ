@@ -22,6 +22,32 @@ final class TranslationModelStoreTests: XCTestCase {
         XCTAssertTrue(try TranslationModelStore.verify(file: file, artifact: artifact))
     }
 
+    func testVerifiedStampSkipsHashingUntilTheFileChanges() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let expected = Data("complete model".utf8)
+        let artifact = TranslationModelArtifact(
+            filename: "model.gguf", size: Int64(expected.count),
+            sha256: SHA256.hash(data: expected).map { String(format: "%02x", $0) }.joined())
+        let file = directory.appendingPathComponent(artifact.filename)
+        try expected.write(to: file)
+        // Whole seconds survive setting the date back exactly.
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+        XCTAssertTrue(try TranslationModelStore.verifyInstalled(file: file, artifact: artifact))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: TranslationModelStore.stampURL(for: file).path))
+        // Same size, date and file: the stamp is trusted without hashing, so even changed bytes pass.
+        let handle = try FileHandle(forWritingTo: file)
+        try handle.write(contentsOf: Data(repeating: 0x41, count: expected.count))
+        try handle.close()
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+        XCTAssertTrue(try TranslationModelStore.verifyInstalled(file: file, artifact: artifact))
+        // A new date means hashing again, which catches the changed bytes.
+        try FileManager.default.setAttributes([.modificationDate: date.addingTimeInterval(5)], ofItemAtPath: file.path)
+        XCTAssertFalse(try TranslationModelStore.verifyInstalled(file: file, artifact: artifact))
+    }
+
     func testArtifactManifestRejectsPathTraversalAndMissingProjector() throws {
         let invalid = TranslationModelArtifact(filename: "../outside.gguf", size: 1, sha256: String(repeating: "a", count: 64))
         XCTAssertThrowsError(try invalid.validate())

@@ -11,14 +11,14 @@ actor TranslationRuntimeController {
     var errorDescription: String? {
       switch self {
       case .missingHelper:
-        "The bundled LFM3 speech helper is missing or not executable. Rebuild the runtime."
+        String(localized: "The bundled LFM3 speech helper is missing or not executable. Rebuild the runtime.")
       case .missingArtifact:
-        "The selected model or projector is missing. Prepare and verify the model first."
-      case .invalidContext: "The speech helper context size is outside its configured bounds."
-      case .launchFailed: "The local speech helper could not start."
-      case .readinessTimeout: "The local speech helper did not become ready in time."
-      case .exited: "The local speech helper stopped unexpectedly. Restart the translation session."
-      case .randomness: "A private credential for the local speech helper could not be created."
+        String(localized: "The selected model or projector is missing. Prepare and verify the model first.")
+      case .invalidContext: String(localized: "The speech helper context size is outside its configured bounds.")
+      case .launchFailed: String(localized: "The local speech helper could not start.")
+      case .readinessTimeout: String(localized: "The local speech helper did not become ready in time.")
+      case .exited: String(localized: "The local speech helper stopped unexpectedly. Restart the translation session.")
+      case .randomness: String(localized: "A private credential for the local speech helper could not be created.")
       }
     }
   }
@@ -238,10 +238,12 @@ actor TranslationRuntimeController {
   }
   static func arguments(model: URL, projector: URL, contextSize: Int) throws -> [String] {
     guard (1024...8192).contains(contextSize) else { throw RuntimeError.invalidContext }
+    // Two slots: speech (/tts) starts while the previous turn's socket is still being released, which
+    // took about a second with one slot. Greedy text and a fixed seed keep wording and voice steady.
     return [
       "--model", model.path, "--mmproj", projector.path, "--host", "127.0.0.1", "--port", "0",
-      "--parallel", "1", "--ctx-size", String(contextSize), "--reasoning", "off", "--no-webui",
-      "--no-agent", "--cors-origins", "localhost", "--no-cors-credentials",
+      "--parallel", "2", "--ctx-size", String(contextSize), "--reasoning", "off", "--temp", "0",
+      "--seed", "42", "--no-webui", "--no-agent", "--cors-origins", "localhost", "--no-cors-credentials",
     ]
   }
   static func listenerPort(in text: String) -> Int? {
