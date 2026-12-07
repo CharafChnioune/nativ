@@ -1,5 +1,7 @@
 // Public fork identity. Private signing/update keys belong in ignored local config or CI secrets.
 NATIV_PRODUCT_NAME = Nativ
+// The name people see (Dock, menus, Finder); the product and executable stay `Nativ` for the scripts.
+NATIV_DISPLAY_NAME = Amsi Nativ
 NATIV_BUNDLE_IDENTIFIER = io.github.charafchnioune.nativ
 NATIV_SERVER_KIT_BUNDLE_IDENTIFIER = $(NATIV_BUNDLE_IDENTIFIER).NativServerKit
 NATIV_EXTENSION_SDK_BUNDLE_IDENTIFIER = $(NATIV_BUNDLE_IDENTIFIER).NativExtensionSDK

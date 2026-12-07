@@ -6,13 +6,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ records your microphone for dictation, voice notes, and meeting capture."
+            "value" : "Amsi Nativ records your microphone for dictation, voice notes, and meeting capture."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ neemt je microfoon op voor dicteren, spraaknotities en meeting-opnames."
+            "value" : "Amsi Nativ neemt je microfoon op voor dicteren, spraaknotities en meeting-opnames."
           }
         }
       }
@@ -22,13 +22,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ records system audio when you start an audio capture."
+            "value" : "Amsi Nativ records system audio when you start an audio capture."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ neemt het systeemgeluid op wanneer je een audio-opname start."
+            "value" : "Amsi Nativ neemt het systeemgeluid op wanneer je een audio-opname start."
           }
         }
       }
@@ -38,13 +38,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ uses ScreenCaptureKit to record system audio when you start an audio capture. If you turn on screen reading for speaker names, it also looks at the meeting window during a recording. Pictures are never saved."
+            "value" : "Amsi Nativ uses ScreenCaptureKit to record system audio when you start an audio capture. If you turn on screen reading for speaker names, it also looks at the meeting window during a recording. Pictures are never saved."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ gebruikt ScreenCaptureKit om het systeemgeluid op te nemen wanneer je een audio-opname start. Als je schermlezen voor sprekernamen aanzet, kijkt het tijdens een opname ook naar het meeting-venster. Beelden worden nooit bewaard."
+            "value" : "Amsi Nativ gebruikt ScreenCaptureKit om het systeemgeluid op te nemen wanneer je een audio-opname start. Als je schermlezen voor sprekernamen aanzet, kijkt het tijdens een opname ook naar het meeting-venster. Beelden worden nooit bewaard."
           }
         }
       }
@@ -54,13 +54,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ reads the current calendar event when you record a meeting, to title the recording and suggest who is speaking. Only if you turn this on."
+            "value" : "Amsi Nativ reads the current calendar event when you record a meeting, to title the recording and suggest who is speaking. Only if you turn this on."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nativ leest de huidige agenda-afspraak wanneer je een meeting opneemt, om de opname een titel te geven en voor te stellen wie er spreekt. Alleen als je dit aanzet."
+            "value" : "Amsi Nativ leest de huidige agenda-afspraak wanneer je een meeting opneemt, om de opname een titel te geven en voor te stellen wie er spreekt. Alleen als je dit aanzet."
           }
         }
       }

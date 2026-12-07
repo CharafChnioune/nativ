@@ -189,7 +189,7 @@ private struct KitCard: View {
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
                 NativStatusBadge(text: isBuiltIn ? "Built-in" : "Custom")
-                    .help(isBuiltIn ? "Ships with Nativ" : "Created by you")
+                    .help(isBuiltIn ? "Ships with Amsi Nativ" : "Created by you")
                 KitStateIcon(state: snapshot.state)
                 if !isBuiltIn {
                     Menu {

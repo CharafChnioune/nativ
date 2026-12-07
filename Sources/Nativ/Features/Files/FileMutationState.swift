@@ -60,7 +60,7 @@ actor FileMutationState {
             let currentStamp, write.stamp != currentStamp
         {
             return
-                "The file changed after another Nativ write. The edit was applied to the latest content."
+                "The file changed after another Amsi Nativ write. The edit was applied to the latest content."
         }
         return nil
     }

@@ -12,7 +12,7 @@ enum SystemMenuBarMetric: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .nativ:
-            "Nativ"
+            "Amsi Nativ"
         case .cpu:
             "CPU"
         case .gpu:

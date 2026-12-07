@@ -15,7 +15,7 @@ struct MeetingSnapshotPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Meeting window", systemImage: "person.wave.2.fill").font(.headline)
-            Text("Saves what Nativ can read of the frontmost window as a JSON file, so the readers for speaker names can be corrected for your version and language of Teams, Meet or Zoom. The file contains everything visible in that window.")
+            Text("Saves what Amsi Nativ can read of the frontmost window as a JSON file, so the readers for speaker names can be corrected for your version and language of Teams, Meet or Zoom. The file contains everything visible in that window.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -44,7 +44,7 @@ struct MeetingSnapshotPanel: View {
                 Button("Copy last evidence as JSON") { copy(evidence) }
                     .controlSize(.small)
             } else {
-                Text("No meeting window has been read during a recording since Nativ started.")
+                Text("No meeting window has been read during a recording since Amsi Nativ started.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -72,7 +72,7 @@ struct MeetingSnapshotPanel: View {
             }
             countdown = nil
             guard MeetingAccessibilityAccess.isGranted else {
-                status = String(localized: "Allow Nativ under Accessibility first.")
+                status = String(localized: "Allow Amsi Nativ under Accessibility first.")
                 return
             }
             guard let application = NSWorkspace.shared.frontmostApplication,

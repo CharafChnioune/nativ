@@ -76,11 +76,11 @@ enum WebBrowsingError: LocalizedError {
         case .missingEndpoint(let provider):
             "No instance URL is configured for \(provider.metadata.displayName)."
         case .credentialAccess(let provider):
-            "Nativ could not read the \(provider.metadata.displayName) API key from Keychain."
+            "Amsi Nativ could not read the \(provider.metadata.displayName) API key from Keychain."
         case .invalidResponse(let provider):
             "\(provider.metadata.displayName) returned an unreadable response."
         case .responseTooLarge(let provider):
-            "\(provider.metadata.displayName) returned more data than Nativ accepts."
+            "\(provider.metadata.displayName) returned more data than Amsi Nativ accepts."
         case .requestFailed(let provider, let status):
             requestFailureDescription(provider: provider, status: status)
         case .providerUnavailable(let provider):

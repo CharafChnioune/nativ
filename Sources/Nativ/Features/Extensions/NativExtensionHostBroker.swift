@@ -24,15 +24,15 @@ private enum NativExtensionHostBrokerError: LocalizedError {
         case .unsupportedOperation(let operation):
             "The host operation \(operation.rawValue) is not implemented."
         case .unavailableConfiguration:
-            "Nativ’s model configuration is unavailable."
+            "Amsi Nativ’s model configuration is unavailable."
         case .serverNotRunning:
-            "The Nativ server is not running."
+            "The Amsi Nativ server is not running."
         case .speechModelUnavailable:
             "No compatible speech-to-text model is installed."
         case .invalidStorageKey:
             "The extension storage key is invalid."
         case .insertionFailed:
-            "Nativ could not insert text at the cursor."
+            "Amsi Nativ could not insert text at the cursor."
         }
     }
 }

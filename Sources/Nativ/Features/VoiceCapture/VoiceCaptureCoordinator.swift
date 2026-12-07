@@ -369,7 +369,7 @@ final class VoiceCaptureCoordinator {
             return VoiceWakeWordTranscription(text: result.text, modelID: DefaultSpeechModel.identifier)
         }
         guard let configuration = transcriptionConfigurationProvider?(), configuration.serverIsRunning else {
-            throw VoiceWakeWordModelError.invalidModel("Start the Nativ server to confirm wake words.")
+            throw VoiceWakeWordModelError.invalidModel("Start the Amsi Nativ server to confirm wake words.")
         }
         let models = try await LocalModelDiscovery.scan(searchPaths: LocalModelSearchPaths(
             primary: configuration.modelSearchPath,
@@ -669,8 +669,8 @@ final class VoiceCaptureCoordinator {
             showMissingSpeechModelAlert()
         case .serverStopped:
             showTranscriptionError(
-                title: "Nativ server is not running",
-                message: "Start the Nativ server, then record again to transcribe the audio."
+                title: "Amsi Nativ server is not running",
+                message: "Start the Amsi Nativ server, then record again to transcribe the audio."
             )
         }
     }
@@ -794,7 +794,7 @@ final class VoiceCaptureCoordinator {
 
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "Nativ could not insert text"
+        alert.messageText = "Amsi Nativ could not insert text"
         alert.informativeText = """
         The transcript is on the clipboard. macOS denied Nativ permission to \
         paste it at the cursor. Enable Nativ in System Settings to insert future \

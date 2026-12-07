@@ -102,7 +102,7 @@ enum IssueDiagnostics {
             countStyle: .memory
         )
         return IssueDiagnosticsSection(title: "Environment", lines: [
-            "Nativ: \(version) (\(build))",
+            "Amsi Nativ: \(version) (\(build))",
             "macOS: \(runtime.macOSVersion) (\(runtime.macOSBuild))",
             "Chip: \(runtime.chipName)",
             "Memory: \(totalMemory) total, \(usedMemory) in use",
@@ -163,7 +163,7 @@ enum IssueDiagnostics {
     private static func crashSection() -> IssueDiagnosticsSection? {
         let nativReports = newestNativReports()
         guard !nativReports.isEmpty else {
-            return IssueDiagnosticsSection(title: "Crash Reports", lines: ["No Nativ crash reports found in ~/Library/Logs/DiagnosticReports."])
+            return IssueDiagnosticsSection(title: "Crash Reports", lines: ["No Amsi Nativ crash reports found in ~/Library/Logs/DiagnosticReports."])
         }
 
         let formatter = ISO8601DateFormatter()

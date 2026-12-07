@@ -109,7 +109,7 @@ enum VoiceCaptureSoundStyle: String, CaseIterable, Codable, Identifiable, Sendab
     var title: String {
         switch self {
         case .nativChime:
-            "Nativ Chime"
+            "Amsi Nativ Chime"
         case .minimalPlay:
             "Minimal Play"
         case .none:
@@ -120,7 +120,7 @@ enum VoiceCaptureSoundStyle: String, CaseIterable, Codable, Identifiable, Sendab
     var subtitle: String {
         switch self {
         case .nativChime:
-            "The original spacious Nativ start and finish chimes."
+            "The original spacious Amsi Nativ start and finish chimes."
         case .minimalPlay:
             "A short, neutral UI SFX cue with a crisp start and stop."
         case .none:

@@ -28,9 +28,9 @@ extension NativSkill {
     /// prompt whenever tools are available.
     static let builtInToolGuide = NativSkill(
         id: builtInToolGuideID,
-        name: "Using Nativ Tools",
+        name: "Using Amsi Nativ Tools",
         instructions: """
-        Use available Nativ and MCP tools when they improve accuracy or perform a requested action.
+        Use available Amsi Nativ and MCP tools when they improve accuracy or perform a requested action.
 
         - Choose the most specific tool and send complete, schema-valid JSON.
         - Chain calls as needed, using each result to choose the next step.

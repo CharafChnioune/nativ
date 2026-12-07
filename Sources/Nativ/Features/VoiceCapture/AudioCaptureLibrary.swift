@@ -152,7 +152,7 @@ enum AudioCaptureLibraryError: LocalizedError {
         case .screenCapturePermissionRequired:
             "Screen & System Audio Recording access is required to capture audio from other apps."
         case .serverNotRunning:
-            "Start the Nativ server before transcribing or summarizing a recording."
+            "Start the Amsi Nativ server before transcribing or summarizing a recording."
         case .missingSpeechModel:
             "Install a speech-to-text model before transcribing recordings."
         case .missingLanguageModel:

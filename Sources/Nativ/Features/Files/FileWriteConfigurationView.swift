@@ -78,7 +78,7 @@ struct FileWriteConfigurationView: View {
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
         panel.prompt = "Allow Writing"
-        panel.message = "Choose the folder that Nativ's File Write tools may modify."
+        panel.message = "Choose the folder that Amsi Nativ's File Write tools may modify."
         panel.directoryURL = configuredRootURL
 
         guard panel.runModal() == .OK, let url = panel.url else { return }

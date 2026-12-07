@@ -179,7 +179,7 @@ enum ChatSearchFilesToolError: Error, Equatable, Sendable {
         case .unsupportedSearchRoot:
             "The search path is not a readable directory or regular file."
         case .permissionDenied:
-            "Nativ does not have permission to search this path."
+            "Amsi Nativ does not have permission to search this path."
         case .invalidPattern:
             "The content-search regular expression is invalid."
         case .executableUnavailable:
@@ -210,7 +210,7 @@ enum ChatSearchFilesToolError: Error, Equatable, Sendable {
         case .invalidPattern:
             "Use ripgrep's default regular-expression syntax without look-around or backreferences."
         case .executableUnavailable:
-            "Reinstall Nativ to restore its bundled search component."
+            "Reinstall Amsi Nativ to restore its bundled search component."
         case .timedOut:
             "Narrow path or add file_glob before retrying."
         case .repeatedSearchBlocked:

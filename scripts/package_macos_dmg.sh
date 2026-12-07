@@ -12,7 +12,7 @@ an Applications directory shortcut.
 Options:
   --output PATH       Output DMG. Defaults to
                       dist/release/APP-VERSION.dmg.
-  --volume-name NAME  Mounted volume name. Defaults to nativ.
+  --volume-name NAME  Mounted volume name. Defaults to the app's display name.
   --identity ID       Developer ID Application identity name or SHA-1 hash.
   --team-id ID        Resolve the Developer ID identity from a Team ID.
   -h, --help          Show this help.
@@ -27,7 +27,7 @@ fail() {
 script_directory="$(cd "$(dirname "$0")" && pwd -P)"
 repository_root="$(cd "$script_directory/.." && pwd -P)"
 output_path=""
-volume_name="Nativ"
+volume_name=""
 identity=""
 team_id=""
 
@@ -74,12 +74,16 @@ done
 app_path="$1"
 [[ -d "$app_path" && -f "$app_path/Contents/Info.plist" ]] || fail "not a macOS app bundle: $app_path"
 [[ -z "$identity" || -z "$team_id" ]] || fail "use either --identity or --team-id, not both"
-[[ -n "$volume_name" ]] || fail "volume name cannot be empty"
 
 app_directory="$(cd "$(dirname "$app_path")" && pwd -P)"
 app_path="$app_directory/$(basename "$app_path")"
 info_plist="$app_path/Contents/Info.plist"
 app_name="$(basename "$app_path" .app)"
+# People see the display name, so the image holds "<display name>.app"; the file name keeps the product name.
+display_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$info_plist" 2>/dev/null || true)"
+[[ -n "$display_name" ]] || display_name="$app_name"
+[[ -n "$volume_name" ]] || volume_name="$display_name"
+staged_app_name="$display_name.app"
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$info_plist" 2>/dev/null || true)"
 [[ -n "$version" ]] || fail "CFBundleShortVersionString is missing from $info_plist"
 
@@ -110,7 +114,7 @@ trap cleanup EXIT
 
 staging_directory="$temporary_directory/contents"
 mkdir -p "$staging_directory" "$mount_path" "$(dirname "$output_path")"
-ditto "$app_path" "$staging_directory/$(basename "$app_path")"
+ditto "$app_path" "$staging_directory/$staged_app_name"
 ln -s /Applications "$staging_directory/Applications"
 
 temporary_dmg="$temporary_directory/$(basename "$output_path")"
@@ -138,8 +142,8 @@ fi
 echo "Verifying disk image contents..."
 hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mount_path" "$temporary_dmg"
 is_mounted=true
-mounted_app="$mount_path/$(basename "$app_path")"
-[[ -d "$mounted_app" ]] || fail "disk image does not contain $(basename "$app_path")"
+mounted_app="$mount_path/$staged_app_name"
+[[ -d "$mounted_app" ]] || fail "disk image does not contain $staged_app_name"
 [[ -L "$mount_path/Applications" && "$(readlink "$mount_path/Applications")" == "/Applications" ]] || \
     fail "disk image does not contain a valid Applications shortcut"
 codesign --verify --deep --strict --verbose=2 "$mounted_app"

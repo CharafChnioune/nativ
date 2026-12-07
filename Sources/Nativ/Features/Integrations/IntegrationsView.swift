@@ -747,7 +747,7 @@ private struct IntegrationDetailView: View {
                 }
             }
             if tool == .codex {
-                Text("Nativ writes only ~/.codex/nativ.config.toml. Your default Codex app and ~/.codex/config.toml are left unchanged; the local model is selected only for CLI launches using --profile nativ.")
+                Text("Amsi Nativ writes only ~/.codex/nativ.config.toml. Your default Codex app and ~/.codex/config.toml are left unchanged; the local model is selected only for CLI launches using --profile nativ.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

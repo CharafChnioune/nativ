@@ -310,7 +310,7 @@ struct MeetingNamingReview: View {
             Spacer()
             if context != nil {
                 Button("Forget meeting details", role: .destructive) { confirmsForget = true }
-                    .confirmationDialog("Forget what Nativ kept about this meeting?", isPresented: $confirmsForget) {
+                    .confirmationDialog("Forget what Amsi Nativ kept about this meeting?", isPresented: $confirmsForget) {
                         Button("Forget", role: .destructive) { namer.forget(recordID: record.id) }
                     } message: {
                         Text("Participant names, speaking moments and channel levels of this recording are deleted. Names already applied stay.")
@@ -369,7 +369,7 @@ struct MeetingSpeakerNamingSettingsPanel: View {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
-                    Text("Allow Nativ under Accessibility to read the meeting window. Until then names come from your microphone and known voices only.")
+                    Text("Allow Amsi Nativ under Accessibility to read the meeting window. Until then names come from your microphone and known voices only.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()

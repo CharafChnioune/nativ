@@ -126,7 +126,7 @@ private struct NativApplication: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        WindowGroup("Nativ", id: "main") {
+        WindowGroup("Amsi Nativ", id: "main") {
             NativWindowRoot(appDelegate: appDelegate)
         }
         .defaultSize(width: 1240, height: 720)

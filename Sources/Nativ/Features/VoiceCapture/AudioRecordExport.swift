@@ -212,7 +212,7 @@ struct AudioRecordExport: Sendable {
         guard let consumer = CGDataConsumer(data: data),
               let context = CGContext(consumer: consumer, mediaBox: &page, [
                 kCGPDFContextTitle: record.displayTitle,
-                kCGPDFContextCreator: "Nativ",
+                kCGPDFContextCreator: "Amsi Nativ",
               ] as CFDictionary)
         else { throw ExportError.pdfGenerationFailed }
         let framesetter = CTFramesetterCreateWithAttributedString(document)

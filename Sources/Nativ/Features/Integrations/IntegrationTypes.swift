@@ -159,42 +159,42 @@ enum IntegrationTool: String, CaseIterable, Hashable, Identifiable, Sendable {
         switch self {
         case .vscode:
             [
-                "Start Nativ’s server and load a model from the Models page.",
+                "Start Amsi Nativ’s server and load a model from the Models page.",
                 "In VS Code, open the Command Palette and run \u{201C}Chat: Manage Language Models\u{201D}.",
                 "Choose \u{201C}OpenAI Compatible\u{201D}, set the Base URL and API key shown above, then choose your model.",
                 "Or install a community \u{201C}OpenAI Compatible\u{201D} chat extension and point it at the same Base URL and key."
             ]
         case .cline:
             [
-                "Start Nativ’s server and load a model from the Models page.",
+                "Start Amsi Nativ’s server and load a model from the Models page.",
                 "Install the Cline extension in VS Code (or a compatible editor).",
                 "Open Cline's settings and add an API Provider of type \u{201C}OpenAI Compatible\u{201D}.",
                 "Set the Base URL and API key shown above, then choose your model."
             ]
         case .cursor:
             [
-                "Start Nativ’s server and load a model from the Models page.",
+                "Start Amsi Nativ’s server and load a model from the Models page.",
                 "In Cursor, open Settings \u{2192} Models.",
                 "Enable \u{201C}Override OpenAI Base URL\u{201D} and set the Base URL and API key shown above.",
                 "Add your model name, then choose it in the language model picker."
             ]
         case .jetbrains:
             [
-                "Start Nativ’s server and load a model from the Models page.",
+                "Start Amsi Nativ’s server and load a model from the Models page.",
                 "In your JetBrains IDE, open Settings \u{2192} Tools \u{2192} AI Assistant \u{2192} Models.",
                 "Under Providers & API keys, add an \u{201C}OpenAI Compatible\u{201D} provider with the Base URL and API key shown above.",
                 "Choose your model, then use it from the AI Assistant chat."
             ]
         case .buzz:
             [
-                "Start Nativ’s server and load a model from the Models page.",
+                "Start Amsi Nativ’s server and load a model from the Models page.",
                 "Install Buzz from github.com/block/buzz, add an agent, then open Edit Agent for it.",
                 "Set LLM provider to \u{201C}OpenAI-compatible\u{201D} (not \u{201C}OpenAI\u{201D}), then enter the API key above as the OpenAI-compatible Runtime API Key.",
                 "Set the Base URL under Advanced, choose your model from the Model dropdown, then message the agent in a room to use it."
             ]
         case .dsh:
             [
-                "Start Nativ’s server and load a model from the Models page.",
+                "Start Amsi Nativ’s server and load a model from the Models page.",
                 "Run npx @deepseek-ai/dsh web (or dsh from a source checkout), then open Settings \u{2192} Models \u{2192} Add a custom provider.",
                 "Set the API protocol to \u{201C}openai-completions\u{201D}, then set the Base URL and API key shown above.",
                 "Add your model id from the list, then choose it as the default model in dsh."

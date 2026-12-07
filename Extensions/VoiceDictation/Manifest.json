@@ -5,7 +5,7 @@
   "minimumNativVersion": "0.1.0",
   "displayName": "Audio",
   "summary": "Private, local audio capabilities including meeting capture, voice notes, transcription, summaries, dictation, analytics, and shortcuts.",
-  "developer": "Nativ",
+  "developer": "Amsi Nativ",
   "systemImage": "waveform.badge.mic",
   "included": true,
   "enabledByDefault": false,

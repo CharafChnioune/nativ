@@ -166,7 +166,7 @@ private extension WebBrowsingError {
         case .missingEndpoint(let provider):
             return "No instance URL is configured for \(provider.metadata.displayName)."
         case .credentialAccess(let provider):
-            return "Nativ could not read the \(provider.metadata.displayName) API key from Keychain."
+            return "Amsi Nativ could not read the \(provider.metadata.displayName) API key from Keychain."
         case .invalidResponse(let provider), .responseTooLarge(let provider):
             return "\(provider.metadata.displayName) returned an unreadable page."
         case .requestFailed(let provider, let status):
