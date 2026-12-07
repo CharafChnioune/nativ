@@ -159,10 +159,7 @@ enum ChatImageModelSelection {
         huggingFaceToken: String?,
         preferredInstalledModelID: String? = nil,
         recommendationLoader: RecommendationLoader = { capability, token in
-            try await HuggingFaceModelCatalog.popularModels(
-                with: capability,
-                token: token
-            )
+            await ModelRecommendationStore.shared.imageModels(for: capability, token: token)
         }
     ) async throws -> [ChatImageModelOption] {
         let installedModels = try await installedOptions(

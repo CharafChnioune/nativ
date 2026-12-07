@@ -37,6 +37,13 @@ enum KnowledgeModelCatalog {
         return 1 + (measured.firstIndex { name.contains($0) } ?? measured.count)
     }
 
+    /// A measured family that compares a question with passages of text, so Knowledge can use it to
+    /// search (Mistral's picture-and-caption model cannot).
+    static func readsText(_ id: String) -> Bool {
+        let name = id.lowercased()
+        return measured.contains { name.contains($0) } && KnowledgeEmbeddingProfile.profile(for: id).document != nil
+    }
+
     /// Embedding families in order of preference, by the measurement in scripts/benchmarks/knowledge.
     private static let measured = [
         "qwen3-vl-embedding-2b", "qwen3-vl-embedding", "harrier", "qwen3-embedding", "octen-embedding", "nemotron-3-embed",

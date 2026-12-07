@@ -16,6 +16,9 @@ struct HuggingFaceModelSupportConfiguration: Decodable, Equatable, Sendable {
     let hasAudioConfig: Bool
     let hasDFlashConfig: Bool
     let usesCustomCode: Bool
+    /// The chat template can emit tool calls, the same marker `LocalModelDiscovery` looks for once a model is
+    /// installed. The Hub's model summary carries the template as `chat_template_jinja` or in `tokenizer_config`.
+    let templateSupportsTools: Bool
 
     enum CodingKeys: String, CodingKey {
         case modelType = "model_type"
@@ -26,7 +29,10 @@ struct HuggingFaceModelSupportConfiguration: Decodable, Equatable, Sendable {
         case dFlashConfig = "dflash_config"
         case modelFile = "model_file"
         case autoMap = "auto_map"
+        case chatTemplate = "chat_template_jinja"
+        case tokenizerConfig = "tokenizer_config"
     }
+    private enum TokenizerKeys: String, CodingKey { case chatTemplate = "chat_template" }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -55,6 +61,10 @@ struct HuggingFaceModelSupportConfiguration: Decodable, Equatable, Sendable {
         let modelFile = try? container.decode(String.self, forKey: .modelFile)
         let hasAutoMap = try container.hasNonNullValue(forKey: .autoMap)
         usesCustomCode = modelFile?.isEmpty == false || hasAutoMap
+        let template = (try? container.decode(String.self, forKey: .chatTemplate)) ?? ""
+        let tokenizerTemplate = (try? container.nestedContainer(keyedBy: TokenizerKeys.self, forKey: .tokenizerConfig))
+            .flatMap { try? $0.decode(String.self, forKey: .chatTemplate) } ?? ""
+        templateSupportsTools = (template + tokenizerTemplate).lowercased().contains("tool_call")
     }
 }
 
