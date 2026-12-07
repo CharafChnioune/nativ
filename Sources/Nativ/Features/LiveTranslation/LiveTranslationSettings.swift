@@ -86,7 +86,7 @@ final class LiveTranslationSettings: ObservableObject {
     }
     var configuration: TranslationConfiguration {
         .init(languagePair: .init(source: value.sourceLanguage, target: value.targetLanguage),
-              directionMode: .fixed, source: value.source, outputMode: value.output, provider: value.provider,
+              source: value.source, outputMode: value.output, provider: value.provider,
               speakerVoices: [value.sourceLanguage: value.sourceVoice, value.targetLanguage: value.targetVoice])
     }
 }

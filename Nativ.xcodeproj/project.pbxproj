@@ -451,7 +451,6 @@
 		7775550C303776DF9AE6030E /* ChatSearchFilesToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A1E6ED5DB03C63851E6AAE2 /* ChatSearchFilesToolTests.swift */; };
 		779FE0893F39B59395C991C8 /* MarkdownSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DE109F2077912969C25E134 /* MarkdownSelection.swift */; };
 		77B9284EE48D020C2B5A2DF3 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = DE77E6246A3E3A186C3E8F54 /* AppIcon.icon */; };
-		781914E82F95438F714E771B /* NativLoopbackEndpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BAB73971C2F5EE35F35AB27 /* NativLoopbackEndpoint.swift */; };
 		78C43B7B0A82ADE447B56D0B /* NativWindowState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D228AE1FDCC09FF03F3C0607 /* NativWindowState.swift */; };
 		7936A52CFFF5AB09FC9CDDCD /* HuggingFaceCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D1F1A2CDDD531089F289C9 /* HuggingFaceCache.swift */; };
 		79C52E5003B0FC75F0B5535C /* NativTranslationKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = C6F81B24F4443195F867E43F /* NativTranslationKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -532,7 +531,6 @@
 		9381AA529980BBAF307CD0B2 /* NativWindowRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 788823D67AF46B07A6D65E78 /* NativWindowRegistry.swift */; };
 		93995C5064EE1E0C38ACA008 /* ChatSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EB5FE1937AB157ACAEC5354 /* ChatSearch.swift */; };
 		93B1BDD22A2B44B4F4F739B4 /* ParakeetChunkPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9CA87168523D97119FD22A2 /* ParakeetChunkPlan.swift */; };
-		93BB0CC9BC5F4C9188D67EA3 /* TranslationLocalTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B4A47E19BE3CC423BEA4854 /* TranslationLocalTransportTests.swift */; };
 		94504A0DB46777F5DA8CDBD6 /* Parallel.png in Resources */ = {isa = PBXBuildFile; fileRef = 530CA8743FEBF843F79321A7 /* Parallel.png */; };
 		947F53CF169D116B1EE4460D /* ChatWorkDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D493889222E1BCE7D6D8A1 /* ChatWorkDocument.swift */; };
 		948BD3A177A258F0DA26A7C4 /* SafeLocalDirectoryReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A795F9BE7892F7EFFE6C00F0 /* SafeLocalDirectoryReader.swift */; };
@@ -1104,7 +1102,6 @@
 		0990D460FC714AC74F1565B3 /* SearXNG.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = SearXNG.png; sourceTree = "<group>"; };
 		09AB8D039C4CF399216CCA31 /* NativPrefillProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativPrefillProgress.swift; sourceTree = "<group>"; };
 		0AFF358F2E8BA1DED392E1B5 /* KnowledgeChunkerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeChunkerTests.swift; sourceTree = "<group>"; };
-		0BAB73971C2F5EE35F35AB27 /* NativLoopbackEndpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativLoopbackEndpoint.swift; sourceTree = "<group>"; };
 		0BB112444995169E82B31318 /* GenerationComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationComposer.swift; sourceTree = "<group>"; };
 		0DBC23C0369758C056A8182D /* ScheduledTaskChatLinkerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledTaskChatLinkerTests.swift; sourceTree = "<group>"; };
 		0EB7B6238FDFB9EE7BFD7130 /* LiveTranslationIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTranslationIntegrationTests.swift; sourceTree = "<group>"; };
@@ -1132,7 +1129,6 @@
 		1ADDA1AC913237BCDB496AE2 /* KnowledgeIngestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeIngestion.swift; sourceTree = "<group>"; };
 		1B412A48D040D2DE044FF083 /* HubModelSizeResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubModelSizeResolver.swift; sourceTree = "<group>"; };
 		1B461378284CE6AFDC6C423F /* KnowledgeEmbeddingProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeEmbeddingProfile.swift; sourceTree = "<group>"; };
-		1B4A47E19BE3CC423BEA4854 /* TranslationLocalTransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationLocalTransportTests.swift; sourceTree = "<group>"; };
 		1C0520715C5C104F33D803A6 /* ParakeetConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetConfiguration.swift; sourceTree = "<group>"; };
 		1C30476FCFDB8FC736643EEB /* NativAnalyticsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativAnalyticsStore.swift; sourceTree = "<group>"; };
 		1C695753548A6C1F2F37C602 /* WebReadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebReadService.swift; sourceTree = "<group>"; };
@@ -1909,7 +1905,6 @@
 				E34962822AE3761FDEFF9C89 /* NativGenerationClient.swift */,
 				87337510FCE0E1B3B9238A96 /* NativGenerationTypes.swift */,
 				9FDFD79A8E1B8AA56AB21FE3 /* NativImageClient.swift */,
-				0BAB73971C2F5EE35F35AB27 /* NativLoopbackEndpoint.swift */,
 				E7D3285EDFAE3C2C1A6D4920 /* NativModelTypeRegistry.swift */,
 				09AB8D039C4CF399216CCA31 /* NativPrefillProgress.swift */,
 				EDC306007A1C210381D0E046 /* NativResponsesClient.swift */,
@@ -2850,7 +2845,6 @@
 				0347E101D32C34AED4CFD733 /* TranslationAudioTests.swift */,
 				8514F27FC7468A51A60C30D3 /* TranslationDownloadReservationsTests.swift */,
 				1CCC076BA6C1C4F2A05A2192 /* TranslationHostOperationGateTests.swift */,
-				1B4A47E19BE3CC423BEA4854 /* TranslationLocalTransportTests.swift */,
 				B4FE267C6392DD4755B25BF7 /* TranslationModelStoreTests.swift */,
 				F14E74AE86D1511F020A6179 /* TranslationOmniCatalogTests.swift */,
 				43C1A1CCAD7BC6A5D8E1F06C /* TranslationResourceAssessmentTests.swift */,
@@ -3282,7 +3276,6 @@
 				370ED222C232E19162E75577 /* NativGenerationClient.swift in Sources */,
 				3D8FAAF38E4F1D99EB0B5F0B /* NativGenerationTypes.swift in Sources */,
 				DC1ED6C1A11081FB70F1F019 /* NativImageClient.swift in Sources */,
-				781914E82F95438F714E771B /* NativLoopbackEndpoint.swift in Sources */,
 				16734A0FEAEBB574FEBFE9AE /* NativModelTypeRegistry.swift in Sources */,
 				6054F6F455214364BB62C23E /* NativPrefillProgress.swift in Sources */,
 				C905ED32860CFF02116A9242 /* NativResponsesClient.swift in Sources */,
@@ -4086,7 +4079,6 @@
 				2C3D26C5835116E2A32597F9 /* TranslationDownloadReservationsTests.swift in Sources */,
 				16ABD621546E534447932158 /* TranslationHostOperationGate.swift in Sources */,
 				E0796BBFBFD7D09D7F5B3216 /* TranslationHostOperationGateTests.swift in Sources */,
-				93BB0CC9BC5F4C9188D67EA3 /* TranslationLocalTransportTests.swift in Sources */,
 				B67116003941D24E95C9C426 /* TranslationModelStore.swift in Sources */,
 				D0AC37E059E1C7E4F8318161 /* TranslationModelStoreTests.swift in Sources */,
 				02DC6BB3DB6317846EC33771 /* TranslationOmniCatalog.swift in Sources */,

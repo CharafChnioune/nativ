@@ -122,15 +122,6 @@ public actor TranslationSession {
           code: .unsupportedOutput,
           message: "This runtime does not provide speech output.")
       }
-      guard configuration.directionMode != .automatic || result.automaticDirectionQualified
-        || (configuration.allowExperimentalAutomaticDirection && result.automaticDirectionAvailable)
-      else {
-        throw TranslationFailure(
-          code: .invalidConfiguration,
-          message:
-            "Automatic direction requires measured qualification or an available adapter with explicit experimental consent; choose fixed direction otherwise."
-        )
-      }
       self.capabilities = result
       preparation = nil
       cancelOperation = nil
@@ -441,7 +432,6 @@ public actor TranslationSession {
       throw TranslationFailure(code: .invalidConfiguration, message: "Choose two different languages for corrected-direction replay.")
     }
     corrected.languagePair = languagePair
-    corrected.directionMode = .fixed
     try corrected.buffering.validate()
     clearAudio()
     invalidate()
@@ -565,17 +555,6 @@ public actor TranslationSession {
           emit(event)
         case .translationText(let update):
           _ = try active?.target.apply(update)
-          emit(event)
-        case .directionSelected(let selection):
-          guard configuration?.directionMode == .automatic,
-            capabilities?.automaticDirectionAvailable == true || capabilities?.automaticDirectionQualified == true,
-            let configured = configuration?.languagePair,
-            Set([selection.pair.source, selection.pair.target]) == Set([configured.source, configured.target]),
-            selection.pair.source != selection.pair.target,
-            selection.confidence.isFinite, (0...1).contains(selection.confidence),
-            !selection.qualified || capabilities?.automaticDirectionQualified == true else {
-            throw TranslationFailure(code: .invalidEvent, message: "The provider emitted an invalid language direction.")
-          }
           emit(event)
         case .audio(let chunk):
           guard chunk.committed, capabilities?.supportsAudioOutput == true,

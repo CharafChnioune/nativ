@@ -110,10 +110,6 @@ public actor LFM3RealtimeBackend: TranslationBackend {
     else {
       throw lfmFailure(.invalidConfiguration, "The helper timeouts exceed their bounded limits.")
     }
-    guard configuration.directionMode == .fixed else {
-      throw lfmFailure(
-        .unsupportedLanguage, "Automatic direction has not been qualified for LFM3 interpreting.")
-    }
     guard configuration.provider == (mode == .direct ? .lfm3OmniDirect : .lfm3OmniTwoPass),
       configuration.languagePair.source != configuration.languagePair.target
     else {
