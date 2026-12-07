@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ad-hoc sign a local fork build. This does not produce a distributable release."""
+"""Sign a local fork build with this Mac's own certificate, or ad-hoc. This does not produce a distributable release."""
 from __future__ import annotations
 import pathlib
 import plistlib
@@ -11,6 +11,17 @@ from sign_generation_resources import prepare, refresh
 
 NAMESPACE = 'io.github.charafchnioune.nativ'
 MACH_O = {b'\xfe\xed\xfa\xce', b'\xce\xfa\xed\xfe', b'\xfe\xed\xfa\xcf', b'\xcf\xfa\xed\xfe', b'\xca\xfe\xba\xbe', b'\xbe\xba\xfe\xca'}
+SIGNING_NAME = 'Amsi Nativ Local Signing'
+SIGNING_KEYCHAIN = pathlib.Path.home() / 'Library/Keychains/amsi-nativ-signing.keychain-db'
+
+def identity() -> list[str]:
+    """A certificate of this Mac's own gives every build the same code identity, so macOS keeps the app's
+    privacy grants and keychain access. It lives in a keychain of its own with an empty password (see
+    Docs/development/fork-maintenance.md); without that keychain the build is ad-hoc signed."""
+    if not SIGNING_KEYCHAIN.is_file():
+        return ['--sign', '-']
+    subprocess.run(['/usr/bin/security', 'unlock-keychain', '-p', '', str(SIGNING_KEYCHAIN)], check=True, timeout=60)
+    return ['--keychain', str(SIGNING_KEYCHAIN), '--sign', SIGNING_NAME]
 
 def validate_app(app: pathlib.Path) -> None:
     with (app / 'Contents/Info.plist').open('rb') as stream:
@@ -24,9 +35,10 @@ def sign(app: pathlib.Path) -> None:
     app = app.resolve()
     validate_app(app)
     codec_snapshot = prepare(app)
+    signer = identity()
     def run(args): subprocess.run(args, check=True, timeout=60)
     def codesign(path, extra=()):
-        run(['/usr/bin/codesign', '--force', '--sign', '-', '--timestamp=none', *extra, str(path)])
+        run(['/usr/bin/codesign', '--force', *signer, '--timestamp=none', *extra, str(path)])
     paths = sorted(app.rglob('*'), key=lambda path: len(path.parts), reverse=True)
     for path in paths:
         if path.is_symlink() or not path.is_file(): continue
@@ -44,7 +56,10 @@ def sign(app: pathlib.Path) -> None:
         entitlements.flush()
         codesign(app, ('--entitlements', entitlements.name))
     run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(app)])
-    print('Verified local ad-hoc fork build. Privacy grants may need renewal after rebuilding; no signed update is available.')
+    if signer == ['--sign', '-']:
+        print('Verified local ad-hoc fork build. Privacy grants may need renewal after rebuilding; no signed update is available.')
+    else:
+        print(f'Verified local fork build signed with "{SIGNING_NAME}". Privacy grants carry over between builds; no signed update is available.')
 
 if __name__ == '__main__':
     if len(sys.argv) != 2: raise SystemExit('Usage: sign_macos_local.py <Nativ.app>')

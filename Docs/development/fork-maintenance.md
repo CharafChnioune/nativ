@@ -148,6 +148,33 @@ independently, using the maximum of the UTC clock and all prior signed fork
 builds. Upstream tag/SHA and fork source revision are separate Info.plist metadata.
 Version suffixes outside the existing numeric/`rcN` grammar are not used.
 
+### Local signing certificate
+
+`scripts/sign_macos_local.py` signs with the certificate `Amsi Nativ Local Signing` when the
+keychain `~/Library/Keychains/amsi-nativ-signing.keychain-db` exists, and ad-hoc otherwise.
+With the certificate every local build has the same designated requirement
+(`identifier … and certificate leaf = H"…"` instead of a `cdhash`), so macOS keeps the privacy
+grants and the login-keychain access across rebuilds. The certificate is self-signed: Gatekeeper
+does not trust it, it is not a release identity, and the disk image stays unnotarized.
+
+The keychain holds only that key, has an empty password and is not in the keychain search list,
+so signing never asks for the owner's password. This gives away nothing new: any process of this
+user can already sign with a key that `codesign` may use without asking. To create it on another Mac:
+
+```sh
+openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes -config req.cnf -keyout key.pem -out cert.pem
+openssl pkcs12 -export -inkey key.pem -in cert.pem -name "Amsi Nativ Local Signing" -out id.p12 -passout pass:x
+K=~/Library/Keychains/amsi-nativ-signing.keychain-db
+security create-keychain -p "" "$K" && security set-keychain-settings "$K" && security unlock-keychain -p "" "$K"
+security import id.p12 -k "$K" -P x -T /usr/bin/codesign
+security set-key-partition-list -S apple-tool:,apple: -s -k "" "$K"
+rm key.pem id.p12
+```
+
+`req.cnf` sets the common name and, under `x509_extensions`, `basicConstraints = critical,CA:FALSE`,
+`keyUsage = critical,digitalSignature` and `extendedKeyUsage = critical,codeSigning`. A new
+certificate is a new identity, so macOS asks for the grants once more.
+
 ## Owner setup before publication
 
 The local Sparkle Keychain setup is separate from distribution credentials.
