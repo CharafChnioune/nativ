@@ -21,11 +21,11 @@ struct ExternalModelCacheReference: Codable, Equatable, Sendable {
         var errorDescription: String? {
             switch self {
             case .downloadsInProgress:
-                "Finish or cancel active model downloads before changing model storage."
+                String(localized: "Finish or cancel active model downloads before changing model storage.")
             case .modelSwitchInProgress:
-                "Wait for the current model change to finish before changing model storage."
+                String(localized: "Wait for the current model change to finish before changing model storage.")
             case .serverCouldNotStop:
-                "Amsi Nativ could not stop the model server. Try again after stopping it manually."
+                String(localized: "Amsi Nativ could not stop the model server. Try again after stopping it manually.")
             }
         }
     }
@@ -44,23 +44,23 @@ struct ExternalModelCacheReference: Codable, Equatable, Sendable {
         var errorDescription: String? {
             switch self {
             case .unavailable:
-                "The selected folder is unavailable. Make sure its drive is connected and try again."
+                String(localized: "The selected folder is unavailable. Make sure its drive is connected and try again.")
             case .notDirectory:
-                "Choose a folder for Amsi Nativ’s model storage."
+                String(localized: "Choose a folder for Amsi Nativ’s model storage.")
             case .networkVolume:
-                "Choose a folder on a locally attached drive. Network storage is not supported."
+                String(localized: "Choose a folder on a locally attached drive. Network storage is not supported.")
             case .internalVolume:
-                "Choose a folder on an external drive."
+                String(localized: "Choose a folder on an external drive.")
             case .unsupportedFileSystem(let fileSystem):
-                "Choose an APFS-formatted drive. The selected drive uses \(fileSystem.uppercased())."
+                String(localized: "Choose an APFS-formatted drive. The selected drive uses \(fileSystem.uppercased()).")
             case .readOnly:
-                "The selected drive is read-only."
+                String(localized: "The selected drive is read-only.")
             case .notReadable:
-                "Amsi Nativ cannot read the selected folder."
+                String(localized: "Amsi Nativ cannot read the selected folder.")
             case .notWritable:
-                "Amsi Nativ cannot write to the selected folder."
+                String(localized: "Amsi Nativ cannot write to the selected folder.")
             case .differentVolume:
-                "A different drive is mounted at the selected location."
+                String(localized: "A different drive is mounted at the selected location.")
             }
         }
     }

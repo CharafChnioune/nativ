@@ -18,9 +18,9 @@ final class HuggingFaceDownloadCapacity: @unchecked Sendable {
         var errorDescription: String? {
             switch self {
             case .unavailable:
-                return "Could not verify available disk space. Try again."
+                return String(localized: "Could not verify available disk space. Try again.")
             case .invalidReservation:
-                return "Could not verify the model's disk reservation. Try again."
+                return String(localized: "Could not verify the model's disk reservation. Try again.")
             case let .insufficientSpace(required, available, reservedByOtherDownloads):
                 return HuggingFaceDownloadFailure.insufficientSpace(
                     required: required,

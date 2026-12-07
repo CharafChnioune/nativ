@@ -20,7 +20,7 @@ enum ModelPrimaryTaskResolver {
 
     static var runtimeConfigurationError: String? {
         guard case .failure = bundledRegistryResult else { return nil }
-        return "Amsi Nativ couldn’t read model capabilities from its bundled runtime. Reinstall or rebuild Amsi Nativ to restore model support detection. Your downloaded models are unaffected."
+        return String(localized: "Amsi Nativ couldn’t read model capabilities from its bundled runtime. Reinstall or rebuild Amsi Nativ to restore model support detection. Your downloaded models are unaffected.")
     }
 
     static func resolve(
