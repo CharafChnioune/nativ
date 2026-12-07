@@ -188,3 +188,19 @@ enum GenerationPresetDescription {
         return "\(width) × \(height) · \(Int(frames)) frames at \(Int(fps)) fps · approximately \(String(format: "%.2f", frames / fps)) seconds"
     }
 }
+
+/// Music manifests name each license; video manifests describe the component, its license and where to read it.
+enum GenerationLicenseDescription {
+    static func label(_ license: GenerationJSONValue) -> String? {
+        if let name = license.stringValue { return name }
+        guard let fields = license.objectValue,
+              let name = (fields["component"] ?? fields["name"] ?? fields["id"])?.stringValue else { return nil }
+        return [name, fields["spdx"]?.stringValue].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Only an https page is linked: the manifest comes from the server, which can be a remote one.
+    static func source(_ license: GenerationJSONValue) -> URL? {
+        guard let url = license.objectValue?["source"]?.stringValue.flatMap(URL.init(string:)), url.scheme == "https" else { return nil }
+        return url
+    }
+}
