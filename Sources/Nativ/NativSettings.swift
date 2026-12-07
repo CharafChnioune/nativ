@@ -1474,6 +1474,47 @@ struct NativSettings: Codable, Equatable {
         return environment
     }
 
+    /// Where the server keeps its prompt cache, one folder per model (`default_disk_path` and `from_env` in mlx_vlm/apc.py).
+    static var promptCacheRoot: URL? {
+        let environment = ProcessInfo.processInfo.environment
+        if let path = environment["APC_DISK_PATH"] {
+            return path.isEmpty ? nil : URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        }
+        let home = environment["MLX_VLM_CACHE_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cache/mlx-vlm")
+        return home.appendingPathComponent("apc")
+    }
+
+    /// The server limits the cache of each model, but never removes the cache of a model that is no longer used.
+    /// Removes the folders unused for `idleLimit`, then the least recently used until the rest fits in `capBytes`.
+    /// The most recently used folder always stays. Returns the bytes freed.
+    @discardableResult
+    static func sweepPromptCache(
+        root: URL? = promptCacheRoot, capBytes: Int64 = 40 << 30, idleLimit: TimeInterval = 30 * 86_400, now: Date = Date()
+    ) -> Int64 {
+        guard let root else { return 0 }
+        let files = FileManager.default
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        var folders: [(url: URL, bytes: Int64, lastUsed: Date)] = []
+        for folder in (try? files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] {
+            let entries = (try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? []
+            let values = entries.compactMap { try? $0.resourceValues(forKeys: keys) }
+            // A folder holding anything but cache shards is not a cache folder, whatever the root points at.
+            guard !entries.isEmpty, values.count == entries.count,
+                  entries.allSatisfy({ $0.pathExtension == "safetensors" }), values.allSatisfy({ $0.isRegularFile == true }),
+                  let lastUsed = values.compactMap(\.contentModificationDate).max() else { continue }
+            folders.append((folder, values.reduce(0) { $0 + Int64($1.fileSize ?? 0) }, lastUsed))
+        }
+        folders.sort { $0.lastUsed < $1.lastUsed }
+        var total = folders.reduce(0) { $0 + $1.bytes }, freed: Int64 = 0
+        for folder in folders.dropLast() where now.timeIntervalSince(folder.lastUsed) > idleLimit || total > capBytes {
+            guard (try? files.removeItem(at: folder.url)) != nil else { continue }
+            total -= folder.bytes
+            freed += folder.bytes
+        }
+        return freed
+    }
+
     /// A non-empty node list makes this Mac the host that splits its chat model across the nodes.
     var clusterHostActive: Bool { !clusterNodeURLs.isEmpty }
 
