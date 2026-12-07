@@ -44,31 +44,31 @@ enum LocalModelCapability: String, CaseIterable, Hashable, Sendable {
     var displayName: String {
         switch self {
         case .text:
-            "Text"
+            String(localized: "Text")
         case .vision:
-            "Vision"
+            String(localized: "Vision")
         case .audio:
-            "Audio"
+            String(localized: "Audio")
         case .video:
-            "Video"
+            String(localized: "Video")
         case .imageGeneration:
-            "Image Generation"
+            String(localized: "Image Generation")
         case .imageEditing:
-            "Image Editing"
+            String(localized: "Image Editing")
         case .speechToText:
-            "Speech-to-Text"
+            String(localized: "Speech-to-Text")
         case .textToSpeech:
-            "Text-to-Speech"
+            String(localized: "Text-to-Speech")
         case .embeddings:
-            "Embeddings"
+            String(localized: "Embeddings")
         case .reranking:
-            "Reranking"
+            String(localized: "Reranking")
         case .reasoning:
-            "Reasoning"
+            String(localized: "Reasoning")
         case .tools:
-            "Tool Calling"
+            String(localized: "Tool Calling")
         case .drafter:
-            "Drafter"
+            String(localized: "Drafter")
         }
     }
 }
@@ -80,7 +80,7 @@ enum LocalModelSource: String, Equatable, Sendable {
     var badgeLabel: String? {
         switch self {
         case .huggingFaceCache: nil
-        case .external: "External"
+        case .external: String(localized: "External")
         }
     }
 }
@@ -311,7 +311,7 @@ struct LocalModelMemoryEstimate: Equatable, Sendable {
     }
 
     var compatibilityLabel: String {
-        isUsable ? "Likely fits in memory" : "May not fit in memory"
+        isUsable ? String(localized: "Likely fits in memory") : String(localized: "May not fit in memory")
     }
 
     var explanation: String {
@@ -333,9 +333,9 @@ struct LocalModelMemoryEstimate: Equatable, Sendable {
                 fromByteCount: Int64(clamping: activationReserveBytes),
                 countStyle: .memory
             )
-            return "Estimated weights: \(estimated), plus ~\(reserve) peak activation for image generation. Usable budget: \(budget) of \(total) unified memory, reserving \(headroomPercent)% for KV cache and runtime headroom."
+            return String(localized: "Estimated weights: \(estimated), plus ~\(reserve) peak activation for image generation. Usable budget: \(budget) of \(total) unified memory, reserving \(headroomPercent)% for KV cache and runtime headroom.")
         }
-        return "Estimated model memory: \(estimated). Usable budget: \(budget) of \(total) unified memory, reserving \(headroomPercent)% for KV cache and runtime headroom."
+        return String(localized: "Estimated model memory: \(estimated). Usable budget: \(budget) of \(total) unified memory, reserving \(headroomPercent)% for KV cache and runtime headroom.")
     }
 }
 
@@ -2139,7 +2139,7 @@ final class LocalModelLibrary: ObservableObject {
                 onCompletion()
             } catch {
                 self?.deletingModelIDs.remove(repoID)
-                self?.error = "Couldn’t delete \(repoID): \(error.localizedDescription)"
+                self?.error = String(localized: "Couldn’t delete \(repoID): \(error.localizedDescription)")
             }
         }
     }

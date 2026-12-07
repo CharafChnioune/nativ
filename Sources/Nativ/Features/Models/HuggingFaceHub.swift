@@ -15,11 +15,11 @@ enum HuggingFaceModelSort: String, CaseIterable, Hashable, Identifiable, Sendabl
 
     var displayName: String {
         switch self {
-        case .downloads: "Downloads"
-        case .trending: "Trending"
-        case .likes: "Likes"
-        case .recentlyUpdated: "Recently Updated"
-        case .size: "Size"
+        case .downloads: String(localized: "Downloads")
+        case .trending: String(localized: "Trending")
+        case .likes: String(localized: "Likes")
+        case .recentlyUpdated: String(localized: "Recently Updated")
+        case .size: String(localized: "Size")
         }
     }
 
@@ -60,8 +60,8 @@ enum HuggingFaceSortDirection: Int, CaseIterable, Hashable, Identifiable, Sendab
 
     var displayName: String {
         switch self {
-        case .descending: "Descending"
-        case .ascending: "Ascending"
+        case .descending: String(localized: "Descending")
+        case .ascending: String(localized: "Ascending")
         }
     }
 
@@ -406,15 +406,15 @@ enum HuggingFaceHubError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidResponse:
-            "Hugging Face Hub returned an invalid response."
+            String(localized: "Hugging Face Hub returned an invalid response.")
         case .requestFailed(let status, let message):
-            message.isEmpty ? "Hugging Face Hub request failed (HTTP \(status))." : message
+            message.isEmpty ? String(localized: "Hugging Face Hub request failed (HTTP \(status)).") : message
         case .pythonUnavailable:
-            "The bundled model downloader is unavailable."
+            String(localized: "The bundled model downloader is unavailable.")
         case .downloadStalled:
-            "The model download stopped responding after multiple automatic retries. Check your connection and try again."
+            String(localized: "The model download stopped responding after multiple automatic retries. Check your connection and try again.")
         case .anotherDownloadInProgress(let modelID):
-            "Wait for \(modelID) to finish downloading before starting another model download."
+            String(localized: "Wait for \(modelID) to finish downloading before starting another model download.")
         }
     }
 }
@@ -443,21 +443,21 @@ enum HuggingFaceDownloadFailure: LocalizedError, Equatable {
             lines.suffix(4).joined(separator: "\n")
         }
         self = .message(
-            usefulMessage.isEmpty ? "The model download failed. Try again." : usefulMessage
+            usefulMessage.isEmpty ? String(localized: "The model download failed. Try again.") : usefulMessage
         )
     }
 
     var errorDescription: String? {
         switch self {
         case .gatedRepository:
-            "This gated model requires access approval from its publisher."
+            String(localized: "This gated model requires access approval from its publisher.")
         case let .insufficientSpace(required, available, reservedByOtherDownloads):
-            "Not enough disk space. This model needs \(Self.bytes(required)), but only \(Self.bytes(available)) is available."
+            String(localized: "Not enough disk space. This model needs \(Self.bytes(required)), but only \(Self.bytes(available)) is available.")
                 + (reservedByOtherDownloads > 0
-                    ? " Downloads in progress are holding \(Self.bytes(reservedByOtherDownloads))."
+                    ? String(localized: " Downloads in progress are holding \(Self.bytes(reservedByOtherDownloads)).")
                     : "")
         case .message(let message):
-            message
+            message.uiLocalized
         }
     }
 
@@ -1218,7 +1218,7 @@ final class HuggingFaceDownloadManager: ObservableObject {
         guard sizeBytes > availableBytes else { return nil }
         let needed = ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file)
         let available = ByteCountFormatter.string(fromByteCount: availableBytes, countStyle: .file)
-        return "Needs \(needed) but only \(available) is free after reserving space for in-progress downloads."
+        return String(localized: "Needs \(needed) but only \(available) is free after reserving space for in-progress downloads.")
     }
 
     func download(

@@ -304,7 +304,7 @@ struct ModelsView: View {
             }
         }
         .alert(
-            "Delete \(pendingInstalledModelDeletion.count) \(pendingInstalledModelDeletion.count == 1 ? "model" : "models")?",
+            pendingInstalledModelDeletion.count == 1 ? "Delete 1 model?" : "Delete \(pendingInstalledModelDeletion.count) models?",
             isPresented: $isConfirmingInstalledModelDeletion
         ) {
             Button(
@@ -475,7 +475,7 @@ struct ModelsView: View {
     private var runtimeConfigurationBanner: some View {
         if let error = ModelPrimaryTaskResolver.runtimeConfigurationError {
             ModelsNotice(
-                title: "Model runtime needs repair",
+                title: String(localized: "Model runtime needs repair"),
                 message: error,
                 systemImage: "exclamationmark.triangle.fill",
                 color: .orange
@@ -511,7 +511,7 @@ struct ModelsView: View {
     private var externalModelCacheBanner: some View {
         if case .unavailable(_, let reason) = modelState.externalModelCacheState {
             ModelsNotice(
-                title: "External model storage is unavailable",
+                title: String(localized: "External model storage is unavailable"),
                 message: reason.localizedDescription,
                 systemImage: "externaldrive.badge.exclamationmark",
                 color: .orange
@@ -580,7 +580,7 @@ struct ModelsView: View {
             HStack(spacing: 10) {
                 DebouncedModelsSearchField(
                     prompt: renderedSection == .installed
-                        ? "Search installed models" : "Search models on Hugging Face Hub",
+                        ? String(localized: "Search installed models") : String(localized: "Search models on Hugging Face Hub"),
                     text: $searchQuery,
                     identity: renderedSection,
                     debounceMilliseconds: renderedSection == .installed ? 100 : 350
@@ -613,7 +613,7 @@ struct ModelsView: View {
     private func sectionScroller(showsResultsHeader: Bool) -> some View {
         if section != renderedSection {
             ScrollView {
-                Text("Opening \(section.rawValue)…")
+                Text("Opening \(section.rawValue.uiLocalized)…")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 120)
@@ -696,8 +696,8 @@ struct ModelsView: View {
 
         if let error = localLibrary.error {
             ModelsNotice(
-                title: "Couldn’t read the model cache",
-                message: error,
+                title: String(localized: "Couldn’t read the model cache"),
+                message: error.uiLocalized,
                 systemImage: "exclamationmark.triangle.fill",
                 color: .orange
             )
@@ -798,7 +798,7 @@ struct ModelsView: View {
         let visibleModelIDs = Set(filteredLocalModels.map(\.repoID))
         let visibleCount = visibleModelIDs.union(activeDownloadIDs).count
         return HStack {
-            Text("\(visibleCount) \(visibleCount == 1 ? "model" : "models")")
+            Text(visibleCount == 1 ? "1 model" : "\(visibleCount) models")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
             Spacer()
@@ -893,7 +893,7 @@ struct ModelsView: View {
             ScrollView {
                 recommendedBlock(installedIDs: installedModelIDs)
                 ModelsNotice(
-                    title: "Hugging Face Hub is unavailable",
+                    title: String(localized: "Hugging Face Hub is unavailable"),
                     message: error,
                     systemImage: "wifi.exclamationmark",
                     color: .orange,
@@ -1390,7 +1390,7 @@ struct ModelsView: View {
     private var sectionPicker: some View {
         Picker("Section", selection: $section) {
             ForEach(ModelsPageSection.allCases) { section in
-                Text(section.rawValue).tag(section)
+                Text(section.rawValue.uiLocalized).tag(section)
             }
         }
         .labelsHidden()
@@ -1408,7 +1408,7 @@ struct ModelsView: View {
     private var typeFilterPicker: some View {
         Picker("Filter", selection: $typeFilter) {
             ForEach(ModelsTypeFilter.allCases) { filter in
-                Text(filter.rawValue).tag(filter)
+                Text(filter.rawValue.uiLocalized).tag(filter)
             }
         }
         .pickerStyle(.menu)
@@ -1511,11 +1511,11 @@ struct ModelsView: View {
     private var capabilityFilterTitle: String {
         switch hubCapabilityFilters.count {
         case 0:
-            "All capabilities"
+            String(localized: "All capabilities")
         case 1:
-            hubCapabilityFilters.first?.displayName ?? "All capabilities"
+            hubCapabilityFilters.first?.displayName ?? String(localized: "All capabilities")
         default:
-            "\(hubCapabilityFilters.count) selected"
+            String(localized: "\(hubCapabilityFilters.count) selected")
         }
     }
 
@@ -1537,7 +1537,7 @@ struct ModelsView: View {
     private var hubAccessPicker: some View {
         Picker("Access", selection: $hubAccessFilter) {
             ForEach(HubAccessFilter.allCases) { filter in
-                Text(filter.rawValue).tag(filter)
+                Text(filter.rawValue.uiLocalized).tag(filter)
             }
         }
         .pickerStyle(.menu)
@@ -1661,8 +1661,8 @@ struct ModelsView: View {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "Add"
-        panel.message = "Choose a folder containing MLX models."
+        panel.prompt = String(localized: "Add")
+        panel.message = String(localized: "Choose a folder containing MLX models.")
         guard panel.runModal() == .OK, let url = panel.url else {
             return
         }
@@ -1678,8 +1678,8 @@ struct ModelsView: View {
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = URL(filePath: "/Volumes", directoryHint: .isDirectory)
-        panel.prompt = "Choose"
-        panel.message = "Choose a folder on an external APFS drive. Amsi Nativ will unload selected models and restart the server."
+        panel.prompt = String(localized: "Choose")
+        panel.message = String(localized: "Choose a folder on an external APFS drive. Amsi Nativ will unload selected models and restart the server.")
         guard panel.runModal() == .OK, let selectedURL = panel.url else { return }
 
         do {
@@ -1941,7 +1941,7 @@ private struct ModelReadmePanel: View {
             ContentUnavailableView {
                 Label("README unavailable", systemImage: "doc.text.magnifyingglass")
             } description: {
-                Text(store.error ?? "This model doesn’t include a README.")
+                Text(store.error ?? String(localized: "This model doesn’t include a README."))
             } actions: {
                 if let hubURL {
                     Link("Open on Hugging Face Hub", destination: hubURL)
@@ -2046,7 +2046,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                                 .lineLimit(1)
                             if isPinned {
                                 ModelPill(
-                                    title: "Pinned",
+                                    title: String(localized: "Pinned"),
                                     systemImage: "pin.fill",
                                     color: .accentColor
                                 )
@@ -2060,32 +2060,32 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                             }
                             if isNew {
                                 ModelPill(
-                                    title: "New",
+                                    title: String(localized: "New"),
                                     systemImage: "sparkles",
                                     color: .green
                                 )
                             }
                             if isLoading {
                                 ModelPill(
-                                    title: modelLoadingPercentage.map { "Loading model · \($0)%" }
-                                        ?? "Loading model",
+                                    title: modelLoadingPercentage.map { String(localized: "Loading model · \($0)%") }
+                                        ?? String(localized: "Loading model"),
                                     systemImage: "arrow.triangle.2.circlepath",
                                     color: .orange
                                 )
                             }
                             if runtimeConfigurationError != nil {
-                                ModelPill(title: "Support unknown", systemImage: "questionmark.circle")
+                                ModelPill(title: String(localized: "Support unknown"), systemImage: "questionmark.circle")
                             } else if localModel.capabilities.contains(.imageEditing)
                                 && !localModel.capabilities.contains(.imageGeneration)
                             {
                                 ModelPill(
-                                    title: "Loads on demand",
+                                    title: String(localized: "Loads on demand"),
                                     systemImage: "photo.on.rectangle.angled",
                                     color: .accentColor
                                 )
                             } else if preloadSlots.isEmpty {
                                 ModelPill(
-                                    title: "Not supported",
+                                    title: String(localized: "Not supported"),
                                     systemImage: "exclamationmark.triangle",
                                     color: .orange
                                 )
@@ -2112,7 +2112,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                         HStack(spacing: 6) {
                             if let contextSize = localModel.contextSize {
                                 ModelPill(
-                                    title: "\(compactContextSize(contextSize)) context",
+                                    title: String(localized: "\(compactContextSize(contextSize)) context"),
                                     systemImage: "text.line.first.and.arrowtriangle.forward"
                                 )
                             }
@@ -2162,7 +2162,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
             isSelecting: isSelecting,
             isSelected: isSelectedForDeletion,
             isEnabled: canDelete,
-            accessibilityLabel: "Select \(localModel.repoID)",
+            accessibilityLabel: String(localized: "Select \(localModel.repoID)"),
             action: onToggleSelection
         )
         .contextMenu {
@@ -2177,7 +2177,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                 .keyboardShortcut(.defaultAction)
         } message: {
             Text(
-                runtimeConfigurationError ?? "\(localModel.repoID) is installed in your Hugging Face cache, but Amsi Nativ can’t use it for chat, image generation, text-to-speech, or speech-to-text."
+                runtimeConfigurationError ?? String(localized: "\(localModel.repoID) is installed in your Hugging Face cache, but Amsi Nativ can’t use it for chat, image generation, text-to-speech, or speech-to-text.")
             )
         }
         .alert("Delete \(modelName(localModel.repoID))?", isPresented: $showsDeleteConfirmation) {
@@ -2303,12 +2303,12 @@ private struct InstalledModelRow: View, @MainActor Equatable {
         if let preferredPreloadSlot,
             selectedPreloadSlots.contains(preferredPreloadSlot)
         {
-            return "Unload \(localModel.repoID) from \(preferredPreloadSlot.displayName)"
+            return String(localized: "Unload \(localModel.repoID) from \(preferredPreloadSlot.displayName)")
         }
         if let preferredPreloadSlot {
-            return "Preload \(localModel.repoID) for \(preferredPreloadSlot.displayName)"
+            return String(localized: "Preload \(localModel.repoID) for \(preferredPreloadSlot.displayName)")
         }
-        return "\(localModel.repoID) has no supported preload role"
+        return String(localized: "\(localModel.repoID) has no supported preload role")
     }
 }
 
@@ -2548,7 +2548,7 @@ private struct IncompleteDownloadRow: View {
 }
 
 private struct ModelsPinnedSectionHeader: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
 
     var body: some View {
@@ -2659,7 +2659,7 @@ private struct ActiveDownloadBannerRow: View {
                 .tint(download.state == .paused ? .secondary : .accentColor)
 
             HStack(spacing: 6) {
-                Text(byteProgress ?? "Calculating download size…")
+                Text(byteProgress ?? String(localized: "Calculating download size…"))
                     .monospacedDigit()
 
                 if let speed {
@@ -2693,7 +2693,7 @@ private struct ActiveDownloadBannerRow: View {
     }
 
     private var pauseResumeTitle: String {
-        download.state == .paused ? "Resume download" : "Pause download"
+        download.state == .paused ? String(localized: "Resume download") : String(localized: "Pause download")
     }
 
     private var pauseResumeSymbol: String {
@@ -2711,12 +2711,12 @@ private struct ActiveDownloadBannerRow: View {
 
     private var statusText: String {
         if download.state == .paused {
-            return "Paused"
+            return String(localized: "Paused")
         }
         switch download.phase {
-        case .preparing: return "Preparing"
-        case .downloading: return "Downloading"
-        case .retrying: return "Retrying"
+        case .preparing: return String(localized: "Preparing")
+        case .downloading: return String(localized: "Downloading")
+        case .retrying: return String(localized: "Retrying")
         }
     }
 
@@ -2781,15 +2781,15 @@ private struct HubModelRow: View, @MainActor Equatable {
             countStyle: .memory
         )
         return HubModelMemoryFitWarning(
-            title: "May not fit in memory",
-            message: "Needs about \(required); this Mac has \(total). Try a smaller or quantized model."
+            title: String(localized: "May not fit in memory"),
+            message: String(localized: "Needs about \(required); this Mac has \(total). Try a smaller or quantized model.")
         )
     }
 
     var body: some View {
         let sizeLabel = downloadSizeBytes.map {
             ByteCountFormatter.string(fromByteCount: $0, countStyle: .file)
-        } ?? (isResolvingSize ? "Checking size…" : "Size unavailable")
+        } ?? (isResolvingSize ? String(localized: "Checking size…") : String(localized: "Size unavailable"))
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
                 Button(action: onShowReadme) {
@@ -2805,11 +2805,11 @@ private struct HubModelRow: View, @MainActor Equatable {
                                     ModelPill(title: badge, systemImage: "star", color: .accentColor)
                                 }
                                 if model.isGated {
-                                    ModelPill(title: "Gated", systemImage: "lock")
+                                    ModelPill(title: String(localized: "Gated"), systemImage: "lock")
                                 }
                                 if model.support == .unsupported {
                                     ModelPill(
-                                        title: "Unsupported",
+                                        title: String(localized: "Unsupported"),
                                         systemImage: "exclamationmark.triangle.fill",
                                         color: .orange
                                     )
@@ -2899,8 +2899,8 @@ private struct HubModelRow: View, @MainActor Equatable {
 
     private var downloadHelp: String {
         return model.isGated
-            ? "Gated models require Hugging Face authentication."
-            : "Download to the configured cache"
+            ? String(localized: "Gated models require Hugging Face authentication.")
+            : String(localized: "Download to the configured cache")
     }
 
     @ViewBuilder
@@ -2925,10 +2925,9 @@ private struct HubModelRow: View, @MainActor Equatable {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.orange)
                 Text(
-                    "Needs \(Self.bytes(required)) · \(Self.bytes(available)) available"
-                        + (reservedByOtherDownloads > 0
-                            ? " · \(Self.bytes(reservedByOtherDownloads)) held by downloads in progress"
-                            : "")
+                    reservedByOtherDownloads > 0
+                        ? "Needs \(Self.bytes(required)) · \(Self.bytes(available)) available · \(Self.bytes(reservedByOtherDownloads)) held by downloads in progress"
+                        : "Needs \(Self.bytes(required)) · \(Self.bytes(available)) available"
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -3050,7 +3049,7 @@ private struct HubModelDownloadButton: View {
 }
 
 private struct HubPaginationButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     let isDisabled: Bool
     let action: () -> Void
@@ -3277,14 +3276,14 @@ struct ModelDownloadProgressControl: View {
 
     private var progressDescription: String {
         if isPaused {
-            return "Download paused"
+            return String(localized: "Download paused")
         }
-        return "Downloading \(ModelDownloadProgressPresentation.activePercentage(progress)) percent"
+        return String(localized: "Downloading \(ModelDownloadProgressPresentation.activePercentage(progress)) percent")
     }
 }
 
 private struct ModelDownloadActionButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     let tint: Color
     var isDisabled = false
@@ -3362,7 +3361,7 @@ private struct ModelProviderBadge: View {
             }
         }
         .frame(width: 46, height: 46)
-        .help(provider?.displayName ?? "Unknown provider")
+        .help(provider?.displayName ?? String(localized: "Unknown provider"))
     }
 }
 
@@ -3430,7 +3429,7 @@ private struct ModelsNotice: View {
 }
 
 private struct ModelsLoadingState: View {
-    let title: String
+    let title: LocalizedStringKey
 
     var body: some View {
         VStack(spacing: 12) {
@@ -3443,9 +3442,9 @@ private struct ModelsLoadingState: View {
 
 private struct ModelsEmptyState: View {
     let systemImage: String
-    let title: String
-    let message: String
-    let actionTitle: String?
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
+    let actionTitle: LocalizedStringKey?
     let action: () -> Void
 
     var body: some View {

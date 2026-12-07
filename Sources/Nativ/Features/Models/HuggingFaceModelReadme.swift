@@ -64,17 +64,17 @@ enum HuggingFaceModelReadmeError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidRepositoryID:
-            "This model doesn’t have a Hugging Face Hub repository."
+            String(localized: "This model doesn’t have a Hugging Face Hub repository.")
         case .notFound:
-            "This model doesn’t include a README."
+            String(localized: "This model doesn’t include a README.")
         case .authenticationRequired:
-            "Sign in to Hugging Face to view this model’s README."
+            String(localized: "Sign in to Hugging Face to view this model’s README.")
         case .invalidResponse:
-            "Hugging Face Hub returned an invalid README response."
+            String(localized: "Hugging Face Hub returned an invalid README response.")
         case .requestFailed(let statusCode):
-            "The model README couldn’t be loaded (HTTP \(statusCode))."
+            String(localized: "The model README couldn’t be loaded (HTTP \(statusCode)).")
         case .empty:
-            "This model’s README is empty."
+            String(localized: "This model’s README is empty.")
         }
     }
 }
