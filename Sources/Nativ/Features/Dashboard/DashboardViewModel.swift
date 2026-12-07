@@ -46,13 +46,13 @@ final class DashboardViewModel: ObservableObject {
         var usageWindowTitle: String? {
             switch self {
             case .last24Hours:
-                "Last 24 hours"
+                String(localized: "Last 24 hours")
             case .last7Days:
-                "Last 7 days"
+                String(localized: "Last 7 days")
             case .last30Days:
-                "Last 30 days"
+                String(localized: "Last 30 days")
             case .lastYear:
-                "Last year"
+                String(localized: "Last year")
             case .allTime:
                 nil
             }
@@ -772,8 +772,8 @@ struct TokenUsageModelPage {
     var points: [DashboardViewModel.ModelTokenPoint] { models.flatMap(\.points) }
 
     var rangeLabel: String {
-        guard matchingCount > 0 else { return "0 of 0" }
+        guard matchingCount > 0 else { return String(localized: "0 of 0") }
         let first = index * Self.size + 1
-        return "\(first)–\(first + models.count - 1) of \(matchingCount)"
+        return String(localized: "\(first)–\(first + models.count - 1) of \(matchingCount)")
     }
 }

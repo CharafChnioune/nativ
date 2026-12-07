@@ -36,7 +36,7 @@ enum ClusterNodeClient {
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard http.statusCode == 200 else {
             throw NSError(domain: "Cluster", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: http.statusCode == 404
-                ? "Cluster node is off on that Mac" : "HTTP \(http.statusCode)"])
+                ? String(localized: "Cluster node is off on that Mac") : "HTTP \(http.statusCode)"])
         }
         return try JSONDecoder().decode(ClusterNodeStatus.self, from: data)
     }
@@ -123,7 +123,7 @@ struct ClusterPanel: View {
     @ViewBuilder private func statusText(for node: String) -> some View {
         switch statuses[node] {
         case .success(let status)?:
-            Text("\(status.state) · \(ByteCountFormatter.string(fromByteCount: status.capacityBytes, countStyle: .memory)) free")
+            Text("\(status.state.uiLocalized) · \(ByteCountFormatter.string(fromByteCount: status.capacityBytes, countStyle: .memory)) free")
                 .font(.caption).foregroundStyle(.secondary)
         case .failure(let error)?:
             Text(error.localizedDescription).font(.caption).foregroundStyle(.red).lineLimit(1)
@@ -132,7 +132,7 @@ struct ClusterPanel: View {
         }
     }
 
-    private func warning(_ text: String) -> some View {
+    private func warning(_ text: LocalizedStringKey) -> some View {
         Label(text, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
     }
 }

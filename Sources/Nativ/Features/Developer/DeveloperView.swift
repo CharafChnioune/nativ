@@ -148,7 +148,7 @@ struct DeveloperView: View {
 
             RuntimeInfoCard(
                 title: "Memory",
-                value: "\(byteCount(runtime.usedMemoryBytes)) of \(byteCount(runtime.totalMemoryBytes))",
+                value: String(localized: "\(byteCount(runtime.usedMemoryBytes)) of \(byteCount(runtime.totalMemoryBytes))"),
                 detail: "\(memoryUsagePercent)%",
                 systemImage: "memorychip",
                 tint: memoryUsageTint,
@@ -158,7 +158,7 @@ struct DeveloperView: View {
             RuntimeInfoCard(
                 title: "macOS",
                 value: runtime.macOSVersion,
-                detail: runtime.macOSBuild,
+                detail: runtime.macOSBuild.uiLocalized,
                 systemImage: "macbook",
                 tint: .teal
             )
@@ -339,7 +339,7 @@ struct DeveloperView: View {
     @ViewBuilder
     private var serverRestartIndicator: some View {
         if let countdown = model.serverRestartCountdown {
-            let timeUnit = countdown == 1 ? "second" : "seconds"
+            let timeUnit = countdown == 1 ? String(localized: "second") : String(localized: "seconds")
 
             HStack(spacing: 8) {
                 ProgressView()
@@ -446,9 +446,9 @@ struct DeveloperView: View {
         case .available:
             return nil
         case .addressInUse:
-            return "\(settings.serverHost):\(settings.serverPort) is already in use — Amsi Nativ can’t bind to that address."
+            return String(localized: "\(settings.serverHost):\(String(settings.serverPort)) is already in use — Amsi Nativ can’t bind to that address.")
         case .invalidAddress:
-            return "\(settings.serverHost):\(settings.serverPort) can’t be used — check the host and port."
+            return String(localized: "\(settings.serverHost):\(String(settings.serverPort)) can’t be used — check the host and port.")
         }
     }
 
@@ -553,7 +553,7 @@ struct DeveloperView: View {
     private var severityPicker: some View {
         Picker("Severity", selection: $logLevelFilter) {
             ForEach(LogLevelFilter.allCases) { level in
-                Text(level.rawValue).tag(level)
+                Text(level.rawValue.uiLocalized).tag(level)
             }
         }
         .labelsHidden()
@@ -563,12 +563,12 @@ struct DeveloperView: View {
 
     private func logSummary(_ output: LogOutput) -> String {
         if model.serverLogs.text.isEmpty {
-            return "No output yet"
+            return String(localized: "No output yet")
         }
         if !logQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || logLevelFilter != .all {
-            return "\(output.visibleLineCount) of \(output.totalLineCount) lines"
+            return String(localized: "\(output.visibleLineCount) of \(output.totalLineCount) lines")
         }
-        return "Following new output"
+        return String(localized: "Following new output")
     }
 
     private var memoryUsagePercent: Int {
@@ -694,10 +694,7 @@ private struct ServerAPIAuthenticationPanel: View {
             .keyboardShortcut(.defaultAction)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(
-                "API requests will no longer require this token. "
-                    + "The running server restarts automatically."
-            )
+            Text("API requests will no longer require this token. The running server restarts automatically.")
         }
     }
 
@@ -749,7 +746,7 @@ private struct ServerAPIAuthenticationPanel: View {
     }
 
     private var authenticationStatus: String {
-        activeToken == nil ? "Not Configured" : "Configured"
+        activeToken == nil ? String(localized: "Not Configured") : String(localized: "Configured")
     }
 
     private var authenticationStatusImage: String {
@@ -992,12 +989,12 @@ private struct ServerAPIAuthenticationPanel: View {
         guard let characterCount = tokenInfo?.characterCount else {
             return "—"
         }
-        let unit = characterCount == 1 ? "character" : "characters"
+        let unit = characterCount == 1 ? String(localized: "character") : String(localized: "characters")
         return "\(characterCount) \(unit)"
     }
 
     private func credentialAttribute(
-        title: String,
+        title: LocalizedStringKey,
         value: String,
         systemImage: String,
         monospaced: Bool = false
@@ -1151,7 +1148,7 @@ private struct HuggingFaceAuthenticationPanel: View {
             }
             .keyboardShortcut(.defaultAction)
         } message: {
-            Text(managementError ?? "An unknown error occurred.")
+            Text(managementError ?? String(localized: "An unknown error occurred."))
         }
         .task(id: activeToken) {
             await loadTokenMetadata(for: activeToken)
@@ -1206,7 +1203,7 @@ private struct HuggingFaceAuthenticationPanel: View {
     }
 
     private var authenticationStatus: String {
-        hasActiveCredential ? "Configured" : "Not Configured"
+        hasActiveCredential ? String(localized: "Configured") : String(localized: "Not Configured")
     }
 
     private var authenticationStatusImage: String {
@@ -1400,7 +1397,7 @@ private struct HuggingFaceAuthenticationPanel: View {
         guard let characterCount = activeTokenInfo?.characterCount else {
             return "—"
         }
-        let unit = characterCount == 1 ? "character" : "characters"
+        let unit = characterCount == 1 ? String(localized: "character") : String(localized: "characters")
         return "\(characterCount) \(unit)"
     }
 
@@ -1409,7 +1406,7 @@ private struct HuggingFaceAuthenticationPanel: View {
         case .idle:
             "—"
         case .loading:
-            "Checking…"
+            String(localized: "Checking…")
         case .loaded(let metadata):
             metadata.name ?? NativFormatting.missingValue
         case .unavailable:
@@ -1422,7 +1419,7 @@ private struct HuggingFaceAuthenticationPanel: View {
         case .idle:
             "—"
         case .loading:
-            "Checking…"
+            String(localized: "Checking…")
         case .loaded(let metadata):
             metadata.permission ?? NativFormatting.missingValue
         case .unavailable:
@@ -1431,7 +1428,7 @@ private struct HuggingFaceAuthenticationPanel: View {
     }
 
     private func credentialAttribute(
-        title: String,
+        title: LocalizedStringKey,
         value: String,
         systemImage: String,
         monospaced: Bool = false
@@ -1455,30 +1452,30 @@ private struct HuggingFaceAuthenticationPanel: View {
     private var systemTokenDescription: String? {
         switch systemTokenSource {
         case .environment:
-            "HF_TOKEN from your environment"
+            String(localized: "HF_TOKEN from your environment")
         case .credentialFile:
-            "your Hugging Face login"
+            String(localized: "your Hugging Face login")
         case nil:
             nil
         }
     }
 
     private var logoutConfirmationTitle: String {
-        "Log out of Hugging Face?"
+        String(localized: "Log out of Hugging Face?")
     }
 
     private var logoutConfirmationAction: String {
-        "Log Out"
+        String(localized: "Log Out")
     }
 
     private var logoutConfirmationMessage: String {
         if hasCustomToken, let systemTokenDescription {
-            return "Amsi Nativ will remove its custom token, fall back to \(systemTokenDescription), and restart the running server."
+            return String(localized: "Amsi Nativ will remove its custom token, fall back to \(systemTokenDescription), and restart the running server.")
         }
         if hasCustomToken {
-            return "Amsi Nativ will remove its custom token and restart the running server without Hugging Face authentication."
+            return String(localized: "Amsi Nativ will remove its custom token and restart the running server without Hugging Face authentication.")
         }
-        return "This removes the active Hugging Face CLI login file from this Mac and restarts the running server without it."
+        return String(localized: "This removes the active Hugging Face CLI login file from this Mac and restarts the running server without it.")
     }
 
     private func beginAddingToken() {
@@ -1644,9 +1641,9 @@ private enum ServerEndpointCategory: String, CaseIterable, Identifiable {
         switch self {
         case .openAI: "OpenAI"
         case .anthropic: "Anthropic"
-        case .music: "Music"
-        case .video: "Video"
-        case .metrics: "Metrics"
+        case .music: String(localized: "Music")
+        case .video: String(localized: "Video")
+        case .metrics: String(localized: "Metrics")
         }
     }
 
@@ -1824,7 +1821,7 @@ private struct LogSearchField: View {
 }
 
 private struct LogToolbarActionButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     let hoverTint: Color
     let isDisabled: Bool
@@ -1872,7 +1869,7 @@ private struct LogToolbarActionButton: View {
 }
 
 private struct RuntimeInfoCard: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     let detail: String?
     let systemImage: String

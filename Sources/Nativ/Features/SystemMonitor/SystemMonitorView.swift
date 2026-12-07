@@ -16,17 +16,17 @@ private enum SystemMonitorDestination: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .overview:
-            "Overview"
+            String(localized: "Overview")
         case .cpu:
-            "CPU"
+            String(localized: "CPU")
         case .gpu:
-            "GPU"
+            String(localized: "GPU")
         case .memory:
-            "Memory"
+            String(localized: "Memory")
         case .disk:
-            "Disk"
+            String(localized: "Disk")
         case .sensors:
-            "Sensors"
+            String(localized: "Sensors")
         }
     }
 
@@ -255,7 +255,7 @@ private struct SystemOverviewPage: View {
     let snapshot: SystemMonitorSnapshot
 
     var body: some View {
-        SystemMonitorPage(title: "Overview", subtitle: "Hardware at a glance") {
+        SystemMonitorPage(title: "Overview", subtitle: String(localized: "Hardware at a glance")) {
             SystemPanel {
                 VStack(spacing: 14) {
                     SystemDeviceArtwork(identity: snapshot.identity)
@@ -288,7 +288,7 @@ private struct SystemOverviewPage: View {
                 SystemOverviewMetric(
                     title: "CPU",
                     value: SystemMonitorFormat.percent(snapshot.cpu.totalUsage),
-                    detail: "\(snapshot.identity.physicalCoreCount) cores",
+                    detail: String(localized: "\(snapshot.identity.physicalCoreCount) cores"),
                     icon: "cpu",
                     tint: SystemMonitorPalette.blue
                 )
@@ -302,7 +302,7 @@ private struct SystemOverviewPage: View {
                 SystemOverviewMetric(
                     title: "Memory",
                     value: SystemMonitorFormat.percent(snapshot.memory.usage),
-                    detail: "\(SystemMonitorFormat.memoryBytes(snapshot.memory.usedBytes)) used",
+                    detail: String(localized: "\(SystemMonitorFormat.memoryBytes(snapshot.memory.usedBytes)) used"),
                     icon: "memorychip",
                     tint: SystemMonitorPalette.positive
                 )
@@ -310,8 +310,8 @@ private struct SystemOverviewPage: View {
                     title: "Disk",
                     value: SystemMonitorFormat.optionalPercent(snapshot.disk.usage),
                     detail: snapshot.disk.availableBytes
-                        .map { "\(SystemMonitorFormat.bytes($0)) available" }
-                        ?? "Capacity unavailable",
+                        .map { String(localized: "\(SystemMonitorFormat.bytes($0)) available") }
+                        ?? String(localized: "Capacity unavailable"),
                     icon: "internaldrive",
                     tint: SystemMonitorPalette.orange
                 )
@@ -321,55 +321,55 @@ private struct SystemOverviewPage: View {
             adaptivePair {
                 SystemInfoCard(title: "Hardware") {
                     SystemInfoRow(
-                        "Processor",
+                        String(localized: "Processor"),
                         value: "\(snapshot.identity.chipName) · \(coreSummary)"
                     )
                     SystemInfoRow(
-                        "Memory",
+                        String(localized: "Memory"),
                         value: SystemMonitorFormat.memoryBytes(snapshot.memory.totalBytes)
                     )
                     SystemInfoRow(
-                        "Graphics",
+                        String(localized: "Graphics"),
                         value: graphicsSummary
                     )
                     SystemInfoRow(
-                        "Neural Engine",
+                        String(localized: "Neural Engine"),
                         value: snapshot.identity.aneCoreCount
-                            .map { "\($0) cores" } ?? NativFormatting.missingValue
+                            .map { String(localized: "\($0) cores") } ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Disk",
+                        String(localized: "Disk"),
                         value: snapshot.disk.totalBytes
                             .map {
                                 "\(snapshot.identity.disk.volumeName) · \(SystemMonitorFormat.bytes($0))"
                             }
-                            ?? "\(snapshot.identity.disk.volumeName) · Unavailable"
+                            ?? String(localized: "\(snapshot.identity.disk.volumeName) · Unavailable")
                     )
                     SystemInfoRow(
-                        "Display",
+                        String(localized: "Display"),
                         value: displaySummary
                     )
                 }
             } trailing: {
                 SystemInfoCard(title: "Device") {
-                    SystemInfoRow("Model identifier", value: snapshot.identity.modelIdentifier)
+                    SystemInfoRow(String(localized: "Model identifier"), value: snapshot.identity.modelIdentifier)
                     SystemInfoRow(
-                        "Model number",
+                        String(localized: "Model number"),
                         value: snapshot.identity.modelNumber ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Production year",
+                        String(localized: "Production year"),
                         value: snapshot.identity.productionYear.map(String.init)
                             ?? NativFormatting.missingValue
                     )
-                    SystemInfoRow("Serial number", value: snapshot.identity.serialNumber)
-                    SystemInfoRow("File system", value: snapshot.identity.disk.fileSystem)
+                    SystemInfoRow(String(localized: "Serial number"), value: snapshot.identity.serialNumber)
+                    SystemInfoRow(String(localized: "File system"), value: snapshot.identity.disk.fileSystem)
                     SystemInfoRow(
-                        "Storage health",
-                        value: snapshot.identity.disk.smartStatus ?? NativFormatting.missingValue
+                        String(localized: "Storage health"),
+                        value: snapshot.identity.disk.smartStatus?.uiLocalized ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Uptime",
+                        String(localized: "Uptime"),
                         value: SystemMonitorFormat.uptime(snapshot.uptime)
                     )
                 }
@@ -382,18 +382,18 @@ private struct SystemOverviewPage: View {
             || snapshot.identity.performanceCoreCount > 0 {
             return "\(snapshot.identity.efficiencyCoreCount)E / \(snapshot.identity.performanceCoreCount)P"
         }
-        return "\(snapshot.identity.physicalCoreCount) cores"
+        return String(localized: "\(snapshot.identity.physicalCoreCount) cores")
     }
 
     private var graphicsSummary: String {
         if let count = snapshot.identity.gpuCoreCount {
-            return "\(snapshot.identity.gpuName) · \(count) cores"
+            return String(localized: "\(snapshot.identity.gpuName) · \(count) cores")
         }
         return snapshot.identity.gpuName
     }
 
     private var gpuDetail: String {
-        snapshot.identity.gpuCoreCount.map { "\($0) cores" } ?? snapshot.identity.gpuName
+        snapshot.identity.gpuCoreCount.map { String(localized: "\($0) cores") } ?? snapshot.identity.gpuName
     }
 
     private var displaySummary: String {
@@ -449,10 +449,10 @@ private struct SystemSensorsPage: View {
                 )
                 SystemOverviewMetric(
                     title: "Thermal pressure",
-                    value: snapshot.thermal.thermalPressureLabel,
+                    value: snapshot.thermal.thermalPressureLabel.uiLocalized,
                     detail: snapshot.thermal.thermalPressure == .nominal
-                        ? "Not throttling"
-                        : "Throttling likely",
+                        ? String(localized: "Not throttling")
+                        : String(localized: "Throttling likely"),
                     icon: "gauge.with.dots.needle.67percent",
                     tint: pressureTint
                 )
@@ -463,7 +463,7 @@ private struct SystemSensorsPage: View {
                 title: "Temperature History",
                 samples: temperatureHistory,
                 color: SystemMonitorPalette.red,
-                seriesName: "Die temperature",
+                seriesName: String(localized: "Die temperature"),
                 format: { SystemMonitorFormat.celsius($0) },
                 axisStep: 10,
                 axisMinimum: 60,
@@ -482,22 +482,22 @@ private struct SystemSensorsPage: View {
 
             adaptivePair {
                 SystemInfoCard(title: "Power Breakdown") {
-                    SystemInfoRow("CPU", value: SystemMonitorFormat.watts(snapshot.power.cpuWatts))
-                    SystemInfoRow("GPU", value: SystemMonitorFormat.watts(snapshot.power.gpuWatts))
+                    SystemInfoRow(String(localized: "CPU"), value: SystemMonitorFormat.watts(snapshot.power.cpuWatts))
+                    SystemInfoRow(String(localized: "GPU"), value: SystemMonitorFormat.watts(snapshot.power.gpuWatts))
                     SystemInfoRow(
-                        "Neural Engine",
+                        String(localized: "Neural Engine"),
                         value: SystemMonitorFormat.watts(snapshot.power.aneWatts)
                     )
                     SystemInfoRow(
-                        "Memory",
+                        String(localized: "Memory"),
                         value: SystemMonitorFormat.watts(snapshot.power.dramWatts)
                     )
                     SystemInfoRow(
-                        "SoC package",
+                        String(localized: "SoC package"),
                         value: SystemMonitorFormat.watts(snapshot.power.socWatts)
                     )
                     SystemInfoRow(
-                        "System input",
+                        String(localized: "System input"),
                         value: SystemMonitorFormat.watts(snapshot.power.systemInputWatts)
                     )
                 }
@@ -509,18 +509,18 @@ private struct SystemSensorsPage: View {
                             id: \.offset
                         ) { index, rpm in
                             SystemInfoRow(
-                                "Fan \(index + 1)",
+                                String(localized: "Fan \(index + 1)"),
                                 value: SystemMonitorFormat.rpm(rpm)
                             )
                         }
                     } else {
-                        SystemInfoRow("Fans", value: "Fanless design")
+                        SystemInfoRow(String(localized: "Fans"), value: String(localized: "Fanless design"))
                     }
                     SystemInfoRow(
-                        "Thermal pressure",
-                        value: snapshot.thermal.thermalPressureLabel
+                        String(localized: "Thermal pressure"),
+                        value: snapshot.thermal.thermalPressureLabel.uiLocalized
                     )
-                    SystemInfoRow("Sensors", value: "\(snapshot.thermal.sensors.count)")
+                    SystemInfoRow(String(localized: "Sensors"), value: "\(snapshot.thermal.sensors.count)")
                 }
             }
 
@@ -549,14 +549,14 @@ private struct SystemSensorsPage: View {
 
     private var subtitle: String {
         guard let temperature = snapshot.thermal.dieTemperatureCelsius else {
-            return "Temperature, power, and cooling"
+            return String(localized: "Temperature, power, and cooling")
         }
-        return "\(SystemMonitorFormat.celsius(temperature)) · \(snapshot.thermal.sensors.count) sensors"
+        return String(localized: "\(SystemMonitorFormat.celsius(temperature)) · \(snapshot.thermal.sensors.count) sensors")
     }
 
     private var fanDetail: String {
-        guard snapshot.thermal.hasFans else { return "Fanless design" }
-        return "\(snapshot.thermal.fanSpeedsRPM.count) fans"
+        guard snapshot.thermal.hasFans else { return String(localized: "Fanless design") }
+        return String(localized: "\(snapshot.thermal.fanSpeedsRPM.count) fans")
     }
 
     private var pressureTint: Color {
@@ -950,7 +950,7 @@ private struct SystemCPUPage: View {
     var body: some View {
         SystemMonitorPage(
             title: "CPU",
-            subtitle: "\(snapshot.identity.chipName) · \(snapshot.identity.physicalCoreCount) cores"
+            subtitle: String(localized: "\(snapshot.identity.chipName) · \(snapshot.identity.physicalCoreCount) cores")
         ) {
             SystemPanel {
                 HStack(spacing: 24) {
@@ -1003,7 +1003,7 @@ private struct SystemCPUPage: View {
             }
 
             SystemPercentHistoryChart(
-                title: "Usage History",
+                title: String(localized: "Usage History"),
                 samples: history,
                 color: SystemMonitorPalette.blue
             )
@@ -1041,10 +1041,10 @@ private struct SystemCPUPage: View {
 
     private func coreTitle(_ index: Int) -> String {
         if isEfficiencyCore(index) {
-            return "Efficiency core \(index + 1)"
+            return String(localized: "Efficiency core \(index + 1)")
         }
         let performanceIndex = index - snapshot.identity.efficiencyCoreCount + 1
-        return "Performance core \(max(performanceIndex, 1))"
+        return String(localized: "Performance core \(max(performanceIndex, 1))")
     }
 }
 
@@ -1095,13 +1095,13 @@ private struct SystemGPUPage: View {
 
             adaptivePair {
                 SystemPercentHistoryChart(
-                    title: "GPU Utilization History",
+                    title: String(localized: "GPU Utilization History"),
                     samples: gpuHistory,
                     color: SystemMonitorPalette.blue
                 )
             } trailing: {
                 SystemPercentHistoryChart(
-                    title: "Neural Engine Utilization History",
+                    title: String(localized: "Neural Engine Utilization History"),
                     samples: aneHistory,
                     color: SystemMonitorPalette.orange
                 )
@@ -1113,7 +1113,7 @@ private struct SystemGPUPage: View {
 
     private var gpuTitle: String {
         if let count = snapshot.identity.gpuCoreCount {
-            return "\(snapshot.identity.gpuName) · \(count) cores"
+            return String(localized: "\(snapshot.identity.gpuName) · \(count) cores")
         }
         return snapshot.identity.gpuName
     }
@@ -1127,7 +1127,7 @@ private struct SystemMemoryPage: View {
     var body: some View {
         SystemMonitorPage(
             title: "Memory",
-            subtitle: "\(SystemMonitorFormat.memoryBytes(snapshot.memory.totalBytes)) unified memory"
+            subtitle: String(localized: "\(SystemMonitorFormat.memoryBytes(snapshot.memory.totalBytes)) unified memory")
         ) {
             SystemPanel {
                 HStack(spacing: 24) {
@@ -1184,16 +1184,16 @@ private struct SystemMemoryPage: View {
             }
 
             SystemPercentHistoryChart(
-                title: "Memory Usage History",
+                title: String(localized: "Memory Usage History"),
                 samples: memoryHistory,
                 color: SystemMonitorPalette.blue
             )
 
             SystemPercentHistoryChart(
-                title: "Swap History",
+                title: String(localized: "Swap History"),
                 samples: swapHistory,
                 color: SystemMonitorPalette.purple,
-                footer: "\(SystemMonitorFormat.memoryBytes(snapshot.memory.swapUsedBytes)) of \(SystemMonitorFormat.memoryBytes(snapshot.memory.swapTotalBytes))"
+                footer: String(localized: "\(SystemMonitorFormat.memoryBytes(snapshot.memory.swapUsedBytes)) of \(SystemMonitorFormat.memoryBytes(snapshot.memory.swapTotalBytes))")
             )
         }
     }
@@ -1306,92 +1306,92 @@ private struct SystemDiskPage: View {
             adaptivePair {
                 SystemInfoCard(title: "Details") {
                     SystemInfoRow(
-                        "Read",
+                        String(localized: "Read"),
                         value: SystemMonitorFormat.byteRate(snapshot.disk.readBytesPerSecond),
                         color: SystemMonitorPalette.blue
                     )
                     SystemInfoRow(
-                        "Write",
+                        String(localized: "Write"),
                         value: SystemMonitorFormat.byteRate(snapshot.disk.writeBytesPerSecond),
                         color: SystemMonitorPalette.red
                     )
                     SystemInfoRow(
-                        "Total read since boot",
+                        String(localized: "Total read since boot"),
                         value: SystemMonitorFormat.bytes(snapshot.disk.cumulativeReadBytes)
                     )
                     SystemInfoRow(
-                        "Total written since boot",
+                        String(localized: "Total written since boot"),
                         value: SystemMonitorFormat.bytes(snapshot.disk.cumulativeWriteBytes)
                     )
                     SystemInfoRow(
-                        "Model",
-                        value: snapshot.identity.disk.model
+                        String(localized: "Model"),
+                        value: snapshot.identity.disk.model.uiLocalized
                     )
                     SystemInfoRow(
-                        "Connection type",
-                        value: snapshot.identity.disk.connection
+                        String(localized: "Connection type"),
+                        value: snapshot.identity.disk.connection.uiLocalized
                     )
                     SystemInfoRow(
-                        "BSD name",
+                        String(localized: "BSD name"),
                         value: snapshot.identity.disk.deviceIdentifier
                     )
                     SystemInfoRow(
-                        "Encrypted",
+                        String(localized: "Encrypted"),
                         value: SystemMonitorFormat.boolean(snapshot.identity.disk.isEncrypted)
                     )
                     SystemInfoRow(
-                        "Writable",
+                        String(localized: "Writable"),
                         value: SystemMonitorFormat.boolean(snapshot.identity.disk.isWritable)
                     )
                 }
             } trailing: {
                 SystemInfoCard(title: "SMART") {
                     SystemInfoRow(
-                        "Status",
-                        value: snapshot.identity.disk.smartStatus ?? NativFormatting.missingValue
+                        String(localized: "Status"),
+                        value: snapshot.identity.disk.smartStatus?.uiLocalized ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Total read",
+                        String(localized: "Total read"),
                         value: snapshot.identity.disk.lifetimeReadBytes
                             .map(SystemMonitorFormat.bytes) ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Total written",
+                        String(localized: "Total written"),
                         value: snapshot.identity.disk.lifetimeWrittenBytes
                             .map(SystemMonitorFormat.bytes) ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Temperature",
+                        String(localized: "Temperature"),
                         value: snapshot.identity.disk.temperatureCelsius
                             .map { "\($0)°C" } ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Health",
+                        String(localized: "Health"),
                         value: snapshot.identity.disk.healthPercent
                             .map { "\($0)%" } ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Power cycles",
+                        String(localized: "Power cycles"),
                         value: snapshot.identity.disk.powerCycles
                             .map(SystemMonitorFormat.integer) ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Power on hours",
+                        String(localized: "Power on hours"),
                         value: snapshot.identity.disk.powerOnHours
                             .map(SystemMonitorFormat.integer) ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Available spare",
+                        String(localized: "Available spare"),
                         value: snapshot.identity.disk.availableSparePercent
                             .map { "\($0)%" } ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Unsafe shutdowns",
+                        String(localized: "Unsafe shutdowns"),
                         value: snapshot.identity.disk.unsafeShutdowns
                             .map(SystemMonitorFormat.integer) ?? NativFormatting.missingValue
                     )
                     SystemInfoRow(
-                        "Media errors",
+                        String(localized: "Media errors"),
                         value: snapshot.identity.disk.mediaErrors
                             .map(SystemMonitorFormat.integer) ?? NativFormatting.missingValue
                     )
@@ -1407,7 +1407,7 @@ private struct SystemDiskPage: View {
 }
 
 private struct SystemMonitorPage<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let subtitle: String
     @ViewBuilder let content: Content
 
@@ -1444,7 +1444,7 @@ private struct SystemPanel<Content: View>: View {
 }
 
 private struct SystemOverviewMetric: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     let detail: String
     let icon: String
@@ -1479,7 +1479,7 @@ private struct SystemOverviewMetric: View {
 }
 
 private struct SystemInfoCard<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -1535,7 +1535,7 @@ private struct SystemInfoRow: View {
 private struct SystemUsageGauge: View {
     let value: Double?
     let tint: Color
-    let label: String
+    let label: LocalizedStringKey
 
     var body: some View {
         Gauge(value: value ?? 0) {
@@ -1566,7 +1566,7 @@ private struct SystemMemoryPressureRing: View {
         .frame(width: 90)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Memory pressure \(memory.pressureLabel), \(SystemMonitorFormat.percent(memory.usage)) used"
+            "Memory pressure \(memory.pressureLabel.uiLocalized), \(SystemMonitorFormat.percent(memory.usage)) used"
         )
     }
 
@@ -1583,7 +1583,7 @@ private struct SystemMemoryPressureRing: View {
 }
 
 private struct SystemLegendItem: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     let color: Color
 
@@ -1604,7 +1604,7 @@ private struct SystemLegendItem: View {
 }
 
 private struct SystemLabeledProgress: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: Double?
     let tint: Color
 
@@ -1809,7 +1809,7 @@ private struct SystemDiskHistoryChart: View {
                         LineMark(
                             x: .value("Time", sample.recordedAt),
                             y: .value("Bytes per second", sample.value),
-                            series: .value("Series", "Read")
+                            series: .value("Series", String(localized: "Read"))
                         )
                         .foregroundStyle(SystemMonitorPalette.blue)
                         .interpolationMethod(.catmullRom)
@@ -1818,7 +1818,7 @@ private struct SystemDiskHistoryChart: View {
                         LineMark(
                             x: .value("Time", sample.recordedAt),
                             y: .value("Bytes per second", sample.value),
-                            series: .value("Series", "Write")
+                            series: .value("Series", String(localized: "Write"))
                         )
                         .foregroundStyle(SystemMonitorPalette.red)
                         .interpolationMethod(.catmullRom)
@@ -1909,7 +1909,7 @@ private struct SystemDiskHistoryChart: View {
         if let read = readSamples.nearest(to: date) {
             rows.append(
                 SystemChartHoverRow(
-                    title: "Read",
+                    title: String(localized: "Read"),
                     value: SystemMonitorFormat.byteRate(read.value),
                     color: SystemMonitorPalette.blue
                 )
@@ -1918,7 +1918,7 @@ private struct SystemDiskHistoryChart: View {
         if let write = writeSamples.nearest(to: date) {
             rows.append(
                 SystemChartHoverRow(
-                    title: "Write",
+                    title: String(localized: "Write"),
                     value: SystemMonitorFormat.byteRate(write.value),
                     color: SystemMonitorPalette.red
                 )
@@ -1945,7 +1945,7 @@ private struct SystemFPSHistoryChart: View {
             title: "FPS History",
             samples: samples,
             color: SystemMonitorPalette.blue,
-            seriesName: "Frame rate",
+            seriesName: String(localized: "Frame rate"),
             format: { SystemMonitorFormat.framesPerSecond($0) },
             axisStep: 30,
             axisMinimum: 30
@@ -1956,7 +1956,7 @@ private struct SystemFPSHistoryChart: View {
 /// History chart for a quantity measured in its own units rather than as a percentage.
 /// Shared by frame rate, temperature, and power.
 private struct SystemValueHistoryChart: View {
-    let title: String
+    let title: LocalizedStringKey
     let samples: [SystemHistorySample]
     let color: Color
     /// Row label shown in the hover tooltip.
@@ -2363,7 +2363,7 @@ private enum SystemMonitorFormat {
 
     static func boolean(_ value: Bool?) -> String {
         guard let value else { return NativFormatting.missingValue }
-        return value ? "Yes" : "No"
+        return value ? String(localized: "Yes") : String(localized: "No")
     }
 
     static func integer(_ value: UInt64) -> String {
@@ -2386,7 +2386,7 @@ private struct MenuBarCustomizationMenuControl: NSViewRepresentable {
         button.focusRingType = .none
         button.target = context.coordinator
         button.action = #selector(Coordinator.showMenu(_:))
-        button.setAccessibilityLabel("Customize Menu Bar")
+        button.setAccessibilityLabel(String(localized: "Customize Menu Bar"))
         return button
     }
 
@@ -2442,9 +2442,9 @@ private struct MenuBarCustomizationMenuControl: NSViewRepresentable {
             let menu = NSMenu()
             menu.autoenablesItems = false
 
-            menu.addItem(.sectionHeader(title: "Menu Bar"))
+            menu.addItem(.sectionHeader(title: String(localized: "Menu Bar")))
             menu.addItem(menuItem(
-                title: "Amsi Nativ Icon",
+                title: String(localized: "Amsi Nativ Icon"),
                 systemImage: SystemMenuBarMetric.nativ.systemImage,
                 optionID: SystemMenuBarMetric.nativ.rawValue,
                 isSelected: preferences.items.isEmpty

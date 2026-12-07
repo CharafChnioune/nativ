@@ -14,18 +14,18 @@ enum SystemMenuBarMetric: String, CaseIterable, Identifiable {
         case .nativ:
             "Amsi Nativ"
         case .cpu:
-            "CPU"
+            String(localized: "CPU")
         case .gpu:
-            "GPU"
+            String(localized: "GPU")
         case .ram:
-            "Memory"
+            String(localized: "Memory")
         }
     }
 
     var menuBarLabel: String {
         switch self {
         case .ram:
-            "MEM"
+            String(localized: "MEM")
         default:
             title
         }
@@ -66,9 +66,9 @@ enum SystemMenuBarStyle: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .percentage:
-            "Percentage"
+            String(localized: "Percentage")
         case .graph:
-            "Mini graph"
+            String(localized: "Mini graph")
         case .gigabytes:
             "GB"
         }

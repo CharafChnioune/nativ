@@ -84,9 +84,9 @@ struct SystemPowerMetrics: Equatable, Sendable {
     }
 
     var headlineLabel: String {
-        if socWatts != nil { return "SoC package" }
-        if systemInputWatts != nil { return "System input" }
-        return "GPU"
+        if socWatts != nil { return String(localized: "SoC package") }
+        if systemInputWatts != nil { return String(localized: "System input") }
+        return String(localized: "GPU")
     }
 }
 
