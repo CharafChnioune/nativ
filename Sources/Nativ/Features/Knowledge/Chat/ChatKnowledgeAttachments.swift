@@ -42,7 +42,7 @@ enum ChatKnowledgeAttachments {
 
     static func validation(for attachment: ChatImageAttachment) -> ChatAttachmentValidation {
         guard attachment.assetFileURL != nil else {
-            return .blocked(message: "“\(attachment.filename)” is larger than 2 GB. Add it to a library on the Knowledge page instead: there the file stays where it is.")
+            return .blocked(message: String(localized: "“\(attachment.filename)” is larger than 2 GB. Add it to a library on the Knowledge page instead: there the file stays where it is."))
         }
         return .ready
     }

@@ -73,7 +73,7 @@ struct GenerationSetupView: View {
             }
             if let profile {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("\(profile.readinessLabel) · \(profile.qualification)").font(.headline)
+                    Text("\(profile.readinessLabel) · \(profile.qualification.uiLocalized)").font(.headline)
                     if let reason = profile.localizedUnavailableReason { Text(reason).foregroundStyle(.secondary) }
                     Text("Model: \(profile.model)\nProfile revision: \(profile.profileRevision)").font(.caption).textSelection(.enabled)
                     if let attribution = profile.attribution { Text(attribution).font(.caption) }
@@ -96,7 +96,7 @@ struct GenerationSetupView: View {
                     }
                     if profile.deployment != "local" {
                         if let retention = profile.capabilities["provider_storage"]?.stringValue {
-                            Text(retention).font(.caption).foregroundStyle(.secondary)
+                            Text(retention.uiLocalized).font(.caption).foregroundStyle(.secondary)
                         }
                         Text("Anyone with your Amsi Nativ server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks.")
                             .font(.caption).foregroundStyle(.secondary)
@@ -121,7 +121,7 @@ struct GenerationSetupView: View {
                 }
             }
             if busy { ProgressView().controlSize(.small) }
-            if let status { Text(status).font(.callout).textSelection(.enabled) }
+            if let status { Text(status.uiLocalized).font(.callout).textSelection(.enabled) }
             if let items = runtimes["items"]?.arrayValue {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     if let values = item.objectValue, selectedID.isEmpty || values["profile_id"]?.stringValue == selectedID {
@@ -221,7 +221,7 @@ struct GenerationSetupView: View {
                 }
             }
             _ = try await client.updateConfiguration(profileID: profile.id, values: values)
-            status = "Configuration saved. Restart the embedded server if its provider key changed."
+            status = String(localized: "Configuration saved. Restart the embedded server if its provider key changed.")
             await library.refresh()
         } catch { status = error.localizedDescription }
     }
@@ -231,7 +231,7 @@ struct GenerationSetupView: View {
         do {
             // Runtime identity comes from the immutable server catalogue, never user input.
             guard let id = profile.runtime else {
-                status = "The server did not provide a managed runtime for this profile."; return
+                status = String(localized: "The server did not provide a managed runtime for this profile."); return
             }
             _ = try await client.runtimeAction(id: id, action: action, profileID: profile.id)
             await load(); await library.refresh()
@@ -245,22 +245,22 @@ private struct GenerationRuntimeStatusRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(values["profile_id"]?.stringValue ?? "Runtime").font(.caption.weight(.semibold))
+                Text(values["profile_id"]?.stringValue ?? String(localized: "Runtime")).font(.caption.weight(.semibold))
                 Spacer()
-                Text((values["status"]?.stringValue ?? "unknown").replacingOccurrences(of: "_", with: " ").capitalized).font(.caption)
+                Text((values["status"]?.stringValue ?? "unknown").replacingOccurrences(of: "_", with: " ").capitalized.uiLocalized).font(.caption)
             }
-            if let stage = values["stage"]?.stringValue { Text(stage.replacingOccurrences(of: "_", with: " ").capitalized).font(.caption).foregroundStyle(.secondary) }
+            if let stage = values["stage"]?.stringValue { Text(stage.replacingOccurrences(of: "_", with: " ").capitalized.uiLocalized).font(.caption).foregroundStyle(.secondary) }
             if let progress = values["progress"]?.numberValue, progress.isFinite, (0...1).contains(progress) { ProgressView(value: progress) }
             if let bytes = values["required_model_bytes"]?.numberValue {
-                Text("Model components: " + ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)).font(.caption)
+                Text("Model components: \(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))").font(.caption)
             }
-            if let error = values["error"]?.objectValue?["message"]?.stringValue { Text(error).font(.caption).foregroundStyle(.orange) }
+            if let error = values["error"]?.objectValue?["message"]?.stringValue { Text(error.uiLocalized).font(.caption).foregroundStyle(.orange) }
             DisclosureGroup("Components and licenses") {
                 VStack(alignment: .leading, spacing: 5) {
                     ForEach(Array((values["components"]?.arrayValue ?? []).enumerated()), id: \.offset) { _, component in
                         if let component = component.objectValue {
                             HStack {
-                                Text(component["name"]?.stringValue ?? component["path"]?.stringValue ?? "Component").lineLimit(2)
+                                Text(component["name"]?.stringValue ?? component["path"]?.stringValue ?? String(localized: "Component")).lineLimit(2)
                                 Spacer()
                                 if let bytes = component["bytes"]?.numberValue { Text(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)) }
                             }

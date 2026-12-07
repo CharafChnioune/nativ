@@ -15,7 +15,7 @@ struct AudioSessionLease: Hashable, Sendable {
 }
 struct AudioSessionConflict: LocalizedError {
     let ownerName: String
-    var errorDescription: String? { "Audio is in use by \(ownerName). Stop that activity before starting another recording or playback." }
+    var errorDescription: String? { String(localized: "Audio is in use by \(ownerName). Stop that activity before starting another recording or playback.") }
 }
 
 /// App-scoped foreground ownership. All mutation and passive-listener handoff run on MainActor.

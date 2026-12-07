@@ -39,7 +39,7 @@ final class GenerationLibraryObserver: ObservableObject {
         if newConnection == nil, let profileID, profileID == activeProfileID, connection != nil {
             observation?.cancel(); epoch = UUID(); isConnected = false
             GenerationToolAvailability.shared.set(modality, ready: false)
-            errorMessage = "Server is stopped. Cached originals remain available."
+            errorMessage = String(localized: "Server is stopped. Cached originals remain available.")
             return
         }
         if let connection, let newConnection, activeProfileID == profileID, isConnected, connection.baseURL == newConnection.baseURL, connection.apiKey == newConnection.apiKey { return }
@@ -137,7 +137,7 @@ final class GenerationLibraryObserver: ObservableObject {
         } catch { if epoch == token { isConnected = false; GenerationToolAvailability.shared.set(modality, ready: false); recordFailure(error) } }
     }
     func submit(_ request: [String: GenerationJSONValue], intentID: String) async throws -> GenerationJob {
-        guard isConnected, let client, let storeID, let connectionID else { throw GenerationAPIError(code: "not_connected", message: "Start the server and connect to its media library first.") }
+        guard isConnected, let client, let storeID, let connectionID else { throw GenerationAPIError(code: "not_connected", message: String(localized: "Start the server and connect to its media library first.")) }
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         let intent = try await journal.freeze(id: intentID, storeID: storeID, connectionID: connectionID, modality: modality.rawValue, request: encoder.encode(request))
         if let id = intent.jobID { return try await client.job(id: id) }
@@ -253,7 +253,7 @@ final class GenerationLibraryObserver: ObservableObject {
         case "authentication_required": return String(localized: "The server has no API token. Set one in Dev → Developer.")
         case "unauthorized": return String(localized: "The server rejected the API token. Check it in Dev → Developer, or connect a remote server again with its key.")
         case "unreachable": return String(localized: "Can't reach the server at \(connection?.baseURL.absoluteString ?? ""). Amsi Nativ keeps trying.")
-        default: return String(localized: "The media library reported a problem: \(errorMessage ?? "")")
+        default: return String(localized: "The media library reported a problem: \(errorMessage?.uiLocalized ?? "")")
         }
     }
 

@@ -762,7 +762,7 @@ struct NativTintedIconTile: View {
 /// the standard dismiss affordance for Nativ's popovers and sheets.
 struct NativHoverCloseButton: View {
     let action: () -> Void
-    var help: String = "Close"
+    var help: String = String(localized: "Close")
 
     @State private var hovering = false
 

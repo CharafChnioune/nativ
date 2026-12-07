@@ -29,7 +29,7 @@ struct ImageGenerationView: View {
                     viewModel: viewModel,
                     localModels: localLibrary.models,
                     isScanningForModels: localLibrary.isScanning,
-                    modelScanError: localLibrary.error,
+                    modelScanError: localLibrary.error?.uiLocalized,
                     workspaceMode: workspaceMode,
                     onSelectWorkspaceMode: onSelectWorkspaceMode,
                     onExploreImageModels: onExploreImageModels
@@ -259,8 +259,8 @@ private struct ImageGenerationComposer: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!viewModel.isGenerating && !canSubmit)
-                    .help(viewModel.isGenerating ? "Stop" : actionHelp)
-                    .accessibilityLabel(viewModel.isGenerating ? "Stop" : actionHelp)
+                    .help(viewModel.isGenerating ? String(localized: "Stop") : actionHelp)
+                    .accessibilityLabel(viewModel.isGenerating ? String(localized: "Stop") : actionHelp)
                 }
                 .padding(.leading, 10)
                 .padding(.trailing, 12)
@@ -328,11 +328,11 @@ private struct ImageGenerationComposer: View {
 
     private var placeholder: String {
         if selectedModelIsEditOnly && !viewModel.nextRequestIsEdit {
-            return "Add a reference image to use this edit model"
+            return String(localized: "Add a reference image to use this edit model")
         }
         return viewModel.nextRequestIsEdit
-            ? "Describe how to change the image"
-            : "Describe an image to create"
+            ? String(localized: "Describe how to change the image")
+            : String(localized: "Describe an image to create")
     }
 
     private var editorHeight: CGFloat {
@@ -341,7 +341,7 @@ private struct ImageGenerationComposer: View {
 
     private var modelLabel: String {
         guard let selectedModelID else {
-            return "Choose Model"
+            return String(localized: "Choose Model")
         }
         return selectedModelID.split(separator: "/").last.map(String.init)
             ?? selectedModelID
@@ -366,7 +366,7 @@ private struct ImageGenerationComposer: View {
             helpText: modelPickerHelp,
             accessibilityValue: modelLabel,
             shortcutLabel: "⌃⇧M",
-            emptyStateActionTitle: "Browse Image Models…",
+            emptyStateActionTitle: String(localized: "Browse Image Models…"),
             onEmptyStateAction: onExploreImageModels,
             onSelectModel: selectImageModel,
             onSwitchModel: selectImageModel
@@ -416,30 +416,30 @@ private struct ImageGenerationComposer: View {
 
     private var localModelStatusLabel: String {
         if isScanningForModels {
-            return "Scanning for models…"
+            return String(localized: "Scanning for models…")
         }
-        return modelScanError ?? "No compatible image models"
+        return modelScanError ?? String(localized: "No compatible image models")
     }
 
     private var modelPickerHelp: String {
         if viewModel.isGenerating || model.inferenceActivityInProgress {
-            return "Models can’t be changed while a response is being generated."
+            return String(localized: "Models can’t be changed while a response is being generated.")
         }
         if model.isModelLoading {
-            return model.modelLoadingStatusText ?? "Loading \(modelLabel)"
+            return model.modelLoadingStatusText ?? String(localized: "Loading \(modelLabel)")
         }
         if selectedModelIsEditOnly {
-            return "This model loads on demand when you edit an image"
+            return String(localized: "This model loads on demand when you edit an image")
         }
-        return "Change image model"
+        return String(localized: "Change image model")
     }
 
     private var unavailableReason: String? {
         if !model.isRunning {
-            return "Server is stopped."
+            return String(localized: "Server is stopped.")
         }
         if viewModel.isCurrentSessionActiveInAnotherWindow {
-            return "This image session is active in another window."
+            return String(localized: "This image session is active in another window.")
         }
         return nil
     }
@@ -450,11 +450,11 @@ private struct ImageGenerationComposer: View {
 
     private var actionHelp: String {
         if selectedModelIsEditOnly && !viewModel.nextRequestIsEdit {
-            return "Add a reference image to use this edit model"
+            return String(localized: "Add a reference image to use this edit model")
         }
         return viewModel.nextRequestIsEdit
-            ? "Edit image (Return)"
-            : "Generate image (Return)"
+            ? String(localized: "Edit image (Return)")
+            : String(localized: "Generate image (Return)")
     }
 
     private func submit() {
@@ -710,13 +710,13 @@ private struct ImageGenerationTurnView: View {
         case .inProgress:
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
-                Text(progressText ?? (turn.isEdit ? "Editing image…" : "Generating image…"))
+                Text(progressText ?? (turn.isEdit ? String(localized: "Editing image…") : String(localized: "Generating image…")))
                     .foregroundStyle(.secondary)
             }
             .padding(.vertical, 12)
 
         case .failed, .cancelled:
-            Label(turn.errorMessage ?? "Image generation failed.", systemImage: "exclamationmark.triangle")
+            Label(turn.errorMessage?.uiLocalized ?? String(localized: "Image generation failed."), systemImage: "exclamationmark.triangle")
                 .foregroundStyle(turn.status == .cancelled ? .secondary : Color.orange)
                 .textSelection(.enabled)
                 .padding(.vertical, 12)

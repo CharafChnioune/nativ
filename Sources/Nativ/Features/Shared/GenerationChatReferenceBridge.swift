@@ -54,7 +54,7 @@ final class GenerationChatReferenceBridge {
                     try await outbox.unlink(id: id); continue
                 }
                 latest.messages[index].generationAssets.append(service)
-                guard store.saveSession(latest) else { throw GenerationAPIError(code: "chat_save_failed", message: "The chat media attachment could not be saved. Its reservation remains protected.", retryable: true) }
+                guard store.saveSession(latest) else { throw GenerationAPIError(code: "chat_save_failed", message: String(localized: "The chat media attachment could not be saved. Its reservation remains protected."), retryable: true) }
                 sessions[sessionIndex] = latest; savedIDs.insert(id)
                 try await outbox.localCommit(id: id)
                 changes.send(.chatSession(latest.id), originWindowID: origin)
