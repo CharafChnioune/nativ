@@ -489,6 +489,10 @@ final class NativModel: ChatModelSwitchingSurface {
                 if ServerPortProbe.availability(host: target.serverHost, port: target.serverPort) == .addressInUse {
                     throw NativError.portInUse(host: target.serverHost, port: target.serverPort)
                 }
+                let freed = NativSettings.sweepPromptCache()
+                if freed > 0 {
+                    appendLog("\nRemoved \(ByteCountFormatter.string(fromByteCount: freed, countStyle: .file)) of prompt cache that was not used recently.\n")
+                }
             }
             var launchEnvironment = settings.launchEnvironment
             launchEnvironment["MLX_PLATFORM_ANALYTICS_DB_PATH"] = currentAnalyticsDatabaseURL().path

@@ -1012,6 +1012,35 @@ final class NativSettingsTests: XCTestCase {
         XCTAssertNil(NativSettings().launchEnvironment["NATIV_MODEL_CONFIGS"])
     }
 
+    func testPromptCacheSweepRemovesIdleThenLeastRecentlyUsedAndKeepsTheNewest() throws {
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent("apc-\(UUID().uuidString)")
+        defer { try? files.removeItem(at: root) }
+        let now = Date()
+        func folder(_ name: String, file: String = "shard.safetensors", bytes: Int, daysAgo: Double) throws -> URL {
+            let url = root.appendingPathComponent(name)
+            try files.createDirectory(at: url, withIntermediateDirectories: true)
+            try Data(count: bytes).write(to: url.appendingPathComponent(file))
+            try files.setAttributes([.modificationDate: now.addingTimeInterval(-daysAgo * 86_400)], ofItemAtPath: url.appendingPathComponent(file).path)
+            return url
+        }
+        let idle = try folder("idle", bytes: 10, daysAgo: 40)
+        let older = try folder("older", bytes: 60, daysAgo: 2)
+        let recent = try folder("recent", bytes: 60, daysAgo: 1)
+        let newest = try folder("newest", bytes: 60, daysAgo: 0)
+        let notACache = try folder("documents", file: "notes.txt", bytes: 500, daysAgo: 90)
+
+        XCTAssertEqual(NativSettings.sweepPromptCache(root: root, capBytes: 130, now: now), 70)
+        XCTAssertFalse(files.fileExists(atPath: idle.path), "unused for longer than the idle limit")
+        XCTAssertFalse(files.fileExists(atPath: older.path), "least recently used while the total exceeded the cap")
+        XCTAssertTrue(files.fileExists(atPath: recent.path))
+        XCTAssertTrue(files.fileExists(atPath: notACache.path), "a folder with other files is never touched")
+
+        XCTAssertEqual(NativSettings.sweepPromptCache(root: root, capBytes: 1, now: now), 60)
+        XCTAssertTrue(files.fileExists(atPath: newest.path), "the newest stays even when it alone exceeds the cap")
+        XCTAssertEqual(NativSettings.sweepPromptCache(root: nil), 0)
+    }
+
     private func temporarySettingsURL() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
