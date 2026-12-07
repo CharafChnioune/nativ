@@ -270,6 +270,22 @@
         }
       }
     },
+    "%@ is not ready: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is not ready: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is niet gereed: %@"
+          }
+        }
+      }
+    },
     "%@ is used in other recordings, but has no voice sample to compare with." : {
       "localizations" : {
         "nl" : {
@@ -316,16 +332,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ prompttokens in totaal"
-          }
-        }
-      }
-    },
-    "%@ providers and runtimes" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ providers en runtimes"
           }
         }
       }
@@ -446,6 +452,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %@ · %@"
+          }
+        }
+      }
+    },
+    "%@ · Canonical" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · canoniek"
           }
         }
       }
@@ -714,22 +730,52 @@
         }
       }
     },
-    "%lld files" : {
+    "%lld downloads" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld bestanden"
+            "value" : "%lld downloads"
           }
         }
       }
     },
-    "%lld fit" : {
+    "%lld files" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        },
         "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld passend"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bestand"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bestanden"
+                }
+              }
+            }
           }
         }
       }
@@ -766,6 +812,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld regels toegevoegd, %lld regels verwijderd"
+          }
+        }
+      }
+    },
+    "%lld messages" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld message"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld messages"
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bericht"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld berichten"
+                }
+              }
+            }
           }
         }
       }
@@ -1060,18 +1146,22 @@
         }
       }
     },
-    "%lld%@ messages · %lld%@ files" : {
+    "%lld+ files" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld%2$@ messages · %3$lld%4$@ files"
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld%@ berichten · %lld%@ bestanden"
+            "value" : "%lld+ bestanden"
+          }
+        }
+      }
+    },
+    "%lld+ messages" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld+ berichten"
           }
         }
       }
@@ -1264,6 +1354,16 @@
         }
       }
     },
+    "A private credential for the local speech helper could not be created." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er kon geen privésleutel voor de lokale spraakhulp worden aangemaakt."
+          }
+        }
+      }
+    },
     "A reranker reads the best results again and puts the most relevant first." : {
       "localizations" : {
         "nl" : {
@@ -1314,6 +1414,17 @@
         }
       }
     },
+    "ACE-Step is disabled in this build: its runtime runs PyTorch on MPS instead of MLX." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ACE-Step is uitgeschakeld in deze build: de runtime draait PyTorch op MPS in plaats van MLX."
+          }
+        }
+      }
+    },
     "API key" : {
       "localizations" : {
         "nl" : {
@@ -1334,12 +1445,12 @@
         }
       }
     },
-    "About Nativ · Live Translate fork" : {
+    "About Amsi Nativ" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Over Nativ · Live vertalen-fork"
+            "value" : "Over Amsi Nativ"
           }
         }
       }
@@ -1444,6 +1555,16 @@
         }
       }
     },
+    "Action Lists" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actielijsten"
+          }
+        }
+      }
+    },
     "Action list" : {
       "localizations" : {
         "nl" : {
@@ -1474,6 +1595,16 @@
         }
       }
     },
+    "Actions and decisions from your meetings, kept per series" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acties en besluiten uit je meetings, per reeks bewaard"
+          }
+        }
+      }
+    },
     "Actions for %@" : {
       "localizations" : {
         "nl" : {
@@ -1500,16 +1631,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Actief model"
-          }
-        }
-      }
-    },
-    "Adapter unavailable" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adapter niet beschikbaar"
           }
         }
       }
@@ -1684,6 +1805,17 @@
         }
       }
     },
+    "Add the provider credential to Keychain, then restart the local server." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg de providergegevens toe aan de sleutelhanger en herstart daarna de lokale server."
+          }
+        }
+      }
+    },
     "Add title" : {
       "localizations" : {
         "nl" : {
@@ -1749,7 +1881,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alles"
+            "value" : "Alle"
           }
         }
       }
@@ -1854,6 +1986,16 @@
         }
       }
     },
+    "All time" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altijd"
+          }
+        }
+      }
+    },
     "All windows share this session. Sleep, lock and extension removal stop capture; resuming is always explicit." : {
       "localizations" : {
         "nl" : {
@@ -1870,6 +2012,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sta toe"
+          }
+        }
+      }
+    },
+    "Allow Amsi Nativ under Accessibility first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta Amsi Nativ eerst toe onder Toegankelijkheid."
+          }
+        }
+      }
+    },
+    "Allow Amsi Nativ under Accessibility to read the meeting window. Until then names come from your microphone and known voices only." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta Amsi Nativ toe onder Toegankelijkheid om het meetingvenster te lezen. Tot die tijd komen namen alleen van je microfoon en bekende stemmen."
           }
         }
       }
@@ -1894,22 +2056,12 @@
         }
       }
     },
-    "Allow Nativ under Accessibility first." : {
+    "Allow Tools" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sta Nativ eerst toe onder Toegankelijkheid."
-          }
-        }
-      }
-    },
-    "Allow Nativ under Accessibility to read the meeting window. Until then names come from your microphone and known voices only." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sta Nativ toe onder Toegankelijkheid om het meetingvenster te lezen. Tot die tijd komen namen alleen van je microfoon en bekende stemmen."
+            "value" : "Sta tools toe"
           }
         }
       }
@@ -1924,22 +2076,142 @@
         }
       }
     },
-    "An API key provides basic security if you’re running Nativ on a shared network." : {
+    "Amsi Nativ" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een API-sleutel biedt basisbeveiliging als je Nativ op een gedeeld netwerk gebruikt."
+            "value" : "Amsi Nativ"
           }
         }
       }
     },
-    "An original recording released by its speaker for TTS. Downloads under 350 KB; pronunciation, expression and cross-language quality still need your assessment." : {
+    "Amsi Nativ Server" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een originele opname die door de spreker zelf is vrijgegeven voor TTS. De download is kleiner dan 350 KB; uitspraak, expressie en kwaliteit in andere talen moet je nog zelf beoordelen."
+            "value" : "Amsi Nativ Server"
+          }
+        }
+      }
+    },
+    "Amsi Nativ Server session statistics" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiestatistieken van Amsi Nativ Server"
+          }
+        }
+      }
+    },
+    "Amsi Nativ Server status" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status van Amsi Nativ Server"
+          }
+        }
+      }
+    },
+    "Amsi Nativ app icon" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appsymbool van Amsi Nativ"
+          }
+        }
+      }
+    },
+    "Amsi Nativ chat with a webpage open beside it, showing %@." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Nativ-chat met ernaast een geopende webpagina waarop %@ te zien is."
+          }
+        }
+      }
+    },
+    "Amsi Nativ diarizes and transcribes new meetings first, then identifies speakers. Choose Process recordings to include older meetings." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Nativ diariseert en transcribeert nieuwe meetings eerst en identificeert daarna de sprekers. Kies “Verwerk opnamen” om ook oudere meetings mee te nemen."
+          }
+        }
+      }
+    },
+    "Amsi Nativ server" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Nativ-server"
+          }
+        }
+      }
+    },
+    "Amsi Nativ server API key" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API-sleutel van Amsi Nativ-server"
+          }
+        }
+      }
+    },
+    "Amsi Nativ validates and saves this as your active Hugging Face login." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Nativ valideert dit en bewaart het als je actieve Hugging Face-login."
+          }
+        }
+      }
+    },
+    "Amsi Nativ works fully without any of these. Enable them only if you want to dictate with %@, take voice notes, or capture meetings — audio and transcription stay local to your Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Nativ werkt volledig zonder deze opties. Schakel ze alleen in als je wilt dicteren met %@, spraaknotities wilt maken of meetings wilt vastleggen — audio en transcriptie blijven lokaal op je Mac."
+          }
+        }
+      }
+    },
+    "Amsi Nativ writes only ~/.codex/nativ.config.toml. Your default Codex app and ~/.codex/config.toml are left unchanged; the local model is selected only for CLI launches using --profile nativ." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Nativ schrijft alleen naar ~/.codex/nativ.config.toml. Je standaard Codex-app en ~/.codex/config.toml blijven ongewijzigd; het lokale model wordt alleen geselecteerd wanneer de CLI wordt gestart met --profile nativ."
+          }
+        }
+      }
+    },
+    "Amsi Nativ's server is not running. Choose Start Server at the bottom of the sidebar." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Amsi Nativ-server draait niet. Kies Start Server onderaan de zijbalk."
+          }
+        }
+      }
+    },
+    "An API key provides basic security if you’re running Amsi Nativ on a shared network." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een API-sleutel biedt basisbeveiliging als je Amsi Nativ op een gedeeld netwerk gebruikt."
           }
         }
       }
@@ -1954,6 +2226,16 @@
         }
       }
     },
+    "Animation" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animatie"
+          }
+        }
+      }
+    },
     "Annotate" : {
       "localizations" : {
         "nl" : {
@@ -1964,12 +2246,12 @@
         }
       }
     },
-    "Anyone with your Nativ server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks." : {
+    "Anyone with your Amsi Nativ server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iedereen met de API-sleutel van je Nativ-server kan ingeschakelde providers gebruiken. Prijzen en of je in aanmerking komt, hangen af van het provideraccount dat je hebt geconfigureerd. Bij verbindingscontroles wordt niets gegenereerd."
+            "value" : "Iedereen met de API-sleutel van je Amsi Nativ-server kan ingeschakelde providers gebruiken. Prijzen en of je in aanmerking komt, hangen af van het provideraccount dat je hebt geconfigureerd. Bij verbindingscontroles wordt niets gegenereerd."
           }
         }
       }
@@ -1980,16 +2262,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weergave"
-          }
-        }
-      }
-    },
-    "Apple speech is an explicit optional renderer. Its language and voice depend on the installed system voices." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple-spraak is een optionele renderer die je expliciet kiest. De taal en stem hangen af van de geïnstalleerde systeemstemmen."
           }
         }
       }
@@ -2056,6 +2328,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Instellingen worden toegepast op de actieve server…"
+          }
+        }
+      }
+    },
+    "Approval is required in System Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goedkeuring is vereist in Systeeminstellingen."
           }
         }
       }
@@ -2156,6 +2439,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audiobibliotheek"
+          }
+        }
+      }
+    },
+    "Audio Models" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiomodellen"
           }
         }
       }
@@ -2300,16 +2593,6 @@
         }
       }
     },
-    "Automatic within this pair · experimental" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatisch binnen dit paar · experimenteel"
-          }
-        }
-      }
-    },
     "Automatic · e.g. C major" : {
       "localizations" : {
         "nl" : {
@@ -2386,16 +2669,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bearer …"
-          }
-        }
-      }
-    },
-    "Both languages must work in each selected model. Short, mixed or ambiguous input stops before speech; choose a direction and retranslate the retained recording. Detection scores are not translation-quality measurements." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beide talen moeten in elk geselecteerd model werken. Bij korte, gemengde of dubbelzinnige invoer wordt gestopt vóór de spraak; kies een richting en vertaal de bewaarde opname opnieuw. Detectiescores zijn geen meting van de vertaalkwaliteit."
           }
         }
       }
@@ -2480,12 +2753,12 @@
         }
       }
     },
-    "Built into Nativ and transcribes in the app." : {
+    "Built into Amsi Nativ and transcribes in the app." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingebouwd in Nativ en transcribeert in de app."
+            "value" : "Ingebouwd in Amsi Nativ en transcribeert in de app."
           }
         }
       }
@@ -2526,6 +2799,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CSV…"
+          }
+        }
+      }
+    },
+    "Can't reach the server at %@. Amsi Nativ keeps trying." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan de server op %@ niet bereiken. Amsi Nativ blijft het proberen."
           }
         }
       }
@@ -2600,16 +2883,6 @@
         }
       }
     },
-    "Cancel preparation" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annuleer voorbereiding"
-          }
-        }
-      }
-    },
     "Canonical preview ready" : {
       "localizations" : {
         "nl" : {
@@ -2626,16 +2899,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mogelijkheden"
-          }
-        }
-      }
-    },
-    "Capabilities and measured evidence" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mogelijkheden en gemeten bewijs"
           }
         }
       }
@@ -2666,6 +2929,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opnamegeluid"
+          }
+        }
+      }
+    },
+    "Capture audio from your Mac and turn it into searchable text" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neem audio op van je Mac en zet die om in doorzoekbare tekst"
           }
         }
       }
@@ -2760,12 +3033,12 @@
         }
       }
     },
-    "Changes take effect immediately, including outside Nativ." : {
+    "Changes take effect immediately, including outside Amsi Nativ." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wijzigingen gaan direct in, ook buiten Nativ."
+            "value" : "Wijzigingen gaan direct in, ook buiten Amsi Nativ."
           }
         }
       }
@@ -2815,7 +3088,17 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Time-out voor chatantwoord"
+            "value" : "Time-out voor chatantwoorden"
+          }
+        }
+      }
+    },
+    "Chat Text Size" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekstgrootte in chats"
           }
         }
       }
@@ -2856,6 +3139,33 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoek naar updates…"
+          }
+        }
+      }
+    },
+    "Check for a newer version of Amsi Nativ." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer of er een nieuwere versie van Amsi Nativ is."
+          }
+        }
+      }
+    },
+    "Checked at %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checked at %1$@: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gecontroleerd om %@: %@"
           }
         }
       }
@@ -2920,6 +3230,16 @@
         }
       }
     },
+    "Choose New Recording to record a meeting or voice note, or Add Recording to import an audio file." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies Nieuwe opname om een meeting of spraaknotitie op te nemen, of Voeg opname toe om een audiobestand te importeren."
+          }
+        }
+      }
+    },
     "Choose Your First Model" : {
       "localizations" : {
         "nl" : {
@@ -2930,22 +3250,22 @@
         }
       }
     },
-    "Choose a %@" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kies een %@"
-          }
-        }
-      }
-    },
     "Choose a folder to create a project" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies een map om een project aan te maken"
+          }
+        }
+      }
+    },
+    "Choose a model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een model"
           }
         }
       }
@@ -2970,22 +3290,32 @@
         }
       }
     },
+    "Choose a model in the menu above to see the options it supports, such as duration or seed." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies hierboven in het menu een model om de opties te zien die het ondersteunt, zoals duur of seed."
+          }
+        }
+      }
+    },
+    "Choose a model in the menu above to see the options it supports, such as duration, seed or tempo." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies hierboven in het menu een model om de opties te zien die het ondersteunt, zoals duur, seed of tempo."
+          }
+        }
+      }
+    },
     "Choose a model that supports tool calling to use these tools." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies een model dat tool calling ondersteunt om deze tools te gebruiken."
-          }
-        }
-      }
-    },
-    "Choose a model voice" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kies een modelstem"
           }
         }
       }
@@ -3020,6 +3350,16 @@
         }
       }
     },
+    "Choose a ready model in the model menu." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een gereed model in het modelmenu."
+          }
+        }
+      }
+    },
     "Choose an installed model as the drafter" : {
       "localizations" : {
         "nl" : {
@@ -3036,16 +3376,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies een geïnstalleerd model of gebruik Automatisch voor ingebouwde transcriptie op macOS 27 en nieuwer."
-          }
-        }
-      }
-    },
-    "Choose an installed voice" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kies een geïnstalleerde stem"
           }
         }
       }
@@ -3070,32 +3400,42 @@
         }
       }
     },
-    "Choose how Nativ asks for approval" : {
+    "Choose how Amsi Nativ asks for approval" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies hoe Nativ om goedkeuring vraagt"
+            "value" : "Kies hoe Amsi Nativ om goedkeuring vraagt"
           }
         }
       }
     },
-    "Choose how Nativ responds. Style changes apply to new chats." : {
+    "Choose how Amsi Nativ responds. Style changes apply to new chats." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies hoe Nativ reageert. Stijlwijzigingen gelden voor nieuwe chats."
+            "value" : "Kies hoe Amsi Nativ reageert. Stijlwijzigingen gelden voor nieuwe chats."
           }
         }
       }
     },
-    "Choose how much emoji and formatting Nativ uses. Changes apply to new chats." : {
+    "Choose how active voice capture appears across your Mac" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies hoeveel emoji en opmaak Nativ gebruikt. Wijzigingen gelden voor nieuwe chats."
+            "value" : "Kies hoe actieve spraakopname op je Mac wordt getoond"
+          }
+        }
+      }
+    },
+    "Choose how much emoji and formatting Amsi Nativ uses. Changes apply to new chats." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies hoeveel emoji en opmaak Amsi Nativ gebruikt. Wijzigingen gelden voor nieuwe chats."
           }
         }
       }
@@ -3190,12 +3530,12 @@
         }
       }
     },
-    "Choose voice recording…" : {
+    "Choose two different languages." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies stemopname…"
+            "value" : "Kies twee verschillende talen."
           }
         }
       }
@@ -3540,12 +3880,12 @@
         }
       }
     },
-    "Coding agent" : {
+    "Coding" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coding-agent"
+            "value" : "Programmeren"
           }
         }
       }
@@ -3670,6 +4010,16 @@
         }
       }
     },
+    "Configuration required" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuratie vereist"
+          }
+        }
+      }
+    },
     "Configure" : {
       "localizations" : {
         "nl" : {
@@ -3700,6 +4050,28 @@
         }
       }
     },
+    "Configure a stable provider account identity for recovery." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel een vaste accountidentiteit van de provider in voor herstel."
+          }
+        }
+      }
+    },
+    "Configure the explicit MiniMax GPU server endpoint." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel het expliciete endpoint van de MiniMax-GPU-server in."
+          }
+        }
+      }
+    },
     "Configured" : {
       "localizations" : {
         "nl" : {
@@ -3720,12 +4092,12 @@
         }
       }
     },
-    "Connect a remote Nativ server" : {
+    "Connect a remote Amsi Nativ server" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbind met een externe Nativ-server"
+            "value" : "Verbind met een externe Amsi Nativ-server"
           }
         }
       }
@@ -3740,12 +4112,48 @@
         }
       }
     },
+    "Connect to the internet to see recommended models." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak verbinding met internet om aanbevolen modellen te zien."
+          }
+        }
+      }
+    },
     "Connected" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verbonden"
+          }
+        }
+      }
+    },
+    "Connected. Ready models: %lld of %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Connected. Ready models: %1$lld of %2$lld."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbonden. Gereed: %lld van %lld modellen."
+          }
+        }
+      }
+    },
+    "Connecting to the media library…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden met de mediabibliotheek…"
           }
         }
       }
@@ -3935,7 +4343,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopiëren voltooid"
+            "value" : "Kopieer gesprek"
           }
         }
       }
@@ -4040,12 +4448,32 @@
         }
       }
     },
+    "Copy summary" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer samenvatting"
+          }
+        }
+      }
+    },
     "Copy the active server API token" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kopieer het actieve API-token van de server"
+          }
+        }
+      }
+    },
+    "Copy transcript" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer transcript"
           }
         }
       }
@@ -4076,6 +4504,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kon niet worden gelezen"
+          }
+        }
+      }
+    },
+    "Could not export the completed transcript: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kon het afgeronde gesprek niet exporteren: %@"
           }
         }
       }
@@ -4176,16 +4614,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kan chat niet verwijderen"
-          }
-        }
-      }
-    },
-    "Couldn’t load recommended models." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kan aanbevolen modellen niet laden."
           }
         }
       }
@@ -4330,6 +4758,16 @@
         }
       }
     },
+    "Create with Images" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak met Afbeeldingen"
+          }
+        }
+      }
+    },
     "Create with Music" : {
       "localizations" : {
         "nl" : {
@@ -4400,12 +4838,12 @@
         }
       }
     },
-    "Current session diagnostics (not acoustic latency)" : {
+    "Current session" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diagnose van huidige sessie (geen akoestische latentie)"
+            "value" : "Huidige sessie"
           }
         }
       }
@@ -4436,6 +4874,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas menubalk aan"
+          }
+        }
+      }
+    },
+    "Customize keyboard shortcuts and spoken commands for dictation" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas sneltoetsen en gesproken opdrachten voor dicteren aan"
           }
         }
       }
@@ -4966,6 +5414,16 @@
         }
       }
     },
+    "Describe an image below. Attach a reference to edit it, then continue iterating from any result." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschrijf hieronder een afbeelding. Voeg een referentie toe om die te bewerken en ga verder vanaf elk resultaat."
+          }
+        }
+      }
+    },
     "Describe the edit…" : {
       "localizations" : {
         "nl" : {
@@ -5036,22 +5494,22 @@
         }
       }
     },
+    "Dictations you make with the dictation shortcut appear here." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicteringen die je met de dicteersneltoets maakt, verschijnen hier."
+          }
+        }
+      }
+    },
     "Different person" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Andere persoon"
-          }
-        }
-      }
-    },
-    "Direction mode" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Richtingsmodus"
           }
         }
       }
@@ -5186,16 +5644,6 @@
         }
       }
     },
-    "Documented ≠ technically tested ≠ qualified" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gedocumenteerd ≠ technisch getest ≠ gekwalificeerd"
-          }
-        }
-      }
-    },
     "Documents, code, and HTML pages created in this chat appear here. You can also import a file." : {
       "localizations" : {
         "nl" : {
@@ -5246,6 +5694,16 @@
         }
       }
     },
+    "Download an image model in Models." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download een afbeeldingsmodel via Models."
+          }
+        }
+      }
+    },
     "Download and use %@" : {
       "localizations" : {
         "nl" : {
@@ -5292,6 +5750,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloadvoortgang"
+          }
+        }
+      }
+    },
+    "Download the model below to start." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download hieronder het model om te beginnen."
+          }
+        }
+      }
+    },
+    "Downloaded" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gedownload"
           }
         }
       }
@@ -5416,22 +5894,12 @@
         }
       }
     },
-    "Duration %@" : {
+    "Duration in seconds" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Duur %@"
-          }
-        }
-      }
-    },
-    "Dutch is in the speech list, but not the published text-language list. Dutch translation remains experimental. Unsupported speech targets are refused." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nederlands staat in de spraaklijst, maar niet in de gepubliceerde lijst met teksttalen. Nederlandse vertaling blijft experimenteel. Niet-ondersteunde doeltalen voor spraak worden geweigerd."
+            "value" : "Duur in seconden"
           }
         }
       }
@@ -5706,6 +6174,17 @@
         }
       }
     },
+    "Enable this provider explicitly in generation settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schakel deze provider expliciet in bij de generatie-instellingen."
+          }
+        }
+      }
+    },
     "Enable this unqualified profile for deliberate testing" : {
       "localizations" : {
         "nl" : {
@@ -5816,6 +6295,16 @@
         }
       }
     },
+    "Enter this Amsi Nativ server's API key." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer de API-sleutel van deze Amsi Nativ-server in."
+          }
+        }
+      }
+    },
     "Every day" : {
       "localizations" : {
         "nl" : {
@@ -5826,12 +6315,12 @@
         }
       }
     },
-    "Exact transcript of the voice recording" : {
+    "Exact duration" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exact transcript van de spraakopname"
+            "value" : "Exacte duur"
           }
         }
       }
@@ -5866,12 +6355,12 @@
         }
       }
     },
-    "Exclusions are remembered when a microphone reconnects and only apply within Nativ." : {
+    "Exclusions are remembered when a microphone reconnects and only apply within Amsi Nativ." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uitsluitingen worden onthouden wanneer een microfoon opnieuw wordt aangesloten en gelden alleen binnen Nativ."
+            "value" : "Uitsluitingen worden onthouden wanneer een microfoon opnieuw wordt aangesloten en gelden alleen binnen Amsi Nativ."
           }
         }
       }
@@ -5912,16 +6401,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uitgevouwen"
-          }
-        }
-      }
-    },
-    "Experimental · not qualified" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Experimenteel · niet gekwalificeerd"
           }
         }
       }
@@ -6022,6 +6501,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Familie"
+          }
+        }
+      }
+    },
+    "Fast" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snel"
+          }
+        }
+      }
+    },
+    "Fast · speech straight from the model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snel · spraak direct uit het model"
           }
         }
       }
@@ -6286,6 +6785,16 @@
         }
       }
     },
+    "Find recordings, transcripts and summaries" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vind opnamen, transcripten en samenvattingen"
+          }
+        }
+      }
+    },
     "Finding models for this Mac…" : {
       "localizations" : {
         "nl" : {
@@ -6326,12 +6835,32 @@
         }
       }
     },
-    "Fixed direction" : {
+    "First frame" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vaste richting"
+            "value" : "Eerste frame"
+          }
+        }
+      }
+    },
+    "Fixed voice" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaste stem"
+          }
+        }
+      }
+    },
+    "Fixed voice · text first, then speech" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaste stem · eerst tekst, dan spraak"
           }
         }
       }
@@ -6396,12 +6925,12 @@
         }
       }
     },
-    "Forget what Nativ kept about this meeting?" : {
+    "Forget what Amsi Nativ kept about this meeting?" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vergeten wat Nativ over deze meeting heeft bewaard?"
+            "value" : "Vergeten wat Amsi Nativ over deze meeting heeft bewaard?"
           }
         }
       }
@@ -6436,12 +6965,12 @@
         }
       }
     },
-    "From" : {
+    "Found on Hugging Face on %@: omni models that hear and speak, uncensored builds first." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Van"
+            "value" : "Gevonden op Hugging Face op %@: omni-modellen die luisteren en spreken, ongecensureerde versies eerst."
           }
         }
       }
@@ -6462,6 +6991,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Algemeen"
+          }
+        }
+      }
+    },
+    "General chat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algemene chat"
           }
         }
       }
@@ -6586,6 +7125,16 @@
         }
       }
     },
+    "Global toggle: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sneltoets voor aan en uit: %@"
+          }
+        }
+      }
+    },
     "Go to Chat" : {
       "localizations" : {
         "nl" : {
@@ -6661,7 +7210,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guidance"
+            "value" : "Sturing"
           }
         }
       }
@@ -6876,6 +7425,16 @@
         }
       }
     },
+    "Hosted provider" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehoste provider"
+          }
+        }
+      }
+    },
     "Hovered %@" : {
       "localizations" : {
         "nl" : {
@@ -6912,6 +7471,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aangewezen gebruik"
+          }
+        }
+      }
+    },
+    "How long Amsi Nativ waits without receiving response data. Longer waits can help with large prompts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoe lang Amsi Nativ wacht zonder antwoordgegevens te ontvangen. Langer wachten kan helpen bij grote prompts."
           }
         }
       }
@@ -6956,6 +7526,16 @@
         }
       }
     },
+    "Hugging Face could not be reached; the previous list is shown." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hugging Face was niet bereikbaar; de vorige lijst staat er nog."
+          }
+        }
+      }
+    },
     "Hugging Face token" : {
       "localizations" : {
         "nl" : {
@@ -6966,42 +7546,12 @@
         }
       }
     },
-    "Human meaning, naturalness, prosody and emotional intent still need structured review. Qualified warm/cold latency percentiles and acoustic stop-to-silence are unavailable. Other model combinations and Macs with 128 GB have not been measured." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Betekenis voor mensen, natuurlijkheid, prosodie en emotionele intentie moeten nog gestructureerd worden beoordeeld. Gekwalificeerde latentiepercentielen (warm/koud) en akoestische stop-tot-stilte zijn niet beschikbaar. Andere modelcombinaties en Macs met 128 GB zijn niet gemeten."
-          }
-        }
-      }
-    },
-    "I accept unqualified automatic direction for this pair" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ik accepteer niet-gekwalificeerde automatische richting voor dit paar"
-          }
-        }
-      }
-    },
     "I am using headphones for speech playback" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ik gebruik een koptelefoon voor het afspelen van spraak"
-          }
-        }
-      }
-    },
-    "I explicitly choose this experimental local route" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ik kies uitdrukkelijk voor deze experimentele lokale route"
           }
         }
       }
@@ -7066,12 +7616,42 @@
         }
       }
     },
+    "Image editing" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeeldingen bewerken"
+          }
+        }
+      }
+    },
     "Image fit" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afbeelding inpassen"
+          }
+        }
+      }
+    },
+    "Image generation" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeeldingen maken"
+          }
+        }
+      }
+    },
+    "Image model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeeldingsmodel"
           }
         }
       }
@@ -7092,6 +7672,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afbeelding naar video"
+          }
+        }
+      }
+    },
+    "Images" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeeldingen"
           }
         }
       }
@@ -7196,6 +7786,16 @@
         }
       }
     },
+    "Incomplete input. Retry within 30 seconds or repeat after Resume." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onvolledige invoer. Probeer het binnen 30 seconden opnieuw of herhaal na Hervat."
+          }
+        }
+      }
+    },
     "Incomplete input: %lld interval(s). Repeat the affected speech; the transcript is not continuous." : {
       "localizations" : {
         "nl" : {
@@ -7262,16 +7862,6 @@
         }
       }
     },
-    "Initial evaluation profile: Whisper large-v3-turbo → Gemma 4 E4B → LFM3-Omni. Combined memory and voice quality need qualification on each Mac and workload." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eerste evaluatieprofiel: Whisper large-v3-turbo → Gemma 4 E4B → LFM3-Omni. Gecombineerd geheugen en stemkwaliteit moeten op elke Mac en voor elke werklast worden gekwalificeerd."
-          }
-        }
-      }
-    },
     "Input" : {
       "localizations" : {
         "nl" : {
@@ -7298,6 +7888,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invoer gepauzeerd"
+          }
+        }
+      }
+    },
+    "Input paused. Retry the retained turn or resume a fresh session." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invoer gepauzeerd. Probeer de bewaarde beurt opnieuw of hervat met een nieuwe sessie."
           }
         }
       }
@@ -7412,6 +8012,17 @@
         }
       }
     },
+    "Install or repair the isolated runtime and its pinned model components." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer of herstel de geïsoleerde runtime en de vastgepinde modelonderdelen."
+          }
+        }
+      }
+    },
     "Installation uses the server's pinned component manifest and checks disk capacity and integrity. Weights and gated licenses require your deliberate approval; an unqualified profile stays unavailable until its hardware and license checks pass." : {
       "localizations" : {
         "nl" : {
@@ -7508,6 +8119,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onderbreek spraak"
+          }
+        }
+      }
+    },
+    "Interrupted. Listening for the next turn." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onderbroken. Luistert naar de volgende beurt."
           }
         }
       }
@@ -7628,16 +8249,6 @@
         }
       }
     },
-    "Keep models resident · more memory, faster reuse" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Houd modellen geladen · meer geheugen, sneller hergebruik"
-          }
-        }
-      }
-    },
     "Keep the current passage in view as the recording plays" : {
       "localizations" : {
         "nl" : {
@@ -7718,32 +8329,12 @@
         }
       }
     },
-    "LFM3-Omni uses the selected fixed direction. Automatic direction is available experimentally in the explicit local cascade." : {
+    "Knowledge & Smart Search" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LFM3-Omni gebruikt de geselecteerde vaste richting. Automatische richting is experimenteel beschikbaar in de expliciete lokale cascade."
-          }
-        }
-      }
-    },
-    "LFM3-Omni · direct (experimental)" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LFM3-Omni · direct (experimenteel)"
-          }
-        }
-      }
-    },
-    "LFM3-Omni · same model, two passes (experimental)" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LFM3-Omni · hetzelfde model, twee doorgangen (experimenteel)"
+            "value" : "Kennis en Slim zoeken"
           }
         }
       }
@@ -7768,12 +8359,22 @@
         }
       }
     },
-    "Language direction" : {
+    "Large" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taalrichting"
+            "value" : "Groot"
+          }
+        }
+      }
+    },
+    "Last frame" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laatste frame"
           }
         }
       }
@@ -7904,12 +8505,12 @@
         }
       }
     },
-    "Link a recording to this profile first so Nativ can learn from confirmed speech." : {
+    "Link a recording to this profile first so Amsi Nativ can learn from confirmed speech." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koppel eerst een opname aan dit profiel, zodat Nativ kan leren van bevestigde spraak."
+            "value" : "Koppel eerst een opname aan dit profiel, zodat Amsi Nativ kan leren van bevestigde spraak."
           }
         }
       }
@@ -8024,32 +8625,12 @@
         }
       }
     },
-    "Live turn/phrase translation; no full-duplex claim. Original recordings are required to qualify each direction and voice." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live vertaling per beurt/zinsdeel; geen full-duplex-claim. Originele opnamen zijn vereist om elke richting en stem te kwalificeren."
-          }
-        }
-      }
-    },
     "Load Anyway" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laad toch"
-          }
-        }
-      }
-    },
-    "Load each step separately · lower peak memory" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laad elke stap afzonderlijk · lagere geheugenpiek"
           }
         }
       }
@@ -8074,12 +8655,32 @@
         }
       }
     },
+    "Loading image model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeeldingsmodel laden"
+          }
+        }
+      }
+    },
     "Loading page" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pagina laden"
+          }
+        }
+      }
+    },
+    "Loading the translation model…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertaalmodel laden…"
           }
         }
       }
@@ -8094,16 +8695,6 @@
         }
       }
     },
-    "Local cascade · choose each model" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lokale cascade · kies elk model"
-          }
-        }
-      }
-    },
     "Local files move to the %@. Generated music and video unlink only their selected generation session usage, then move to the server’s recoverable Trash when no other usages remain. Restore generated originals in their workspace; use Put Back for local files." : {
       "localizations" : {
         "nl" : {
@@ -8114,12 +8705,12 @@
         }
       }
     },
-    "Local models" : {
+    "Local on Amsi Nativ server" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lokale modellen"
+            "value" : "Lokaal op de Amsi Nativ-server"
           }
         }
       }
@@ -8194,12 +8785,12 @@
         }
       }
     },
-    "Make Nativ feel personal. All settings are stored locally." : {
+    "Make Amsi Nativ feel personal. All settings are stored locally." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maak Nativ persoonlijk. Alle instellingen worden lokaal bewaard."
+            "value" : "Maak Amsi Nativ persoonlijk. Alle instellingen worden lokaal bewaard."
           }
         }
       }
@@ -8220,6 +8811,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maak bibliotheken op de pagina Kennis."
+          }
+        }
+      }
+    },
+    "Man" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Man"
           }
         }
       }
@@ -8264,16 +8865,6 @@
         }
       }
     },
-    "Manage models" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beheer modellen"
-          }
-        }
-      }
-    },
     "Manage personalization" : {
       "localizations" : {
         "nl" : {
@@ -8310,6 +8901,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beheer tool"
+          }
+        }
+      }
+    },
+    "Manage your profile and response preferences." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beheer je profiel en antwoordvoorkeuren."
           }
         }
       }
@@ -8364,12 +8966,43 @@
         }
       }
     },
+    "Match your Mac’s appearance." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volg de weergave van je Mac."
+          }
+        }
+      }
+    },
+    "Maximum duration" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximale duur"
+          }
+        }
+      }
+    },
     "Maximum tokens per response. With Auto compact, generation is also limited by the space remaining in the context window." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maximumaantal tokens per antwoord. Met Auto compact wordt de generatie ook beperkt door de resterende ruimte in het contextvenster."
+          }
+        }
+      }
+    },
+    "Measured on an M3 Max on 6 December 2026 with spoken test sentences: Fast starts speaking about 0.24 seconds after a sentence ends, Fixed voice about 0.28 seconds. Translate first waits for 0.4 seconds of silence before a sentence counts as finished." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemeten op een M3 Max op 6 december 2026 met ingesproken testzinnen: Snel begint ongeveer 0,24 seconde na het einde van een zin te spreken, Vaste stem na ongeveer 0,28 seconde. Vertaal wacht eerst 0,4 seconde stilte af voordat een zin als af telt."
           }
         }
       }
@@ -8520,6 +9153,17 @@
         }
       }
     },
+    "MiniMax H3 execution is blocked until separate license eligibility and reviewed hardware qualification are established." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiniMax H3 is geblokkeerd totdat aparte licentiegeschiktheid en een beoordeelde hardwarekwalificatie zijn vastgesteld."
+          }
+        }
+      }
+    },
     "MiniMax H3's default weight license excludes the EU, UK, Republic of Korea and USA. A public download does not grant eligibility." : {
       "localizations" : {
         "nl" : {
@@ -8590,6 +9234,16 @@
         }
       }
     },
+    "Model artifacts verified" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelbestanden gecontroleerd"
+          }
+        }
+      }
+    },
     "Model context window" : {
       "localizations" : {
         "nl" : {
@@ -8610,12 +9264,12 @@
         }
       }
     },
-    "Model memory" : {
+    "Model page and license on Hugging Face" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modelgeheugen"
+            "value" : "Modelpagina en licentie op Hugging Face"
           }
         }
       }
@@ -8630,12 +9284,32 @@
         }
       }
     },
+    "Model ready. Press Start when ready." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model klaar. Druk op Start als je zover bent."
+          }
+        }
+      }
+    },
     "Model runtime needs repair" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modelruntime moet worden hersteld"
+          }
+        }
+      }
+    },
+    "Model verification failed. The incomplete download was removed; retry preparation." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De controle van het model is mislukt. De onvolledige download is verwijderd; download het model opnieuw."
           }
         }
       }
@@ -8706,6 +9380,16 @@
         }
       }
     },
+    "Month" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maand"
+          }
+        }
+      }
+    },
     "More message options" : {
       "localizations" : {
         "nl" : {
@@ -8742,6 +9426,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verplaats naar voren"
+          }
+        }
+      }
+    },
+    "Music" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muziek"
+          }
+        }
+      }
+    },
+    "Music providers and runtimes" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Providers en runtimes voor muziek"
           }
         }
       }
@@ -8842,126 +9547,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Namen uit het meetingvenster"
-          }
-        }
-      }
-    },
-    "Nativ" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nativ"
-          }
-        }
-      }
-    },
-    "Nativ Server" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nativ Server"
-          }
-        }
-      }
-    },
-    "Nativ Server session statistics" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessiestatistieken van Nativ Server"
-          }
-        }
-      }
-    },
-    "Nativ Server status" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Status van Nativ Server"
-          }
-        }
-      }
-    },
-    "Nativ app icon" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appsymbool van Nativ"
-          }
-        }
-      }
-    },
-    "Nativ chat with a webpage open beside it, showing %@." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nativ-chat met ernaast een geopende webpagina waarop %@ te zien is."
-          }
-        }
-      }
-    },
-    "Nativ diarizes and transcribes new meetings first, then identifies speakers. Choose Process recordings to include older meetings." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nativ diariseert en transcribeert nieuwe meetings eerst en identificeert daarna de sprekers. Kies “Verwerk opnamen” om ook oudere meetings mee te nemen."
-          }
-        }
-      }
-    },
-    "Nativ server" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nativ-server"
-          }
-        }
-      }
-    },
-    "Nativ server API key" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API-sleutel van Nativ-server"
-          }
-        }
-      }
-    },
-    "Nativ validates and saves this as your active Hugging Face login." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nativ valideert dit en bewaart het als je actieve Hugging Face-login."
-          }
-        }
-      }
-    },
-    "Nativ works fully without any of these. Enable them only if you want to dictate with %@, take voice notes, or capture meetings — audio and transcription stay local to your Mac." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nativ werkt volledig zonder deze opties. Schakel ze alleen in als je wilt dicteren met %@, spraaknotities wilt maken of meetings wilt vastleggen — audio en transcriptie blijven lokaal op je Mac."
-          }
-        }
-      }
-    },
-    "Nativ writes only ~/.codex/nativ.config.toml. Your default Codex app and ~/.codex/config.toml are left unchanged; the local model is selected only for CLI launches using --profile nativ." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nativ schrijft alleen naar ~/.codex/nativ.config.toml. Je standaard Codex-app en ~/.codex/config.toml blijven ongewijzigd; het lokale model wordt alleen geselecteerd wanneer de CLI wordt gestart met --profile nativ."
           }
         }
       }
@@ -9396,12 +9981,12 @@
         }
       }
     },
-    "No automatic provider, cloud or Apple fallback. New languages need separate testing." : {
+    "No audio yet" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geen automatische terugval op een aanbieder, de cloud of Apple. Nieuwe talen moeten afzonderlijk worden getest."
+            "value" : "Nog geen audio"
           }
         }
       }
@@ -9466,6 +10051,16 @@
         }
       }
     },
+    "No dictations yet" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen dicteringen"
+          }
+        }
+      }
+    },
     "No files yet" : {
       "localizations" : {
         "nl" : {
@@ -9482,6 +10077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen generatie"
+          }
+        }
+      }
+    },
+    "No image model downloaded" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen afbeeldingsmodel gedownload"
           }
         }
       }
@@ -9596,12 +10201,22 @@
         }
       }
     },
-    "No meeting window has been read during a recording since Nativ started." : {
+    "No meeting window has been read during a recording since Amsi Nativ started." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sinds Nativ is gestart, is er tijdens een opname nog geen meetingvenster uitgelezen."
+            "value" : "Sinds Amsi Nativ is gestart, is er tijdens een opname nog geen meetingvenster uitgelezen."
+          }
+        }
+      }
+    },
+    "No meetings yet" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen meetings"
           }
         }
       }
@@ -9622,6 +10237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen modelactiviteit"
+          }
+        }
+      }
+    },
+    "No model is ready yet. Set one up to install or enable it." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is nog geen model gereed. Stel er een in om het te installeren of in te schakelen."
           }
         }
       }
@@ -9716,22 +10341,22 @@
         }
       }
     },
+    "No recordings yet" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen opnamen"
+          }
+        }
+      }
+    },
     "No requests match the current dashboard filters." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen verzoeken voldoen aan de huidige dashboardfilters."
-          }
-        }
-      }
-    },
-    "No route has passed interpreting and voice qualification. Current Q8/Q4 trials used the requested language but changed a critical time and booking intent; Q4 also changed a day. Two passes did not resolve these meaning errors." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen enkele route heeft de kwalificatie voor tolken en stem doorstaan. De huidige Q8/Q4-tests gebruikten de gevraagde taal, maar wijzigden een cruciaal tijdstip en een boekingsintentie; Q4 wijzigde ook een dag. Twee rondes hebben deze betekenisfouten niet opgelost."
           }
         }
       }
@@ -9852,6 +10477,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nog geen spraakactiviteit"
+          }
+        }
+      }
+    },
+    "No voice notes yet" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen spraaknotities"
           }
         }
       }
@@ -9986,6 +10621,16 @@
         }
       }
     },
+    "Notifications" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldingen"
+          }
+        }
+      }
+    },
     "Notify me when this scheduled task finishes" : {
       "localizations" : {
         "nl" : {
@@ -10026,12 +10671,12 @@
         }
       }
     },
-    "Omni precision" : {
+    "Omni models that hear and speak are listed from Hugging Face, uncensored builds first." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Omni-precisie"
+            "value" : "Omni-modellen die luisteren en spreken komen van Hugging Face, ongecensureerde versies eerst."
           }
         }
       }
@@ -10082,6 +10727,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alleen de zoekindex wordt verwijderd. Je bestanden, mappen en opnames blijven waar ze zijn."
+          }
+        }
+      }
+    },
+    "Only uncensored versions (abliterated or heretic) are recommended. Image and video recommendations are under Models and Video." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen ongecensureerde versies (abliterated of heretic) worden aanbevolen. Aanbevelingen voor afbeeldingen en video staan onder Models en Video."
           }
         }
       }
@@ -10148,6 +10803,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open %@ op Hugging Face Hub"
+          }
+        }
+      }
+    },
+    "Open Amsi Nativ automatically when you log in." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Amsi Nativ automatisch wanneer je inlogt."
           }
         }
       }
@@ -10372,16 +11038,6 @@
         }
       }
     },
-    "Open model settings" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open modelinstellingen"
-          }
-        }
-      }
-    },
     "Open on Hugging Face Hub" : {
       "localizations" : {
         "nl" : {
@@ -10522,6 +11178,16 @@
         }
       }
     },
+    "Original" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origineel"
+          }
+        }
+      }
+    },
     "Original audio files are kept." : {
       "localizations" : {
         "nl" : {
@@ -10604,6 +11270,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Overlay en sneltoets"
+          }
+        }
+      }
+    },
+    "Overview" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overzicht"
           }
         }
       }
@@ -10704,12 +11380,12 @@
         }
       }
     },
-    "Paste the executable and any arguments on one line. Nativ launches it directly over stdio without invoking a shell." : {
+    "Paste the executable and any arguments on one line. Amsi Nativ launches it directly over stdio without invoking a shell." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plak het uitvoerbare bestand en eventuele argumenten op één regel. Nativ start het rechtstreeks via stdio, zonder een shell aan te roepen."
+            "value" : "Plak het uitvoerbare bestand en eventuele argumenten op één regel. Amsi Nativ start het rechtstreeks via stdio, zonder een shell aan te roepen."
           }
         }
       }
@@ -10774,6 +11450,46 @@
         }
       }
     },
+    "Paused for critical memory pressure. Free model workloads or choose a lighter profile, then Resume." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepauzeerd wegens ernstig geheugentekort. Maak geheugen vrij of kies een lichter model, en druk dan op Hervat."
+          }
+        }
+      }
+    },
+    "Paused for sleep. Resume when ready." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepauzeerd voor de sluimerstand. Hervat als je zover bent."
+          }
+        }
+      }
+    },
+    "Paused while locked. Resume when ready." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepauzeerd tijdens vergrendeling. Hervat als je zover bent."
+          }
+        }
+      }
+    },
+    "Paused. Resume when ready." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepauzeerd. Hervat als je zover bent."
+          }
+        }
+      }
+    },
     "Pausing speaker updates…" : {
       "localizations" : {
         "nl" : {
@@ -10830,6 +11546,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Persoon"
+          }
+        }
+      }
+    },
+    "Person listening" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie luistert"
+          }
+        }
+      }
+    },
+    "Person speaking" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie spreekt"
           }
         }
       }
@@ -11020,16 +11756,6 @@
         }
       }
     },
-    "Playback starts after the complete phrase is generated. This is not streaming speech; long phrases may be refused." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het afspelen begint nadat de volledige zin is gegenereerd. Dit is geen gestreamde spraak; lange zinnen kunnen worden geweigerd."
-          }
-        }
-      }
-    },
     "Port" : {
       "localizations" : {
         "nl" : {
@@ -11050,6 +11776,16 @@
         }
       }
     },
+    "Precision" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precisie"
+          }
+        }
+      }
+    },
     "Prefill progress" : {
       "localizations" : {
         "nl" : {
@@ -11060,12 +11796,12 @@
         }
       }
     },
-    "Prepare LFM3-Omni" : {
+    "Preparation cancelled" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bereid LFM3-Omni voor"
+            "value" : "Voorbereiding geannuleerd"
           }
         }
       }
@@ -11090,42 +11826,32 @@
         }
       }
     },
-    "Prepare References uploads a private snapshot to your Nativ server and shows its exact provider-bound preview. Contain preserves the full image with black padding; Crop fills the frame with a centered crop. Neither stretches the image." : {
+    "Prepare References uploads a private snapshot to your Amsi Nativ server and shows its exact provider-bound preview. Contain preserves the full image with black padding; Crop fills the frame with a centered crop. Neither stretches the image." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Bereid referenties voor” uploadt een privésnapshot naar je Nativ-server en toont exact de voorvertoning die voor de aanbieder bestemd is. “Passend” behoudt de volledige afbeelding met zwarte balken; “Snijd bij” vult het kader met een gecentreerde uitsnede. In geen van beide gevallen wordt de afbeelding uitgerekt."
+            "value" : "“Bereid referenties voor” uploadt een privésnapshot naar je Amsi Nativ-server en toont exact de voorvertoning die voor de aanbieder bestemd is. “Passend” behoudt de volledige afbeelding met zwarte balken; “Snijd bij” vult het kader met een gecentreerde uitsnede. In geen van beide gevallen wordt de afbeelding uitgerekt."
           }
         }
       }
     },
-    "Prepare Whisper tokenizer" : {
+    "Prepare the selected model and its matching audio projector first." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bereid Whisper-tokenizer voor"
+            "value" : "Download eerst het gekozen model met de bijbehorende audioprojector."
           }
         }
       }
     },
-    "Prepare and choose Thorsten stock voice (German, CC0)" : {
+    "Preparing model…" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bereid de kant-en-klare stem Thorsten voor en kies deze (Duits, CC0)"
-          }
-        }
-      }
-    },
-    "Prepare selected speech assets" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereid geselecteerde spraakonderdelen voor"
+            "value" : "Model voorbereiden…"
           }
         }
       }
@@ -11320,12 +12046,12 @@
         }
       }
     },
-    "Private, local translation for spoken turns." : {
+    "Private, local translation of a conversation, spoken by an omni model." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Privé, lokale vertaling voor gesproken beurten."
+            "value" : "Privé, lokale vertaling van een gesprek, uitgesproken door een omni-model."
           }
         }
       }
@@ -11552,26 +12278,6 @@
         }
       }
     },
-    "Q4_K_M · 1.61 GB including audio projector" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Q4_K_M · 1,61 GB inclusief audioprojector"
-          }
-        }
-      }
-    },
-    "Q8_0 · 2.35 GB including audio projector" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Q8_0 · 2,35 GB inclusief audioprojector"
-          }
-        }
-      }
-    },
     "Qualification: %@. Requested settings and measured output are recorded separately." : {
       "localizations" : {
         "nl" : {
@@ -11622,6 +12328,36 @@
         }
       }
     },
+    "Ranking: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranglijst: %@"
+          }
+        }
+      }
+    },
+    "Ranking: Arena, CC BY 4.0, updated %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranglijst: Arena, CC BY 4.0, bijgewerkt %@"
+          }
+        }
+      }
+    },
+    "Ranking: Music Arena, votes until %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranglijst: Music Arena, stemmen tot %@"
+          }
+        }
+      }
+    },
     "Raw audio is deleted after five minutes. Transcript history and aggregate analytics stay on this Mac." : {
       "localizations" : {
         "nl" : {
@@ -11638,6 +12374,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lees de passages van %@"
+          }
+        }
+      }
+    },
+    "Read aloud" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voorlezen"
           }
         }
       }
@@ -11702,6 +12448,16 @@
         }
       }
     },
+    "Ready" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gereed"
+          }
+        }
+      }
+    },
     "Ready to configure" : {
       "localizations" : {
         "nl" : {
@@ -11718,6 +12474,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klaar om te koppelen vanuit een opname"
+          }
+        }
+      }
+    },
+    "Ready to prepare" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klaar om voor te bereiden"
+          }
+        }
+      }
+    },
+    "Reasoning & math" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redeneren en wiskunde"
           }
         }
       }
@@ -11762,12 +12538,32 @@
         }
       }
     },
-    "Recommended models" : {
+    "Recommended for instrumentals" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aanbevolen modellen"
+            "value" : "Aanbevolen voor instrumentale muziek"
+          }
+        }
+      }
+    },
+    "Recommended for songs" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aanbevolen voor liedjes"
+          }
+        }
+      }
+    },
+    "Recommended for this Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aanbevolen voor deze Mac"
           }
         }
       }
@@ -11778,6 +12574,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verbind opnieuw"
+          }
+        }
+      }
+    },
+    "Record Audio" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio opnemen"
           }
         }
       }
@@ -11948,6 +12754,16 @@
         }
       }
     },
+    "Refresh list" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vernieuw lijst"
+          }
+        }
+      }
+    },
     "Refresh now" : {
       "localizations" : {
         "nl" : {
@@ -12084,6 +12900,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onthoud stemmen"
+          }
+        }
+      }
+    },
+    "Remote GPU" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Externe GPU"
           }
         }
       }
@@ -12428,6 +13254,28 @@
         }
       }
     },
+    "Repair the application’s managed audio decoder before submitting music, including paid requests." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel de beheerde audiodecoder van de app voordat je muziek indient, ook bij betaalde verzoeken."
+          }
+        }
+      }
+    },
+    "Repair this runtime: it holds worker code from another Nativ build." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel deze runtime: hij bevat workercode van een andere Amsi Nativ-build."
+          }
+        }
+      }
+    },
     "Repetition penalty" : {
       "localizations" : {
         "nl" : {
@@ -12658,6 +13506,17 @@
         }
       }
     },
+    "Resize chat message text. Press ⌘+ or ⌘− to adjust, ⌘0 to reset." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de tekstgrootte van chatberichten aan. Druk op ⌘+ of ⌘− om aan te passen, ⌘0 om te herstellen."
+          }
+        }
+      }
+    },
     "Response formatting" : {
       "localizations" : {
         "nl" : {
@@ -12684,6 +13543,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start shell opnieuw"
+          }
+        }
+      }
+    },
+    "Restart the server to connect to the media library." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstart de server om verbinding te maken met de mediabibliotheek."
           }
         }
       }
@@ -12734,6 +13603,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“Herstel” opent de bewaarde bestanden in een nieuwe chat. Chatberichten en genegeerde bestanden worden niet meegenomen. Snapshots blijven hier staan totdat je ze definitief verwijdert."
+          }
+        }
+      }
+    },
+    "Restore saved work or permanently delete its snapshot." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel bewaard werk of verwijder de momentopname definitief."
           }
         }
       }
@@ -12808,6 +13688,16 @@
         }
       }
     },
+    "Retranslating the retained recording in a fresh context…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaarde opname opnieuw vertalen in een nieuwe context…"
+          }
+        }
+      }
+    },
     "Retry" : {
       "localizations" : {
         "nl" : {
@@ -12834,6 +13724,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Probeer bewaarde beurt opnieuw (verloopt na 30 seconden)"
+          }
+        }
+      }
+    },
+    "Retrying the retained turn…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaarde beurt opnieuw proberen…"
           }
         }
       }
@@ -12874,6 +13774,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Controleer"
+          }
+        }
+      }
+    },
+    "Review and accept the model license before installing or executing it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekijk en accepteer de modellicentie voordat je het model installeert of uitvoert."
           }
         }
       }
@@ -12928,6 +13839,16 @@
         }
       }
     },
+    "Route" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Route"
+          }
+        }
+      }
+    },
     "Run" : {
       "localizations" : {
         "nl" : {
@@ -12958,12 +13879,12 @@
         }
       }
     },
-    "Run one chat model across several Macs over Tailscale (plain LAN addresses are refused: cluster traffic is unencrypted). Every Mac needs this same Nativ build and the same server API token." : {
+    "Run one chat model across several Macs over Tailscale (plain LAN addresses are refused: cluster traffic is unencrypted). Every Mac needs this same Amsi Nativ build and the same server API token." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draai één chatmodel verdeeld over meerdere Macs via Tailscale (gewone LAN-adressen worden geweigerd: clusterverkeer is onversleuteld). Elke Mac heeft dezelfde Nativ-build als deze en hetzelfde API-token voor de server nodig."
+            "value" : "Draai één chatmodel verdeeld over meerdere Macs via Tailscale (gewone LAN-adressen worden geweigerd: clusterverkeer is onversleuteld). Elke Mac heeft dezelfde Amsi Nativ-build als deze en hetzelfde API-token voor de server nodig."
           }
         }
       }
@@ -13204,22 +14125,22 @@
         }
       }
     },
-    "Saves what Nativ can read of the frontmost window as a JSON file, so the readers for speaker names can be corrected for your version and language of Teams, Meet or Zoom. The file contains everything visible in that window." : {
+    "Saves what Amsi Nativ can read of the frontmost window as a JSON file, so the readers for speaker names can be corrected for your version and language of Teams, Meet or Zoom. The file contains everything visible in that window." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewaart wat Nativ van het voorste venster kan lezen als JSON-bestand, zodat de lezers voor sprekernamen kunnen worden gecorrigeerd voor jouw versie en taal van Teams, Meet of Zoom. Het bestand bevat alles wat in dat venster zichtbaar is."
+            "value" : "Bewaart wat Amsi Nativ van het voorste venster kan lezen als JSON-bestand, zodat de lezers voor sprekernamen kunnen worden gecorrigeerd voor jouw versie en taal van Teams, Meet of Zoom. Het bestand bevat alles wat in dat venster zichtbaar is."
           }
         }
       }
     },
-    "Saving a key requires restarting the embedded server before use. For a remote canonical Nativ server, configure the provider key on that server." : {
+    "Saving a key requires restarting the embedded server before use. For a remote canonical Amsi Nativ server, configure the provider key on that server." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na het bewaren van een sleutel moet de ingebouwde server opnieuw worden gestart voordat je de sleutel kunt gebruiken. Voor een externe canonieke Nativ-server configureer je de providersleutel op die server."
+            "value" : "Na het bewaren van een sleutel moet de ingebouwde server opnieuw worden gestart voordat je de sleutel kunt gebruiken. Voor een externe canonieke Amsi Nativ-server configureer je de providersleutel op die server."
           }
         }
       }
@@ -13284,12 +14205,12 @@
         }
       }
     },
-    "Screen Recording permission is requested only at Start. Microphone and Nativ's own output are excluded." : {
+    "Screen Recording permission is requested only at Start. Microphone and Amsi Nativ's own output are excluded." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toestemming voor schermopname wordt alleen bij Start gevraagd. De microfoon en de eigen uitvoer van Nativ worden uitgesloten."
+            "value" : "Toestemming voor schermopname wordt alleen bij Start gevraagd. De microfoon en de eigen uitvoer van Amsi Nativ worden uitgesloten."
           }
         }
       }
@@ -13690,16 +14611,6 @@
         }
       }
     },
-    "Select to update chart" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selecteer om de grafiek bij te werken"
-          }
-        }
-      }
-    },
     "Selected" : {
       "localizations" : {
         "nl" : {
@@ -13726,6 +14637,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Handmatig geselecteerd voor al het dicteren."
+          }
+        }
+      }
+    },
+    "Selected model files: %@. Runtime allocations and other applications require additional memory." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gekozen modelbestanden: %@. Het draaien zelf en andere apps hebben extra geheugen nodig."
           }
         }
       }
@@ -13806,16 +14727,6 @@
         }
       }
     },
-    "Sequential mode is the initial choice, including on 16 GB Macs. Resident mode is an explicit option for Macs with more free memory, including 128 GB. Neither mode changes your models; measured capacity depends on other workloads." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De sequentiële modus is de beginkeuze, ook op Macs met 16 GB. De residente modus is een expliciete optie voor Macs met meer vrij geheugen, waaronder 128 GB. Geen van beide modi wijzigt je modellen; de gemeten capaciteit hangt af van andere workloads."
-          }
-        }
-      }
-    },
     "Series" : {
       "localizations" : {
         "nl" : {
@@ -13882,6 +14793,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serverhost"
+          }
+        }
+      }
+    },
+    "Server is stopped" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server is gestopt"
           }
         }
       }
@@ -13966,6 +14887,16 @@
         }
       }
     },
+    "Settings changed. Resume to start a fresh context." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen gewijzigd. Hervat om met een nieuwe context te beginnen."
+          }
+        }
+      }
+    },
     "Settings…" : {
       "localizations" : {
         "nl" : {
@@ -14026,12 +14957,22 @@
         }
       }
     },
-    "Ships with Nativ" : {
+    "Ships with Amsi Nativ" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meegeleverd met Nativ"
+            "value" : "Meegeleverd met Amsi Nativ"
+          }
+        }
+      }
+    },
+    "Shortcuts" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sneltoetsen"
           }
         }
       }
@@ -14072,6 +15013,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toon configuratie in Finder"
+          }
+        }
+      }
+    },
+    "Show Details" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon details"
           }
         }
       }
@@ -14308,12 +15259,32 @@
         }
       }
     },
+    "Shows this metric in the chart" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toont deze metriek in de grafiek"
+          }
+        }
+      }
+    },
     "Silent" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stil"
+          }
+        }
+      }
+    },
+    "Size" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formaat"
           }
         }
       }
@@ -14334,6 +15305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sla voorlopig over"
+          }
+        }
+      }
+    },
+    "Small" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klein"
           }
         }
       }
@@ -14364,6 +15345,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Instellingen voor Slim zoeken"
+          }
+        }
+      }
+    },
+    "Software Updates" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Software-updates"
           }
         }
       }
@@ -14658,22 +15649,42 @@
         }
       }
     },
-    "Speech" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spraak"
-          }
-        }
-      }
-    },
     "Speech and captions" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spraak en ondertiteling"
+          }
+        }
+      }
+    },
+    "Speech playback exceeded 45 seconds. Interrupt speech and repeat the incomplete turn." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het afspelen duurde langer dan 45 seconden. Onderbreek de spraak en herhaal de onvolledige beurt."
+          }
+        }
+      }
+    },
+    "Speech to text" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraak naar tekst"
+          }
+        }
+      }
+    },
+    "Speech was too long to play in time and was stopped. Listening for the next turn." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De spraak was te lang om op tijd af te spelen en is gestopt. Luistert naar de volgende beurt."
           }
         }
       }
@@ -14694,6 +15705,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In je microfoon gesproken, maar het klinkt niet als je bekende stem."
+          }
+        }
+      }
+    },
+    "Spoken languages: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesproken talen: %@"
           }
         }
       }
@@ -14738,16 +15759,6 @@
         }
       }
     },
-    "Start Nativ's server and configure its API key in Developer settings. Generation endpoints require authentication." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start de server van Nativ en configureer de API-sleutel in de ontwikkelaarsinstellingen. Generatie-endpoints vereisen authenticatie."
-          }
-        }
-      }
-    },
     "Start Recording" : {
       "localizations" : {
         "nl" : {
@@ -14768,6 +15779,16 @@
         }
       }
     },
+    "Start at Login" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open bij inloggen"
+          }
+        }
+      }
+    },
     "Start dictation by saying “hey nativ”." : {
       "localizations" : {
         "nl" : {
@@ -14778,12 +15799,12 @@
         }
       }
     },
-    "Start the server and configure its API key to connect to your media library." : {
+    "Start the server to create images." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start de server en configureer de API-sleutel om verbinding te maken met je mediabibliotheek."
+            "value" : "Start de server om afbeeldingen te maken."
           }
         }
       }
@@ -15018,22 +16039,22 @@
         }
       }
     },
-    "Swap direction and retranslate" : {
+    "Swap speakers" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keer richting om en vertaal opnieuw"
+            "value" : "Wissel sprekers"
           }
         }
       }
     },
-    "Swap language direction" : {
+    "Swap speakers and retranslate" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keer taalrichting om"
+            "value" : "Wissel sprekers en vertaal opnieuw"
           }
         }
       }
@@ -15088,6 +16109,16 @@
         }
       }
     },
+    "System audio speech requires the explicit headphones option. Captions remain available." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraak bij systeemaudio vraagt de koptelefoonoptie. Bijschriften blijven beschikbaar."
+          }
+        }
+      }
+    },
     "System audio · separate stream" : {
       "localizations" : {
         "nl" : {
@@ -15118,22 +16149,22 @@
         }
       }
     },
-    "System voice" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systeemstem"
-          }
-        }
-      }
-    },
     "TTFT" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "TTFT"
+          }
+        }
+      }
+    },
+    "Target duration" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beoogde duur"
           }
         }
       }
@@ -15148,22 +16179,22 @@
         }
       }
     },
-    "Technically tested: Q8/Q4 loopback authentication, PCM16 realtime input/output, float32 TTS streaming, cancellation and fresh contexts. No bilingual pair or main voice is qualified." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Technisch getest: Q8/Q4-loopbackauthenticatie, realtime PCM16-invoer/-uitvoer, float32-TTS-streaming, annulering en nieuwe contexten. Er is geen tweetalig paar of hoofdstem gekwalificeerd."
-          }
-        }
-      }
-    },
     "Tempo hint" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tempoaanwijzing"
+          }
+        }
+      }
+    },
+    "Tempo hint in BPM" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempoaanwijzing in BPM"
           }
         }
       }
@@ -15214,22 +16245,12 @@
         }
       }
     },
-    "The Q8 endurance attempt completed 160 warm turns and ten process-cold starts, then stopped after 15 minutes 22 seconds of warm-turn testing at the system-swap guard. The 30-minute requirement was not met. Global swap also includes other applications." : {
+    "The Keychain did not accept the key (error %lld)." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Q8-duurtestpoging voltooide 160 warme beurten en tien koude processtarts, en stopte vervolgens bij de systeemswapbeveiliging, na 15 minuten en 22 seconden testen met warme beurten. De eis van 30 minuten is niet gehaald. Globale swap omvat ook andere apps."
-          }
-        }
-      }
-    },
-    "The Whisper large-v3-turbo → Gemma 4 E4B → LFM3-Omni Q8 cascade completed two synthetic NL/EN examples with correct target text and real audio. First received PCM took 7.2/6.8 seconds, including sequential loading. These are individual observations, not acoustic latency or quality qualification." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De cascade Whisper large-v3-turbo → Gemma 4 E4B → LFM3-Omni Q8 voltooide twee synthetische NL/EN-voorbeelden met correcte doeltekst en echte audio. De eerste PCM werd na 7,2/6,8 seconden ontvangen, inclusief sequentieel laden. Dit zijn afzonderlijke waarnemingen, geen kwalificatie van akoestische latentie of kwaliteit."
+            "value" : "De sleutelhanger accepteerde de sleutel niet (fout %lld)."
           }
         }
       }
@@ -15254,12 +16275,22 @@
         }
       }
     },
-    "The combined model footprint has not been estimated. No model is changed automatically." : {
+    "The bundled LFM3 speech helper is missing or not executable. Rebuild the runtime." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De gecombineerde footprint van de modellen is niet geschat. Er wordt geen model automatisch gewijzigd."
+            "value" : "De meegeleverde LFM3-spraakhulp ontbreekt of kan niet worden uitgevoerd. Bouw de runtime opnieuw."
+          }
+        }
+      }
+    },
+    "The bundled translation model manifest is missing. Rebuild this fork." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het meegeleverde manifest van het vertaalmodel ontbreekt. Bouw deze fork opnieuw."
           }
         }
       }
@@ -15300,6 +16331,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De host of het IP-adres waaraan de lokale server wordt gebonden. Bij wijzigingen wordt een actieve server na 3 seconden opnieuw gestart."
+          }
+        }
+      }
+    },
+    "The key stored in the Keychain can't be read." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De sleutel in de sleutelhanger is onleesbaar."
+          }
+        }
+      }
+    },
+    "The local speech helper could not start." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De lokale spraakhulp kon niet starten."
+          }
+        }
+      }
+    },
+    "The local speech helper did not become ready in time." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De lokale spraakhulp was niet op tijd gereed."
+          }
+        }
+      }
+    },
+    "The local speech helper stopped unexpectedly. Restart the translation session." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De lokale spraakhulp is onverwacht gestopt. Start de vertaalsessie opnieuw."
+          }
+        }
+      }
+    },
+    "The media library reported a problem: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De mediabibliotheek meldde een probleem: %@"
+          }
+        }
+      }
+    },
+    "The model download failed. Check the connection and retry." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het downloaden van het model is mislukt. Controleer de verbinding en probeer het opnieuw."
           }
         }
       }
@@ -15354,6 +16445,16 @@
         }
       }
     },
+    "The other person speaks next" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De ander spreekt hierna"
+          }
+        }
+      }
+    },
     "The page could not be fetched: %@" : {
       "localizations" : {
         "nl" : {
@@ -15404,6 +16505,16 @@
         }
       }
     },
+    "The provider did not negotiate an input audio format." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het model heeft geen invoerformaat voor audio afgesproken."
+          }
+        }
+      }
+    },
     "The provider may still be working and charging your account. This request will not be automatically submitted again." : {
       "localizations" : {
         "nl" : {
@@ -15434,12 +16545,32 @@
         }
       }
     },
+    "The selected model or projector is missing. Prepare and verify the model first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het gekozen model of de projector ontbreekt. Download en controleer het model eerst."
+          }
+        }
+      }
+    },
     "The selected models will be permanently removed from the local Hugging Face cache." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "De geselecteerde modellen worden definitief uit de lokale Hugging Face-cache verwijderd."
+          }
+        }
+      }
+    },
+    "The server has no API token. Set one in Dev → Developer." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server heeft geen API-token. Stel er een in via Dev → Developer."
           }
         }
       }
@@ -15454,12 +16585,62 @@
         }
       }
     },
+    "The server offers no models for this workspace." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server biedt geen modellen voor deze werkruimte."
+          }
+        }
+      }
+    },
+    "The server rejected the API token. Check it in Dev → Developer, or connect a remote server again with its key." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server weigerde het API-token. Controleer het via Dev → Developer, of verbind een externe server opnieuw met zijn sleutel."
+          }
+        }
+      }
+    },
+    "The speech helper context size is outside its configured bounds." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De contextgrootte van de spraakhulp valt buiten de ingestelde grenzen."
+          }
+        }
+      }
+    },
     "The transcript and any retained audio will be permanently deleted." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het transcript en eventueel bewaarde audio worden definitief verwijderd."
+          }
+        }
+      }
+    },
+    "The translation is spoken in the listener's language, in a voice that matches whoever is speaking." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De vertaling klinkt in de taal van de luisteraar, met een stem die past bij wie er spreekt."
+          }
+        }
+      }
+    },
+    "The translation model manifest is invalid. Rebuild or update this fork." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het manifest van het vertaalmodel is ongeldig. Bouw deze fork opnieuw of werk hem bij."
           }
         }
       }
@@ -15490,12 +16671,12 @@
         }
       }
     },
-    "The voice model has been updated. Nativ will refresh this voice profile from linked recordings before finding new matches." : {
+    "The voice model has been updated. Amsi Nativ will refresh this voice profile from linked recordings before finding new matches." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het stemmodel is bijgewerkt. Nativ vernieuwt dit stemprofiel op basis van gekoppelde opnamen voordat er nieuwe overeenkomsten worden gezocht."
+            "value" : "Het stemmodel is bijgewerkt. Amsi Nativ vernieuwt dit stemprofiel op basis van gekoppelde opnamen voordat er nieuwe overeenkomsten worden gezocht."
           }
         }
       }
@@ -15510,12 +16691,12 @@
         }
       }
     },
-    "These microphones are skipped for Hey Nativ and input previews. Nativ uses another available microphone, or pauses passive listening if none are allowed." : {
+    "These microphones are skipped for Hey Nativ and input previews. Amsi Nativ uses another available microphone, or pauses passive listening if none are allowed." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze microfoons worden overgeslagen voor Hey Nativ en invoervoorvertoningen. Nativ gebruikt een andere beschikbare microfoon, of pauzeert passief luisteren als er geen enkele is toegestaan."
+            "value" : "Deze microfoons worden overgeslagen voor Hey Nativ en invoervoorvertoningen. Amsi Nativ gebruikt een andere beschikbare microfoon, of pauzeert passief luisteren als er geen enkele is toegestaan."
           }
         }
       }
@@ -15540,12 +16721,12 @@
         }
       }
     },
-    "This Mac" : {
+    "This Mac and measurements" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze Mac"
+            "value" : "Deze Mac en metingen"
           }
         }
       }
@@ -15560,12 +16741,32 @@
         }
       }
     },
+    "This Mac · Embedded Amsi Nativ server" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze Mac · ingebouwde Amsi Nativ-server"
+          }
+        }
+      }
+    },
     "This address does not lead to a web page." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dit adres leidt niet naar een webpagina."
+          }
+        }
+      }
+    },
+    "This build can't save keys in the Keychain because it isn't signed with a developer certificate. The key was not saved." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze build kan geen sleutels in de sleutelhanger bewaren, omdat hij niet met een ontwikkelaarscertificaat is ondertekend. De sleutel is niet opgeslagen."
           }
         }
       }
@@ -15590,12 +16791,23 @@
         }
       }
     },
-    "This frees Nativ's reserved capacity. It does not stop provider execution, cancel charges or make resubmission safe." : {
+    "This endpoint requires an existing eligible MiniMax account." : {
+      "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiermee komt de gereserveerde capaciteit van Nativ vrij. De uitvoering bij de provider wordt hierdoor niet gestopt, kosten worden niet geannuleerd en opnieuw indienen wordt er niet veilig door."
+            "value" : "Dit endpoint vereist een bestaand MiniMax-account dat in aanmerking komt."
+          }
+        }
+      }
+    },
+    "This frees Amsi Nativ's reserved capacity. It does not stop provider execution, cancel charges or make resubmission safe." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiermee komt de gereserveerde capaciteit van Amsi Nativ vrij. De uitvoering bij de provider wordt hierdoor niet gestopt, kosten worden niet geannuleerd en opnieuw indienen wordt er niet veilig door."
           }
         }
       }
@@ -15670,6 +16882,17 @@
         }
       }
     },
+    "This model requires separate license and geographic eligibility approval." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit model vereist aparte goedkeuring voor licentie en geografische geschiktheid."
+          }
+        }
+      }
+    },
     "This name will appear in every meeting linked to the profile." : {
       "localizations" : {
         "nl" : {
@@ -15696,6 +16919,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hiermee wordt %@ definitief uit de lokale Hugging Face-cache verwijderd."
+          }
+        }
+      }
+    },
+    "This profile has not passed real-model qualification. Explicit experimental opt-in is required." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit profiel is nog niet gekwalificeerd met het echte model. Expliciete experimentele toestemming is vereist."
           }
         }
       }
@@ -15810,6 +17044,16 @@
         }
       }
     },
+    "This server's API key is missing. Connect the server again with its API key." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De API-sleutel van deze server ontbreekt. Verbind de server opnieuw met zijn API-sleutel."
+          }
+        }
+      }
+    },
     "This speaker changed after it was named. Undo is no longer available." : {
       "localizations" : {
         "nl" : {
@@ -15866,16 +17110,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geef opnamen de titel van de huidige agenda-activiteit en gebruik de genodigden daarvan als kandidaten."
-          }
-        }
-      }
-    },
-    "To" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naar"
           }
         }
       }
@@ -16060,6 +17294,16 @@
         }
       }
     },
+    "Transcription and speaker identification for your recordings" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcriptie en sprekerherkenning voor je opnamen"
+          }
+        }
+      }
+    },
     "Transcription model" : {
       "localizations" : {
         "nl" : {
@@ -16120,12 +17364,12 @@
         }
       }
     },
-    "Translation route" : {
+    "Translating / speaking · microphone paused (speaker mode)" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vertaalroute"
+            "value" : "Vertalen / spreken · microfoon gepauzeerd (luidsprekermodus)"
           }
         }
       }
@@ -16136,6 +17380,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sneltoets voor vertalen"
+          }
+        }
+      }
+    },
+    "Translation stopped. Resolve the error and start again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertalen gestopt. Los de fout op en start opnieuw."
           }
         }
       }
@@ -16286,6 +17540,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet beschikbaar"
+          }
+        }
+      }
+    },
+    "Uncensored" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongecensureerd"
           }
         }
       }
@@ -16500,6 +17764,28 @@
         }
       }
     },
+    "Use Amsi Nativ’s dark appearance." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik de donkere weergave van Amsi Nativ."
+          }
+        }
+      }
+    },
+    "Use Amsi Nativ’s light appearance." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik de lichte weergave van Amsi Nativ."
+          }
+        }
+      }
+    },
     "Use Another Model" : {
       "localizations" : {
         "nl" : {
@@ -16526,6 +17812,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gebruik alle namen"
+          }
+        }
+      }
+    },
+    "Use an HTTPS Amsi Nativ server URL without credentials, query or fragment. Private HTTP requires the explicit development option." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik een HTTPS-URL voor de Amsi Nativ-server zonder inloggegevens, query of fragment. HTTP naar een privéadres vereist de expliciete ontwikkeloptie."
           }
         }
       }
@@ -16680,12 +17976,43 @@
         }
       }
     },
+    "Verifying model artifacts…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelbestanden controleren…"
+          }
+        }
+      }
+    },
     "Version %@" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Versie %@"
+          }
+        }
+      }
+    },
+    "Video" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    },
+    "Video providers and runtimes" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Providers en runtimes voor video"
           }
         }
       }
@@ -16790,6 +18117,16 @@
         }
       }
     },
+    "Vision & documents" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beeld en documenten"
+          }
+        }
+      }
+    },
     "Voice" : {
       "localizations" : {
         "nl" : {
@@ -16880,12 +18217,22 @@
         }
       }
     },
-    "Welcome to Nativ" : {
+    "Week" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Welkom bij Nativ"
+            "value" : "Week"
+          }
+        }
+      }
+    },
+    "Welcome to Amsi Nativ" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welkom bij Amsi Nativ"
           }
         }
       }
@@ -16900,22 +18247,22 @@
         }
       }
     },
-    "What's new in Nativ" : {
+    "What's new in Amsi Nativ" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nieuw in Nativ"
+            "value" : "Nieuw in Amsi Nativ"
           }
         }
       }
     },
-    "When Nativ asks for approval in this chat." : {
+    "When Amsi Nativ asks for approval in this chat." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wanneer Nativ in deze chat om goedkeuring vraagt."
+            "value" : "Wanneer Amsi Nativ in deze chat om goedkeuring vraagt."
           }
         }
       }
@@ -16986,6 +18333,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Breedte"
+          }
+        }
+      }
+    },
+    "Woman" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrouw"
           }
         }
       }
@@ -17100,6 +18457,16 @@
         }
       }
     },
+    "Year" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jaar"
+          }
+        }
+      }
+    },
     "Yes, that's me" : {
       "localizations" : {
         "nl" : {
@@ -17146,6 +18513,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je kunt blijven lezen terwijl dit wordt afgerond."
+          }
+        }
+      }
+    },
+    "Your local dictation activity at a glance" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je lokale dicteeractiviteit in één oogopslag"
           }
         }
       }
@@ -17226,6 +18603,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ondertiteling in %@"
+          }
+        }
+      }
+    },
+    "default" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "standaard"
           }
         }
       }
@@ -17336,6 +18723,16 @@
         }
       }
     },
+    "original" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "origineel"
+          }
+        }
+      }
+    },
     "seconds" : {
       "localizations" : {
         "nl" : {
@@ -17402,6 +18799,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "voor weergave van laatste"
+          }
+        }
+      }
+    },
+    "uncensored" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ongecensureerd"
           }
         }
       }
@@ -17516,12 +18923,12 @@
         }
       }
     },
-    "“%@” will be removed from Nativ. Its local folder and files will not be deleted. Deleting its chats saves recoverable worktree snapshots before removing their checkouts and branches. Ignored files require confirmation and aren’t saved." : {
+    "“%@” will be removed from Amsi Nativ. Its local folder and files will not be deleted. Deleting its chats saves recoverable worktree snapshots before removing their checkouts and branches. Ignored files require confirmation and aren’t saved." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” wordt uit Nativ verwijderd. De lokale map en bestanden worden niet verwijderd. Bij het verwijderen van de bijbehorende chats worden herstelbare worktree-snapshots bewaard voordat de checkouts en branches ervan worden verwijderd. Genegeerde bestanden vereisen bevestiging en worden niet bewaard."
+            "value" : "“%@” wordt uit Amsi Nativ verwijderd. De lokale map en bestanden worden niet verwijderd. Bij het verwijderen van de bijbehorende chats worden herstelbare worktree-snapshots bewaard voordat de checkouts en branches ervan worden verwijderd. Genegeerde bestanden vereisen bevestiging en worden niet bewaard."
           }
         }
       }

@@ -5,6 +5,10 @@ struct AudioSummaryView: View {
     var legacyReferences: [AudioSummaryReference] = []
     var onOpenLegacy: (TimeInterval) -> Void = { _ in }
     let onOpenLink: (URL) -> Bool
+    /// The reading position, kept by the caller so it survives leaving and reopening the tab.
+    @Binding var readingOffset: CGFloat
+    @State private var position = ScrollPosition(edge: .top)
+    @State private var restoredReadingOffset = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -64,6 +68,12 @@ struct AudioSummaryView: View {
                         .frame(maxWidth: 800, alignment: .leading)
                         .frame(maxWidth: .infinity, alignment: .center)
                     }
+                    .scrollPosition($position)
+                    // The first layout reports offset 0; recording it would erase the saved position.
+                    .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { _, offset in
+                        if restoredReadingOffset { readingOffset = offset }
+                    }
+                    .onAppear { position.scrollTo(y: readingOffset); restoredReadingOffset = true }
                 }
             }
         }

@@ -110,3 +110,27 @@ class RequestDiagnosticsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AccessLogFilterTests(unittest.TestCase):
+    def test_successful_polls_are_hidden_but_failures_and_work_are_logged(self):
+        import logging
+        source = Path(__file__).resolve().parents[2] / "PythonDistribution/Overlay/nativ_server.py"
+        keep = {"METRICS_PATHS", "GENERATION_POLL_PREFIXES", "MetricsAccessLogFilter"}
+        nodes = [node for node in ast.parse(source.read_text()).body
+                 if (isinstance(node, ast.ClassDef) and node.name in keep)
+                 or (isinstance(node, ast.Assign) and any(getattr(t, "id", None) in keep for t in node.targets))]
+        namespace = {"logging": logging}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(source), "exec"), namespace)
+        log_filter = namespace["MetricsAccessLogFilter"]()
+
+        def shown(method, path, status):
+            record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+                                       ("127.0.0.1:1", method, path, "1.1", status), None)
+            return log_filter.filter(record)
+
+        self.assertFalse(shown("GET", "/v1/music/models", 200))
+        self.assertFalse(shown("GET", "/v1/metrics", 200))
+        self.assertTrue(shown("GET", "/v1/video/info", 401))
+        self.assertTrue(shown("POST", "/v1/music/generations", 202))
+        self.assertTrue(shown("POST", "/v1/chat/completions", 200))

@@ -36,7 +36,7 @@ struct ChatKnowledgeBar: View {
                     if indexing != nil {
                         ProgressView().controlSize(.mini)
                     } else {
-                        Image(systemName: "books.vertical")
+                        Image(systemName: "books.vertical").accessibilityLabel("Knowledge")
                     }
                     if !connected.isEmpty {
                         Text(connected.count == 1 ? connected[0].name : String(localized: "\(connected.count) libraries"))

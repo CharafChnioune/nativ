@@ -348,7 +348,7 @@ private struct DashboardContentView: View, @MainActor Equatable {
     private var filtersRow: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
-                modelFilter.frame(width: 300)
+                modelFilter.frame(width: 340)
                 periodFilter.frame(width: 430)
             }
 
@@ -387,10 +387,17 @@ private struct DashboardContentView: View, @MainActor Equatable {
                 }
             }
             .pickerStyle(.menu)
-            .help("Removed models are listed only if they were used in the selected period.")
+            .help(modelFilterHelp)
             .labelsHidden()
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// The closed menu shows a folder name; the full model ID stays available here.
+    private var modelFilterHelp: String {
+        let note = String(localized: "Removed models are listed only if they were used in the selected period.")
+        let id = dashboard.selectedModelID
+        return id == DashboardViewModel.ModelOption.allID ? note : id + "\n\n" + note
     }
 
     private var periodFilter: some View {
@@ -445,11 +452,14 @@ private struct AnalyticsMetricCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
+                    // Decorative: SwiftUI reports a button whose label shows a checkmark
+                    // (Success rate's icon) as selected.
                     Image(systemName: icon)
                         .font(.callout.weight(.semibold))
                         .foregroundStyle(tint)
                         .frame(width: 30, height: 30)
                         .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 8))
+                        .accessibilityHidden(true)
                     Spacer()
                     Image(systemName: isSelected ? "checkmark" : "arrow.up.right")
                         .font(.caption2.weight(.semibold))
@@ -458,6 +468,7 @@ private struct AnalyticsMetricCard: View {
                                 ? tint
                                 : Color.secondary.opacity(0.5)
                         )
+                        .accessibilityHidden(true)
                 }
 
                 VStack(alignment: .leading, spacing: 5) {
@@ -499,7 +510,8 @@ private struct AnalyticsMetricCard: View {
         .animation(.easeOut(duration: 0.16), value: isHovered)
         .onHover { isHovered = $0 }
         .help("Show \(title.lowercased()) chart")
-        .accessibilityValue(isSelected ? "Selected" : "Select to update chart")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint("Shows this metric in the chart")
     }
 }
 
@@ -3774,6 +3786,8 @@ private struct DashboardPeriodSelector: View {
                 .stroke(DashboardPalette.panelStroke, lineWidth: 0.5)
         )
         .animation(.easeInOut(duration: 0.12), value: selection)
+        // A group of its own; a bare label would rename every option "Period".
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Period")
     }
 }

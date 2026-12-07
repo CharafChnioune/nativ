@@ -874,7 +874,7 @@ private struct CustomToolEditorSheet: View {
             }
             dismiss()
         } catch {
-            validationError = credentialErrorMessage(for: error)
+            validationError = error.localizedDescription
         }
     }
 
@@ -908,13 +908,13 @@ private struct CustomToolEditorSheet: View {
                     }
                 } catch {
                     await MainActor.run {
-                        validationError = credentialErrorMessage(for: error)
+                        validationError = error.localizedDescription
                         testing = false
                     }
                 }
             }
         } catch {
-            validationError = credentialErrorMessage(for: error)
+            validationError = error.localizedDescription
         }
     }
 
@@ -939,13 +939,6 @@ private struct CustomToolEditorSheet: View {
         } catch {
             validationError = "Couldn’t load the saved header value."
         }
-    }
-
-    private func credentialErrorMessage(for error: Error) -> String {
-        if error is CustomToolCredentialPersistenceError {
-            return "Couldn’t save the header value in Keychain."
-        }
-        return error.localizedDescription
     }
 
     private func resetFeedback() {

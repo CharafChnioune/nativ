@@ -1462,12 +1462,12 @@ private struct SystemOverviewMetric: View {
                     .foregroundStyle(SystemMonitorPalette.metricLabel)
                 Text(value)
                     .font(.title3.weight(.semibold).monospacedDigit())
-                    .accessibilityLabel(NativFormatting.accessibleValue(value))
+                    .accessibleMetricValue(value)
                 Text(detail)
                     .font(.caption)
                     .foregroundStyle(SystemMonitorPalette.metricDetail)
                     .lineLimit(1)
-                    .accessibilityLabel(NativFormatting.accessibleValue(detail))
+                    .accessibleMetricValue(detail)
             }
         }
         .padding(15)
@@ -1521,7 +1521,7 @@ private struct SystemInfoRow: View {
                 .font(.callout.weight(.medium))
                 .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
-                .accessibilityLabel(NativFormatting.accessibleValue(value))
+                .accessibleMetricValue(value)
         }
         .padding(.vertical, 8)
         .overlay(alignment: .bottom) {
@@ -1595,7 +1595,7 @@ private struct SystemLegendItem: View {
             Text(value)
                 .fontWeight(.semibold)
                 .monospacedDigit()
-                .accessibilityLabel(NativFormatting.accessibleValue(value))
+                .accessibleMetricValue(value)
         }
         .font(.caption)
     }
@@ -2442,7 +2442,7 @@ private struct MenuBarCustomizationMenuControl: NSViewRepresentable {
 
             menu.addItem(.sectionHeader(title: "Menu Bar"))
             menu.addItem(menuItem(
-                title: "Nativ Icon",
+                title: "Amsi Nativ Icon",
                 systemImage: SystemMenuBarMetric.nativ.systemImage,
                 optionID: SystemMenuBarMetric.nativ.rawValue,
                 isSelected: preferences.items.isEmpty

@@ -1,7 +1,6 @@
 import Darwin
 import Foundation
 import NativServerKit
-import Security
 
 enum CustomToolKind: String, Codable, CaseIterable, Identifiable {
     case endpoint
@@ -34,7 +33,7 @@ enum CustomToolScriptLanguage: String, Codable, CaseIterable, Identifiable {
 
     var availabilityNote: String {
         switch self {
-        case .python: "Uses Nativ’s bundled Python."
+        case .python: "Uses Amsi Nativ’s bundled Python."
         case .javaScript: "Requires Node.js."
         case .shell: "Runs with macOS zsh."
         }
@@ -296,11 +295,6 @@ enum CustomToolError: LocalizedError {
     }
 }
 
-enum CustomToolCredentialPersistenceError: Error {
-    case keychain(OSStatus)
-    case invalidKeychainData
-}
-
 protocol CustomToolCredentialStoring {
     func load(for toolID: UUID) throws -> String?
     func save(_ value: String?, for toolID: UUID) throws
@@ -314,64 +308,11 @@ struct CustomToolKeychain: CustomToolCredentialStoring {
     }
 
     func load(for toolID: UUID) throws -> String? {
-        var query = baseQuery(for: toolID)
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
-        if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess else {
-            throw CustomToolCredentialPersistenceError.keychain(status)
-        }
-        guard let data = item as? Data, let value = String(data: data, encoding: .utf8) else {
-            throw CustomToolCredentialPersistenceError.invalidKeychainData
-        }
-        return normalized(value)
+        try ServerAPIKeychain(service: service, account: toolID.uuidString).load()
     }
 
     func save(_ value: String?, for toolID: UUID) throws {
-        guard let value = normalized(value) else {
-            let status = SecItemDelete(baseQuery(for: toolID) as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else {
-                throw CustomToolCredentialPersistenceError.keychain(status)
-            }
-            return
-        }
-
-        let attributes: [String: Any] = [
-            kSecValueData as String: Data(value.utf8),
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        ]
-        let query = baseQuery(for: toolID)
-        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-        if updateStatus == errSecSuccess { return }
-        guard updateStatus == errSecItemNotFound else {
-            throw CustomToolCredentialPersistenceError.keychain(updateStatus)
-        }
-
-        var item = query
-        attributes.forEach { item[$0.key] = $0.value }
-        let addStatus = SecItemAdd(item as CFDictionary, nil)
-        guard addStatus == errSecSuccess else {
-            throw CustomToolCredentialPersistenceError.keychain(addStatus)
-        }
-    }
-
-    private func baseQuery(for toolID: UUID) -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: toolID.uuidString,
-            kSecUseDataProtectionKeychain as String: true
-        ]
-    }
-
-    private func normalized(_ value: String?) -> String? {
-        guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else {
-            return nil
-        }
-        return value
+        try ServerAPIKeychain(service: service, account: toolID.uuidString).save(value)
     }
 }
 

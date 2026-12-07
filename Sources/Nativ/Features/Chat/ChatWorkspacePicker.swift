@@ -20,7 +20,7 @@ struct ChatWorkspacePicker: View {
                 Button {
                     onSelect(mode)
                 } label: {
-                    Text(mode.rawValue)
+                    Text(LocalizedStringKey(mode.rawValue))
                         .font(
                             .system(
                                 size: 12,
@@ -39,7 +39,7 @@ struct ChatWorkspacePicker: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(mode.rawValue) workspace")
+                .accessibilityLabel(Text("\(Text(LocalizedStringKey(mode.rawValue))) workspace"))
                 .accessibilityAddTraits(mode == selection ? .isSelected : [])
             }
         }

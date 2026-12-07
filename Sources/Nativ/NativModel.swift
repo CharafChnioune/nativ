@@ -118,6 +118,8 @@ final class NativModel: ChatModelSwitchingSurface {
     private var metricsTimer: Timer?
     private var metricsStartupGraceUntil: Date?
     private var settingsAppliedAtServerStart: NativSettings?
+    /// Opens the embedded server's music and video API to this app alone when no server API key is set.
+    private var generationKeyAppliedAtServerStart: String?
     private var huggingFaceTokenAppliedAtServerStart: String?
     private var previousSessionPromptTokenCount: Int?
     private var previousSessionGeneratedTokenCount: Int?
@@ -402,7 +404,8 @@ final class NativModel: ChatModelSwitchingSurface {
     /// Snapshot the applied launch settings, never pending preference edits.
     func generationConnection() -> GenerationConnection? {
         guard let baseURL = activeServerBaseURL,
-              let key = settingsAppliedAtServerStart?.serverAPIKey, !key.isEmpty else { return nil }
+              let key = settingsAppliedAtServerStart?.serverAPIKey ?? generationKeyAppliedAtServerStart,
+              !key.isEmpty else { return nil }
         return GenerationConnection(baseURL: baseURL, apiKey: key)
     }
 
@@ -489,6 +492,8 @@ final class NativModel: ChatModelSwitchingSurface {
             }
             var launchEnvironment = settings.launchEnvironment
             launchEnvironment["MLX_PLATFORM_ANALYTICS_DB_PATH"] = currentAnalyticsDatabaseURL().path
+            let generationKey = ServerAPIAuthentication.generateToken()
+            launchEnvironment["NATIV_GENERATION_API_KEY"] = generationKey
             if let effectiveHuggingFaceToken {
                 launchEnvironment[HuggingFaceAuthentication.environmentVariableName] = effectiveHuggingFaceToken
             }
@@ -498,6 +503,7 @@ final class NativModel: ChatModelSwitchingSurface {
             )
             isRunning = true
             settingsAppliedAtServerStart = settings.normalized()
+            generationKeyAppliedAtServerStart = generationKey
             huggingFaceTokenAppliedAtServerStart = effectiveHuggingFaceToken
             appendLog("\nStarted mlx-vlm-server.\n")
             shouldStartMetrics = true
@@ -1177,7 +1183,7 @@ final class NativModel: ChatModelSwitchingSurface {
                 }
                 if let stopReason {
                     self.appendLog(
-                        "\nmlx-vlm-server stopped after Nativ requested \(stopReason.rawValue) (status \(status))\n"
+                        "\nmlx-vlm-server stopped after Amsi Nativ requested \(stopReason.rawValue) (status \(status))\n"
                     )
                 } else if NativServerErrorMessage.isPortConflictFailure(in: self.currentServerOutput) {
                     let target = self.settingsAppliedAtServerStart ?? self.settings.normalized()
@@ -1186,7 +1192,7 @@ final class NativModel: ChatModelSwitchingSurface {
                     )
                 } else {
                     self.appendLog(
-                        "\nmlx-vlm-server stopped unexpectedly (status \(status); Nativ did not request a stop)\n"
+                        "\nmlx-vlm-server stopped unexpectedly (status \(status); Amsi Nativ did not request a stop)\n"
                     )
                 }
                 self.isRunning = false
