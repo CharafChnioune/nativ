@@ -98,7 +98,7 @@ struct ChatSession: Identifiable, Equatable, Codable {
                 if firstUserMessage.imageAttachments.count == 1 {
                     return firstUserMessage.imageAttachments[0].filename
                 }
-                return "\(firstUserMessage.imageAttachments.count) attachments"
+                return String(localized: "\(firstUserMessage.imageAttachments.count) attachments")
             }
         }
 
@@ -218,7 +218,9 @@ struct ChatResponseResumption: Equatable {
 
     static func streamingMessage(from response: ChatTranscriptMessage, settings: NativSettings) -> ChatTranscriptMessage {
         var message = response
-        if message.role == .error || message.content == "Response canceled." { message.content = "" }
+        // The placeholder is stored in the language it was made in; older chats hold the English one.
+        let canceled = ["Response canceled.", String(localized: "Response canceled.")]
+        if message.role == .error || canceled.contains(message.content) { message.content = "" }
         message.role = .assistant
         message.isStreaming = true
         message.isInterrupted = false

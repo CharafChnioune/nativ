@@ -55,13 +55,13 @@ struct ChatWorkFileStore {
     func delete(_ item: ChatWorkItem, sessionID: UUID,
                 trashFile: (URL) throws -> URL, save: () throws -> Void) throws {
         guard let url = fileURL(for: item, sessionID: sessionID) else {
-            throw ChatWorkError.invalid("Only saved files can be deleted.")
+            throw ChatWorkError.invalid(String(localized: "Only saved files can be deleted."))
         }
         try checkLocation(url)
         var trashedURL: URL?
         if fileManager.fileExists(atPath: url.path) {
             guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
-                throw ChatWorkError.invalid("The file location is not a regular file.")
+                throw ChatWorkError.invalid(String(localized: "The file location is not a regular file."))
             }
             trashedURL = try trashFile(url)
         }
@@ -73,7 +73,7 @@ struct ChatWorkFileStore {
                     try checkLocation(url)
                     try fileManager.moveItem(at: trashedURL, to: url)
                 } catch {
-                    throw ChatWorkError.invalid("The chat could not be saved and the file could not be restored. Recover it from Trash at \(trashedURL.path).")
+                    throw ChatWorkError.invalid(String(localized: "The chat could not be saved and the file could not be restored. Recover it from Trash at \(trashedURL.path)."))
                 }
             }
             throw error
@@ -83,7 +83,7 @@ struct ChatWorkFileStore {
     static func moveToTrash(_ url: URL) throws -> URL {
         var result: NSURL?
         try FileManager.default.trashItem(at: url, resultingItemURL: &result)
-        guard let result else { throw ChatWorkError.invalid("The file's Trash location could not be found.") }
+        guard let result else { throw ChatWorkError.invalid(String(localized: "The file's Trash location could not be found.")) }
         return result as URL
     }
 

@@ -114,7 +114,7 @@ final class ChatSearchLibrary {
     private func reportFailure() {
         // Repeated failures must not trigger an endless retry through revision observers.
         guard error == nil else { return }
-        error = "Search is unavailable. Try again."
+        error = String(localized: "Search is unavailable. Try again.")
         revision &+= 1
     }
 
@@ -402,7 +402,7 @@ final class ChatLibrarySearchState {
             } catch is CancellationError {
             } catch {
                 guard let self, self.generation == generation else { return }
-                self.error = "Search is unavailable. Try again."
+                self.error = String(localized: "Search is unavailable. Try again.")
                 self.isSearching = false
                 self.task = nil
             }
@@ -570,7 +570,7 @@ struct ChatLibrarySearchPopup<Preview: View>: View {
 
     private var emptyTitle: String {
         if let error = search.error ?? fileSearch.error { return error }
-        return search.query.isEmpty ? "Search chats and files" : "No matching results"
+        return search.query.isEmpty ? String(localized: "Search chats and files") : String(localized: "No matching results")
     }
 
     private func resultRow(_ result: ChatLibrarySearchResult) -> some View {

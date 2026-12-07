@@ -419,7 +419,7 @@ enum MarkdownLayouter {
                             .absoluteURL
                         // Embedded bytes are not a readable fallback while an image
                         // loads or when it cannot be decoded.
-                        let fallback = url?.scheme?.lowercased() == "data" ? "Image" : node.destination
+                        let fallback = url?.scheme?.lowercased() == "data" ? String(localized: "Image") : node.destination
                         let label = alt.isEmpty ? fallback : alt
                         var imageAttrs = attrs
                         if let url { imageAttrs[.link] = url }

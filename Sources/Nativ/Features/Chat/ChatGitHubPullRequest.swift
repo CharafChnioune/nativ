@@ -11,9 +11,10 @@ struct ChatGitHubPullRequest: Decodable, Equatable, Sendable {
 
     var status: String {
         switch state {
-        case .open: isDraft ? "Draft" : "Open"
-        case .closed: "Closed"
-        case .merged: "Merged"
+        // shortcut: "Open" is not localized, its catalog key is the verb ("Openen") and the Dutch state is "Open" too; give it its own key for another language.
+        case .open: isDraft ? String(localized: "Draft") : "Open"
+        case .closed: String(localized: "Closed")
+        case .merged: String(localized: "Merged")
         }
     }
 
@@ -68,10 +69,10 @@ enum ChatGitHubPullRequestDetector {
     }
 
     static func decode(_ result: TerminalProcessResult, branch: String, upstreamBranch: String? = nil) -> ChatPullRequestLookup {
-        if result.timedOut { return .unavailable("GitHub lookup timed out") }
-        if result.exitCode == 127 { return .unavailable("Install GitHub CLI to detect pull requests") }
+        if result.timedOut { return .unavailable(String(localized: "GitHub lookup timed out")) }
+        if result.exitCode == 127 { return .unavailable(String(localized: "Install GitHub CLI to detect pull requests")) }
         if result.exitCode == 4 || result.stderr.contains("gh auth login") {
-            return .unavailable("Sign in with gh auth login")
+            return .unavailable(String(localized: "Sign in with gh auth login"))
         }
         if result.exitCode == 1, result.stderr.hasPrefix("no pull requests found for branch ") {
             return .notFound
@@ -80,7 +81,7 @@ enum ChatGitHubPullRequestDetector {
               let request = try? JSONDecoder().decode(ChatGitHubPullRequest.self, from: Data(result.stdout.utf8)),
               request.number > 0, request.url.scheme == "https", request.url.host != nil,
               request.url.path.hasSuffix("/pull/\(request.number)") else {
-            return .unavailable("Couldn’t check GitHub pull requests")
+            return .unavailable(String(localized: "Couldn’t check GitHub pull requests"))
         }
         // A branch switch during lookup must never attach the previous branch's PR.
         guard request.headRefName == branch || request.headRefName == upstreamBranch else { return .notFound }

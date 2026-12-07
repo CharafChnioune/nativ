@@ -392,9 +392,9 @@ final class ChatSearchState {
     }
 
     var countLabel: String {
-        if error != nil { return "Unavailable" }
-        if isSearching && occurrences.isEmpty { return "Searching…" }
-        guard !occurrences.isEmpty else { return "No matches" }
+        if error != nil { return String(localized: "Unavailable") }
+        if isSearching && occurrences.isEmpty { return String(localized: "Searching…") }
+        guard !occurrences.isEmpty else { return String(localized: "No matches") }
         return "\(selectedIndex + 1)/\(occurrences.count)\(hasMore ? "+" : "")"
     }
 
@@ -515,7 +515,7 @@ final class ChatSearchState {
             } catch is CancellationError {
             } catch {
                 guard let self, self.generation == generation else { return }
-                self.error = "Search is unavailable. Try again."
+                self.error = String(localized: "Search is unavailable. Try again.")
                 self.task = nil
                 self.isSearching = false
             }
@@ -585,7 +585,7 @@ struct ChatSearchBar: View {
         .frame(maxWidth: search.query.isEmpty ? 340 : 420)
         .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.35), lineWidth: 1) }
-        .help(search.error ?? "Search this conversation by words or phrases")
+        .help(search.error ?? String(localized: "Search this conversation by words or phrases"))
     }
 }
 

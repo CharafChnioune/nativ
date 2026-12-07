@@ -111,7 +111,7 @@ final class ChatWorkTerminalSession: NSObject, ObservableObject, @preconcurrency
                 self?.inputIsClean = false
             }
         }
-        view.setAccessibilityLabel(isInteractive ? "Terminal" : "Agent terminal output")
+        view.setAccessibilityLabel(isInteractive ? String(localized: "Terminal") : String(localized: "Agent terminal output"))
         view.nativeBackgroundColor = .textBackgroundColor
         view.nativeForegroundColor = .textColor
         if !item.content.isEmpty { append(item.content + "\n\n") }
@@ -421,7 +421,7 @@ struct ChatWorkTerminalPane: View {
                 Image(systemName: "terminal")
                 Text(session.directory).lineLimit(1).truncationMode(.middle).help(session.directory)
                 Spacer(minLength: 8)
-                Text(session.status).foregroundStyle(.secondary)
+                Text(session.status.uiLocalized).foregroundStyle(.secondary)
                 Menu {
                     Button("Copy output", systemImage: "doc.on.doc") {
                         NSPasteboard.general.clearContents()

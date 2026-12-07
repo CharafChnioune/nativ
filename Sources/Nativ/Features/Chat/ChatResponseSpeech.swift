@@ -36,7 +36,7 @@ final class ChatResponseSpeech {
     var errorMessage: String?
 
     @ObservationIgnored private var audioLease: AudioSessionLease?
-    @ObservationIgnored private let audioOwner = AudioSessionOwner(name: "Chat read aloud")
+    @ObservationIgnored private let audioOwner = AudioSessionOwner(name: String(localized: "Chat read aloud"))
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var playback: (any ChatSpeechPlayback)?
     @ObservationIgnored private var requestID: UUID?
@@ -215,14 +215,14 @@ final class ChatResponseSpeech {
 
     var statusText: String? {
         switch phase {
-        case .preparing, .startingServer: "Preparing voice…"
+        case .preparing, .startingServer: String(localized: "Preparing voice…")
         case .downloading:
             if let downloadProgress, downloadProgress > 0 {
-                "Downloading voice… \(Int(downloadProgress * 100))%"
+                String(localized: "Downloading voice… \(Int(downloadProgress * 100))%")
             } else {
-                "Downloading voice…"
+                String(localized: "Downloading voice…")
             }
-        case .generating: "Generating audio…"
+        case .generating: String(localized: "Generating audio…")
         case .idle, .playing: nil
         }
     }
@@ -278,9 +278,9 @@ private enum ChatResponseSpeechError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .modelNotSelected:
-            "Choose a text-to-speech model in Models before reading aloud."
+            String(localized: "Choose a text-to-speech model in Models before reading aloud.")
         case .playbackUnavailable:
-            "The response audio could not be played."
+            String(localized: "The response audio could not be played.")
         }
     }
 }
@@ -306,7 +306,7 @@ private final class ChatResponseAudioPlayback: NSObject, ChatSpeechPlayback, AVA
     }
 
     nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: (any Error)?) {
-        let message = error?.localizedDescription ?? "The response audio could not be decoded."
+        let message = error?.localizedDescription ?? String(localized: "The response audio could not be decoded.")
         Task { @MainActor [weak self] in self?.onFinish?(message) }
     }
 }

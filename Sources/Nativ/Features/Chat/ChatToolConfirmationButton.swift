@@ -4,7 +4,7 @@ import SwiftUI
 struct ChatToolConfirmationButton: View {
     @AppStorage("chat.hasUsedToolConfirmationReturn") private var hasUsedReturn = false
 
-    var title = "Confirm"
+    var title = String(localized: "Confirm")
     var systemImage: String?
     var showsReturnHint = true
     var accessibilityLabel: String?

@@ -512,7 +512,7 @@ final class ChatViewModel: ObservableObject {
             }
             return ChatQueuedPrompt(
                 id: queuedRequest.id,
-                content: queuedRequest.resumingResponseID == nil ? message.content : "Resume response",
+                content: queuedRequest.resumingResponseID == nil ? message.content : String(localized: "Resume response"),
                 attachmentCount: queuedRequest.resumingResponseID == nil ? message.imageAttachments.count : 0,
                 position: index + 1
             )
@@ -682,16 +682,16 @@ final class ChatViewModel: ObservableObject {
 
     func unavailableReason(isRunning: Bool, selectedModelID: String?) -> String? {
         if !isRunning {
-            return "Server is stopped."
+            return String(localized: "Server is stopped.")
         }
         if selectedModelID?.isEmpty != false {
-            return "Choose a model in Models."
+            return String(localized: "Choose a model in Models.")
         }
         if activeRequestSessionID == currentSessionID {
-            return "Working…"
+            return String(localized: "Working…")
         }
         if isCurrentSessionActiveInAnotherWindow {
-            return "This chat is active in another window."
+            return String(localized: "This chat is active in another window.")
         }
         return nil
     }
@@ -915,12 +915,12 @@ final class ChatViewModel: ObservableObject {
     func deleteWorkItem(_ id: UUID, trashFile: (URL) throws -> URL = ChatWorkFileStore.moveToTrash) throws {
         guard let sessionID = currentSessionID else { throw ChatWorkError.unavailable }
         guard canModifySession(sessionID) else {
-            throw ChatWorkError.invalid("This chat is active in another window.")
+            throw ChatWorkError.invalid(String(localized: "This chat is active in another window."))
         }
         try refreshWorkFiles(in: sessionID)
         var state = workState
         guard let item = state.items.first(where: { $0.id == id }) else { throw ChatWorkError.missingItem }
-        guard item.canEdit else { throw ChatWorkError.invalid("Only saved files can be deleted.") }
+        guard item.canEdit else { throw ChatWorkError.invalid(String(localized: "Only saved files can be deleted.")) }
         state.close(id)
         state.items.removeAll { $0.id == id }
         try workFiles(in: sessionID).delete(item, sessionID: sessionID, trashFile: trashFile) {
@@ -934,19 +934,19 @@ final class ChatViewModel: ObservableObject {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name != ".", name != "..",
               name.rangeOfCharacter(from: CharacterSet(charactersIn: "/:\\").union(.controlCharacters)) == nil else {
-            throw ChatWorkError.invalid("Enter a file name without slashes, colons, or control characters.")
+            throw ChatWorkError.invalid(String(localized: "Enter a file name without slashes, colons, or control characters."))
         }
         // Renaming must keep the latest source, including changes made in an external editor.
         try refreshWorkFiles(in: sessionID)
         var state = workState
         guard let item = state.items.first(where: { $0.id == id }) else { throw ChatWorkError.missingItem }
-        guard item.canEdit else { throw ChatWorkError.invalid("Only saved files can be renamed.") }
+        guard item.canEdit else { throw ChatWorkError.invalid(String(localized: "Only saved files can be renamed.")) }
         guard item.title == previousTitle else { throw ChatWorkError.conflict }
         var renamed = item
         renamed.title = name
         let filename = renamed.storedFilename
         guard name == filename || (name as NSString).pathExtension.isEmpty && filename.hasPrefix(name + ".") else {
-            throw ChatWorkError.invalid("Use a file name with the current extension and up to 240 UTF-8 bytes.")
+            throw ChatWorkError.invalid(String(localized: "Use a file name with the current extension and up to 240 UTF-8 bytes."))
         }
         guard filename != item.title else { return }
         try state.update(id: id, content: item.content, expectedRevision: item.revision,
@@ -1059,38 +1059,50 @@ final class ChatViewModel: ObservableObject {
         let state = workState(for: sessionID)
         let item = request.id.flatMap { id in state?.items.first { $0.id == id } }
             ?? (request.action.isBrowserAction ? state?.selectedItem : nil)
-        let target = item.map { "\($0.title)\($0.url.map { " (\($0))" } ?? "")" } ?? "this chat’s work pane"
+        let target = item.map { "\($0.title)\($0.url.map { " (\($0))" } ?? "")" } ?? String(localized: "this chat’s work pane")
         let description: String
         switch request.action {
         case .run:
             let warnings = TerminalCommandSafetyPolicy.assess(command: request.command ?? "").warnings
-            description = "Run the command below in \(target), using its current shell and working directory."
-                + (warnings.isEmpty ? "" : "\n" + warnings.joined(separator: "\n"))
+            description = String(localized: "Run the command below in \(target), using its current shell and working directory.")
+                + (warnings.isEmpty ? "" : "\n" + warnings.map(\.uiLocalized).joined(separator: "\n"))
         case .interrupt:
-            description = "Interrupt the foreground command in \(target)."
+            description = String(localized: "Interrupt the foreground command in \(target).")
         case .click, .type, .upload:
             let label = (item?.id).flatMap { id in
                 request.elementID.flatMap { workBrowsers.elementLabel($0, itemID: id, sessionID: sessionID) }
-            } ?? "the specified control"
+            } ?? String(localized: "the specified control")
             if request.action == .upload {
                 let files = try? ChatWorkAttachments.resolve(request.attachmentIDs, in: sessionMessages(for: sessionID) ?? [])
-                let names = files?.map { "“\($0.filename)”" }.joined(separator: ", ") ?? "the specified files"
-                description = "Upload the original files \(names) to \(label) in \(target). The website will receive their full contents."
+                let names = files?.map { "“\($0.filename)”" }.joined(separator: ", ") ?? String(localized: "the specified files")
+                description = String(localized: "Upload the original files \(names) to \(label) in \(target). The website will receive their full contents.")
             } else {
                 description = request.action == .click
-                    ? "Click \(label) in \(target)."
-                    : "Enter the text shown below into \(label) in \(target)."
+                    ? String(localized: "Click \(label) in \(target).")
+                    : String(localized: "Enter the text shown below into \(label) in \(target).")
             }
         case .create:
-            description = "Create \(request.title ?? "work")\(request.url.map { " at \($0)" } ?? "") in this chat’s work pane."
+            let title = request.title ?? String(localized: "work")
+            description = request.url.map { String(localized: "Create \(title) at \($0) in this chat’s work pane.") }
+                ?? String(localized: "Create \(title) in this chat’s work pane.")
         case .navigate:
-            description = "Navigate \(target) to \(request.url ?? "the requested URL")."
+            let url = request.url ?? String(localized: "the requested URL")
+            description = String(localized: "Navigate \(target) to \(url).")
         case .search:
-            description = "Search Google for \(request.query ?? "the requested subject") in \(target)."
+            let query = request.query ?? String(localized: "the requested subject")
+            description = String(localized: "Search Google for \(query) in \(target).")
         case .open where request.url != nil:
-            description = "Open \(request.url!) in this chat’s work pane."
-        default:
-            description = "\(request.action.rawValue.capitalized) \(target)."
+            description = String(localized: "Open \(request.url!) in this chat’s work pane.")
+        // One sentence per action, so each can be translated as a whole.
+        case .list: description = String(localized: "List \(target).")
+        case .attachments: description = String(localized: "Attachments \(target).")
+        case .read: description = String(localized: "Read \(target).")
+        case .update: description = String(localized: "Update \(target).")
+        case .open: description = String(localized: "Open \(target).")
+        case .inspect: description = String(localized: "Inspect \(target).")
+        case .back: description = String(localized: "Back \(target).")
+        case .forward: description = String(localized: "Forward \(target).")
+        case .reload: description = String(localized: "Reload \(target).")
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["consent_description": description]) else { return "" }
         return String(decoding: data, as: UTF8.self)
@@ -1208,11 +1220,11 @@ final class ChatViewModel: ObservableObject {
         let sessionID = UUID()
         let operationID = UUID()
         guard inferenceActivity.begin(resource: .chat(record.sessionID), windowID: windowID, operationID: operationID) else {
-            throw ChatGitWorktreeError(message: "This worktree is already being changed in another window.")
+            throw ChatGitWorktreeError(message: String(localized: "This worktree is already being changed in another window."))
         }
         defer { inferenceActivity.end(resource: .chat(record.sessionID), operationID: operationID) }
         guard inferenceActivity.begin(resource: .chat(sessionID), windowID: windowID, operationID: operationID) else {
-            throw ChatGitWorktreeError(message: "The new chat is already active.")
+            throw ChatGitWorktreeError(message: String(localized: "The new chat is already active."))
         }
         preparingWorktreeSessionIDs.insert(sessionID)
         defer {
@@ -1224,7 +1236,7 @@ final class ChatViewModel: ObservableObject {
         }.value
         let projectID = projectStore.projects.first { $0.rootPath == URL(fileURLWithPath: record.worktree.repositoryPath)
             .appendingPathComponent(record.worktree.projectSubpath).path }?.id
-        var session = ChatSession(id: sessionID, title: "Restored: \(record.title)", createdAt: Date(),
+        var session = ChatSession(id: sessionID, title: String(localized: "Restored: \(record.title)"), createdAt: Date(),
                                   updatedAt: Date(), messages: [], projectID: projectID, worktree: plan)
         // Persist the destination before creating it, so an interrupted restore remains discoverable.
         try saveProjectSession(session)
@@ -1243,7 +1255,7 @@ final class ChatViewModel: ObservableObject {
         let record = try await Task.detached { try store.loadSnapshot(id) }.value
         let operationID = UUID()
         guard inferenceActivity.begin(resource: .chat(record.sessionID), windowID: windowID, operationID: operationID) else {
-            throw ChatGitWorktreeError(message: "This worktree is already being changed in another window.")
+            throw ChatGitWorktreeError(message: String(localized: "This worktree is already being changed in another window."))
         }
         defer { inferenceActivity.end(resource: .chat(record.sessionID), operationID: operationID) }
         try await Task.detached(priority: .userInitiated) { try store.permanentlyDeleteSnapshot(id) }.value
@@ -1279,14 +1291,14 @@ final class ChatViewModel: ObservableObject {
 
     func setCurrentProject(_ projectID: UUID?) async throws {
         guard canChangeCurrentProject, var session = currentSessionSnapshot else {
-            throw ChatGitWorktreeError(message: "Choose a project before starting the chat.")
+            throw ChatGitWorktreeError(message: String(localized: "Choose a project before starting the chat."))
         }
         guard projectID != session.projectID else { return }
         let project = projectID.flatMap { projectStore.project(withID: $0) }
         guard projectID == nil || project != nil else { throw ChatProjectStoreError.projectNotFound }
         let operationID = UUID()
         guard inferenceActivity.begin(resource: .chat(session.id), windowID: windowID, operationID: operationID) else {
-            throw ChatGitWorktreeError(message: "This chat is already active in another window.")
+            throw ChatGitWorktreeError(message: String(localized: "This chat is already active in another window."))
         }
         preparingWorktreeSessionIDs.insert(session.id)
         defer {
@@ -1315,7 +1327,7 @@ final class ChatViewModel: ObservableObject {
             store.hasStartedCreating(worktree) || FileManager.default.fileExists(atPath: worktree.path)
         }.value
         guard !hasCheckout else {
-            throw ChatGitWorktreeError(message: "This chat already has worktree files. Start a new chat to choose a different workspace.")
+            throw ChatGitWorktreeError(message: String(localized: "This chat already has worktree files. Start a new chat to choose a different workspace."))
         }
     }
 
@@ -1330,11 +1342,11 @@ final class ChatViewModel: ObservableObject {
     func setCurrentWorktreeEnabled(_ enabled: Bool) async throws {
         guard canChangeCurrentWorktree, let session = currentSessionSnapshot,
               let projectID = session.projectID, let project = projectStore.project(withID: projectID) else {
-            throw ChatGitWorktreeError(message: "Choose Worktree before sending the first message in a project chat.")
+            throw ChatGitWorktreeError(message: String(localized: "Choose Worktree before sending the first message in a project chat."))
         }
         let operationID = UUID()
         guard inferenceActivity.begin(resource: .chat(session.id), windowID: windowID, operationID: operationID) else {
-            throw ChatGitWorktreeError(message: "This chat is already active in another window.")
+            throw ChatGitWorktreeError(message: String(localized: "This chat is already active in another window."))
         }
         preparingWorktreeSessionIDs.insert(session.id)
         defer {
@@ -1378,7 +1390,7 @@ final class ChatViewModel: ObservableObject {
             try Task.checkCancellation()
             if resuming {
                 // Interrupted setup must keep its reserved commit and branch, including user edits.
-                worktreeSetupProgress[sessionID]?.source = "Previously prepared"
+                worktreeSetupProgress[sessionID]?.source = String(localized: "Previously prepared")
             } else {
                 let synced = try await store.synchronized(original)
                 try Task.checkCancellation()
@@ -1418,8 +1430,8 @@ final class ChatViewModel: ObservableObject {
         } catch {
             if worktreeSetupProgress[sessionID]?.isComplete != true {
                 worktreeSetupProgress[sessionID]?.error = Task.isCancelled
-                    ? "Setup stopped. Send a message to resume."
-                    : "\(error.localizedDescription) Send a message to retry."
+                    ? String(localized: "Setup stopped. Send a message to resume.")
+                    : String(localized: "\(error.localizedDescription) Send a message to retry.")
             }
             throw error
         }
@@ -1438,7 +1450,7 @@ final class ChatViewModel: ObservableObject {
 
     private func saveProjectSession(_ session: ChatSession) throws {
         guard sessionStore.saveSession(session) else {
-            throw ChatGitWorktreeError(message: "The chat's workspace could not be saved. Any existing files are kept in their current location.")
+            throw ChatGitWorktreeError(message: String(localized: "The chat's workspace could not be saved. Any existing files are kept in their current location."))
         }
         upsertStoredSession(session)
         if currentSessionID == session.id {
@@ -1715,11 +1727,11 @@ final class ChatViewModel: ObservableObject {
         confirmDiscard: @MainActor (String) async -> Bool = { _ in false }
     ) async throws -> Bool {
         guard canModifySession(sessionID) else {
-            throw ChatGitWorktreeError(message: "This chat is active in another operation. Stop it and try again.")
+            throw ChatGitWorktreeError(message: String(localized: "This chat is active in another operation. Stop it and try again."))
         }
         if let worktree = worktree(for: sessionID) {
             guard !isSessionBusy(sessionID), !workTerminals.hasRunningCommand(sessionID: sessionID) else {
-                throw ChatGitWorktreeError(message: "Stop the chat and its terminal commands before deleting its worktree.")
+                throw ChatGitWorktreeError(message: String(localized: "Stop the chat and its terminal commands before deleting its worktree."))
             }
             if workState(for: sessionID)?.items.contains(where: \.canEdit) == true,
                sessionStore.loadSession(id: sessionID)?.workFilesInWorktree != true {
@@ -1727,7 +1739,7 @@ final class ChatViewModel: ObservableObject {
             }
             let operationID = UUID()
             guard inferenceActivity.begin(resource: .chat(sessionID), windowID: windowID, operationID: operationID) else {
-                throw ChatGitWorktreeError(message: "This chat is active in another operation. Stop it and try again.")
+                throw ChatGitWorktreeError(message: String(localized: "This chat is active in another operation. Stop it and try again."))
             }
             deletingSessionIDs.insert(sessionID)
             defer {
@@ -1761,7 +1773,7 @@ final class ChatViewModel: ObservableObject {
         }
 
         guard sessionStore.deleteSession(id: sessionID) else {
-            throw ChatGitWorktreeError(message: "The chat could not be deleted from disk. Try deleting it again.")
+            throw ChatGitWorktreeError(message: String(localized: "The chat could not be deleted from disk. Try deleting it again."))
         }
         storedSessions.removeAll { $0.id == sessionID }
         workBrowsers.remove(sessionID: sessionID)
@@ -1805,7 +1817,7 @@ final class ChatViewModel: ObservableObject {
                 .filter { $0.projectID == projectID }
                 .map(\.id))
         guard sessionIDs.allSatisfy(canModifySession) else {
-            throw ChatGitWorktreeError(message: "One or more project chats are active in another operation. Stop them and try again.")
+            throw ChatGitWorktreeError(message: String(localized: "One or more project chats are active in another operation. Stop them and try again."))
         }
 
         switch disposition {
@@ -1813,7 +1825,7 @@ final class ChatViewModel: ObservableObject {
             for index in storedSessions.indices where storedSessions[index].projectID == projectID {
                 storedSessions[index].projectID = nil
                 guard saveSession(storedSessions[index]) else {
-                    throw ChatGitWorktreeError(message: "The project chats could not be saved. Try removing the project again.")
+                    throw ChatGitWorktreeError(message: String(localized: "The project chats could not be saved. Try removing the project again."))
                 }
                 if currentSession?.id == storedSessions[index].id {
                     currentSession = storedSessions[index]
@@ -1936,10 +1948,10 @@ final class ChatViewModel: ObservableObject {
 
     func addWorkFeedback(_ target: ChatWorkFeedback) throws {
         guard currentSessionID == target.sessionID, workState.items.contains(where: { $0.id == target.item.id }) else {
-            throw ChatWorkError.invalid("Return to the chat containing this annotation.")
+            throw ChatWorkError.invalid(String(localized: "Return to the chat containing this annotation."))
         }
         guard pendingAnnotations.count < ChatAnnotation.maximumCount else {
-            throw ChatWorkError.invalid("Send or remove an annotation before adding another.")
+            throw ChatWorkError.invalid(String(localized: "Send or remove an annotation before adding another."))
         }
         let reference = ChatWorkAnnotationReference(itemID: target.item.id, title: target.item.title,
             revision: target.item.revision, selection: target.annotation, url: target.item.url,
@@ -1964,12 +1976,12 @@ final class ChatViewModel: ObservableObject {
 
     func appendCreatePullRequest(branch: String, path: String, settings: NativSettings) throws -> ChatTranscriptMessage {
         guard let session = currentSession, canModifySession(session.id), promptEditContext == nil else {
-            throw ChatWorkError.invalid("Finish editing your message before requesting a pull request.")
+            throw ChatWorkError.invalid(String(localized: "Finish editing your message before requesting a pull request."))
         }
         let scope = toolScope(for: session.id, settings: settings)
         guard scope.projectToolsAreAvailable, scope.rootPath == path,
               session.worktree?.isReady != false, !branch.isEmpty else {
-            throw ChatWorkError.invalid("Open an available checkout and enable project tools before creating a pull request.")
+            throw ChatWorkError.invalid(String(localized: "Open an available checkout and enable project tools before creating a pull request."))
         }
         let message = ChatTranscriptMessage(role: .user, content: """
             Create a draft GitHub pull request for branch \(branch) in \(path).
@@ -1989,17 +2001,17 @@ final class ChatViewModel: ObservableObject {
         try Task.checkCancellation()
         let settings = try submissionSettings(using: appModel)
         guard currentSessionID == sessionID else {
-            throw ChatWorkError.invalid("Return to the original chat before sending this request.")
+            throw ChatWorkError.invalid(String(localized: "Return to the original chat before sending this request."))
         }
         guard settings.languageModelID == modelID else {
-            throw ChatWorkError.invalid("The model changed. Send the request again when it is ready.")
+            throw ChatWorkError.invalid(String(localized: "The model changed. Send the request again when it is ready."))
         }
         guard let localModel = models.first(where: { $0.repoID == modelID }),
               localModel.capabilities.contains(.tools) else {
-            throw ChatWorkError.invalid("Choose a model that supports tools for this request.")
+            throw ChatWorkError.invalid(String(localized: "Choose a model that supports tools for this request."))
         }
         if !importedContinuationIsAvailable(contextWindow: localModel.contextSize) {
-            throw ChatWorkError.invalid("This chat exceeds the selected model’s context window.")
+            throw ChatWorkError.invalid(String(localized: "This chat exceeds the selected model’s context window."))
         }
         let message = try appendMessage(settings)
         enqueueGeneration(for: message.id, in: sessionID, settings: settings,
@@ -2011,18 +2023,18 @@ final class ChatViewModel: ObservableObject {
     func appendWorkEdit(_ target: ChatWorkFeedback, request: String, settings: NativSettings) throws -> ChatTranscriptMessage {
         guard let session = currentSession, session.id == target.sessionID,
               canModifySession(session.id), promptEditContext == nil else {
-            throw ChatWorkError.invalid("Return to this chat and finish editing any message before requesting a file edit.")
+            throw ChatWorkError.invalid(String(localized: "Return to this chat and finish editing any message before requesting a file edit."))
         }
         guard let item = workState.selectedItem, item.id == target.item.id, item.canEdit else {
-            throw ChatWorkError.invalid("Open the selected file again before requesting an edit.")
+            throw ChatWorkError.invalid(String(localized: "Open the selected file again before requesting an edit."))
         }
         guard item.revision == target.item.revision else {
-            throw ChatWorkError.invalid("This file changed. Select the passage again before requesting an edit.")
+            throw ChatWorkError.invalid(String(localized: "This file changed. Select the passage again before requesting an edit."))
         }
         let request = request.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty, !target.selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               target.selectedText.count <= ChatAnnotation.maximumSelectionCharacters else {
-            throw ChatWorkError.invalid("Select a passage of up to 8,000 characters and describe the change.")
+            throw ChatWorkError.invalid(String(localized: "Select a passage of up to 8,000 characters and describe the change."))
         }
         var message = ChatTranscriptMessage(role: .user,
             content: "Edit this selection in place. Keep the rest of the file unchanged.\n\n" + request,
@@ -2042,9 +2054,9 @@ final class ChatViewModel: ObservableObject {
     private func submissionSettings(using appModel: NativModel) throws -> NativSettings {
         var settings = appModel.settings.normalized()
         guard appModel.isRunning, !appModel.isModelLoading, settings.languageModelID != nil else {
-            throw ChatWorkError.invalid("Load a model before sending a request.")
+            throw ChatWorkError.invalid(String(localized: "Load a model before sending a request."))
         }
-        if let error = settings.structuredOutputValidationError { throw ChatWorkError.invalid(error) }
+        if let error = settings.structuredOutputValidationError { throw ChatWorkError.invalid(error.uiLocalized) }
         if let importedSystemPrompt = currentSession?.importedSystemPrompt { settings.systemPrompt = importedSystemPrompt }
         return settings
     }
@@ -2058,7 +2070,7 @@ final class ChatViewModel: ObservableObject {
         guard persistCurrentSession(updateTimestamp: true) else {
             messages = previousMessages
             currentSession = session
-            throw ChatWorkError.invalid("The message could not be saved. Try again.")
+            throw ChatWorkError.invalid(String(localized: "The message could not be saved. Try again."))
         }
     }
 
@@ -2350,7 +2362,7 @@ final class ChatViewModel: ObservableObject {
                     )
                 else {
                     HuggingFaceDownloadManager.shared.reportError(
-                        "The downloaded model is not compatible with \(request.operation.capabilityName).",
+                        String(localized: "The downloaded model is not compatible with \(request.operation.capabilityName.uiLocalized)."),
                         for: selectedModel.modelID
                     )
                     return
@@ -2533,7 +2545,7 @@ final class ChatViewModel: ObservableObject {
         }
         let attachments = ChatImageAttachment.imageAttachments(from: pasteboard)
         guard !attachments.isEmpty else {
-            attachmentImportError = "The clipboard image couldn’t be read."
+            attachmentImportError = String(localized: "The clipboard image couldn’t be read.")
             return false
         }
         attachmentImportError = nil
@@ -2564,7 +2576,7 @@ final class ChatViewModel: ObservableObject {
                 ) { [weak self] item, _ in
                     guard let url = Self.fileURL(from: item) else {
                         Task { @MainActor in
-                            self?.attachmentImportError = "The dropped file couldn’t be read."
+                            self?.attachmentImportError = String(localized: "The dropped file couldn’t be read.")
                         }
                         return
                     }
@@ -2587,7 +2599,7 @@ final class ChatViewModel: ObservableObject {
                     )
                 else {
                     Task { @MainActor in
-                        self?.attachmentImportError = "The dropped image couldn’t be read."
+                        self?.attachmentImportError = String(localized: "The dropped image couldn’t be read.")
                     }
                     return
                 }
@@ -2613,8 +2625,7 @@ final class ChatViewModel: ObservableObject {
             let captured = await ChatScreenCapture.captureInteractive(to: fileURL)
             guard captured else {
                 self?.attachmentImportError =
-                    "The screenshot couldn’t be captured. "
-                    + "Check Screen Recording permission."
+                    String(localized: "The screenshot couldn’t be captured. Check Screen Recording permission.")
                 return
             }
             defer {
@@ -2625,7 +2636,7 @@ final class ChatViewModel: ObservableObject {
                 self?.attachmentImportError = nil
                 self?.pendingImageAttachments.append(attachment)
             } catch {
-                self?.attachmentImportError = "The screenshot was captured but couldn’t be read."
+                self?.attachmentImportError = String(localized: "The screenshot was captured but couldn’t be read.")
             }
         }
     }
@@ -2654,12 +2665,10 @@ final class ChatViewModel: ObservableObject {
             attachmentImportError = nil
         case 1:
             attachmentImportError =
-                "“\(failedFilenames[0])” couldn’t be read. "
-                + "Check that the file still exists and that you have permission to open it."
+                String(localized: "“\(failedFilenames[0])” couldn’t be read. Check that the file still exists and that you have permission to open it.")
         default:
             attachmentImportError =
-                "\(failedFilenames.count) files couldn’t be read. "
-                + "Check that they still exist and that you have permission to open them."
+                String(localized: "\(failedFilenames.count) files couldn’t be read. Check that they still exist and that you have permission to open them.")
         }
         return attachments
     }
@@ -2703,7 +2712,7 @@ final class ChatViewModel: ObservableObject {
             }
 
             attachmentValidations[attachment.id] = .processing(
-                message: "Reading “\(attachment.filename)”…"
+                message: String(localized: "Reading “\(attachment.filename)”…")
             )
             let attachmentID = attachment.id
             attachmentValidationTasks[attachmentID] = Task { @MainActor [weak self] in
@@ -2725,7 +2734,7 @@ final class ChatViewModel: ObservableObject {
                     }
                     attachmentValidations[attachmentID] = .blocked(
                         message:
-                            "“\(attachment.filename)” couldn’t be processed: \(error.localizedDescription)"
+                            String(localized: "“\(attachment.filename)” couldn’t be processed: \(error.localizedDescription)")
                     )
                 }
                 attachmentValidationTasks[attachmentID] = nil
@@ -4009,7 +4018,7 @@ final class ChatViewModel: ObservableObject {
         finishAssistantMessage(
             activeAssistantMessageID,
             in: sessionID,
-            fallbackContent: "Response canceled.",
+            fallbackContent: String(localized: "Response canceled."),
             fallbackReasoningContent: nil,
             responseMetrics: nil,
             isCancelled: true
@@ -4251,7 +4260,7 @@ final class ChatViewModel: ObservableObject {
                     message.role = .error
                     message.streamingToolCalls = []
                     if let urlError = error as? URLError, urlError.code == .timedOut {
-                        message.content = "The response timed out. For large prompts, increase Chat Response Timeout in Settings → Advanced, then try again."
+                        message.content = String(localized: "The response timed out. For large prompts, increase Chat Response Timeout in Settings → Advanced, then try again.")
                     } else {
                         message.content = error.localizedDescription
                     }
