@@ -172,9 +172,9 @@ private struct DashboardContentView: View, @MainActor Equatable {
             spacing: 14
         ) {
             AnalyticsMetricCard(
-                title: "Total tokens",
+                title: String(localized: "Total tokens"),
                 value: compact(dashboard.historicalSummary.totalProcessedTokens),
-                detail: "\(compact(dashboard.historicalSummary.promptTokensTotal)) input · \(compact(dashboard.historicalSummary.generatedTokensTotal)) output",
+                detail: String(localized: "\(compact(dashboard.historicalSummary.promptTokensTotal)) input · \(compact(dashboard.historicalSummary.generatedTokensTotal)) output"),
                 icon: "number",
                 tint: DashboardPalette.accent,
                 isSelected: selectedChartMetric == .tokens
@@ -182,7 +182,7 @@ private struct DashboardContentView: View, @MainActor Equatable {
                 selectedChartMetric = .tokens
             }
             AnalyticsMetricCard(
-                title: "Requests",
+                title: String(localized: "Requests"),
                 value: compact(totalRequests),
                 detail: requestDetail,
                 icon: "arrow.up.arrow.down",
@@ -192,11 +192,11 @@ private struct DashboardContentView: View, @MainActor Equatable {
                 selectedChartMetric = .requests
             }
             AnalyticsMetricCard(
-                title: "Success rate",
+                title: String(localized: "Success rate"),
                 value: successRateLabel,
                 detail: dashboard.historicalSummary.requestsFailed == 0
-                    ? "No failed requests"
-                    : "\(compact(dashboard.historicalSummary.requestsFailed)) failed",
+                    ? String(localized: "No failed requests")
+                    : String(localized: "\(compact(dashboard.historicalSummary.requestsFailed)) failed"),
                 icon: "checkmark.circle",
                 tint: DashboardPalette.positive,
                 isSelected: selectedChartMetric == .successRate
@@ -204,11 +204,11 @@ private struct DashboardContentView: View, @MainActor Equatable {
                 selectedChartMetric = .successRate
             }
             AnalyticsMetricCard(
-                title: "Decode speed",
+                title: String(localized: "Decode speed"),
                 value: NativFormatting.rate(
                     dashboard.historicalSummary.averageDecodeTokensPerSecond
                 ),
-                detail: "Average across requests",
+                detail: String(localized: "Average across requests"),
                 icon: "gauge.with.dots.needle.67percent",
                 tint: DashboardPalette.orange,
                 isSelected: selectedChartMetric == .decodeSpeed
@@ -269,8 +269,8 @@ private struct DashboardContentView: View, @MainActor Equatable {
     private var modelPerformanceSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             AnalyticsSectionHeader(
-                title: "Model Performance",
-                subtitle: "Usage and throughput by model for the selected period"
+                title: String(localized: "Model Performance"),
+                subtitle: String(localized: "Usage and throughput by model for the selected period")
             )
 
             ModelPerformanceTable(
@@ -281,7 +281,7 @@ private struct DashboardContentView: View, @MainActor Equatable {
             )
 
             if let localModelError = dashboard.localModelError {
-                Text(localModelError)
+                Text(localModelError.uiLocalized)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -291,8 +291,8 @@ private struct DashboardContentView: View, @MainActor Equatable {
     private var recentRequestsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             AnalyticsSectionHeader(
-                title: "Recent Requests",
-                subtitle: "Select a request to inspect latency, throughput, and memory details"
+                title: String(localized: "Recent Requests"),
+                subtitle: String(localized: "Select a request to inspect latency, throughput, and memory details")
             )
 
             DashboardRecentRequestsTable(requests: dashboard.recentRequestEvents)
@@ -325,7 +325,7 @@ private struct DashboardContentView: View, @MainActor Equatable {
     }
 
     private var requestDetail: String {
-        let completed = "\(compact(dashboard.historicalSummary.requestsCompleted)) completed"
+        let completed = String(localized: "\(compact(dashboard.historicalSummary.requestsCompleted)) completed")
         guard dashboard.historicalSummary.ttftSampleCount > 0 else {
             return completed
         }
@@ -337,9 +337,9 @@ private struct DashboardContentView: View, @MainActor Equatable {
 
     private var lastUpdatedLabel: String {
         guard let date = dashboard.historicalSummary.lastUpdatedAt else {
-            return dashboard.isLoadingHistory ? "Refreshing…" : "Waiting for analytics data"
+            return dashboard.isLoadingHistory ? String(localized: "Refreshing…") : String(localized: "Waiting for analytics data")
         }
-        return "Updated \(date.formatted(date: .abbreviated, time: .shortened))"
+        return String(localized: "Updated \(date.formatted(date: .abbreviated, time: .shortened))")
     }
 
     private func compact(_ value: Int) -> String {
@@ -608,8 +608,8 @@ private struct UserActivityPanel: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
                 AnalyticsSectionHeader(
-                    title: "User Activity",
-                    subtitle: "Request density · \(rangeLabel)"
+                    title: String(localized: "User Activity"),
+                    subtitle: String(localized: "Request density · \(rangeLabel)")
                 )
                 Spacer(minLength: 8)
                 Button(action: onToggleExpansion) {
@@ -836,7 +836,7 @@ private struct UserActivityPanel: View {
             return HeatmapCell(
                 id: "hour-\(start.timeIntervalSince1970)",
                 count: count,
-                help: "\(Self.tooltipDateFormatter.string(from: start)), \(hourLabel(calendar.component(.hour, from: start))): \(count) requests"
+                help: "\(Self.tooltipDateFormatter.string(from: start)), \(hourLabel(calendar.component(.hour, from: start))): \(String(localized: "\(count) requests"))"
             )
         }
         let labels = hours.map { hourLabel(calendar.component(.hour, from: $0)) }
@@ -866,7 +866,7 @@ private struct UserActivityPanel: View {
                     return HeatmapCell(
                         id: "week-\(day.timeIntervalSince1970)-\(hour)",
                         count: count,
-                        help: "\(Self.tooltipDateFormatter.string(from: day)), \(hourLabel(hour))–\(hourLabel((hour + 4) % 24)): \(count) requests"
+                        help: "\(Self.tooltipDateFormatter.string(from: day)), \(hourLabel(hour))–\(hourLabel((hour + 4) % 24)): \(String(localized: "\(count) requests"))"
                     )
                 }
             )
@@ -891,7 +891,7 @@ private struct UserActivityPanel: View {
             let weekDates = Array(dates[(week * 7)..<(week * 7 + 7)])
             return HeatmapRow(
                 id: "week-\(week)",
-                label: "Week \(week + 1)",
+                label: String(localized: "Week \(week + 1)"),
                 cells: weekDates.map { day in
                     let end = calendar.date(byAdding: .day, value: 1, to: day) ?? day
                     let isInRange = day <= today
@@ -900,8 +900,8 @@ private struct UserActivityPanel: View {
                         id: "month-\(day.timeIntervalSince1970)",
                         count: count,
                         help: isInRange
-                            ? "\(Self.tooltipDateFormatter.string(from: day)): \(count) requests"
-                            : "Outside the selected period"
+                            ? "\(Self.tooltipDateFormatter.string(from: day)): \(String(localized: "\(count) requests"))"
+                            : String(localized: "Outside the selected period")
                     )
                 }
             )
@@ -926,7 +926,7 @@ private struct UserActivityPanel: View {
         let rows = (0..<5).map { week in
             HeatmapRow(
                 id: "month-week-\(week)",
-                label: "Week \(week + 1)",
+                label: String(localized: "Week \(week + 1)"),
                 cells: months.map { month in
                     let nextMonth = calendar.date(byAdding: .month, value: 1, to: month) ?? month
                     let start = calendar.date(byAdding: .day, value: week * 7, to: month) ?? month
@@ -936,7 +936,7 @@ private struct UserActivityPanel: View {
                     return HeatmapCell(
                         id: "year-\(month.timeIntervalSince1970)-\(week)",
                         count: count,
-                        help: "\(Self.monthFormatter.string(from: month)), week \(week + 1): \(count) requests"
+                        help: String(localized: "\(Self.monthFormatter.string(from: month)), week \(week + 1): \(String(localized: "\(count) requests"))")
                     )
                 }
             )
@@ -972,7 +972,7 @@ private struct UserActivityPanel: View {
                     return HeatmapCell(
                         id: "all-\(label)-\(month)",
                         count: count,
-                        help: "\(Self.monthNames[month - 1]) \(label): \(count) requests"
+                        help: "\(Self.monthNames[month - 1]) \(label): \(String(localized: "\(count) requests"))"
                     )
                 }
             )
@@ -1021,21 +1021,22 @@ private struct UserActivityPanel: View {
     }
 
     private func hourLabel(_ hour: Int) -> String {
+        // Each of the 24 labels is its own catalog key, so a language can show the 24-hour clock.
         switch hour {
-        case 0: "12 am"
-        case 1..<12: "\(hour) am"
-        case 12: "12 pm"
-        default: "\(hour - 12) pm"
+        case 0: "12 am".uiLocalized
+        case 1..<12: "\(hour) am".uiLocalized
+        case 12: "12 pm".uiLocalized
+        default: "\(hour - 12) pm".uiLocalized
         }
     }
 
     private var rangeLabel: String {
         switch range {
-        case .last24Hours: "the past 24 hours"
-        case .last7Days: "the past 7 days"
-        case .last30Days: "the past 30 days"
-        case .lastYear: "the past year"
-        case .allTime: "all time"
+        case .last24Hours: String(localized: "the past 24 hours")
+        case .last7Days: String(localized: "the past 7 days")
+        case .last30Days: String(localized: "the past 30 days")
+        case .lastYear: String(localized: "the past year")
+        case .allTime: String(localized: "all time")
         }
     }
 
@@ -1100,7 +1101,7 @@ private struct UserActivityPanel: View {
 }
 
 private struct ActivityLegendItem: View {
-    let title: String
+    let title: LocalizedStringKey
     let color: Color
 
     var body: some View {
@@ -1122,9 +1123,9 @@ private enum UserActivityPeriod: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .morning: "Morning"
-        case .daytime: "Daytime"
-        case .evening: "Evening"
+        case .morning: String(localized: "Morning")
+        case .daytime: String(localized: "Daytime")
+        case .evening: String(localized: "Evening")
         }
     }
 
@@ -1367,7 +1368,7 @@ private struct TokenUsagePanel: View {
                 if metric == .tokens && showsAllModels {
                     Picker("Chart display", selection: $allModelsDisplay) {
                         ForEach(AllModelsDisplay.allCases) { display in
-                            Text(display.rawValue).tag(display)
+                            Text(display.rawValue.uiLocalized).tag(display)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -1558,38 +1559,38 @@ private struct TokenUsagePanel: View {
     private var chartTitle: String {
         switch metric {
         case .tokens:
-            "Token usage"
+            String(localized: "Token usage")
         case .requests:
-            "Requests"
+            String(localized: "Requests")
         case .successRate:
-            "Success rate"
+            String(localized: "Success rate")
         case .decodeSpeed:
-            "Decode speed"
+            String(localized: "Decode speed")
         }
     }
 
     private var chartSubtitle: String {
         switch metric {
         case .tokens:
-            showsAllModels ? "Total tokens by model over time" : "Input and output tokens over time"
+            showsAllModels ? String(localized: "Total tokens by model over time") : String(localized: "Input and output tokens over time")
         case .requests:
             showsAllModels
-                ? "Request volume by model with average TTFT"
-                : "Completed, failed, and average TTFT over time"
+                ? String(localized: "Request volume by model with average TTFT")
+                : String(localized: "Completed, failed, and average TTFT over time")
         case .successRate:
             if showsAllModels && modelSuccessSummaries.count > 50 {
-                "Reliability versus request volume across models"
+                String(localized: "Reliability versus request volume across models")
             } else if showsAllModels && modelSuccessSummaries.count >= 10 {
-                "Models ranked by reliability · worst first"
+                String(localized: "Models ranked by reliability · worst first")
             } else if showsAllModels {
-                "Successful requests by model over time"
+                String(localized: "Successful requests by model over time")
             } else {
-                "Successful requests over time"
+                String(localized: "Successful requests over time")
             }
         case .decodeSpeed:
             showsAllModels
-                ? "Decode speed by model over time"
-                : "Generated tokens per second over time"
+                ? String(localized: "Decode speed by model over time")
+                : String(localized: "Generated tokens per second over time")
         }
     }
 
@@ -1693,7 +1694,7 @@ private struct TokenUsagePanel: View {
             LineMark(
                 x: .value("Time", point.bucketStart),
                 y: .value("Input tokens", Double(point.promptTokensTotal)),
-                series: .value("Series", "Input")
+                series: .value("Series", String(localized: "Input"))
             )
             .foregroundStyle(DashboardPalette.accent)
             .lineStyle(StrokeStyle(lineWidth: 2))
@@ -1702,7 +1703,7 @@ private struct TokenUsagePanel: View {
             LineMark(
                 x: .value("Time", point.bucketStart),
                 y: .value("Output tokens", Double(point.generatedTokensTotal)),
-                series: .value("Series", "Output")
+                series: .value("Series", String(localized: "Output"))
             )
             .foregroundStyle(DashboardPalette.indigo)
             .lineStyle(StrokeStyle(lineWidth: 2))
@@ -2416,7 +2417,7 @@ private struct SuccessRateModelComparisonChart: View {
             ChartLegendDot(color: DashboardPalette.orange, title: "80–95%")
             ChartLegendDot(color: DashboardPalette.negative, title: "<80%")
             Spacer(minLength: 8)
-            Text("\(summaries.count) models · \(mode == .ranked ? "ranked" : "by volume")")
+            Text("\(summaries.count) models · \(mode == .ranked ? String(localized: "ranked") : String(localized: "by volume"))")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
@@ -2463,7 +2464,7 @@ private struct SuccessRateModelComparisonChart: View {
                 AxisMarks(position: .leading) { value in
                     AxisGridLine().foregroundStyle(DashboardPalette.axisGrid.opacity(0.45))
                     if let modelID = value.as(String.self) {
-                        AxisValueLabel(abbreviatedModelID(modelID))
+                        AxisValueLabel(abbreviatedModelID(modelID.uiLocalized))
                             .font(.caption2)
                             .foregroundStyle(DashboardPalette.axisText)
                     }
@@ -2686,7 +2687,7 @@ private struct SuccessRateModelSummaryTooltip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(summary.modelID)
+            Text(summary.modelID.uiLocalized)
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
 
@@ -2706,7 +2707,7 @@ private struct SuccessRateModelSummaryTooltip: View {
         .shadow(color: Color.black.opacity(0.18), radius: 10, y: 4)
     }
 
-    private func metric(_ label: String, _ value: String) -> some View {
+    private func metric(_ label: LocalizedStringKey, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
                 .font(.caption.weight(.semibold))
@@ -2797,7 +2798,7 @@ private struct SuccessRateHealthChart: View {
                         AxisTick().foregroundStyle(Color.clear)
                         if let modelID = value.as(String.self) {
                             AxisValueLabel {
-                                Text(NativFormatting.truncateModelName(modelID, maxLength: 22))
+                                Text(NativFormatting.truncateModelName(modelID.uiLocalized, maxLength: 22))
                                     .font(.caption2)
                                     .foregroundStyle(DashboardPalette.axisText)
                             }
@@ -2904,10 +2905,10 @@ private struct SuccessRateHealthChart: View {
     }
 
     private var healthStatus: String {
-        guard let overallRate else { return "No requests in this period" }
-        if failedRequests == 0 { return "Running smoothly" }
-        if overallRate >= 0.95 { return "Mostly healthy" }
-        return "Needs attention"
+        guard let overallRate else { return String(localized: "No requests in this period") }
+        if failedRequests == 0 { return String(localized: "Running smoothly") }
+        if overallRate >= 0.95 { return String(localized: "Mostly healthy") }
+        return String(localized: "Needs attention")
     }
 
     private var granularity: NativAnalyticsGranularity {
@@ -3042,7 +3043,7 @@ private struct SuccessRateHealthTooltip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             if showsModel {
-                Text(segment.lane)
+                Text(segment.lane.uiLocalized)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -3085,7 +3086,7 @@ private struct SuccessRateHealthTooltip: View {
         return segment.bucketStart.formatted(date: .long, time: .omitted)
     }
 
-    private func metricRow(_ title: String, value: String, color: Color) -> some View {
+    private func metricRow(_ title: LocalizedStringKey, value: String, color: Color) -> some View {
         HStack(spacing: 7) {
             Circle().fill(color).frame(width: 7, height: 7)
             Text(title).foregroundStyle(.secondary)
@@ -3116,7 +3117,7 @@ private struct ModelTokenUsageTooltip: View {
                             Circle()
                                 .fill(DashboardModelColorScale.color(for: point.modelID, in: modelColorDomain))
                                 .frame(width: 7, height: 7)
-                            Text(point.modelID)
+                            Text(point.modelID.uiLocalized)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -3185,7 +3186,7 @@ private struct ModelOverviewTooltip: View {
                             Circle()
                                 .fill(DashboardModelColorScale.color(for: point.modelID, in: modelColorDomain))
                                 .frame(width: 7, height: 7)
-                            Text(point.modelID)
+                            Text(point.modelID.uiLocalized)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -3334,7 +3335,7 @@ private struct TokenUsageTooltip: View {
 }
 
 private struct TokenUsageTooltipRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: Int
     let color: Color
 
@@ -3406,7 +3407,7 @@ private struct DashboardMetricTooltip: View {
                 )
                 metricRow(
                     "Generated",
-                    value: "\(NativFormatting.integer(point.generatedTokensTotal)) tokens",
+                    value: String(localized: "\(NativFormatting.integer(point.generatedTokensTotal)) tokens"),
                     color: DashboardPalette.indigo
                 )
             }
@@ -3444,7 +3445,7 @@ private struct DashboardMetricTooltip: View {
         return point.bucketStart.formatted(date: .long, time: .omitted)
     }
 
-    private func metricRow(_ title: String, value: String, color: Color) -> some View {
+    private func metricRow(_ title: LocalizedStringKey, value: String, color: Color) -> some View {
         HStack(spacing: 7) {
             Circle().fill(color).frame(width: 7, height: 7)
             Text(title).foregroundStyle(.secondary)
@@ -3459,7 +3460,7 @@ private struct DashboardMetricTooltip: View {
 
 private struct ChartLegendDot: View {
     let color: Color
-    let title: String
+    let title: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 5) {
@@ -3568,12 +3569,12 @@ private struct ModelPerformanceTable: View {
 
     private var modelRowHeader: some View {
         HStack(spacing: 18) {
-            sortableHeader("Model", column: .model, width: nil, alignment: .leading)
-            sortableHeader("Tokens", column: .tokens, width: 105, alignment: .trailing)
-            sortableHeader("Requests", column: .requests, width: 90, alignment: .trailing)
-            sortableHeader("Success", column: .success, width: 85, alignment: .trailing)
-            sortableHeader("Decode", column: .decode, width: 105, alignment: .trailing)
-            sortableHeader("Peak memory", column: .peakMemory, width: 105, alignment: .trailing)
+            sortableHeader(String(localized: "Model"), column: .model, width: nil, alignment: .leading)
+            sortableHeader(String(localized: "Tokens"), column: .tokens, width: 105, alignment: .trailing)
+            sortableHeader(String(localized: "Requests"), column: .requests, width: 90, alignment: .trailing)
+            sortableHeader(String(localized: "Success"), column: .success, width: 85, alignment: .trailing)
+            sortableHeader(String(localized: "Decode"), column: .decode, width: 105, alignment: .trailing)
+            sortableHeader(String(localized: "Peak memory"), column: .peakMemory, width: 105, alignment: .trailing)
         }
         .padding(.vertical, 12)
     }
@@ -3729,10 +3730,10 @@ private struct ModelPerformanceTable: View {
 }
 
 private struct DashboardPickerContainer<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let content: Content
 
-    init(title: String, @ViewBuilder content: () -> Content) {
+    init(title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
         self.title = title
         self.content = content()
     }
@@ -3835,7 +3836,7 @@ private struct ModelPerformanceProviderBadge: View {
             }
         }
         .frame(width: 28, height: 28)
-        .help(provider?.displayName ?? "Unknown provider")
+        .help(provider?.displayName ?? String(localized: "Unknown provider"))
     }
 }
 
@@ -3969,11 +3970,11 @@ private struct RequestDetailView: View {
 
             HStack(spacing: 10) {
                 DashboardRequestBadge(
-                    text: request.status == "completed" ? "Completed" : "Failed",
+                    text: request.status == "completed" ? String(localized: "Completed") : String(localized: "Failed"),
                     style: request.status == "completed" ? .finish : .failure
                 )
                 DashboardRequestBadge(
-                    text: request.streaming ? "Streaming" : "Standard",
+                    text: request.streaming ? String(localized: "Streaming") : String(localized: "Standard"),
                     style: .text
                 )
                 Text(request.endpoint)
@@ -3987,7 +3988,7 @@ private struct RequestDetailView: View {
 }
 
 private struct RequestDetailMetric: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
 
     var body: some View {
@@ -4082,15 +4083,15 @@ private struct DashboardRecentRequestsDataRow: View {
 
     private var finishTitle: String {
         if request.status != "completed" {
-            return "Failed"
+            return String(localized: "Failed")
         }
 
         if let finishReason = request.finishReason,
            !finishReason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return NativFormatting.titleizedIdentifier(finishReason)
+            return NativFormatting.titleizedIdentifier(finishReason).uiLocalized
         }
 
-        return "Completed"
+        return String(localized: "Completed")
     }
 
     private var finishStyle: DashboardRequestBadgeStyle {
@@ -4114,12 +4115,12 @@ private struct DashboardRecentRequestsDataRow: View {
 
     private var modeTitle: String {
         if request.toolCalls {
-            return "Tools"
+            return String(localized: "Tools")
         }
         if request.structuredOutput {
             return "JSON"
         }
-        return "Text"
+        return String(localized: "Text")
     }
 
     private var modeStyle: DashboardRequestBadgeStyle {
@@ -4282,29 +4283,29 @@ private enum DashboardRecentRequestsColumn: CaseIterable {
     var title: String {
         switch self {
         case .time:
-            "Time"
+            String(localized: "Time")
         case .model:
-            "Model"
+            String(localized: "Model")
         case .finish:
-            "Finish"
+            String(localized: "Finish")
         case .mode:
-            "Mode"
+            String(localized: "Mode")
         case .prompt:
-            "Prompt"
+            String(localized: "Prompt")
         case .completion:
-            "Completion"
+            String(localized: "Completion")
         case .ttft:
-            "TTFT"
+            String(localized: "TTFT")
         case .prefill:
-            "Prefill tok/s"
+            String(localized: "Prefill tok/s")
         case .decode:
-            "Decode tok/s"
+            String(localized: "Decode tok/s")
         case .request:
-            "Request tok/s"
+            String(localized: "Request tok/s")
         case .elapsed:
-            "Elapsed"
+            String(localized: "Elapsed")
         case .peakMemory:
-            "Peak memory"
+            String(localized: "Peak memory")
         }
     }
 

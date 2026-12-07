@@ -138,7 +138,7 @@ struct SystemDiskIdentity: Equatable, Sendable {
 }
 
 struct SystemMonitorIdentity: Equatable, Sendable {
-    var computerName = Host.current().localizedName ?? "This Mac"
+    var computerName = Host.current().localizedName ?? String(localized: "This Mac")
     var modelIdentifier = NativFormatting.missingValue
     var modelNumber: String?
     var enclosureColorCode: String?
@@ -154,7 +154,7 @@ struct SystemMonitorIdentity: Equatable, Sendable {
     var aneCoreCount: Int?
     var nominalCPUFrequencyHz: UInt64?
     var operatingSystem = ProcessInfo.processInfo.operatingSystemVersionString
-    var displayName = "Built-in display"
+    var displayName = String(localized: "Built-in display")
     var displayResolution = NativFormatting.missingValue
     var displayRefreshRate: Double?
     var disk = SystemDiskIdentity()

@@ -41,7 +41,7 @@ struct DevHubView: View {
                     HStack(spacing: 10) {
                         Image(systemName: item.systemImage)
                             .frame(width: 18)
-                        Text(item.rawValue)
+                        Text(item.rawValue.uiLocalized)
                             .legacyTextStyle(.sidebarItem)
                         Spacer(minLength: 0)
                     }
