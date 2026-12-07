@@ -361,6 +361,7 @@ private struct ToolRow: View {
             .buttonStyle(.plain)
             .opacity(hovering ? 1 : 0.35)
             .help(tool.configuration == nil ? "Inspect / try" : "Configure")
+            .accessibilityLabel(tool.configuration == nil ? "Inspect / try" : "Configure")
             if let isEnabled {
                 Toggle("", isOn: isEnabled)
                     .labelsHidden()
@@ -381,6 +382,7 @@ private struct ToolRow: View {
                 .menuStyle(.borderlessButton)
                 .frame(width: 18)
                 .help("Manage tool")
+                .accessibilityLabel("Manage tool")
             }
         }
         .padding(.vertical, 9)

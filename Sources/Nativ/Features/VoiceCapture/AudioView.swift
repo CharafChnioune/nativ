@@ -836,6 +836,7 @@ struct AudioView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Clear model search")
+                .accessibilityLabel("Clear model search")
             }
         }
         .padding(.horizontal, 10)
@@ -914,6 +915,7 @@ struct AudioView: View {
         .buttonStyle(.bordered)
         .controlSize(.small)
         .help(modelUsageSortAscending ? "Sorted ascending" : "Sorted descending")
+        .accessibilityLabel(modelUsageSortAscending ? "Sorted ascending" : "Sorted descending")
     }
 
     private func modelUsageCard(
@@ -1051,6 +1053,7 @@ struct AudioView: View {
             .controlSize(.small)
             .disabled(currentPage == 0)
             .help("Previous model page")
+            .accessibilityLabel("Previous model page")
 
             Button {
                 modelUsagePage = min(pageCount - 1, currentPage + 1)
@@ -1061,6 +1064,7 @@ struct AudioView: View {
             .controlSize(.small)
             .disabled(currentPage >= pageCount - 1)
             .help("Next model page")
+            .accessibilityLabel("Next model page")
         }
     }
 
@@ -1250,6 +1254,7 @@ struct AudioView: View {
                 }
                 .buttonStyle(.bordered)
                 .help("Refresh audio devices")
+                .accessibilityLabel("Refresh audio devices")
                 .disabled(captureLibrary.isBusy)
 
                 Spacer(minLength: 0)
@@ -2985,6 +2990,7 @@ struct AudioView: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
+            .accessibilityLabel("Actions")
         }
         .padding(10)
         .background(

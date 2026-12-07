@@ -177,7 +177,7 @@ struct SettingsView: View {
                     systemImage: "person.crop.circle.badge.checkmark"
                 ) {
                     Toggle(
-                        "",
+                        "Start at Login",
                         isOn: Binding(
                             get: { launchAtLogin.isEnabled },
                             set: { launchAtLogin.setEnabled($0) }
@@ -307,7 +307,7 @@ struct SettingsView: View {
                         "Allow projects to read and write files in their project folder and run terminal commands with approval.",
                     systemImage: "folder.badge.gearshape"
                 ) {
-                    Toggle("", isOn: projectToolsEnabledBinding)
+                    Toggle("Allow Tools", isOn: projectToolsEnabledBinding)
                         .labelsHidden()
                 }
                 Divider().padding(.leading, 52)

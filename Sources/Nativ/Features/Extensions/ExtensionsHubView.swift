@@ -521,10 +521,12 @@ private struct SkillRow: View {
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .frame(width: 22)
+                .accessibilityLabel("Actions")
                 Toggle("", isOn: Binding(get: { skill.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
+                    .accessibilityLabel("Enable \(skill.name)")
             }
         }
         .padding(.vertical, 11)

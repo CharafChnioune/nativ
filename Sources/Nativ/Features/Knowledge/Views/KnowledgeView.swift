@@ -302,6 +302,7 @@ private struct KnowledgeLibraryDetail: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
+            .accessibilityLabel("Actions")
         }
     }
 
@@ -392,6 +393,7 @@ private struct KnowledgeLibraryDetail: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Remove from the library. The file itself is not touched.")
+                .accessibilityLabel("Remove")
             }
         }
     }

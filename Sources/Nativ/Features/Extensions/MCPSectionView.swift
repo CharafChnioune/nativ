@@ -211,11 +211,13 @@ private struct MCPServerRow: View {
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .frame(width: 22)
+                    .accessibilityLabel("Actions")
                 }
                 Toggle("", isOn: Binding(get: { server.isEnabled }, set: { _ in onToggle() }))
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
+                    .accessibilityLabel("Enable \(server.name)")
             }
 
             if case .authorizingGitHub(let code, let verificationURL) = state {

@@ -109,6 +109,7 @@ struct SystemMonitorView: View {
             }
             .buttonStyle(.borderless)
             .help(store.isSampling ? "Pause monitoring" : "Resume monitoring")
+            .accessibilityLabel(store.isSampling ? "Pause monitoring" : "Resume monitoring")
 
             Button {
                 store.refresh()
@@ -118,6 +119,7 @@ struct SystemMonitorView: View {
             }
             .buttonStyle(.borderless)
             .help("Refresh now")
+            .accessibilityLabel("Refresh now")
         }
         .padding(.horizontal, 22)
         .padding(.leading, titleLeadingInset)

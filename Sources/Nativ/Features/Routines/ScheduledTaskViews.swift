@@ -100,6 +100,7 @@ struct ScheduledTaskCard: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
+            .accessibilityLabel("Actions")
             .padding(.trailing, 16)
         }
         .nativPanelStyle(isHighlighted: isHovering)
