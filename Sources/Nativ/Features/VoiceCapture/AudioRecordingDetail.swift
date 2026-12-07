@@ -32,6 +32,7 @@ struct AudioRecordingDetail: View {
     @State private var seekTarget: Double?
     @State private var seekRequestID: UUID?
     @State private var speakerFilter: AudioTranscriptSpeakerFilter
+    @State private var summaryOffset: CGFloat = 0
 
     init(
         record: AudioTranscriptionRecord,
@@ -141,19 +142,22 @@ struct AudioRecordingDetail: View {
         }
     }
 
-    // Both panes retain their reading position and search when switching tabs.
+    // Both panes keep their reading position when switching tabs. The hidden summary and empty
+    // states stayed in the accessibility tree, so they exist only while shown (the summary's
+    // offset is kept here); the transcript stays alive, hidden, for its search and position.
     private var readingPane: some View {
         ZStack {
-            summaryPane
-                .opacity(section == .summary ? 1 : 0)
-                .disabled(section != .summary)
-                .allowsHitTesting(section == .summary)
-                .accessibilityHidden(section != .summary)
-            transcriptPane
-                .opacity(section == .transcript ? 1 : 0)
-                .disabled(section != .transcript)
-                .allowsHitTesting(section == .transcript)
-                .accessibilityHidden(section != .transcript)
+            if section == .summary {
+                summaryPane
+            }
+            if !record.transcript.isEmpty || section == .transcript {
+                transcriptPane
+                    .opacity(section == .transcript ? 1 : 0)
+                    .disabled(section != .transcript)
+                    .allowsHitTesting(section == .transcript)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityHidden(section != .transcript)
+            }
             if section == .actions {
                 MeetingActionsPane(record: record, library: library, store: MeetingActionStore.shared)
             }
@@ -213,7 +217,7 @@ struct AudioRecordingDetail: View {
                     section = item
                 } label: {
                     HStack(spacing: 6) {
-                        Label(item.rawValue, systemImage: item.systemImage)
+                        Label(LocalizedStringKey(item.rawValue), systemImage: item.systemImage)
                         if item == .transcript {
                             Text(record.wordCount.formatted()).font(.caption).foregroundStyle(.secondary)
                         }
@@ -227,17 +231,17 @@ struct AudioRecordingDetail: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(item.rawValue)
+                .accessibilityLabel(LocalizedStringKey(item.rawValue))
                 .accessibilityAddTraits(section == item ? .isSelected : [])
-                .accessibilityIdentifier("recording.tab.\(item == .summary ? "summary" : "transcript")")
+                .accessibilityIdentifier("recording.tab.\(item)")
             }
             Spacer(minLength: 8)
             Button(action: copyCurrentSection) {
                 Image(systemName: copiedSection == section ? "checkmark" : "doc.on.doc")
             }
             .buttonStyle(.plain)
-            .help(copiedSection == section ? "Copied" : "Copy \(section.rawValue.lowercased())")
-            .accessibilityLabel("Copy \(section.rawValue.lowercased())")
+            .help(copiedSection == section ? "Copied" : section == .transcript ? "Copy transcript" : section == .summary ? "Copy summary" : "Copy")
+            .accessibilityLabel(section == .transcript ? "Copy transcript" : section == .summary ? "Copy summary" : "Copy")
             .disabled(section == .actions || (section == .summary ? summary == nil : record.transcript.isEmpty))
             if record.diarization?.speakerIDs.isEmpty == false {
                 Button { showsSpeakers.toggle() } label: {
@@ -266,7 +270,8 @@ struct AudioRecordingDetail: View {
                     section = .transcript
                     if library.audioURL(for: record) != nil { library.seekPlayback(for: record, to: seconds) }
                 },
-                onOpenLink: openSummaryReference
+                onOpenLink: openSummaryReference,
+                readingOffset: $summaryOffset
             )
             .accessibilityIdentifier("recording.summary")
         } else {

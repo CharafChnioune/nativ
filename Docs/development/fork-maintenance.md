@@ -1,7 +1,9 @@
 # Fork maintenance and releases
 
 This is `CharafChnioune/nativ`, based on `Neywa-Labs/nativ`. The product and scheme
-remain `Nativ`; its app identity is `io.github.charafchnioune.nativ`. It is not an
+remain `Nativ`; people see the display name `Amsi Nativ` (`NATIV_DISPLAY_NAME` in
+`Configuration/Fork.xcconfig`, installed locally as `/Applications/Amsi Nativ.app`); its app
+identity is `io.github.charafchnioune.nativ`. It is not an
 official upstream distribution. The initial source baseline is
 `5cb79ed65659414774745c1331cce08397d16055`; upstream stable `v0.4.5`
 (`9b876ef199adec3018e352b3a7c51864e7c5bb8a`) is already an ancestor. Discovering
@@ -115,6 +117,10 @@ requires an intentional coordinated source/configuration change.
 Application Support (including Diagnostics), the speech-model cache
 (`~/Library/Caches/io.github.charafchnioune.nativ/SpeechModels`), keychain services
 (including GitHub OAuth), routine/launch locks and server defaults are separate.
+Builds without a team signature (local ad-hoc builds) cannot write the data protection
+keychain, so the app keeps their keys in the login keychain; macOS then asks once per
+new build before it may read each key (choose Always Allow). The test runner never uses
+that fallback.
 Earlier builds wrote Diagnostics and the Parakeet cache under upstream's `Nativ`
 paths; those are now namespaced, not migrated (diagnostics and a re-downloadable
 cache). The default local server port is 8181. No upstream data is migrated or deleted. Existing shared model caches remain model artifacts, not conversation
@@ -373,3 +379,21 @@ python3 scripts/localize.py apply /tmp/missing.json       # rejects changed form
 Untranslated text simply appears in English. Text that upstream passes around as a
 plain `String` (some menu items, status lines and error messages) is not reachable this
 way and stays English.
+
+## Media generation additions
+
+The fork adds profiles to upstream's music and video catalogs. On a merge conflict in these
+files keep both sides; the fork's lines only add entries.
+
+- Music: `nativ_music/catalog.py`, `workers.py` and `providers/__init__.py` (plus the fork's
+  `providers/acestep_cpp.py`), and `MusicRuntimes/manage.py` (a CMake step for runtimes built
+  from pinned C++ sources and their submodule archives). They add ACE-Step 1.5 XL through
+  acestep.cpp, Stable Audio 3 Medium on the existing Stable runtime and a 300-second MiniMax
+  ceiling. Manifests: `acestep-cpp-973517b.json`, `stable-audio-3-medium-mlx-790793b.json`,
+  `locks/acestep-cpp-native.txt`.
+- Video: `nativ_video/catalog.py`, `workers.py` and `providers/__init__.py`, and
+  `VideoRuntimes/manage.py` (a manifest can name the packages to copy from its source
+  archive). They add LTX-2.5 on ltx-2-mlx and LTX-2.3 with the heretic Gemma 3 encoder.
+  Manifests: `ltx-2.5-distilled-local.json`, `ltx-2.3-distilled-heretic-local.json`,
+  `locks/ltx-2-mlx.in` and `locks/ltx-2-mlx-macos-arm64.txt` (regenerate the lock with the
+  `uv pip compile` command in its header when the ltx-2-mlx pin moves).

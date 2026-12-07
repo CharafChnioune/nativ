@@ -681,6 +681,16 @@ struct ArtifactsView: View {
                     onInspect: { inspectorArtifact = artifact },
                     onToggleFavorite: { store.toggleFavorite(artifact) }
                 )
+                // One element per tile: its name and buttons only appear on hover.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(store.displayName(for: artifact))
+                .accessibilityValue(artifact.typeLabel + ", " + Int64(artifact.byteSize).formatted(.byteCount(style: .file)))
+                .accessibilityAddTraits(artifactSelection.contains(artifact.id) ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { activate(artifact) }
+                .accessibilityAction(named: "Show Details") { inspectorArtifact = artifact }
+                .accessibilityAction(named: store.isFavorite(artifact) ? "Remove from Favorites" : "Add to Favorites") {
+                    store.toggleFavorite(artifact)
+                }
                 .onTapGesture { activate(artifact) }
                 .modifier(ArtifactDrag(store: store, artifact: artifact, enabled: !artifactSelection.isActive))
                 .overlay {

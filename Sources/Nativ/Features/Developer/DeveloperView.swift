@@ -446,7 +446,7 @@ struct DeveloperView: View {
         case .available:
             return nil
         case .addressInUse:
-            return "\(settings.serverHost):\(settings.serverPort) is already in use — Nativ can’t bind to that address."
+            return "\(settings.serverHost):\(settings.serverPort) is already in use — Amsi Nativ can’t bind to that address."
         case .invalidAddress:
             return "\(settings.serverHost):\(settings.serverPort) can’t be used — check the host and port."
         }
@@ -1013,7 +1013,7 @@ private struct ServerAPIAuthenticationPanel: View {
                         ? .caption.monospaced().weight(.medium)
                         : .callout.weight(.medium)
                 )
-                .accessibilityLabel(NativFormatting.accessibleValue(value))
+                .accessibleMetricValue(value)
                 .lineLimit(1)
         }
     }
@@ -1111,7 +1111,7 @@ private struct HuggingFaceAuthenticationPanel: View {
 
                         tokenEditor
 
-                        Text("Nativ validates and saves this as your active Hugging Face login.")
+                        Text("Amsi Nativ validates and saves this as your active Hugging Face login.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -1447,7 +1447,7 @@ private struct HuggingFaceAuthenticationPanel: View {
                         ? .caption.monospaced().weight(.medium)
                         : .callout.weight(.medium)
                 )
-                .accessibilityLabel(NativFormatting.accessibleValue(value))
+                .accessibleMetricValue(value)
                 .lineLimit(1)
         }
     }
@@ -1473,10 +1473,10 @@ private struct HuggingFaceAuthenticationPanel: View {
 
     private var logoutConfirmationMessage: String {
         if hasCustomToken, let systemTokenDescription {
-            return "Nativ will remove its custom token, fall back to \(systemTokenDescription), and restart the running server."
+            return "Amsi Nativ will remove its custom token, fall back to \(systemTokenDescription), and restart the running server."
         }
         if hasCustomToken {
-            return "Nativ will remove its custom token and restart the running server without Hugging Face authentication."
+            return "Amsi Nativ will remove its custom token and restart the running server without Hugging Face authentication."
         }
         return "This removes the active Hugging Face CLI login file from this Mac and restarts the running server without it."
     }
@@ -1895,7 +1895,7 @@ private struct RuntimeInfoCard: View {
                     .font(.callout.weight(.semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .accessibilityLabel(NativFormatting.accessibleValue(value))
+                    .accessibleMetricValue(value)
 
                 if let progress {
                     HStack(spacing: 8) {

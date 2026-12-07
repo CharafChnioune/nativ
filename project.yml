@@ -153,9 +153,6 @@ targets:
         excludes:
           - Runtime
         buildPhase: resources
-      - path: ThirdParty/TranslationCascade
-        type: folder
-        buildPhase: resources
       - path: ThirdParty/WebRTCVAD/LICENSE
         buildPhase: resources
       - path: ThirdParty/WebRTCVAD/PATENTS
@@ -213,7 +210,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Configuration/Nativ.entitlements
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Configuration/Nativ-Info.plist
-        INFOPLIST_KEY_CFBundleDisplayName: Nativ
+        INFOPLIST_KEY_CFBundleDisplayName: $(NATIV_DISPLAY_NAME)
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
         # The fork's Dutch UI: the compiler lists every localizable string for scripts/localize.py.
@@ -289,17 +286,11 @@ targets:
       - path: Sources/Nativ/Features/LiveTranslation/TranslationSystemAudioCapture.swift
       - path: Sources/Nativ/Features/LiveTranslation/TranslationVoiceActivityDetector.swift
       - path: Sources/Nativ/Features/LiveTranslation/TranslationModelStore.swift
-      - path: Sources/Nativ/Features/LiveTranslation/TranslationWhisperPreparation.swift
+      - path: Sources/Nativ/Features/LiveTranslation/TranslationOmniCatalog.swift
       - path: Sources/Nativ/Features/LiveTranslation/TranslationResourceAssessment.swift
       - path: Sources/Nativ/Features/LiveTranslation/TranslationHostOperationGate.swift
       - path: Sources/Nativ/Features/LiveTranslation/TranslationRuntimeController.swift
-      - path: Sources/Nativ/Features/LiveTranslation/TranslationCascadeRuntime.swift
-      - path: Sources/Nativ/Features/LiveTranslation/ManagedTranslationCascadeResources.swift
-      - path: Sources/Nativ/Features/LiveTranslation/TranslationStageCatalog.swift
-      - path: Sources/Nativ/Features/LiveTranslation/TranslationSpeechPreparation.swift
-      - path: Sources/Nativ/Features/LiveTranslation/TranslationCascadeProviders.swift
       - path: Sources/Nativ/Features/VoiceCapture/VoiceTranscriptionConfiguration.swift
-      - path: Sources/Nativ/Features/LiveTranslation/TranslationStockVoicePreparation.swift
       - path: Sources/Nativ/Features/LiveTranslation/LiveTranslationSettings.swift
       - path: Sources/Nativ/NativSettings.swift
       - path: Sources/Nativ/NativRuntimeSettingsController.swift
@@ -482,6 +473,7 @@ targets:
       - path: Sources/Nativ/Features/Shared/PersistedDataChangeHub.swift
       - path: Sources/Nativ/Features/Shared/InferenceActivityCoordinator.swift
       - path: Sources/Nativ/Features/Models/HuggingFaceHub.swift
+      - path: Sources/Nativ/Features/Models/ModelRecommendations.swift
       - path: Sources/Nativ/Features/Models/HuggingFaceModelSupport.swift
       - path: Sources/Nativ/Features/Models/HuggingFaceModelReadme.swift
       - path: Sources/Nativ/Features/Chat/ChatScreenCapture.swift

@@ -1896,7 +1896,7 @@ struct AudioView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Parakeet Redux", systemImage: "checkmark.circle.fill")
                     .font(.callout.weight(.medium))
-                Text("Built into Nativ and transcribes in the app.")
+                Text("Built into Amsi Nativ and transcribes in the app.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -2256,11 +2256,11 @@ struct AudioView: View {
         }
         return switch style {
         case .notchShelf:
-            "Widens the MacBook notch with the Nativ mark and recording controls."
+            "Widens the MacBook notch with the Amsi Nativ mark and recording controls."
         case .verticalRecorder:
             "A vertical live meter you can drag anywhere along your screen."
         case .cursorWaveform, .gradientIsland:
-            "A compact Nativ recording pill with restart, delete, and finish controls."
+            "A compact Amsi Nativ recording pill with restart, delete, and finish controls."
         }
     }
 
@@ -2628,7 +2628,7 @@ struct AudioView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Label("Global Voice Shortcuts", systemImage: "keyboard")
                     .font(.headline)
-                Text("Changes take effect immediately, including outside Nativ.")
+                Text("Changes take effect immediately, including outside Amsi Nativ.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -2742,7 +2742,7 @@ struct AudioView: View {
                 .fixedSize()
                 .disabled(excludableDevices.isEmpty)
             }
-            Text("These microphones are skipped for Hey Nativ and input previews. Nativ uses another available microphone, or pauses passive listening if none are allowed.")
+            Text("These microphones are skipped for Hey Nativ and input previews. Amsi Nativ uses another available microphone, or pauses passive listening if none are allowed.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             ForEach(inputDevices.exclusions) { exclusion in
@@ -2768,7 +2768,7 @@ struct AudioView: View {
                         .accessibilityLabel("Remove exclusion for \(device?.name ?? exclusion.name)")
                 }
             }
-            Text("Exclusions are remembered when a microphone reconnects and only apply within Nativ.")
+            Text("Exclusions are remembered when a microphone reconnects and only apply within Amsi Nativ.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -2832,6 +2832,16 @@ struct AudioView: View {
         .audioPanelStyle()
     }
 
+    private static func emptyLibraryTitle(_ kind: AudioLibraryFilter.Kind) -> LocalizedStringKey {
+        switch kind {
+        case .recordings: "No recordings yet"
+        case .meetings: "No meetings yet"
+        case .voiceNotes: "No voice notes yet"
+        case .dictations: "No dictations yet"
+        case .all: "No audio yet"
+        }
+    }
+
     private var savedCapturesPanel: some View {
         let matches = libraryFilter.records(in: analytics.records, profiles: analytics.speakerProfiles)
         let page = AudioLibraryPage(records: matches, index: libraryPageIndex)
@@ -2869,7 +2879,17 @@ struct AudioView: View {
                         .font(.caption).disabled(dictationRecords.isEmpty)
                 }
             }
-            if matches.isEmpty {
+            if matches.isEmpty, AudioLibraryFilter(kind: libraryFilter.kind).records(in: analytics.records, profiles: []).isEmpty {
+                // Nothing to filter yet: say how to begin instead of blaming the filters.
+                ContentUnavailableView {
+                    Label(Self.emptyLibraryTitle(libraryFilter.kind), systemImage: "waveform")
+                } description: {
+                    Text(libraryFilter.kind == .dictations
+                         ? "Dictations you make with the dictation shortcut appear here."
+                         : "Choose New Recording to record a meeting or voice note, or Add Recording to import an audio file.")
+                }
+                .frame(maxWidth: .infinity, minHeight: 170)
+            } else if matches.isEmpty {
                 ContentUnavailableView {
                     Label("No matching recordings", systemImage: "magnifyingglass")
                 } description: {
@@ -3228,14 +3248,14 @@ private enum AudioShortcutKind: String, Identifiable {
 }
 
 private struct AudioPage<Content: View>: View {
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     let maxContentWidth: CGFloat
     let content: Content
 
     init(
-        title: String,
-        subtitle: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
         maxContentWidth: CGFloat = 1_500,
         @ViewBuilder content: () -> Content
     ) {

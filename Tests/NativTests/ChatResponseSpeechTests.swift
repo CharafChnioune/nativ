@@ -588,6 +588,12 @@ final class ChatResponseSpeechTests: XCTestCase {
         await fulfillment(of: [played], timeout: 2)
         XCTAssertEqual(speech.phase, .playing)
     }
+
+    func testChatterboxGetsTheLanguageOfTheText() {
+        XCTAssertEqual(ChatResponseSpeech.language(of: "Morgen gaan we met de trein naar Amsterdam en daarna naar huis.", model: "mlx-community/chatterbox-fp16"), "nl")
+        XCTAssertEqual(ChatResponseSpeech.language(of: "Tomorrow we take the train to Amsterdam and then go home.", model: "mlx-community/chatterbox-fp16"), "en")
+        XCTAssertNil(ChatResponseSpeech.language(of: "Morgen gaan we naar Amsterdam.", model: "mlx-community/Kokoro-82M-bf16"))
+    }
 }
 
 @MainActor

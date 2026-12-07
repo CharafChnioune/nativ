@@ -303,6 +303,15 @@ actor ChatLibrarySearchWorker {
     }
 }
 
+extension ChatLibrarySearchState {
+    /// Singular and plural forms come from the String Catalog; a capped count ("200+") is always plural.
+    nonisolated static func countSummary(messages: Int, moreMessages: Bool, files: Int, moreFiles: Bool) -> String {
+        let messageText = moreMessages ? String(localized: "\(messages)+ messages") : String(localized: "\(messages) messages")
+        let fileText = moreFiles ? String(localized: "\(files)+ files") : String(localized: "\(files) files")
+        return messageText + " · " + fileText
+    }
+}
+
 @MainActor @Observable
 final class ChatLibrarySearchState {
     struct Destination: Equatable {
@@ -524,8 +533,9 @@ struct ChatLibrarySearchPopup<Preview: View>: View {
             }
             Divider()
             HStack {
-                Text(search.isSearching || fileSearch.isSearching ? "Searching…"
-                     : "\(search.results.count)\(search.hasMore ? "+" : "") messages · \(visibleFiles.count)\(fileResults.count > 200 ? "+" : "") files")
+                Text(search.isSearching || fileSearch.isSearching ? String(localized: "Searching…")
+                     : ChatLibrarySearchState.countSummary(messages: search.results.count, moreMessages: search.hasMore,
+                                         files: visibleFiles.count, moreFiles: fileResults.count > 200))
                 Spacer()
                 Text("↑↓ Navigate   ↵ Open   Esc Close")
             }

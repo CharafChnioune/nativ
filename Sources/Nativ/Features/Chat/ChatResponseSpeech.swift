@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import NativServerKit
+import NaturalLanguage
 import Observation
 
 @MainActor
@@ -14,6 +15,16 @@ protocol ChatSpeechPlayback: AnyObject {
 @MainActor
 @Observable
 final class ChatResponseSpeech {
+    /// The language to read in, for models that need one. Chatterbox wants the text's ISO code; without
+    /// it the server falls back to "a", Kokoro's code for American English, and Chatterbox refuses.
+    /// Other models keep their own default.
+    nonisolated static func language(of text: String, model: String) -> String? {
+        guard model.lowercased().contains("chatterbox") else { return nil }
+        let detected = NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue
+        return (detected ?? Locale.current.language.languageCode?.identifier ?? "en")
+            .split(separator: "-").first.map(String.init)
+    }
+
     enum Phase: Equatable {
         case idle, preparing, downloading, startingServer, generating, playing
     }
@@ -60,7 +71,7 @@ final class ChatResponseSpeech {
             return try await NativAudioClient(
                 baseURL: settings.serverBaseURL,
                 apiKey: settings.serverAPIKey
-            ).synthesize(text: text, model: modelID)
+            ).synthesize(text: text, model: modelID, language: ChatResponseSpeech.language(of: text, model: modelID))
         },
         makePlayback: @escaping @MainActor (Data) throws -> any ChatSpeechPlayback = {
             try ChatResponseAudioPlayback(data: $0)

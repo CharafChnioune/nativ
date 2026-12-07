@@ -49,75 +49,6 @@ struct WelcomeGateView: View {
     }
 }
 
-enum WelcomeModelTier: String, CaseIterable, Identifiable {
-    case fast = "Fast"
-    case balanced = "Balanced"
-    case smart = "Smart"
-
-    var id: Self { self }
-
-    var summary: String {
-        switch self {
-        case .fast:
-            return "Small and quick — runs on any Mac"
-        case .balanced:
-            return "A capable daily driver for this Mac"
-        case .smart:
-            return "The most capable models your memory can run"
-        }
-    }
-}
-
-enum WelcomeModelCatalog {
-    static func recommendedModelIDs(for tier: WelcomeModelTier) -> [String] {
-        switch tier {
-        case .fast:
-            return [
-                "mlx-community/LFM2.5-2.6B-8bit",
-                "mlx-community/Qwen3.5-0.8B-8bit",
-                "mlx-community/Qwen3-VL-2B-Instruct-4bit"
-            ]
-        case .balanced:
-            return [
-                "mlx-community/Qwen3-VL-4B-Instruct-4bit",
-                "mlx-community/Qwen3.5-9B-4bit",
-                "mlx-community/Qwen3.5-4B-MLX-4bit"
-            ]
-        case .smart:
-            return [
-                "mlx-community/Qwen2.5-VL-32B-Instruct-4bit",
-                "mlx-community/Qwen3.6-35B-A3B-4bit",
-                "mlx-community/Qwen3-VL-30B-A3B-Instruct-4bit"
-            ]
-        }
-    }
-
-    static func codingModelID(for tier: WelcomeModelTier) -> String {
-        switch tier {
-        case .fast:
-            return "mlx-community/Qwen2.5-Coder-3B-Instruct-4bit"
-        case .balanced:
-            return "mlx-community/Qwen2.5-Coder-7B-Instruct-4bit"
-        case .smart:
-            return "mlx-community/Qwen3-Coder-30B-A3B-Instruct-4bit"
-        }
-    }
-
-    static func allModelIDs(for tier: WelcomeModelTier) -> [String] {
-        recommendedModelIDs(for: tier) + [codingModelID(for: tier)]
-    }
-
-    static var allTierModelIDs: [String] {
-        var ids: [String] = []
-        for tier in WelcomeModelTier.allCases {
-            for id in allModelIDs(for: tier) where !ids.contains(id) {
-                ids.append(id)
-            }
-        }
-        return ids
-    }
-}
-
 private struct WelcomeView: View {
     private enum Step: Equatable {
         case model
@@ -127,12 +58,10 @@ private struct WelcomeView: View {
 
     var model: NativModel
     @StateObject private var modelLibrary = LocalModelLibrary()
-    @StateObject private var hubLibrary = HuggingFaceModelLibrary()
+    @ObservedObject private var recommendations = ModelRecommendationStore.shared
     @ObservedObject private var downloadManager = HuggingFaceDownloadManager.shared
     @State private var step = Step.model
     @State private var selectedModelID: String?
-    @State private var selectedTier: WelcomeModelTier = .balanced
-    @State private var didRequestRecommendedModels = false
     @State private var showsAPIKeyEditor = false
     @State private var serverAPIKey: String
     @State private var configuredServerAPIKey: String?
@@ -194,13 +123,11 @@ private struct WelcomeView: View {
             guard step == .permissions else { return }
             permissions.refresh()
         }
-        .onChange(of: modelLibrary.isScanning) { _, isScanning in
-            guard !isScanning else { return }
-            loadRecommendedModelsIfNeeded()
+        .task {
+            await recommendations.refreshIfNeeded(token: model.effectiveHuggingFaceToken)
         }
         .onDisappear {
             modelLibrary.cancel()
-            hubLibrary.cancel()
         }
     }
 
@@ -212,10 +139,10 @@ private struct WelcomeView: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 72, height: 72)
                 .shadow(color: .black.opacity(0.22), radius: 16, y: 8)
-                .accessibilityLabel("Nativ app icon")
+                .accessibilityLabel("Amsi Nativ app icon")
 
             VStack(spacing: 6) {
-                Text("Welcome to Nativ")
+                Text("Welcome to Amsi Nativ")
                     .legacyTextStyle(.displayTitle)
                 Text(stepSubtitle)
                     .font(.body)
@@ -249,7 +176,7 @@ private struct WelcomeView: View {
         case .apiKey:
             "Optionally protect the server’s management endpoints."
         case .permissions:
-            "Optional access for voice features — Nativ works fine without it."
+            "Optional access for voice features — Amsi Nativ works fine without it."
         }
     }
 
@@ -268,7 +195,7 @@ private struct WelcomeView: View {
 
                         Spacer()
 
-                        if modelLibrary.isScanning || hubLibrary.isSearching {
+                        if modelLibrary.isScanning || recommendations.isRefreshing {
                             ProgressView()
                                 .controlSize(.small)
                         } else {
@@ -363,73 +290,46 @@ private struct WelcomeView: View {
             .padding(.horizontal, 4)
             .padding(.top, 4)
 
-            Picker("", selection: $selectedTier) {
-                ForEach(WelcomeModelTier.allCases) { tier in
-                    Text(tier.rawValue).tag(tier)
+            if recommendations.snapshot == nil {
+                if recommendations.isRefreshing {
+                    searchingPlaceholder
+                } else {
+                    emptyRecommendedLabel
+                }
+            } else {
+                ForEach(ModelRecommendationCategory.language) { category in
+                    let items = recommendations.recommendations(for: category)
+                    HStack(spacing: 6) {
+                        Image(systemName: category.systemImage)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(category.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.top, 6)
+
+                    if items.isEmpty {
+                        emptyRecommendedLabel
+                    }
+                    ForEach(items) { item in
+                        downloadRow(for: item)
+                    }
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
 
-            Text(selectedTier.summary)
+            Text("Only uncensored versions (abliterated or heretic) are recommended. Image and video recommendations are under Models and Video.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
-
-            HStack {
-                Text("Recommended models")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if !recommendedModels.isEmpty {
-                    Text("\(recommendedFitCount) fit")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
+                .padding(.top, 4)
+            if let attribution = recommendations.attribution {
+                Link(attribution, destination: ArenaLeaderboard.datasetURL)
+                    .font(.caption2)
+                    .padding(.horizontal, 4)
             }
-            .padding(.horizontal, 4)
-
-            recommendedModelRows
-
-            Divider()
-                .padding(.vertical, 2)
-
-            HStack(spacing: 6) {
-                Image(systemName: "chevron.left.forwardslash.chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text("Coding agent")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-            .padding(.horizontal, 4)
-
-            codingAgentRow
-        }
-    }
-
-    @ViewBuilder
-    private var recommendedModelRows: some View {
-        if hubLibrary.isSearching && recommendedModels.isEmpty {
-            searchingPlaceholder
-        } else if recommendedModels.isEmpty {
-            emptyRecommendedLabel
-        } else {
-            ForEach(recommendedModels) { hubModel in
-                downloadRow(for: hubModel)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var codingAgentRow: some View {
-        if let codingModel {
-            downloadRow(for: codingModel)
-        } else if hubLibrary.isSearching {
-            searchingPlaceholder
-        } else {
-            emptyRecommendedLabel
         }
     }
 
@@ -448,10 +348,10 @@ private struct WelcomeView: View {
 
     private var emptyRecommendedLabel: some View {
         Label(
-            hubLibrary.error == nil
-                ? "No recommended models are available right now."
-                : "Couldn’t load recommended models.",
-            systemImage: hubLibrary.error == nil ? "shippingbox" : "wifi.exclamationmark"
+            recommendations.snapshot == nil && recommendations.lastRefreshFailed
+                ? "Connect to the internet to see recommended models."
+                : "No recommended models are available right now.",
+            systemImage: recommendations.lastRefreshFailed ? "wifi.exclamationmark" : "shippingbox"
         )
         .font(.callout)
         .foregroundStyle(.secondary)
@@ -459,22 +359,27 @@ private struct WelcomeView: View {
         .frame(minHeight: 54)
     }
 
-    private func downloadRow(for hubModel: HuggingFaceModel) -> some View {
-        WelcomeDownloadModelRow(
+    private func downloadRow(for item: RecommendedModel) -> some View {
+        let hubModel = item.model
+        return WelcomeDownloadModelRow(
             model: hubModel,
-            downloadSizeBytes: downloadSize(for: hubModel),
-            memoryEstimate: memoryEstimate(for: hubModel),
+            badge: item.badge,
+            downloadSizeBytes: item.pick.downloadSizeBytes,
+            memoryEstimate: LocalModelMemoryEstimate(
+                downloadSizeBytes: item.pick.downloadSizeBytes,
+                capabilities: hubModel.capabilities
+            ),
             isDownloaded: isInstalled(hubModel.id),
             isSelected: selectedModelID == hubModel.id,
             isDownloading: downloadManager.isDownloading(hubModel.id),
             downloadProgress: downloadManager.progress(for: hubModel.id),
             downloadBlockedReason: downloadManager.capacityBlocker(
-                sizeBytes: downloadSize(for: hubModel),
+                sizeBytes: item.pick.downloadSizeBytes,
                 cachePath: model.settings.modelSearchPath
             ),
             downloadError: downloadManager.errorByModelID[hubModel.id]?.localizedDescription,
             onSelect: { selectedModelID = hubModel.id },
-            onDownload: { downloadRecommendedModel(hubModel) },
+            onDownload: { downloadRecommendedModel(hubModel, sizeBytes: item.pick.downloadSizeBytes) },
             onCancel: { downloadManager.removeDownload(hubModel.id) }
         )
     }
@@ -493,7 +398,7 @@ private struct WelcomeView: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Protect Management Access")
                                 .font(.headline)
-                            Text("An API key provides basic security if you’re running Nativ on a shared network.")
+                            Text("An API key provides basic security if you’re running Amsi Nativ on a shared network.")
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -587,7 +492,7 @@ private struct WelcomeView: View {
                             Text("Optional Permissions")
                                 .font(.headline)
                             Text(
-                                "Nativ works fully without any of these. Enable them only if you want to dictate with \(VoiceShortcut.recordDefault.displayName), take voice notes, or capture meetings — audio and transcription stay local to your Mac."
+                                "Amsi Nativ works fully without any of these. Enable them only if you want to dictate with \(VoiceShortcut.recordDefault.displayName), take voice notes, or capture meetings — audio and transcription stay local to your Mac."
                             )
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -711,32 +616,6 @@ private struct WelcomeView: View {
         !modelLibrary.isScanning
     }
 
-    private var recommendedModels: [HuggingFaceModel] {
-        WelcomeModelCatalog.recommendedModelIDs(for: selectedTier).compactMap { id in
-            hubLibrary.models.first { $0.id == id && !$0.isPrivate && !$0.isGated }
-        }
-    }
-
-    private var codingModel: HuggingFaceModel? {
-        let id = WelcomeModelCatalog.codingModelID(for: selectedTier)
-        return hubLibrary.models.first { $0.id == id && !$0.isPrivate && !$0.isGated }
-    }
-
-    private var recommendedFitCount: Int {
-        recommendedModels.filter { memoryEstimate(for: $0)?.isUsable ?? true }.count
-    }
-
-    private func downloadSize(for hubModel: HuggingFaceModel) -> Int64? {
-        hubLibrary.resolvedDownloadSizes[hubModel.id]
-    }
-
-    private func memoryEstimate(for hubModel: HuggingFaceModel) -> LocalModelMemoryEstimate? {
-        LocalModelMemoryEstimate(
-            downloadSizeBytes: downloadSize(for: hubModel),
-            capabilities: hubModel.capabilities
-        )
-    }
-
     private var deviceMemoryLabel: String {
         let gb = ByteCountFormatter.string(
             fromByteCount: Int64(ProcessInfo.processInfo.physicalMemory),
@@ -783,26 +662,13 @@ private struct WelcomeView: View {
 
     private func refreshModelChoices() {
         modelLibrary.scan(searchPaths: model.settings.localModelSearchPaths)
-        requestRecommendedModels()
+        Task { await recommendations.refreshIfNeeded(token: model.effectiveHuggingFaceToken) }
     }
 
-    private func loadRecommendedModelsIfNeeded() {
-        guard !didRequestRecommendedModels else { return }
-        requestRecommendedModels()
-    }
-
-    private func requestRecommendedModels() {
-        didRequestRecommendedModels = true
-        hubLibrary.loadCurated(
-            ids: WelcomeModelCatalog.allTierModelIDs,
-            token: model.effectiveHuggingFaceToken
-        )
-    }
-
-    private func downloadRecommendedModel(_ hubModel: HuggingFaceModel) {
+    private func downloadRecommendedModel(_ hubModel: HuggingFaceModel, sizeBytes: Int64) {
         downloadManager.download(
             repoID: hubModel.id,
-            sizeBytes: downloadSize(for: hubModel),
+            sizeBytes: sizeBytes,
             cachePath: model.settings.modelSearchPath,
             volumeIdentifier: model.settings.externalModelCache?.volumeIdentifier,
             token: model.effectiveHuggingFaceToken
@@ -994,6 +860,7 @@ private struct WelcomeModelPickerRow: View {
 
 private struct WelcomeDownloadModelRow: View {
     let model: HuggingFaceModel
+    var badge: String?
     let downloadSizeBytes: Int64?
     let memoryEstimate: LocalModelMemoryEstimate?
     let isDownloaded: Bool
@@ -1017,6 +884,16 @@ private struct WelcomeDownloadModelRow: View {
                             .font(.body.weight(.medium))
                             .lineLimit(1)
                             .layoutPriority(1)
+
+                        if let badge {
+                            Text(badge)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Color.accentColor)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Color.accentColor.opacity(0.10), in: Capsule())
+                                .fixedSize()
+                        }
 
                         if let memoryEstimate, !memoryEstimate.isUsable {
                             WelcomeMemoryFitBadge(estimate: memoryEstimate)

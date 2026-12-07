@@ -11,7 +11,10 @@ final class DashboardViewModel: ObservableObject {
         let title: String
 
         var displayTitle: String {
-            title == "All" ? title : NativFormatting.truncateModelName(title, maxLength: 52)
+            guard id != Self.allID else { return String(localized: "All") }
+            // A local model's ID is its folder path; the folder name is what people recognise.
+            let name = title.hasPrefix("/") ? URL(fileURLWithPath: title).lastPathComponent : title
+            return NativFormatting.truncateModelName(name, maxLength: 52)
         }
     }
 
@@ -27,15 +30,15 @@ final class DashboardViewModel: ObservableObject {
         var title: String {
             switch self {
             case .last24Hours:
-                "Day"
+                String(localized: "Day")
             case .last7Days:
-                "Week"
+                String(localized: "Week")
             case .last30Days:
-                "Month"
+                String(localized: "Month")
             case .lastYear:
-                "Year"
+                String(localized: "Year")
             case .allTime:
-                "All time"
+                String(localized: "All time")
             }
         }
 

@@ -1,5 +1,6 @@
 import Darwin
 import Network
+import Security
 import XCTest
 
 @testable import NativServerKit
@@ -496,6 +497,20 @@ final class NativSettingsTests: XCTestCase {
             NativSettings.load(from: url, credentialStore: credentialStore).serverAPIKey,
             "nativ_secret"
         )
+    }
+
+    func testOnlyTheAppFallsBackToTheLoginKeychain() {
+        // The test runner must never write the login keychain, where the app keeps the user's keys.
+        let keychain = ServerAPIKeychain(service: "io.github.charafchnioune.nativ.tests.\(UUID().uuidString)", account: "test")
+        defer { try? keychain.save(nil) }
+        try? keychain.save("nativ_test")
+
+        let loginKeychain: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychain.service,
+            kSecUseDataProtectionKeychain as String: false,
+        ]
+        XCTAssertEqual(SecItemCopyMatching(loginKeychain as CFDictionary, nil), errSecItemNotFound)
     }
 
     func testSavingWritesPropertyListEvenWhenCredentialStoreFails() throws {

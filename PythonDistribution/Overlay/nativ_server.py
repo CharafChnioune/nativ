@@ -72,6 +72,8 @@ TRACKED_PATHS = {
     "/v1/responses/compact",
 }
 METRICS_PATHS = {"/metrics", "/v1/metrics"}
+# The app polls its music and video libraries every second.
+GENERATION_POLL_PREFIXES = ("/v1/music/", "/v1/video/")
 MODEL_LOAD_PROGRESS_PREFIX = "__NATIV_MODEL_LOAD_PROGRESS__:"
 MODEL_LOAD_EVAL_BATCH_BYTES = 64 * 1024 * 1024
 
@@ -176,7 +178,7 @@ def install_model_load_progress() -> None:
 
 
 class MetricsAccessLogFilter(logging.Filter):
-    """Hide successful metrics polls from Uvicorn's access log."""
+    """Hide successful metrics and media-library polls from Uvicorn's access log."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args
@@ -189,6 +191,8 @@ class MetricsAccessLogFilter(logging.Filter):
         except (TypeError, ValueError):
             return True
 
+        if status_code < 400 and str(args[1]) == "GET" and request_path.startswith(GENERATION_POLL_PREFIXES):
+            return False
         return request_path not in METRICS_PATHS or status_code >= 400
 
 
@@ -1550,6 +1554,61 @@ def install_embedding_positions() -> None:
     install_fresh_embedding_positions(embeddings)
 
 
+def install_speech_preload_on_audio_thread(app, audio) -> None:
+    """mlx-vlm 0.8.3 preloads speech models on a pool thread, but speech runs on the audio worker thread.
+
+    MLX work started while loading belongs to the loading thread, so a preloaded Chatterbox failed every
+    request with "There is no Stream(gpu, 2) in current thread". Loading on demand happens on the worker
+    and works, so preloads are loaded there too.
+    """
+    if getattr(app, "_nativ_speech_preload_installed", False):
+        return
+    load, audio_queue = app.get_cached_model, audio._get_audio_queue
+    speech_kinds = {"audio_tts": "tts", "audio_stt": "stt"}
+
+    class Preload:
+        def __init__(self, model_kind):
+            self.model_kind = model_kind
+            self.loaded = None
+
+    def handling_preloads(run_request):
+        def run(request):
+            if not isinstance(request.payload, Preload):
+                return run_request(request)
+            # The loader a speech request uses, so the request finds the model in its cache.
+            request.payload.loaded = audio.get_cached_model(request.model_name, model_kind=request.payload.model_kind)
+        return run
+
+    audio._run_tts_request = handling_preloads(audio._run_tts_request)
+    audio._run_stt_request = handling_preloads(audio._run_stt_request)
+
+    def get_cached_model(model_path, *args, model_kind="auto", **kwargs):
+        worker = audio_queue() if model_kind in speech_kinds else None
+        if worker is None or worker.is_worker_thread():
+            return load(model_path, *args, model_kind=model_kind, **kwargs)
+        preload = Preload(model_kind)
+        handle = worker.submit(kind=speech_kinds[model_kind], model_name=model_path, payload=preload)
+        error = None
+        while True:
+            chunk = handle.result_queue.get()
+            if chunk.kind == "error":
+                error = chunk.error
+            elif chunk.kind == "done":
+                break
+        if error is not None:
+            raise error
+        return preload.loaded
+
+    app.get_cached_model = get_cached_model
+    app._nativ_speech_preload_installed = True
+
+
+def install_speech_preload() -> None:
+    import importlib
+    # Not "import mlx_vlm.server.app": the package copies the FastAPI instance over that name.
+    install_speech_preload_on_audio_thread(importlib.import_module("mlx_vlm.server.app"), importlib.import_module("mlx_vlm.server.audio"))
+
+
 install_model_load_progress()
 # Without this a question asked after a picture was indexed is compared through a distorted vector.
 install_fork_feature("embedding-positions", install_embedding_positions)
@@ -1565,6 +1624,9 @@ import nativ_generation.host_admission as host_admission
 if not install_fork_feature("host-admission", lambda: host_admission.install(base)):
     # Without memory arbitration local video and music would compete with chat models.
     host_admission.UNAVAILABLE = "Local generation is disabled: this mlx-vlm version is not qualified for the fork's memory arbitration."
+
+# After host admission: a speech preload is then admitted once, on the audio thread that loads it.
+install_fork_feature("speech-preload-thread", install_speech_preload)
 
 # Multi-Mac pipeline inference: node routes always, cluster loading only when configured.
 import nativ_cluster

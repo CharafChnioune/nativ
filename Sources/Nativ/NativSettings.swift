@@ -2,10 +2,22 @@ import Foundation
 import Network
 import NativServerKit
 import Security
+import Synchronization
 
-enum ServerAPICredentialPersistenceError: Error {
+enum ServerAPICredentialPersistenceError: LocalizedError {
     case keychain(OSStatus)
     case invalidKeychainData
+
+    var errorDescription: String? {
+        switch self {
+        case .keychain(errSecMissingEntitlement):
+            String(localized: "This build can't save keys in the Keychain because it isn't signed with a developer certificate. The key was not saved.")
+        case .keychain(let status):
+            String(localized: "The Keychain did not accept the key (error \(Int(status))).")
+        case .invalidKeychainData:
+            String(localized: "The key stored in the Keychain can't be read.")
+        }
+    }
 }
 
 protocol ServerAPICredentialStoring {
@@ -26,64 +38,89 @@ struct ServerAPIKeychain: ServerAPICredentialStoring {
     }
 
     func load() throws -> String? {
-        var query = baseQuery
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
-        if status == errSecItemNotFound {
-            return nil
+        if let loaded = Self.loaded.withLock({ $0[cacheKey] }) {
+            return try loaded.get()
         }
-        guard status == errSecSuccess else {
-            throw ServerAPICredentialPersistenceError.keychain(status)
-        }
-        guard let data = item as? Data,
-            let token = String(data: data, encoding: .utf8)
-        else {
-            throw ServerAPICredentialPersistenceError.invalidKeychainData
-        }
-        return ServerAPIAuthentication.normalizedToken(token)
+        let result = Result { try read() }
+        Self.loaded.withLock { $0[cacheKey] = result }
+        return try result.get()
     }
 
     func save(_ token: String?) throws {
-        guard let token = ServerAPIAuthentication.normalizedToken(token) else {
-            let status = SecItemDelete(baseQuery as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else {
+        let token = ServerAPIAuthentication.normalizedToken(token)
+        if let token {
+            var status = write(Data(token.utf8), dataProtection: true)
+            if status == errSecMissingEntitlement, Self.mayUseLoginKeychain {
+                status = write(Data(token.utf8), dataProtection: false)
+            }
+            guard status == errSecSuccess else {
                 throw ServerAPICredentialPersistenceError.keychain(status)
             }
-            return
+        } else {
+            for dataProtection in Self.keychains {
+                let status = SecItemDelete(baseQuery(dataProtection: dataProtection) as CFDictionary)
+                guard [errSecSuccess, errSecItemNotFound, errSecMissingEntitlement].contains(status) else {
+                    throw ServerAPICredentialPersistenceError.keychain(status)
+                }
+            }
         }
-
-        let attributes: [String: Any] = [
-            kSecValueData as String: Data(token.utf8),
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-        ]
-        let updateStatus = SecItemUpdate(
-            baseQuery as CFDictionary,
-            attributes as CFDictionary
-        )
-        if updateStatus == errSecSuccess {
-            return
-        }
-        guard updateStatus == errSecItemNotFound else {
-            throw ServerAPICredentialPersistenceError.keychain(updateStatus)
-        }
-
-        var item = baseQuery
-        attributes.forEach { item[$0.key] = $0.value }
-        let addStatus = SecItemAdd(item as CFDictionary, nil)
-        guard addStatus == errSecSuccess else {
-            throw ServerAPICredentialPersistenceError.keychain(addStatus)
-        }
+        Self.loaded.withLock { $0[cacheKey] = .success(token) }
     }
 
-    private var baseQuery: [String: Any] {
+    /// Builds that are not signed with a team (local ad-hoc builds) lack the entitlement the data
+    /// protection keychain needs (errSecMissingEntitlement), so the app keeps their keys in the login
+    /// keychain, where macOS asks once per new build before the key may be read. Other processes, such
+    /// as the test runner, never use the login keychain: they must not overwrite or prompt for the user's keys.
+    private static let mayUseLoginKeychain = Bundle.main.bundleIdentifier == NativBuildIdentity.namespace
+    private static var keychains: [Bool] { mayUseLoginKeychain ? [true, false] : [true] }
+    /// Each key is read once per launch: views ask for some keys on every update, and a login
+    /// keychain read can wait for that macOS prompt.
+    private static let loaded = Mutex<[String: Result<String?, any Error>]>([:])
+    private var cacheKey: String { service + "\u{0}" + account }
+
+    private func read() throws -> String? {
+        for dataProtection in Self.keychains {
+            var query = baseQuery(dataProtection: dataProtection)
+            query[kSecReturnData as String] = true
+            query[kSecMatchLimit as String] = kSecMatchLimitOne
+
+            var item: CFTypeRef?
+            let status = SecItemCopyMatching(query as CFDictionary, &item)
+            if status == errSecItemNotFound || status == errSecMissingEntitlement {
+                continue
+            }
+            guard status == errSecSuccess else {
+                throw ServerAPICredentialPersistenceError.keychain(status)
+            }
+            guard let data = item as? Data,
+                let token = String(data: data, encoding: .utf8)
+            else {
+                throw ServerAPICredentialPersistenceError.invalidKeychainData
+            }
+            return ServerAPIAuthentication.normalizedToken(token)
+        }
+        return nil
+    }
+
+    private func write(_ data: Data, dataProtection: Bool) -> OSStatus {
+        let query = baseQuery(dataProtection: dataProtection)
+        let attributes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+        ]
+        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        guard status == errSecItemNotFound else {
+            return status
+        }
+        return SecItemAdd(query.merging(attributes) { $1 } as CFDictionary, nil)
+    }
+
+    private func baseQuery(dataProtection: Bool) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
-            kSecUseDataProtectionKeychain as String: true,
+            kSecUseDataProtectionKeychain as String: dataProtection,
         ]
     }
 }
@@ -94,78 +131,17 @@ protocol HuggingFaceCredentialStoring {
 }
 
 struct HuggingFaceCredentialKeychain: HuggingFaceCredentialStoring {
-    let service: String
-    let account: String
+    private let keychain: ServerAPIKeychain
 
     init(
         service: String = NativBuildIdentity.identifier("huggingface-token"),
         account: String = "nativ-huggingface"
     ) {
-        self.service = service
-        self.account = account
+        keychain = ServerAPIKeychain(service: service, account: account)
     }
 
-    func load() throws -> String? {
-        var query = baseQuery
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
-        if status == errSecItemNotFound {
-            return nil
-        }
-        guard status == errSecSuccess else {
-            throw ServerAPICredentialPersistenceError.keychain(status)
-        }
-        guard let data = item as? Data,
-            let token = String(data: data, encoding: .utf8)
-        else {
-            throw ServerAPICredentialPersistenceError.invalidKeychainData
-        }
-        return HuggingFaceAuthentication.normalizedToken(token)
-    }
-
-    func save(_ token: String?) throws {
-        guard let token = HuggingFaceAuthentication.normalizedToken(token) else {
-            let status = SecItemDelete(baseQuery as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else {
-                throw ServerAPICredentialPersistenceError.keychain(status)
-            }
-            return
-        }
-
-        let attributes: [String: Any] = [
-            kSecValueData as String: Data(token.utf8),
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-        ]
-        let updateStatus = SecItemUpdate(
-            baseQuery as CFDictionary,
-            attributes as CFDictionary
-        )
-        if updateStatus == errSecSuccess {
-            return
-        }
-        guard updateStatus == errSecItemNotFound else {
-            throw ServerAPICredentialPersistenceError.keychain(updateStatus)
-        }
-
-        var item = baseQuery
-        attributes.forEach { item[$0.key] = $0.value }
-        let addStatus = SecItemAdd(item as CFDictionary, nil)
-        guard addStatus == errSecSuccess else {
-            throw ServerAPICredentialPersistenceError.keychain(addStatus)
-        }
-    }
-
-    private var baseQuery: [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecUseDataProtectionKeychain as String: true,
-        ]
-    }
+    func load() throws -> String? { try keychain.load() }
+    func save(_ token: String?) throws { try keychain.save(token) }
 }
 
 struct ServerAPITokenInfo: Equatable, Sendable {

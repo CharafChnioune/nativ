@@ -473,6 +473,14 @@ extension View {
         modifier(LegacyTypographyModifier(style: style))
     }
 
+    /// Reads a metric value aloud, "—" as "Not available". A representation rather than
+    /// `.accessibilityLabel`: with the app-wide text selection, a label on a truncating or
+    /// selectable Text made SwiftUI recurse until the stack overflowed when an AX client
+    /// read the System or Developer page.
+    func accessibleMetricValue(_ value: String) -> some View {
+        accessibilityRepresentation { Text(verbatim: NativFormatting.accessibleValue(value)) }
+    }
+
     /// Applies Nativ's standard semantic panel surface.
     func nativPanelStyle(
         cornerRadius: NativPanelCornerRadius = .standard,
@@ -492,9 +500,9 @@ private struct LegacyTypographyPreview: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 previewSection("Titles") {
-                    previewRow("Display title", sample: "Welcome to Nativ", style: .displayTitle)
+                    previewRow("Display title", sample: "Welcome to Amsi Nativ", style: .displayTitle)
                     previewRow("Page title", sample: "Extensions", style: .pageTitle)
-                    previewRow("Brand title", sample: "Nativ", style: .brandTitle)
+                    previewRow("Brand title", sample: "Amsi Nativ", style: .brandTitle)
                     previewRow("Sheet title", sample: "Edit Tool", style: .sheetTitle)
                     previewRow("Detail title", sample: "Featured Kit", style: .detailTitle)
                     previewRow("Card title", sample: "Scheduled Task", style: .cardTitle)
