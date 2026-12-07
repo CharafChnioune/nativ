@@ -64,7 +64,7 @@ extension ControlPanelView {
     }
 
     var issueReportMenu: some View {
-        footerControl(.reportIssue, tooltip: "Report an Issue") {
+        footerControl(.reportIssue, tooltip: String(localized: "Report an Issue")) {
             Menu {
                 ForEach(IssueReportCategory.allCases) { category in
                     Button {
@@ -85,7 +85,7 @@ extension ControlPanelView {
     }
 
     var settingsButton: some View {
-        footerControl(.settings, tooltip: "Settings") {
+        footerControl(.settings, tooltip: String(localized: "Settings")) {
             Button {
                 applySidebarSelection(.tab(.settings))
             } label: {
@@ -98,7 +98,7 @@ extension ControlPanelView {
     var serverToggleButton: some View {
         footerControl(
             .server,
-            tooltip: chromeState.isRunning ? "Stop Server" : "Start Server"
+            tooltip: chromeState.isRunning ? String(localized: "Stop Server") : String(localized: "Start Server")
         ) {
             Button {
                 model.toggleServer()
@@ -111,7 +111,7 @@ extension ControlPanelView {
     }
 
     var supportButton: some View {
-        footerControl(.support, tooltip: "Star Nativ on GitHub") {
+        footerControl(.support, tooltip: String(localized: "Star Nativ on GitHub")) {
             Button {
                 guard let url = URL(string: "https://github.com/Neywa-Labs/nativ") else {
                     return

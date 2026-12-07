@@ -87,7 +87,7 @@ extension ControlPanelView {
     var pinnedChats: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             sidebarSectionHeader(
-                title: "Pinned",
+                title: String(localized: "Pinned"),
                 isCollapsed: chromeState.sidebarPinnedCollapsed,
                 onToggle: { model.settings.sidebarPinnedCollapsed.toggle() },
                 trailing: { EmptyView() }
@@ -205,7 +205,7 @@ extension ControlPanelView {
 
     var sidebarProjectsHeader: some View {
         sidebarSectionHeader(
-            title: "Projects",
+            title: String(localized: "Projects"),
             isCollapsed: chromeState.sidebarProjectsCollapsed,
             onToggle: { model.settings.sidebarProjectsCollapsed.toggle() },
             trailing: {
@@ -228,7 +228,7 @@ extension ControlPanelView {
 
     var sidebarRecentsHeader: some View {
         sidebarSectionHeader(
-            title: "Sessions",
+            title: String(localized: "Sessions"),
             isCollapsed: chromeState.sidebarSessionsCollapsed,
             onToggle: { model.settings.sidebarSessionsCollapsed.toggle() },
             trailing: {

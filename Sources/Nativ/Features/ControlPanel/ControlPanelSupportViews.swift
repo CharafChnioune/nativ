@@ -237,7 +237,7 @@ struct ModelsDownloadArrow: View {
     }
 
     private var helpText: String {
-        count == 1 ? "A model is downloading" : "\(count) models are downloading"
+        count == 1 ? String(localized: "A model is downloading") : String(localized: "\(count) models are downloading")
     }
 }
 

@@ -49,10 +49,10 @@ extension ControlPanelView {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = chatExportFileName(for: recent.title)
         panel.allowedContentTypes = [.json]
-        let includePersonalization = NSButton(checkboxWithTitle: "Include personalization", target: nil, action: nil)
+        let includePersonalization = NSButton(checkboxWithTitle: String(localized: "Include personalization"), target: nil, action: nil)
         includePersonalization.state = .off
         let explanation = NSTextField(wrappingLabelWithString:
-            "Includes the saved profile and response preferences. Anyone with this file can read them.")
+            String(localized: "Includes the saved profile and response preferences. Anyone with this file can read them."))
         explanation.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         explanation.textColor = .secondaryLabelColor
         let options = NSStackView(views: [includePersonalization, explanation])
@@ -72,13 +72,13 @@ extension ControlPanelView {
             systemPrompt: model.settings.systemPrompt,
             includePersonalization: includePersonalization.state == .on
         ) else {
-            chatImportAlert = .failed("The chat could not be exported. Make sure it is still available and a model is selected.")
+            chatImportAlert = .failed(String(localized: "The chat could not be exported. Make sure it is still available and a model is selected."))
             return
         }
         do {
             try ChatArchiveCodec.encode(archive).write(to: url, options: .atomic)
         } catch {
-            chatImportAlert = .failed("The chat could not be exported: \(error.localizedDescription)")
+            chatImportAlert = .failed(String(localized: "The chat could not be exported: \(error.localizedDescription)"))
         }
     }
 
@@ -105,7 +105,7 @@ extension ControlPanelView {
     func importChat(_ archive: ChatArchive) async {
         do {
             guard let sessionID = try chat.importArchive(archive) else {
-                chatImportAlert = .failed("Amsi Nativ could not save the imported chat.")
+                chatImportAlert = .failed(String(localized: "Amsi Nativ could not save the imported chat."))
                 return
             }
             exitSelectMode()
@@ -143,10 +143,9 @@ extension ControlPanelView {
                 chatImportAlert = .originalModel(archive.modelRepositoryID)
             }
         } catch {
-            chatImportAlert = .failed(
-                "The chat was imported, but Amsi Nativ could not check the local model library: "
-                    + error.localizedDescription
-            )
+            chatImportAlert = .failed(String(localized:
+                "The chat was imported, but Amsi Nativ could not check the local model library: \(error.localizedDescription)"
+            ))
         }
     }
 
@@ -233,11 +232,11 @@ extension ControlPanelView {
 
     func confirmWorktreeDiscard(_ warning: String) async -> Bool {
         let alert = NSAlert()
-        alert.messageText = "Remove ignored files?"
+        alert.messageText = String(localized: "Remove ignored files?")
         alert.informativeText = warning
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Save Snapshot and Delete")
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.addButton(withTitle: String(localized: "Save Snapshot and Delete"))
         return alert.runModal() == .alertSecondButtonReturn
     }
 
@@ -344,8 +343,8 @@ extension ControlPanelView {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
-        panel.prompt = "Create Project"
-        panel.message = "Choose a folder Amsi Nativ can read and write for this project."
+        panel.prompt = String(localized: "Create Project")
+        panel.message = String(localized: "Choose a folder Amsi Nativ can read and write for this project.")
         guard panel.runModal() == .OK, let directoryURL = panel.url else {
             return
         }
@@ -371,8 +370,8 @@ extension ControlPanelView {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
-        panel.prompt = projects.isRootAvailable(for: project) ? "Choose" : "Locate"
-        panel.message = "Choose a readable and writable folder for “\(project.name)”."
+        panel.prompt = projects.isRootAvailable(for: project) ? String(localized: "Choose") : String(localized: "Locate")
+        panel.message = String(localized: "Choose a readable and writable folder for “\(project.name)”.")
         panel.directoryURL = URL(fileURLWithPath: project.rootPath, isDirectory: true)
         guard panel.runModal() == .OK, let directoryURL = panel.url else {
             return

@@ -44,10 +44,10 @@ struct ModelLoadFailure: Equatable, Identifiable, Sendable {
             return titleOverride
         }
         guard let modelID else {
-            return "Couldn’t load model"
+            return String(localized: "Couldn’t load model")
         }
         let name = modelID.split(separator: "/").last.map(String.init) ?? modelID
-        return "Couldn’t load \(name)"
+        return String(localized: "Couldn’t load \(name)")
     }
 }
 
@@ -343,9 +343,9 @@ final class NativModel: ChatModelSwitchingSurface {
     var modelLoadingStatusText: String? {
         guard isModelLoading else { return nil }
         if let modelLoadingPercentageText {
-            return "Loading model · \(modelLoadingPercentageText)"
+            return String(localized: "Loading model · \(modelLoadingPercentageText)")
         }
-        return "Loading model…"
+        return String(localized: "Loading model…")
     }
 
     var sessionStatsDisplayMetrics: NativMetrics? {
@@ -369,7 +369,7 @@ final class NativModel: ChatModelSwitchingSurface {
     }
 
     var unavailableMetricsText: String {
-        lastMetricsError == nil ? "Waiting for server…" : "Metrics unavailable"
+        lastMetricsError == nil ? String(localized: "Waiting for server…") : String(localized: "Metrics unavailable")
     }
 
     var settingsRequireRestart: Bool {
