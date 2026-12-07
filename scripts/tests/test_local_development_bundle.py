@@ -22,6 +22,16 @@ class LocalDevelopmentBundleTests(unittest.TestCase):
                     module.sign(app)
                 codesign.assert_not_called()
 
+    def test_own_certificate_is_used_only_when_its_keychain_exists(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            keychain = Path(temporary) / 'signing.keychain-db'
+            with patch.object(module, 'SIGNING_KEYCHAIN', keychain), patch.object(module.subprocess, 'run') as run:
+                self.assertEqual(module.identity(), ['--sign', '-'])
+                run.assert_not_called()
+                keychain.write_bytes(b'')
+                self.assertEqual(module.identity(), ['--keychain', str(keychain), '--sign', module.SIGNING_NAME])
+                self.assertEqual(run.call_args.args[0][:2], ['/usr/bin/security', 'unlock-keychain'])
+
     def test_modified_helper_cannot_reuse_cached_build_evidence(self):
         import hashlib
         import json
