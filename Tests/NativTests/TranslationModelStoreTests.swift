@@ -91,6 +91,40 @@ final class TranslationModelStoreTests: XCTestCase {
         catch is CancellationError {}
     }
 
+    @MainActor
+    func testCorruptFullSizeArtifactIsRemovedSoItCanBeDownloadedAgain() async throws {
+        let files = FileManager.default
+        let cache = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? files.removeItem(at: cache) }
+        func artifact(_ name: String, _ content: Data) -> TranslationModelArtifact {
+            .init(filename: name, size: Int64(content.count), sha256: SHA256.hash(data: content).map { String(format: "%02x", $0) }.joined())
+        }
+        let weights = Data("complete model".utf8), projector = Data("projector".utf8)
+        let model = TranslationModelManifest.Model(repository: "LiquidAI/model", revision: String(repeating: "c", count: 40),
+            artifacts: ["Q8_0": artifact("model.gguf", weights), "projector": artifact("projector.gguf", projector)])
+        let installation = try model.installation(in: cache, quantization: "Q8_0")
+        try files.createDirectory(at: installation.modelURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(repeating: 0, count: weights.count).write(to: installation.modelURL)
+        try Data("stale".utf8).write(to: TranslationModelStore.stampURL(for: installation.modelURL))
+        try projector.write(to: installation.projectorURL)
+        XCTAssertTrue(model.isDownloaded(in: cache, quantization: "Q8_0"), "the right size alone looks downloaded")
+
+        let store = TranslationModelStore(reserve: { _, _, _ in }, release: { _ in })
+        do {
+            _ = try await store.prepare(manifest: .init(model: model), cache: cache, quantization: "Q8_0", download: false)
+            XCTFail("A corrupt model must not be accepted")
+        } catch TranslationModelStoreError.integrityFailure {}
+        XCTAssertFalse(model.isDownloaded(in: cache, quantization: "Q8_0"), "Download is offered again")
+        XCTAssertFalse(files.fileExists(atPath: installation.modelURL.path))
+        XCTAssertFalse(files.fileExists(atPath: TranslationModelStore.stampURL(for: installation.modelURL).path))
+        XCTAssertTrue(files.fileExists(atPath: installation.projectorURL.path), "the intact projector stays")
+
+        do {
+            _ = try await store.prepare(manifest: .init(model: model), cache: cache, quantization: "Q8_0", download: false)
+            XCTFail("A missing model must not be accepted")
+        } catch TranslationModelStoreError.missingInstallation {}
+    }
+
     func testInstallLocationIsRevisionBoundAndContainsBothFiles() throws {
         let artifact = TranslationModelArtifact(filename: "model.gguf", size: 1, sha256: String(repeating: "a", count: 64))
         let projector = TranslationModelArtifact(filename: "projector.gguf", size: 2, sha256: String(repeating: "b", count: 64))
