@@ -419,13 +419,25 @@ An icon-only `Button` carries `.help("X").accessibilityLabel("X")`. An icon-only
 carries its name on the icon inside its `label:` closure
 (`Image(systemName: "ellipsis").accessibilityLabel("Actions")`): a label on the `Menu`
 itself is lost as soon as an alert or sheet has opened, and the menu then reads as the name
-of its symbol. Never put an accessibility label on a `Text` or on the content of a settings
-row: with the app-wide text selection SwiftUI then recurses until the stack overflows, as
-soon as VoiceOver or another accessibility client reads that text. Make the text one element
-first (`.accessibilityElement(children: .ignore)`) or replace it
-(`.accessibilityRepresentation`). `scripts/tests/test_accessibility_labels.py` fails on a
-label whose modifier chain starts at a `Text`. A decorative image is `Image(decorative:)`;
-otherwise it is read by the name of its asset.
+of its symbol.
+
+A name must never land on a `Text`. The app turns on text selection everywhere, and a
+view-level `.accessibilityLabel` on a selectable text makes SwiftUI recurse until the stack
+overflows, as soon as VoiceOver or another accessibility client reads a text that appeared
+after its first read (any page you navigate to). The name lands on a text when it is set:
+
+- on the text after a view modifier (`Text(x).fixedSize().accessibilityLabel(…)`);
+- on a `Label`;
+- on a stack, a group or a view of your own with a loose text inside, such as the content
+  of a settings row: the name is copied to every element in it.
+
+Inside the label of a `Button` it is harmless, because the button is the element. Make the
+view one element first (`.accessibilityElement(children: .ignore)`) or replace it
+(`.accessibilityRepresentation`). `.accessibilityValue`, `.accessibilityHint` and `.help` do
+not have this problem. `scripts/tests/test_accessibility_labels.py` fails on the first two
+forms and on a stack that holds a `Text`; a text hidden in a view of your own it cannot
+see. A decorative image is `Image(decorative:)`; otherwise it is read by the name of its
+asset.
 
 ## Media generation additions
 
