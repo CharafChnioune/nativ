@@ -92,12 +92,15 @@ final class TranslationOutputRouteMonitor: TranslationOutputRouteWatching {
 
 @MainActor
 final class TranslationPlaybackQueue {
+    /// Omni speaks four to five times faster than real time, so a whole answer queues up at once. The longest
+    /// answer (512 output tokens, 80 ms per audio frame) is about 41 seconds; a 5 second limit cut longer sentences off.
+    static let maximumSeconds = 45.0
     var onPlayingChanged: (@MainActor (Bool) -> Void)?
     private var pending: [UUID: Double] = [:]
     var pendingSeconds: Double { pending.values.reduce(0, +) }
     func reserve(seconds: Double) throws -> UUID {
-        guard seconds.isFinite, seconds > 0, pendingSeconds + seconds <= 5.0000001 else {
-            throw TranslationFailure(code: .overload, message: "Speech playback exceeded five seconds. Interrupt speech and repeat the incomplete turn.")
+        guard seconds.isFinite, seconds > 0, pendingSeconds + seconds <= Self.maximumSeconds + 0.0000001 else {
+            throw TranslationFailure(code: .overload, message: String(localized: "Speech playback exceeded 45 seconds. Interrupt speech and repeat the incomplete turn."))
         }
         let wasEmpty = pending.isEmpty
         let id = UUID(); pending[id] = seconds

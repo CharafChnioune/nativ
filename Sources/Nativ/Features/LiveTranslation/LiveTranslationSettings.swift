@@ -5,23 +5,9 @@ import NativTranslationKit
 /// Only explicit preferences are durable. Audio and transcript content are not saved.
 @MainActor
 final class LiveTranslationSettings: ObservableObject {
-    enum SpeechProvider: String, Codable, CaseIterable {
-        case omni, chatterbox, localModel, apple
-        var title: String {
-            switch self {
-            case .omni: "LFM3-Omni · local streaming"
-            case .chatterbox: "Chatterbox · complete phrases"
-            case .localModel: "Other local speech model · complete phrases"
-            case .apple: "Apple system voice · optional"
-            }
-        }
-    }
     struct Value: Codable, Equatable {
         var sourceLanguage = "nl"
         var targetLanguage = "en"
-        var directionMode: TranslationDirectionMode = .fixed
-        var automaticDirectionAccepted = false
-        var cascadeMemoryStrategy: TranslationCascadeMemoryStrategy = .sequential
         var provider: TranslationProviderID = .lfm3OmniDirect
         var source: TranslationSource = .microphone
         var output: TranslationOutputMode = .speechAndCaptions
@@ -30,33 +16,25 @@ final class LiveTranslationSettings: ObservableObject {
         var outputDeviceID: UInt32 = 0
         var headphones = false
         var overlay = true
-        var experimentalAccepted = false
         var shortcut: VoiceShortcut = .init(keyCode: 17, keyDisplay: "T", modifiers: [.control, .option])
-        var recognitionModel = "mlx-community/whisper-large-v3-turbo"
-        var translationModel = "mlx-community/gemma-4-e4b-it-4bit"
-        var speechProvider: SpeechProvider = .omni
-        var chatterboxModel = "mlx-community/chatterbox-multilingual-v3"
-        var chatterboxReferencePath = ""
-        var appleVoiceID = ""
-        var speechModel = ""
-        var speechVoice = ""
-        var speechReferencePath = ""
-        var speechReferenceText = ""
+        /// The voice of the person speaking the source language, and of the person answering in the target language.
+        var sourceVoice: TranslationVoice = .female
+        var targetVoice: TranslationVoice = .female
+        /// An omni model chosen from Hugging Face; nil is the model this build ships with.
+        var model: TranslationModelManifest.Model?
 
         init() {}
         private enum CodingKeys: String, CodingKey {
-            case sourceLanguage, targetLanguage, directionMode, automaticDirectionAccepted, cascadeMemoryStrategy, provider, source, output, quantization, inputDeviceID, outputDeviceID, headphones, overlay, experimentalAccepted, shortcut, recognitionModel, translationModel, speechProvider, chatterboxModel, chatterboxReferencePath, appleVoiceID, speechModel, speechVoice, speechReferencePath, speechReferenceText
+            case sourceLanguage, targetLanguage, provider, source, output, quantization, inputDeviceID, outputDeviceID,
+                 headphones, overlay, shortcut, sourceVoice, targetVoice, model
         }
-        /// New preferences must not discard an existing user's explicit model or voice.
+        /// Older saves can hold routes and fields that no longer exist; they become Omni and the rest is kept.
         init(from decoder: any Decoder) throws {
             self.init()
             let values = try decoder.container(keyedBy: CodingKeys.self)
             sourceLanguage = try values.decodeIfPresent(String.self, forKey: .sourceLanguage) ?? sourceLanguage
             targetLanguage = try values.decodeIfPresent(String.self, forKey: .targetLanguage) ?? targetLanguage
-            directionMode = try values.decodeIfPresent(TranslationDirectionMode.self, forKey: .directionMode) ?? directionMode
-            automaticDirectionAccepted = try values.decodeIfPresent(Bool.self, forKey: .automaticDirectionAccepted) ?? automaticDirectionAccepted
-            cascadeMemoryStrategy = try values.decodeIfPresent(TranslationCascadeMemoryStrategy.self, forKey: .cascadeMemoryStrategy) ?? cascadeMemoryStrategy
-            provider = try values.decodeIfPresent(TranslationProviderID.self, forKey: .provider) ?? provider
+            provider = (try? values.decodeIfPresent(String.self, forKey: .provider)).flatMap(TranslationProviderID.init(rawValue:)) ?? provider
             source = try values.decodeIfPresent(TranslationSource.self, forKey: .source) ?? source
             output = try values.decodeIfPresent(TranslationOutputMode.self, forKey: .output) ?? output
             quantization = try values.decodeIfPresent(String.self, forKey: .quantization) ?? quantization
@@ -64,18 +42,10 @@ final class LiveTranslationSettings: ObservableObject {
             outputDeviceID = try values.decodeIfPresent(UInt32.self, forKey: .outputDeviceID) ?? outputDeviceID
             headphones = try values.decodeIfPresent(Bool.self, forKey: .headphones) ?? headphones
             overlay = try values.decodeIfPresent(Bool.self, forKey: .overlay) ?? overlay
-            experimentalAccepted = try values.decodeIfPresent(Bool.self, forKey: .experimentalAccepted) ?? experimentalAccepted
             shortcut = try values.decodeIfPresent(VoiceShortcut.self, forKey: .shortcut) ?? shortcut
-            recognitionModel = try values.decodeIfPresent(String.self, forKey: .recognitionModel) ?? recognitionModel
-            translationModel = try values.decodeIfPresent(String.self, forKey: .translationModel) ?? translationModel
-            speechProvider = try values.decodeIfPresent(SpeechProvider.self, forKey: .speechProvider) ?? speechProvider
-            chatterboxModel = try values.decodeIfPresent(String.self, forKey: .chatterboxModel) ?? chatterboxModel
-            chatterboxReferencePath = try values.decodeIfPresent(String.self, forKey: .chatterboxReferencePath) ?? chatterboxReferencePath
-            appleVoiceID = try values.decodeIfPresent(String.self, forKey: .appleVoiceID) ?? appleVoiceID
-            speechModel = try values.decodeIfPresent(String.self, forKey: .speechModel) ?? speechModel
-            speechVoice = try values.decodeIfPresent(String.self, forKey: .speechVoice) ?? speechVoice
-            speechReferencePath = try values.decodeIfPresent(String.self, forKey: .speechReferencePath) ?? speechReferencePath
-            speechReferenceText = try values.decodeIfPresent(String.self, forKey: .speechReferenceText) ?? speechReferenceText
+            sourceVoice = (try? values.decodeIfPresent(TranslationVoice.self, forKey: .sourceVoice)) ?? sourceVoice
+            targetVoice = (try? values.decodeIfPresent(TranslationVoice.self, forKey: .targetVoice)) ?? targetVoice
+            model = try? values.decodeIfPresent(TranslationModelManifest.Model.self, forKey: .model)
         }
 
         func requiresFreshSession(comparedTo other: Self) -> Bool {
@@ -83,6 +53,23 @@ final class LiveTranslationSettings: ObservableObject {
             sessionPreferences.overlay = other.overlay
             sessionPreferences.shortcut = other.shortcut
             return sessionPreferences != other
+        }
+
+        /// A model download depends only on the chosen files.
+        func changesDownload(comparedTo other: Self) -> Bool { model != other.model || quantization != other.quantization }
+
+        /// Only who speaks changed (languages or voices), so a running conversation can go straight on.
+        func changesOnlySpeakers(comparedTo other: Self) -> Bool {
+            var same = self
+            (same.sourceLanguage, same.targetLanguage) = (other.sourceLanguage, other.targetLanguage)
+            (same.sourceVoice, same.targetVoice) = (other.sourceVoice, other.targetVoice)
+            return same == other && self != other
+        }
+
+        /// Swaps who speaks: the languages and their voices change places.
+        mutating func swapSpeakers() {
+            (sourceLanguage, targetLanguage) = (targetLanguage, sourceLanguage)
+            (sourceVoice, targetVoice) = (targetVoice, sourceVoice)
         }
     }
     @Published var value: Value {
@@ -99,7 +86,7 @@ final class LiveTranslationSettings: ObservableObject {
     }
     var configuration: TranslationConfiguration {
         .init(languagePair: .init(source: value.sourceLanguage, target: value.targetLanguage),
-              directionMode: value.directionMode, source: value.source, outputMode: value.output, provider: value.provider,
-              allowExperimentalAutomaticDirection: value.automaticDirectionAccepted)
+              directionMode: .fixed, source: value.source, outputMode: value.output, provider: value.provider,
+              speakerVoices: [value.sourceLanguage: value.sourceVoice, value.targetLanguage: value.targetVoice])
     }
 }

@@ -149,12 +149,14 @@ private actor LFMSpeechFixtureTransport: LFMSpeechTransport {
     bufferingPolicy: .bufferingOldest(16))
   private(set) var closedBeforeSpeech = false
   private(set) var called = false
+  private(set) var body = Data()
   init(socket: ScriptedLFMSocket? = nil) { self.socket = socket }
   func stream(_ request: URLRequest, budget: TranslationAudioTransportBudget) async throws
     -> LFMSpeechHTTPResponse
   {
     closedBeforeSpeech = await socket?.closed ?? true
     called = true
+    body = request.httpBody ?? Data()
     return .init(
       statusCode: 200, contentType: "audio/pcm;rate=24000;encoding=float;bits=32", body: pair.stream
     )
@@ -194,8 +196,48 @@ extension LFM3BackendTests {
     let sent = await socket.sent
     let update = try XCTUnwrap(sent.first)
     let instructions = try XCTUnwrap((JSONSerialization.jsonObject(with: update) as? [String: Any])?["session"] as? [String: Any])["instructions"] as? String
-    XCTAssertTrue(instructions?.contains("previous hour") == true)
+    // The text pass uses the model card's wording, which kept times and days in tests.
+    XCTAssertEqual(instructions, "Please translate the following spoken English into Dutch text.")
     await backend.stop()
+  }
+
+  func testSpeakerVoiceReachesTheInstructionsAndTheSpeechRequest() async throws {
+    let endpoint = try LFMRuntimeEndpoint(baseURL: URL(string: "http://127.0.0.1:54321")!, bearerToken: "test")
+    let voices: [String: TranslationVoice] = ["nl": .male, "en": .female]
+    // Fast route: the voice of whoever speaks (Dutch, a man) is named in the instructions.
+    let direct = ScriptedLFMSocket()
+    let fast = LFM3RealtimeBackend(endpoint: endpoint, mode: .direct, socketFactory: { _ in direct })
+    _ = try await fast.prepare(configuration: .init(
+      languagePair: .init(source: "nl", target: "en"), outputMode: .speechAndCaptions,
+      provider: .lfm3OmniDirect, speakerVoices: voices))
+    let sent = await direct.sent
+    let session = try XCTUnwrap((JSONSerialization.jsonObject(with: XCTUnwrap(sent.first)) as? [String: Any])?["session"] as? [String: Any])
+    XCTAssertTrue((session["instructions"] as? String)?.hasSuffix("in English, using a male voice.") == true)
+    await fast.stop()
+    // Two passes: the English speaker is a woman; her voice and a fixed seed go to /tts.
+    let socket = ScriptedLFMSocket()
+    let events = CapturedLFMEvents()
+    let transport = LFMSpeechFixtureTransport(socket: socket)
+    let backend = LFM3RealtimeBackend(endpoint: endpoint, mode: .twoPass, socketFactory: { _ in socket }, speechTransport: transport)
+    _ = try await backend.prepare(configuration: .init(
+      languagePair: .init(source: "en", target: "nl"), outputMode: .speechAndCaptions,
+      provider: .lfm3OmniTwoPass, speakerVoices: voices))
+    let stream = try await backend.start(sessionID: sid, generation: generation)
+    let consumer = Task { await events.consume(stream) }
+    try await backend.send(frame: frame())
+    try await backend.commit(turnID: turn)
+    await socket.push(#"{"type":"response.created","response":{"id":"r","status":"in_progress"}}"#)
+    await socket.push(#"{"type":"response.output_text.delta","response_id":"r","delta":"Drie stoelen."}"#)
+    await socket.push(#"{"type":"response.done","response":{"id":"r","status":"completed"}}"#)
+    for _ in 0..<100 where await !transport.called { try await Task.sleep(for: .milliseconds(2)) }
+    let bodyData = await transport.body
+    let body = try XCTUnwrap(JSONSerialization.jsonObject(with: bodyData) as? [String: Any])
+    XCTAssertEqual(body["voice"] as? String, "female")
+    XCTAssertEqual(body["seed"] as? Int, LFM3SpeechSynthesizer.seed)
+    XCTAssertEqual(body["lang"] as? String, "nl")
+    await transport.finish()
+    await backend.stop()
+    await consumer.value
   }
 
   func testTwoPassClosesRealtimeSlotBeforeStreamingFloatSpeech() async throws {

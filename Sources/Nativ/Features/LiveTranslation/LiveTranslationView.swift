@@ -2,60 +2,55 @@ import AppKit
 import AVFoundation
 import NativTranslationKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct LiveTranslationView: View {
     @ObservedObject var coordinator: LiveTranslationCoordinator
     @ObservedObject private var preferences: LiveTranslationSettings
     @ObservedObject private var modelStore: TranslationModelStore
+    @ObservedObject private var omniModels: TranslationOmniModels
     @ObservedObject private var inputs = AudioInputDevicePreferences.shared
-    let model: NativModel
     var titleLeadingInset: CGFloat = 0
-    var openModels: () -> Void
     @State private var outputs: [TranslationOutputDevice] = []
-    @State private var models: [LocalModel] = []
-    @State private var stageDescriptors: [String: TranslationStageCatalog.Descriptor] = [:]
     @State private var isRecordingShortcut = false
-    @State private var modelScanError: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(coordinator: LiveTranslationCoordinator, model: NativModel, titleLeadingInset: CGFloat = 0, openModels: @escaping () -> Void) {
+    init(coordinator: LiveTranslationCoordinator, titleLeadingInset: CGFloat = 0) {
         self.coordinator = coordinator; preferences = coordinator.settings; modelStore = coordinator.modelStore
-        self.model = model; self.titleLeadingInset = titleLeadingInset; self.openModels = openModels
+        omniModels = coordinator.omniModels; self.titleLeadingInset = titleLeadingInset
     }
+    /// Languages LFM3 speaks; the translation is spoken, so both people need one of these.
     private var languages: [String] {
-        var candidates = LFMLanguageSupport.documentedSpeechLanguages.union(LFMLanguageSupport.documentedTextLanguages)
-        for descriptor in stageDescriptors.values { candidates.formUnion(descriptor.languages) }
-        candidates.formUnion([preferences.value.sourceLanguage, preferences.value.targetLanguage])
-        return candidates.sorted { languageName($0) < languageName($1) }
+        LFMLanguageSupport.documentedSpeechLanguages
+            .union([preferences.value.sourceLanguage, preferences.value.targetLanguage])
+            .sorted { languageName($0) < languageName($1) }
     }
-    private func languageName(_ code: String) -> String { Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code }
+    private func languageName(_ code: String) -> String { Locale.current.localizedString(forLanguageCode: code) ?? code }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Translate").legacyTextStyle(.pageTitle)
-                        Text("Private, local translation for spoken turns.").legacyTextStyle(.supporting).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    NativStatusBadge(text: "Experimental", tone: .warning, showsDot: true)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Translate").legacyTextStyle(.pageTitle)
+                    Text("Private, local translation of a conversation, spoken by an omni model.").legacyTextStyle(.supporting).foregroundStyle(.secondary)
                 }.padding(.leading, titleLeadingInset)
                 sessionPanel
-                directionPanel
-                providerPanel
-                resourcePanel
+                speakersPanel
+                modelPanel
                 audioPanel
                 transcriptPanel
-                DisclosureGroup("Capabilities and measured evidence") { evidencePanel.padding(.top, 12) }
+                DisclosureGroup("This Mac and measurements") { measurementsPanel.padding(.top, 12) }
+                    .textSelection(.disabled) // names the disclosure triangle for VoiceOver
                     .padding(18).nativPanelStyle()
                 DisclosureGroup("Overlay and shortcut") { interactionPanel.padding(.top, 12) }
+                    .textSelection(.disabled)
                     .padding(18).nativPanelStyle()
             }
             .padding(24).frame(maxWidth: 1060).frame(maxWidth: .infinity)
         }
-        .task { await refreshDevicesAndModels() }
+        .task {
+            outputs = TranslationOutputDevice.available(); inputs.refresh()
+            await omniModels.refreshIfStale()
+        }
         .onChange(of: isRecordingShortcut) { _, capturing in
             coordinator.setShortcutCaptureActive(capturing)
             VoiceShortcutPreferences.shared.isCapturingShortcut = capturing
@@ -87,9 +82,10 @@ struct LiveTranslationView: View {
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     Text(coordinator.status).legacyTextStyle(.cardTitle)
-                    Text(coordinator.providerTitle + " · " + (preferences.value.source == .microphone ? "Microphone" : "System audio"))
+                    Text(verbatim: coordinator.providerTitle + " · " + (preferences.value.source == .microphone ? String(localized: "Microphone") : String(localized: "System audio")))
                         .legacyTextStyle(.metadata).foregroundStyle(.secondary)
-                    Text(activeModelDescription).legacyTextStyle(.metadata).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(verbatim: (currentModel?.repository ?? "—") + " · " + preferences.value.quantization)
+                        .legacyTextStyle(.metadata).foregroundStyle(.secondary).textSelection(.enabled)
                 }
                 Spacer()
                 if coordinator.state == .preparing { ProgressView().controlSize(.small).accessibilityLabel(coordinator.status) }
@@ -99,13 +95,16 @@ struct LiveTranslationView: View {
                     Button("Pause", systemImage: "pause.fill") { coordinator.pause() }
                 } else {
                     Button(coordinator.state == .paused ? "Resume" : "Start", systemImage: "play.fill", action: coordinator.start)
-                        .buttonStyle(.borderedProminent).disabled(!coordinator.canStart)
+                        .buttonStyle(.borderedProminent).disabled(!coordinator.canStart || !isDownloaded)
                 }
                 Button("Stop", systemImage: "stop.fill", action: coordinator.stop)
                     .disabled(coordinator.state == .idle || coordinator.state == .stopped)
                 Button(coordinator.isMuted ? "Unmute speech" : "Mute speech", systemImage: coordinator.isMuted ? "speaker.slash" : "speaker.wave.2", action: coordinator.toggleMute)
                 Spacer()
                 Button("Interrupt speech") { coordinator.interruptSpeech() }.disabled(coordinator.state != .running)
+            }
+            if !isDownloaded && coordinator.state != .running {
+                Text("Download the model below to start.").legacyTextStyle(.supporting).foregroundStyle(.secondary)
             }
             HStack(spacing: 18) {
                 Label(coordinator.isListening ? "Listening" : "Input paused", systemImage: "mic")
@@ -114,7 +113,6 @@ struct LiveTranslationView: View {
             }.legacyTextStyle(.metadata).foregroundStyle(.secondary)
             if let error = coordinator.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).textSelection(.enabled)
-                Button("Open model settings", action: openModels).controlSize(.small)
             }
             if coordinator.canRetry {
                 Button("Retry retained turn (expires after 30 seconds)", action: coordinator.retryLastTurn)
@@ -123,7 +121,7 @@ struct LiveTranslationView: View {
             if coordinator.canReplay {
                 HStack {
                     Button("Retranslate last recording") { coordinator.replayLastTurn() }
-                    Button("Swap direction and retranslate") { coordinator.replayLastTurn(swappingDirection: true) }
+                    Button("Swap speakers and retranslate") { coordinator.replayLastTurn(swappingDirection: true) }
                 }.disabled(coordinator.isGenerating)
                 Text("One recording is kept in memory for up to 30 seconds. Stop or changing settings clears it.")
                     .legacyTextStyle(.metadata).foregroundStyle(.secondary)
@@ -133,247 +131,150 @@ struct LiveTranslationView: View {
                     .legacyTextStyle(.supporting).foregroundStyle(.orange)
                 ForEach(Array(coordinator.incompleteIntervals.suffix(4).enumerated()), id: \.offset) { _, interval in
                     if let start = interval.startCaptureTimestampNanoseconds, let end = interval.endCaptureTimestampNanoseconds {
-                        Text("\(interval.sourceID ?? "Input"): \(Double(start) / 1e9, specifier: "%.2f")–\(Double(end) / 1e9, specifier: "%.2f") s (capture clock)")
+                        Text("\(interval.sourceID ?? String(localized: "Input")): \(Double(start) / 1e9, specifier: "%.2f")–\(Double(end) / 1e9, specifier: "%.2f") s (capture clock)")
                             .legacyTextStyle(.metadata)
                     }
                 }
             }
         }.padding(20).nativPanelStyle(isHighlighted: coordinator.state == .running)
     }
-    private var activeModelDescription: String {
-        let value = preferences.value
-        guard value.provider == .localCascade else { return "LFM3-Omni 2B · " + value.quantization + " · model voice" }
-        let speech: String
-        if value.output == .captions { speech = "Captions only" }
-        else {
-            switch value.speechProvider {
-            case .omni: speech = "LFM3-Omni " + value.quantization
-            case .chatterbox: speech = value.chatterboxModel
-            case .localModel:
-                speech = value.speechModel.isEmpty ? "No speech model selected"
-                    : value.speechModel + (value.speechVoice.isEmpty ? "" : " · " + value.speechVoice)
-            case .apple: speech = AVSpeechSynthesisVoice(identifier: value.appleVoiceID)?.name ?? "Choose a system voice"
-            }
-        }
-        return value.recognitionModel + " → " + value.translationModel + " → " + speech
-    }
-    private var directionPanel: some View {
+
+    private var speakersPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Language direction").legacyTextStyle(.sectionTitle)
-            HStack {
-                Picker("From", selection: $preferences.value.sourceLanguage) { ForEach(languages, id: \.self) { Text(languageName($0)).tag($0) } }
-                Button {
-                    let old = preferences.value.sourceLanguage
-                    preferences.value.sourceLanguage = preferences.value.targetLanguage
-                    preferences.value.targetLanguage = old
-                } label: { Image(systemName: "arrow.left.arrow.right") }.help("Swap language direction").accessibilityLabel("Swap language direction")
-                Picker("To", selection: $preferences.value.targetLanguage) { ForEach(languages, id: \.self) { Text(languageName($0)).tag($0) } }
-            }
-            if preferences.value.provider == .localCascade {
-                Picker("Direction mode", selection: $preferences.value.directionMode) {
-                    Text("Fixed direction").tag(TranslationDirectionMode.fixed)
-                    Text("Automatic within this pair · experimental").tag(TranslationDirectionMode.automatic)
-                }
-                if preferences.value.directionMode == .automatic {
-                    Toggle("I accept unqualified automatic direction for this pair", isOn: $preferences.value.automaticDirectionAccepted)
-                    Text("Both languages must work in each selected model. Short, mixed or ambiguous input stops before speech; choose a direction and retranslate the retained recording. Detection scores are not translation-quality measurements.")
-                        .legacyTextStyle(.metadata).foregroundStyle(.secondary)
-                }
-            } else {
-                Text("LFM3-Omni uses the selected fixed direction. Automatic direction is available experimentally in the explicit local cascade.")
-                    .legacyTextStyle(.supporting).foregroundStyle(.secondary)
-            }
-            if let pair = coordinator.detectedDirection {
-                Text("Detected for this turn: " + languageName(pair.source) + " → " + languageName(pair.target) + " · experimental")
-                    .legacyTextStyle(.metadata).foregroundStyle(.secondary)
-            }
+            Text("Speakers").legacyTextStyle(.sectionTitle)
+            speakerRow("Person speaking", language: $preferences.value.sourceLanguage, voice: $preferences.value.sourceVoice)
+            Button { preferences.value.swapSpeakers() } label: { Label("Swap speakers", systemImage: "arrow.up.arrow.down") }
+                .controlSize(.small).help("The other person speaks next")
+            speakerRow("Person listening", language: $preferences.value.targetLanguage, voice: $preferences.value.targetVoice)
+            Text("The translation is spoken in the listener's language, in a voice that matches whoever is speaking.")
+                .legacyTextStyle(.supporting).foregroundStyle(.secondary)
         }.padding(18).nativPanelStyle()
     }
-    private var providerPanel: some View {
+    private func speakerRow(_ title: LocalizedStringKey, language: Binding<String>, voice: Binding<TranslationVoice>) -> some View {
+        HStack(spacing: 12) {
+            Text(title).frame(width: 120, alignment: .leading)
+            Picker("Language", selection: language) { ForEach(languages, id: \.self) { Text(languageName($0)).tag($0) } }
+                .labelsHidden().frame(maxWidth: 220)
+            Picker("Voice", selection: voice) {
+                Text("Woman").tag(TranslationVoice.female)
+                Text("Man").tag(TranslationVoice.male)
+            }.pickerStyle(.segmented).labelsHidden().frame(width: 160)
+        }
+    }
+
+    /// The bundled model first, then the omni models found on Hugging Face (uncensored first).
+    private struct ModelChoice: Identifiable {
+        let model: TranslationModelManifest.Model
+        let downloads: Int?
+        let license: String?
+        var id: String { model.repository }
+    }
+    private var modelChoices: [ModelChoice] {
+        var choices: [ModelChoice] = []
+        if let bundled = coordinator.bundledModel {
+            let listed = omniModels.models.first { $0.repository == bundled.repository }
+            choices.append(.init(model: bundled, downloads: listed?.downloads, license: listed?.license))
+        }
+        for found in omniModels.models where !choices.contains(where: { $0.id == found.repository }) {
+            choices.append(.init(model: found.model, downloads: found.downloads, license: found.license))
+        }
+        // The current choice stays listed when a newer scan no longer finds it.
+        if let chosen = preferences.value.model, !choices.contains(where: { $0.id == chosen.repository }) {
+            choices.append(.init(model: chosen, downloads: nil, license: nil))
+        }
+        return choices
+    }
+    private var currentModel: TranslationModelManifest.Model? { preferences.value.model ?? coordinator.bundledModel }
+    private var isDownloaded: Bool {
+        currentModel?.isDownloaded(in: coordinator.modelCacheURL, quantization: preferences.value.quantization) ?? false
+    }
+    private var modelSelection: Binding<String> {
+        Binding(get: { currentModel?.repository ?? "" },
+                set: { id in coordinator.selectModel(modelChoices.first { $0.id == id }?.model) })
+    }
+    private func choiceLabel(_ choice: ModelChoice) -> String {
+        var parts = [choice.model.repository,
+                     TranslationOmniCatalog.isUncensored(choice.model.repository) ? String(localized: "uncensored") : String(localized: "original")]
+        if choice.model == coordinator.bundledModel { parts.append(String(localized: "default")) }
+        if let downloads = choice.downloads { parts.append(String(localized: "\(downloads) downloads")) }
+        return parts.joined(separator: " · ")
+    }
+    private func precisionLabel(_ quantization: String) -> String {
+        guard let model = currentModel?.artifacts[quantization], let projector = currentModel?.artifacts["projector"] else { return quantization }
+        return quantization + " · " + ByteCountFormatter.string(fromByteCount: model.size + projector.size, countStyle: .file)
+    }
+
+    private var modelPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Local models").legacyTextStyle(.sectionTitle)
-            Picker("Translation route", selection: $preferences.value.provider) {
-                Text("LFM3-Omni · direct (experimental)").tag(TranslationProviderID.lfm3OmniDirect)
-                Text("LFM3-Omni · same model, two passes (experimental)").tag(TranslationProviderID.lfm3OmniTwoPass)
-                Text("Local cascade · choose each model").tag(TranslationProviderID.localCascade)
-            }
-            .onChange(of: preferences.value.provider) { _, provider in
-                if provider != .localCascade { preferences.value.directionMode = .fixed }
-            }
-            if preferences.value.provider == .localCascade { cascadeControls }
-            if preferences.value.provider != .localCascade || preferences.value.speechProvider == .omni {
-                Picker("Omni precision", selection: $preferences.value.quantization) {
-                    Text("Q8_0 · 2.35 GB including audio projector").tag("Q8_0")
-                    Text("Q4_K_M · 1.61 GB including audio projector").tag("Q4_K_M")
-                }
-                HStack {
-                    Button("Prepare LFM3-Omni", action: coordinator.prepareModels)
-                        .disabled(coordinator.isPreparingModels || modelStore.isPreparing || coordinator.isPreparingRecognition || coordinator.isPreparingSpeech || coordinator.state == .running || coordinator.state == .preparing)
-                    if coordinator.isPreparingModels { Button("Cancel preparation", action: coordinator.stop) }
-                    Text(modelStore.message ?? "Official pinned model and matching Q8 audio projector.").legacyTextStyle(.metadata).foregroundStyle(.secondary)
-                }
-                if modelStore.totalBytes > 0 && modelStore.isPreparing {
-                    ProgressView(value: Double(modelStore.completedBytes), total: Double(modelStore.totalBytes))
-                    Text("\(ByteCountFormatter.string(fromByteCount: modelStore.completedBytes, countStyle: .file)) / \(ByteCountFormatter.string(fromByteCount: modelStore.totalBytes, countStyle: .file))")
-                        .legacyTextStyle(.metadataNumeric)
-                }
-            }
-            Text("No route has passed interpreting and voice qualification. Current Q8/Q4 trials used the requested language but changed a critical time and booking intent; Q4 also changed a day. Two passes did not resolve these meaning errors.")
-                .legacyTextStyle(.supporting).foregroundStyle(.secondary)
-            Toggle("I explicitly choose this experimental local route", isOn: $preferences.value.experimentalAccepted)
-            Text("No automatic provider, cloud or Apple fallback. New languages need separate testing.")
-                .legacyTextStyle(.metadata).foregroundStyle(.secondary)
-        }.padding(18).nativPanelStyle()
-    }
-    private var cascadeControls: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            modelPicker("Recognition", selection: $preferences.value.recognitionModel, candidates: models.filter { $0.capabilities.contains(.speechToText) })
-            stageEvidence(preferences.value.recognitionModel, role: .recognition)
             HStack {
-                Button("Prepare Whisper tokenizer", action: coordinator.prepareRecognition)
-                    .disabled(coordinator.isPreparingRecognition || coordinator.isPreparingModels || modelStore.isPreparing || coordinator.state == .running || coordinator.state == .preparing)
-                if coordinator.isPreparingRecognition {
-                    ProgressView().controlSize(.small)
-                    Button("Cancel", action: coordinator.stop)
-                }
-            }
-            modelPicker("Translation", selection: $preferences.value.translationModel, candidates: models.filter(\.isEligibleForLanguageModelPicker))
-            stageEvidence(preferences.value.translationModel, role: .translation)
-            Picker("Model memory", selection: $preferences.value.cascadeMemoryStrategy) {
-                Text("Load each step separately · lower peak memory").tag(TranslationCascadeMemoryStrategy.sequential)
-                Text("Keep models resident · more memory, faster reuse").tag(TranslationCascadeMemoryStrategy.resident)
-            }
-            Text("Sequential mode is the initial choice, including on 16 GB Macs. Resident mode is an explicit option for Macs with more free memory, including 128 GB. Neither mode changes your models; measured capacity depends on other workloads.")
-                .legacyTextStyle(.metadata).foregroundStyle(.secondary)
-            Picker("Speech", selection: $preferences.value.speechProvider) {
-                ForEach(LiveTranslationSettings.SpeechProvider.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            if preferences.value.speechProvider == .chatterbox {
-                modelPicker("Chatterbox model", selection: $preferences.value.chatterboxModel, candidates: models.filter { $0.repoID.localizedCaseInsensitiveContains("chatterbox") })
-                HStack {
-                    Button("Choose voice recording…") {
-                        let panel = NSOpenPanel()
-                        panel.allowedContentTypes = [.audio]; panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
-                        panel.message = "Choose a voice recording you have permission to use. It stays on this Mac."
-                        if panel.runModal() == .OK, let url = panel.url { preferences.value.chatterboxReferencePath = url.path }
-                    }
-                    Text(preferences.value.chatterboxReferencePath.isEmpty ? "A permitted reference voice is required." : URL(fileURLWithPath: preferences.value.chatterboxReferencePath).lastPathComponent)
-                        .legacyTextStyle(.metadata).lineLimit(1)
-                }
-                stockVoiceButton
-                stageEvidence(preferences.value.chatterboxModel, role: .speech)
-                Text("Playback starts after the complete phrase is generated. This is not streaming speech; long phrases may be refused.").legacyTextStyle(.metadata).foregroundStyle(.secondary)
-            }
-            if preferences.value.speechProvider == .localModel { localSpeechControls }
-            if preferences.value.speechProvider == .chatterbox || preferences.value.speechProvider == .localModel {
-                HStack {
-                    Button("Prepare selected speech assets", action: coordinator.prepareSpeech)
-                        .disabled(coordinator.isPreparingSpeech || coordinator.isPreparingRecognition || coordinator.isPreparingModels || modelStore.isPreparing || coordinator.state == .running || coordinator.state == .preparing)
-                    if coordinator.isPreparingSpeech { ProgressView().controlSize(.small); Button("Cancel", action: coordinator.stop) }
-                }
-            }
-            if preferences.value.speechProvider == .apple {
-                Picker("System voice", selection: $preferences.value.appleVoiceID) {
-                    Text("Choose an installed voice").tag("")
-                    ForEach(AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(preferences.value.targetLanguage) }, id: \.identifier) {
-                        Text("\($0.name) · \($0.language)").tag($0.identifier)
-                    }
-                }
-                Text("Apple speech is an explicit optional renderer. Its language and voice depend on the installed system voices.").legacyTextStyle(.metadata)
-            }
-            HStack { Button("Manage models", action: openModels); Button("Refresh installed models") { Task { await refreshDevicesAndModels() } } }
-            if let modelScanError { Text(modelScanError).foregroundStyle(.orange) }
-            Text("Initial evaluation profile: Whisper large-v3-turbo → Gemma 4 E4B → LFM3-Omni. Combined memory and voice quality need qualification on each Mac and workload.")
-                .legacyTextStyle(.supporting).foregroundStyle(.secondary)
-        }
-    }
-    private var localSpeechControls: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            modelPicker("Local speech model", selection: $preferences.value.speechModel, candidates: models.filter { $0.capabilities.contains(.textToSpeech) })
-            if let descriptor = stageDescriptors[descriptorKey(preferences.value.speechModel, .speech)] {
-                if !descriptor.voices.isEmpty {
-                    Picker("Voice", selection: $preferences.value.speechVoice) {
-                        Text("Choose a model voice").tag("")
-                        ForEach(descriptor.voices, id: \.self) { Text($0).tag($0) }
-                    }
-                }
-                if descriptor.requiresReference {
-                    HStack {
-                        Button("Choose voice recording…") {
-                            let panel = NSOpenPanel()
-                            panel.allowedContentTypes = [.audio]; panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
-                            panel.message = "Choose a voice recording you have permission to use. It stays on this Mac."
-                            if panel.runModal() == .OK, let url = panel.url { preferences.value.speechReferencePath = url.path }
-                        }
-                        Text(preferences.value.speechReferencePath.isEmpty ? "A permitted local voice reference is required." : URL(fileURLWithPath: preferences.value.speechReferencePath).lastPathComponent)
-                            .legacyTextStyle(.metadata).lineLimit(1)
-                    }
-                }
-                if descriptor.requiresReference { stockVoiceButton }
-                if descriptor.requiresReferenceText {
-                    TextField("Exact transcript of the voice recording", text: $preferences.value.speechReferenceText, axis: .vertical)
-                        .lineLimit(2...4).textFieldStyle(.roundedBorder)
-                }
-            }
-            stageEvidence(preferences.value.speechModel, role: .speech)
-        }
-    }
-    private var stockVoiceButton: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Button("Prepare and choose Thorsten stock voice (German, CC0)", action: coordinator.prepareStockVoice)
-                .disabled(coordinator.isPreparingSpeech || coordinator.isPreparingRecognition || coordinator.isPreparingModels || modelStore.isPreparing || coordinator.state == .running || coordinator.state == .preparing)
-            Text("An original recording released by its speaker for TTS. Downloads under 350 KB; pronunciation, expression and cross-language quality still need your assessment.")
-                .legacyTextStyle(.metadata).foregroundStyle(.secondary)
-        }
-    }
-    private func descriptorKey(_ id: String, _ role: TranslationStageCatalog.Role) -> String { role.rawValue + ":" + id }
-    @ViewBuilder
-    private func stageEvidence(_ id: String, role: TranslationStageCatalog.Role) -> some View {
-        if let descriptor = stageDescriptors[descriptorKey(id, role)] {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(descriptor.supportStatus == .unsupported ? "Adapter unavailable" : "Experimental · not qualified")
-                    .legacyTextStyle(.metadata).foregroundStyle(descriptor.supportStatus == .unsupported ? .orange : .secondary)
-                if !descriptor.languages.isEmpty {
-                    Text((descriptor.languageEvidence == .documented ? "Documented languages: " : "Candidate languages: ") + descriptor.languages.sorted().map(languageName).joined(separator: ", "))
-                        .legacyTextStyle(.metadata).foregroundStyle(.secondary)
-                }
-                ForEach(descriptor.notes, id: \.self) { Text($0).legacyTextStyle(.metadata).foregroundStyle(.secondary) }
-                ForEach(descriptor.preparationIssues, id: \.self) { Text($0).legacyTextStyle(.metadata).foregroundStyle(.orange) }
-                if role == .speech, !descriptor.languages.contains(preferences.value.targetLanguage) {
-                    Text("This speech model does not support " + languageName(preferences.value.targetLanguage) + ". Choose another model or captions.")
-                        .legacyTextStyle(.metadata).foregroundStyle(.orange)
-                }
-            }
-        }
-    }
-    private var resourcePanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("This Mac").legacyTextStyle(.sectionTitle)
+                Text("Model").legacyTextStyle(.sectionTitle)
                 Spacer()
-                Button("Refresh", action: coordinator.refreshResourceAssessment).controlSize(.small)
+                if omniModels.isRefreshing { ProgressView().controlSize(.small) }
+                Button("Refresh list") { Task { await omniModels.refresh() } }
+                    .controlSize(.small).disabled(omniModels.isRefreshing)
             }
+            Picker("Route", selection: $preferences.value.provider) {
+                Text("Fast · speech straight from the model").tag(TranslationProviderID.lfm3OmniDirect)
+                Text("Fixed voice · text first, then speech").tag(TranslationProviderID.lfm3OmniTwoPass)
+            }
+            Picker("Model", selection: modelSelection) {
+                ForEach(modelChoices) { Text(verbatim: choiceLabel($0)).tag($0.id) }
+            }
+            Picker("Precision", selection: $preferences.value.quantization) {
+                ForEach(TranslationOmniCatalog.quantizationOrder.filter { currentModel?.artifacts[$0] != nil }, id: \.self) {
+                    Text(verbatim: precisionLabel($0)).tag($0)
+                }
+            }
+            HStack {
+                if isDownloaded {
+                    Label("Downloaded", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                } else {
+                    Button("Download", systemImage: "arrow.down.circle", action: coordinator.prepareModels)
+                        .disabled(coordinator.isPreparingModels || modelStore.isPreparing || coordinator.state == .running || coordinator.state == .preparing)
+                }
+                if coordinator.isPreparingModels { Button("Cancel", action: coordinator.stop) }
+                if let message = modelStore.message { Text(message).legacyTextStyle(.metadata).foregroundStyle(.secondary) }
+            }
+            if modelStore.totalBytes > 0 && modelStore.isPreparing {
+                ProgressView(value: Double(modelStore.completedBytes), total: Double(modelStore.totalBytes))
+                Text("\(ByteCountFormatter.string(fromByteCount: modelStore.completedBytes, countStyle: .file)) / \(ByteCountFormatter.string(fromByteCount: modelStore.totalBytes, countStyle: .file))")
+                    .legacyTextStyle(.metadataNumeric)
+            }
+            Group {
+                if let refreshed = omniModels.refreshedAt {
+                    Text("Found on Hugging Face on \(refreshed.formatted(date: .abbreviated, time: .shortened)): omni models that hear and speak, uncensored builds first.")
+                } else {
+                    Text("Omni models that hear and speak are listed from Hugging Face, uncensored builds first.")
+                }
+                if omniModels.failed { Text("Hugging Face could not be reached; the previous list is shown.").foregroundStyle(.orange) }
+            }.legacyTextStyle(.metadata).foregroundStyle(.secondary)
+            if let repository = currentModel?.repository, let page = URL(string: "https://huggingface.co/" + repository) {
+                Link(destination: page) {
+                    Text("Model page and license on Hugging Face")
+                }.legacyTextStyle(.metadata)
+            }
+        }.padding(18).nativPanelStyle()
+    }
+
+    private var measurementsPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
             Text(coordinator.resourceAssessment.hardwareLabel).legacyTextStyle(.supporting)
             Text(coordinator.resourceAssessment.explanation).legacyTextStyle(.metadata).foregroundStyle(.secondary)
             if let bytes = coordinator.resourceAssessment.selectedWeightBytes {
-                Text("Selected model files: " + ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .file)
-                     + ". Runtime allocations and other applications require additional memory.")
-                    .legacyTextStyle(.metadata).foregroundStyle(.secondary)
-            } else {
-                Text("The combined model footprint has not been estimated. No model is changed automatically.")
+                Text("Selected model files: \(ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .file)). Runtime allocations and other applications require additional memory.")
                     .legacyTextStyle(.metadata).foregroundStyle(.secondary)
             }
-        }.padding(18).nativPanelStyle()
-    }
-    private func modelPicker(_ title: String, selection: Binding<String>, candidates: [LocalModel]) -> some View {
-        Picker(title, selection: selection) {
-            if selection.wrappedValue.isEmpty {
-                Text("Choose a \(title.lowercased())").tag("")
-            } else if !candidates.contains(where: { $0.repoID == selection.wrappedValue }) {
-                Text(selection.wrappedValue + " · not installed").tag(selection.wrappedValue)
+            Button("Refresh", action: coordinator.refreshResourceAssessment).controlSize(.small)
+            Divider()
+            Text("Measured on an M3 Max on 6 December 2026 with spoken test sentences: Fast starts speaking about 0.24 seconds after a sentence ends, Fixed voice about 0.28 seconds. Translate first waits for 0.4 seconds of silence before a sentence counts as finished.")
+            Text("Spoken languages: \(LFMLanguageSupport.documentedSpeechLanguages.map(languageName).sorted().joined(separator: ", "))")
+            if !coordinator.latestMetrics.isEmpty {
+                Text("Current session").legacyTextStyle(.supportingEmphasized)
+                ForEach(coordinator.latestMetrics.keys.sorted { $0.rawValue < $1.rawValue }, id: \.self) { key in
+                    Text("\(key.rawValue): \(coordinator.latestMetrics[key] ?? 0, specifier: "%.1f")").monospacedDigit()
+                }
             }
-            ForEach(candidates) { Text($0.displayTitle).tag($0.repoID) }
-        }
+        }.legacyTextStyle(.supporting).foregroundStyle(.secondary).textSelection(.enabled)
     }
     private var audioPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -390,7 +291,7 @@ struct LiveTranslationView: View {
                     ForEach(inputs.recordingDevices.filter { !$0.id.isEmpty }) { Text($0.name).tag($0.id) }
                 }
             } else {
-                Text("Screen Recording permission is requested only at Start. Microphone and Nativ's own output are excluded.").legacyTextStyle(.supporting).foregroundStyle(.secondary)
+                Text("Screen Recording permission is requested only at Start. Microphone and Amsi Nativ's own output are excluded.").legacyTextStyle(.supporting).foregroundStyle(.secondary)
             }
             Picker("Output", selection: $preferences.value.output) {
                 Text("Captions").tag(TranslationOutputMode.captions)
@@ -441,49 +342,14 @@ struct LiveTranslationView: View {
             }
         }.legacyTextStyle(.body).padding(18).nativPanelStyle()
     }
-    private var evidencePanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Documented ≠ technically tested ≠ qualified").legacyTextStyle(.cardTitle)
-            Text("LFM3-Omni speech languages: " + LFMLanguageSupport.documentedSpeechLanguages.sorted().map(languageName).joined(separator: ", "))
-            Text("Documented text languages: " + LFMLanguageSupport.documentedTextLanguages.sorted().map(languageName).joined(separator: ", "))
-            Text("Dutch is in the speech list, but not the published text-language list. Dutch translation remains experimental. Unsupported speech targets are refused.")
-            Divider()
-            Text("Technically tested: Q8/Q4 loopback authentication, PCM16 realtime input/output, float32 TTS streaming, cancellation and fresh contexts. No bilingual pair or main voice is qualified.")
-            Text("The Whisper large-v3-turbo → Gemma 4 E4B → LFM3-Omni Q8 cascade completed two synthetic NL/EN examples with correct target text and real audio. First received PCM took 7.2/6.8 seconds, including sequential loading. These are individual observations, not acoustic latency or quality qualification.")
-            Text("The Q8 endurance attempt completed 160 warm turns and ten process-cold starts, then stopped after 15 minutes 22 seconds of warm-turn testing at the system-swap guard. The 30-minute requirement was not met. Global swap also includes other applications.")
-            Text("Human meaning, naturalness, prosody and emotional intent still need structured review. Qualified warm/cold latency percentiles and acoustic stop-to-silence are unavailable. Other model combinations and Macs with 128 GB have not been measured.")
-            if !coordinator.latestMetrics.isEmpty {
-                Text("Current session diagnostics (not acoustic latency)").legacyTextStyle(.supportingEmphasized)
-                ForEach(coordinator.latestMetrics.keys.sorted { $0.rawValue < $1.rawValue }, id: \.self) { key in
-                    Text("\(key.rawValue): \(coordinator.latestMetrics[key] ?? 0, specifier: "%.1f")").monospacedDigit()
-                }
-            }
-            Text("Live turn/phrase translation; no full-duplex claim. Original recordings are required to qualify each direction and voice.")
-        }.legacyTextStyle(.supporting).foregroundStyle(.secondary).textSelection(.enabled)
-    }
     private var interactionPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             Toggle("Show compact overlay during the session", isOn: $preferences.value.overlay)
-            HStack { Text("Global toggle: " + preferences.value.shortcut.displayName); Button("Change…") { isRecordingShortcut = true } }
+            HStack { Text("Global toggle: \(preferences.value.shortcut.displayName)"); Button("Change…") { isRecordingShortcut = true } }
             if let message = coordinator.shortcutMessage { Text(message).foregroundStyle(.orange) }
             Text("All windows share this session. Sleep, lock and extension removal stop capture; resuming is always explicit.")
                 .legacyTextStyle(.supporting).foregroundStyle(.secondary)
         }
-    }
-    private func refreshDevicesAndModels() async {
-        outputs = TranslationOutputDevice.available(); inputs.refresh()
-        do {
-            models = try await LocalModelDiscovery.scan(searchPaths: .init(primary: model.settings.modelSearchPath,
-                                                                          additional: model.settings.additionalModelSearchPaths))
-            var descriptors: [String: TranslationStageCatalog.Descriptor] = [:]
-            for installed in models {
-                for role in [TranslationStageCatalog.Role.recognition, .translation, .speech] {
-                    descriptors[descriptorKey(installed.repoID, role)] = TranslationStageCatalog.describe(model: installed, role: role)
-                }
-            }
-            stageDescriptors = descriptors
-            modelScanError = nil
-        } catch { modelScanError = "Could not scan installed models. Check the model cache in Settings." }
     }
 }
 

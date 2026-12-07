@@ -27,7 +27,7 @@ final class TranslationRuntimeTests: XCTestCase, @unchecked Sendable {
     XCTAssertNil(
       TranslationRuntimeController.listenerPort(in: "listening on http://127.0.0.1:70000"))
   }
-  func testArgumentsKeepOneSlotAndDisableAgent() throws {
+  func testArgumentsKeepTwoSlotsGreedyTextAFixedSeedAndNoAgent() throws {
     let args = try TranslationRuntimeController.arguments(
       model: URL(fileURLWithPath: "/tmp/model name.gguf"),
       projector: URL(fileURLWithPath: "/tmp/projector.gguf"), contextSize: 4096)
@@ -35,7 +35,9 @@ final class TranslationRuntimeTests: XCTestCase, @unchecked Sendable {
     XCTAssertEqual(
       Array(args[args.firstIndex(of: "--host")!...].prefix(2)), ["--host", "127.0.0.1"])
     XCTAssertEqual(
-      Array(args[args.firstIndex(of: "--parallel")!...].prefix(2)), ["--parallel", "1"])
+      Array(args[args.firstIndex(of: "--parallel")!...].prefix(2)), ["--parallel", "2"])
+    XCTAssertEqual(Array(args[args.firstIndex(of: "--temp")!...].prefix(2)), ["--temp", "0"])
+    XCTAssertEqual(Array(args[args.firstIndex(of: "--seed")!...].prefix(2)), ["--seed", "42"])
     XCTAssertTrue(args.contains("--no-agent"))
     XCTAssertTrue(args.contains("--no-webui"))
     XCTAssertThrowsError(

@@ -45,39 +45,49 @@ final class LiveTranslationIntegrationTests: XCTestCase {
         _ = try await consumer.value
     }
 
-    func testPreferencesRequireExplicitExperimentalAndAppleSelection() throws {
+    func testDefaultsAreTheFastOmniRouteWithAVoicePerSpeaker() throws {
         let suite = "nativ.translation.integration." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = LiveTranslationSettings(defaults: defaults)
-        XCTAssertFalse(settings.value.experimentalAccepted)
         XCTAssertEqual(settings.value.provider, .lfm3OmniDirect)
-        XCTAssertEqual(settings.value.speechProvider, .omni)
         XCTAssertEqual(settings.value.source, .microphone)
         XCTAssertEqual(settings.value.output, .speechAndCaptions)
-        settings.value.provider = .localCascade
-        settings.value.speechProvider = .apple
-        settings.value.appleVoiceID = "explicit-test-voice"
+        XCTAssertNil(settings.value.model, "The bundled model is used until another one is chosen")
+        settings.value.sourceVoice = .male
+        let chosen = TranslationModelManifest.Model(repository: "someone/LFM3-Omni-2B-abliterated-GGUF", revision: String(repeating: "a", count: 40),
+            artifacts: ["Q8_0": .init(filename: "m.gguf", size: 1, sha256: String(repeating: "b", count: 64)),
+                        "projector": .init(filename: "p.gguf", size: 1, sha256: String(repeating: "c", count: 64))])
+        settings.value.model = chosen
         let reloaded = LiveTranslationSettings(defaults: defaults)
-        XCTAssertEqual(reloaded.value.speechProvider, .apple)
-        XCTAssertEqual(reloaded.value.appleVoiceID, "explicit-test-voice")
-        XCTAssertFalse(reloaded.value.experimentalAccepted)
+        XCTAssertEqual(reloaded.value.sourceVoice, .male)
+        XCTAssertEqual(reloaded.value.targetVoice, .female)
+        XCTAssertEqual(reloaded.value.model, chosen)
+        XCTAssertEqual(reloaded.configuration.speakingVoice, .male)
         XCTAssertEqual(defaults.persistentDomain(forName: suite)?.count, 1, "Only explicit preferences should persist")
     }
 
-    func testExistingPreferencesMigrateWithoutLosingExplicitSelections() throws {
-        let data = Data(#"{"sourceLanguage":"fr","targetLanguage":"de","speechProvider":"apple","appleVoiceID":"chosen","headphones":true,"experimentalAccepted":true}"#.utf8)
+    func testOlderCascadePreferencesBecomeOmniAndKeepTheRest() throws {
+        let data = Data(#"{"sourceLanguage":"fr","targetLanguage":"de","provider":"localCascade","speechProvider":"apple","appleVoiceID":"chosen","cascadeMemoryStrategy":"resident","directionMode":"automatic","headphones":true,"experimentalAccepted":true,"inputDeviceID":"usb-mic"}"#.utf8)
         let value = try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: data)
+        XCTAssertEqual(value.provider, .lfm3OmniDirect)
         XCTAssertEqual(value.sourceLanguage, "fr")
         XCTAssertEqual(value.targetLanguage, "de")
-        XCTAssertEqual(value.speechProvider, .apple)
-        XCTAssertEqual(value.appleVoiceID, "chosen")
         XCTAssertTrue(value.headphones)
-        XCTAssertTrue(value.experimentalAccepted)
-        XCTAssertEqual(value.speechModel, "")
-        XCTAssertEqual(value.speechReferenceText, "")
-        XCTAssertEqual(value.directionMode, .fixed)
+        XCTAssertEqual(value.inputDeviceID, "usb-mic")
+        XCTAssertEqual(value.sourceVoice, .female)
+        XCTAssertNil(value.model)
         XCTAssertEqual(try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: JSONEncoder().encode(value)), value)
+        let twoPass = try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: Data(#"{"provider":"lfm3OmniTwoPass"}"#.utf8))
+        XCTAssertEqual(twoPass.provider, .lfm3OmniTwoPass)
+    }
+
+    func testSwappingSpeakersSwapsLanguagesAndVoicesTogether() {
+        var value = LiveTranslationSettings.Value()
+        value.sourceVoice = .male
+        value.swapSpeakers()
+        XCTAssertEqual([value.sourceLanguage, value.targetLanguage], ["en", "nl"])
+        XCTAssertEqual([value.sourceVoice, value.targetVoice], [.female, .male])
     }
 
     func testDirectionAndVoiceChangesInvalidateRetainedTurnButPresentationDoesNot() {
@@ -88,11 +98,26 @@ final class LiveTranslationIntegrationTests: XCTestCase {
         changed.sourceLanguage = "de"
         XCTAssertTrue(changed.requiresFreshSession(comparedTo: initial))
         changed = initial
-        changed.speechProvider = .apple
+        changed.sourceVoice = .male
         XCTAssertTrue(changed.requiresFreshSession(comparedTo: initial))
         changed = initial
         changed.outputDeviceID = 123
         XCTAssertTrue(changed.requiresFreshSession(comparedTo: initial))
+    }
+
+    func testOnlyASpeakerChangeContinuesAndOnlyAFileChangeStopsADownload() {
+        let initial = LiveTranslationSettings.Value()
+        var changed = initial
+        XCTAssertFalse(changed.changesOnlySpeakers(comparedTo: initial), "Nothing changed")
+        changed.swapSpeakers()
+        XCTAssertTrue(changed.changesOnlySpeakers(comparedTo: initial))
+        XCTAssertFalse(changed.changesDownload(comparedTo: initial))
+        changed.headphones.toggle()
+        XCTAssertFalse(changed.changesOnlySpeakers(comparedTo: initial), "A changed audio route still pauses")
+        changed = initial
+        changed.quantization = "Q4_K_M"
+        XCTAssertTrue(changed.changesDownload(comparedTo: initial))
+        XCTAssertFalse(changed.changesOnlySpeakers(comparedTo: initial))
     }
 }
 

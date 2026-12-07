@@ -34,7 +34,22 @@ public enum TranslationDirectionMode: String, Codable, Sendable { case fixed, au
 public enum TranslationSource: String, Codable, Sendable { case microphone, systemAudio }
 public enum TranslationOutputMode: String, Codable, Sendable { case captions, speechAndCaptions }
 public enum TranslationProviderID: String, Codable, Sendable {
-  case lfm3OmniDirect, lfm3OmniTwoPass, localCascade, appleSpeech
+  case lfm3OmniDirect, lfm3OmniTwoPass
+}
+/// The two voices LFM3 speaks with. Names match the server's `voice` values.
+public enum TranslationVoice: String, Codable, Sendable, CaseIterable {
+  case female, male
+}
+public struct TranslationDirectionSelection: Equatable, Sendable {
+  public let pair: TranslationLanguagePair
+  /// Heuristic language confidence, never translation quality or qualification.
+  public let confidence: Double
+  public let qualified: Bool
+  public init(pair: TranslationLanguagePair, confidence: Double, qualified: Bool = false) {
+    self.pair = pair
+    self.confidence = confidence
+    self.qualified = qualified
+  }
 }
 public struct TranslationBufferingPolicy: Equatable, Sendable {
   public var maximumSegmentSeconds: Double = 12
@@ -62,6 +77,9 @@ public struct TranslationConfiguration: Equatable, Sendable {
   public var outputMode: TranslationOutputMode
   public var provider: TranslationProviderID
   public var allowExperimentalAutomaticDirection: Bool
+  /// The voice of each person, by the language they speak. A translation is spoken in the
+  /// voice of whoever spoke it, so swapping the direction swaps the voice too.
+  public var speakerVoices: [String: TranslationVoice]
   public var buffering: TranslationBufferingPolicy
   /// One duration budget shared by every output transport stage in this session.
   public var audioTransportBudget: TranslationAudioTransportBudget
@@ -70,7 +88,7 @@ public struct TranslationConfiguration: Equatable, Sendable {
     source: TranslationSource = .microphone, outputMode: TranslationOutputMode = .captions,
     provider: TranslationProviderID, buffering: TranslationBufferingPolicy = .init(),
     audioTransportBudget: TranslationAudioTransportBudget = .init(),
-    allowExperimentalAutomaticDirection: Bool = false
+    allowExperimentalAutomaticDirection: Bool = false, speakerVoices: [String: TranslationVoice] = [:]
   ) {
     self.languagePair = languagePair
     self.directionMode = directionMode
@@ -78,9 +96,12 @@ public struct TranslationConfiguration: Equatable, Sendable {
     self.outputMode = outputMode
     self.provider = provider
     self.allowExperimentalAutomaticDirection = allowExperimentalAutomaticDirection
+    self.speakerVoices = speakerVoices
     self.buffering = buffering
     self.audioTransportBudget = audioTransportBudget
   }
+  /// The voice for the current speaker; nil leaves the choice to the model.
+  public var speakingVoice: TranslationVoice? { speakerVoices[languagePair.source] }
 }
 public enum TranslationInterruptionBehavior: String, Sendable {
   case unsupported, cancellation, freshContextRequired

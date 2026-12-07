@@ -8,13 +8,7 @@ spec.loader.exec_module(evidence)
 
 
 class TranslationTestEvidenceTests(unittest.TestCase):
-    reviewed_regressions = [
-        ("TranslationCascadeRuntimeTests", "testStopWaitsForBundledSupervisorToReapTermIgnoringChildBeforeRestart"),
-        ("TranslationCascadeRuntimeTests", "testReadinessWaitsForAnActualDelimiterAcrossPortFragments"),
-        ("TranslationStageCatalogTests", "testWhisperVocabularyDeterminesWhetherCantoneseExists"),
-        ("TranslationStageCatalogTests", "testWhisperHuggingFaceDimensionsFollowTheBundledLoaderPrecedence"),
-        ("TranslationStageCatalogTests", "testWhisperWithoutReviewedVocabularyDoesNotInventLanguageSupport"),
-    ]
+    reviewed_regressions = sorted(evidence.REQUIRED_CASES)
 
     def test_reviewed_regressions_cannot_be_missing_when_their_old_class_passes(self):
         for suite_name, case in self.reviewed_regressions:
@@ -38,12 +32,12 @@ class TranslationTestEvidenceTests(unittest.TestCase):
 
     def test_resource_and_lifecycle_regressions_are_required(self):
         self.assertTrue({"TranslationResourceAssessmentTests", "TranslationHostOperationGateTests",
-                         "TranslationDownloadReservationsTests", "TranslationCascadeRuntimeTests",
-                         "ManagedTranslationCascadeResourcesTests", "TranslationStageCatalogTests"}.issubset(evidence.REQUIRED))
+                         "TranslationDownloadReservationsTests", "TranslationOmniCatalogTests",
+                         "LFM3BackendTests"}.issubset(evidence.REQUIRED))
 
-    def test_cascade_ownership_cases_cannot_be_replaced_by_green_placeholder(self):
+    def test_omni_catalog_cases_cannot_be_replaced_by_green_placeholder(self):
         tree = self.fixture()
-        suite = next(node for node in tree["testNodes"] if node["name"] == "ManagedTranslationCascadeResourcesTests")
+        suite = next(node for node in tree["testNodes"] if node["name"] == "TranslationOmniCatalogTests")
         suite["children"] = [{"nodeType": "Test Case", "name": "testPlaceholder", "result": "Passed"}]
         with self.assertRaisesRegex(ValueError, "Missing executed deterministic tests"):
             evidence.verify({"totalTestCount": len(evidence.REQUIRED), "failedTests": 0}, tree)
@@ -79,42 +73,6 @@ class TranslationTestEvidenceTests(unittest.TestCase):
             evidence.verify(summary, tree)
         runtime["children"][0]["name"] = "testStopOwnedHelper()"
         with self.assertRaisesRegex(ValueError, "skipped"):
-            evidence.verify(summary, tree)
-
-    def test_optional_host_inference_is_reported_without_qualifying_the_profile(self):
-        tree = self.fixture()
-        tree["testNodes"].append({"nodeType": "Test Suite", "name": "TranslationCascadeInferenceTests", "children": [
-            {"nodeType": "Test Case", "name": "testExplicitOwnedHostCascadeSyntheticInference()", "result": "Skipped"}
-        ]})
-        unrun = []
-        found = evidence.verify({"totalTestCount": len(evidence.REQUIRED) + 1, "failedTests": 0}, tree, unrun)
-        self.assertEqual(set(found), evidence.REQUIRED)
-        self.assertNotIn("TranslationCascadeInferenceTests", found)
-        self.assertEqual(unrun, ["TranslationCascadeInferenceTests.testExplicitOwnedHostCascadeSyntheticInference"])
-
-    def test_whisper_preparation_requires_deterministic_tests_and_reports_artifact_skip(self):
-        summary = {"totalTestCount": len(evidence.REQUIRED) + 1, "failedTests": 0}
-        tree = self.fixture()
-        suite = next((node for node in tree["testNodes"] if node["name"] == "TranslationWhisperPreparationTests"), None)
-        if suite is None:
-            suite = {"nodeType": "Test Suite", "name": "TranslationWhisperPreparationTests", "children": []}
-            tree["testNodes"].append(suite)
-        suite["children"] = [
-            {"nodeType": "Test Case", "name": "testAlreadyCancelledPreparationDoesNotTouchTheCache()", "result": "Passed"},
-            {"nodeType": "Test Case", "name": "testDifferentRevisionDoesNotCreatePreparedFiles()", "result": "Passed"},
-            {"nodeType": "Test Case", "name": "testPinnedArtifactsPrepareWithoutChangingSourceSnapshot()", "result": "Skipped"},
-        ]
-        unrun = []
-        evidence.verify(summary, tree, unrun)
-        self.assertEqual(unrun, ["TranslationWhisperPreparationTests.testPinnedArtifactsPrepareWithoutChangingSourceSnapshot"])
-        suite["children"][0]["result"] = "Skipped"
-        with self.assertRaisesRegex(ValueError, "skipped"):
-            evidence.verify(summary, tree)
-        suite["children"].pop(0)
-        with self.assertRaisesRegex(ValueError, "Missing"):
-            evidence.verify(summary, tree)
-        tree["testNodes"].remove(suite)
-        with self.assertRaisesRegex(ValueError, "Missing"):
             evidence.verify(summary, tree)
 
 

@@ -121,8 +121,10 @@ public struct LFMURLSessionSpeechTransport: LFMSpeechTransport {
   }
 }
 
-/// Reusable same-model speech pass. The caller must release the single realtime slot before invoking it.
+/// Reusable same-model speech pass, on the helper's second slot while the realtime slot is released.
 public struct LFM3SpeechSynthesizer: Sendable {
+  /// Same seed every turn, so a voice sounds the same from one sentence to the next.
+  public static let seed = 42
   private let endpoint: LFMRuntimeEndpoint
   private let transport: any LFMSpeechTransport
   public init(
@@ -131,8 +133,20 @@ public struct LFM3SpeechSynthesizer: Sendable {
     self.endpoint = endpoint
     self.transport = transport
   }
+  /// Best effort: the first request after loading pays for compiling the GPU kernels, not the first sentence.
+  public func warmUp(language: String) async {
+    guard var request = try? endpoint.request(path: "/tts"),
+      let body = try? lfmJSON(["input": "OK.", "lang": language, "response_format": "pcm", "n_predict": 8])
+    else { return }
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.httpBody = body
+    guard let response = try? await transport.stream(request, budget: .init()) else { return }
+    do { for try await chunk in response.body { chunk.delivery?.acknowledge() } } catch {}
+  }
   public func stream(
-    text: String, language: String, budget: TranslationAudioTransportBudget = .init()
+    text: String, language: String, voice: TranslationVoice? = nil,
+    budget: TranslationAudioTransportBudget = .init()
   ) throws -> AsyncThrowingStream<
     TranslationAudioChunk, Error
   > {
@@ -151,9 +165,12 @@ public struct LFM3SpeechSynthesizer: Sendable {
     var request = try endpoint.request(path: "/tts")
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.httpBody = try lfmJSON([
+    var body: [String: Any] = [
       "input": text, "lang": language, "stream": true, "response_format": "pcm", "n_predict": 512,
-    ])
+      "seed": Self.seed,
+    ]
+    if let voice { body["voice"] = voice.rawValue }
+    request.httpBody = try lfmJSON(body)
     let immutableRequest = request
     let pair = AsyncThrowingStream<TranslationAudioChunk, Error>.makeStream(
       bufferingPolicy: .bufferingOldest(16))

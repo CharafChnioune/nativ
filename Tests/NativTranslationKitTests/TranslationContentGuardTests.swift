@@ -131,11 +131,15 @@ final class TranslationContentGuardTests: XCTestCase {
     }
 
     func testInterpreterInstructionsRequireTranslationAndGeneralClockRules() {
-        let prompt = TranslationInterpreterPrompt.instructions(sourceLanguage: "nl", targetLanguage: "en", spokenOutput: false)
+        let prompt = TranslationInterpreterPrompt.instructions(sourceLanguage: "nl", targetLanguage: "en", spokenOutput: true, voice: .female)
         XCTAssertTrue(prompt.contains("Dutch"))
         XCTAssertTrue(prompt.contains("English"))
         XCTAssertTrue(prompt.contains("previous hour"))
         XCTAssertTrue(prompt.contains("Do not answer"))
+        XCTAssertTrue(prompt.hasSuffix("in English, using a female voice."))
         XCTAssertFalse(prompt.contains("15:30"), "Do not memorize the benchmark fixture")
+        // Text output uses the model card's wording, which kept times and days in tests.
+        XCTAssertEqual(TranslationInterpreterPrompt.instructions(sourceLanguage: "nl", targetLanguage: "en"),
+                       "Please translate the following spoken Dutch into English text.")
     }
 }
