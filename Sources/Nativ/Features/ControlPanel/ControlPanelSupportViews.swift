@@ -308,6 +308,7 @@ struct GlobalModelLoadFailureBanner: View {
             }
             .buttonStyle(.plain)
             .help("Dismiss model loading error")
+            .accessibilityLabel("Dismiss model loading error")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

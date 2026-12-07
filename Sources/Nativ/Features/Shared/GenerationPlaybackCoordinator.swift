@@ -129,11 +129,12 @@ struct GenerationCompactPlayer: View {
                     else { Task { await playback.resume() } }
                 } label: { Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill") }
                     .help(playback.isPlaying ? "Pause playback" : "Resume playback")
+                    .accessibilityLabel(playback.isPlaying ? "Pause playback" : "Resume playback")
                 Text(playback.title).lineLimit(1).font(.caption)
                 Slider(value: Binding(get: { playback.position }, set: { playback.seek($0) }), in: 0...max(1, playback.duration))
                     .accessibilityLabel("Playback position")
                 Text(GenerationTime.label(playback.position)).monospacedDigit().font(.caption)
-                Button { playback.clear() } label: { Image(systemName: "xmark") }.help("Close player")
+                Button { playback.clear() } label: { Image(systemName: "xmark") }.help("Close player").accessibilityLabel("Close player")
                 if let error = playback.errorMessage { Text(error).font(.caption).foregroundStyle(.orange).lineLimit(2) }
             }
             .padding(10).background(.bar)

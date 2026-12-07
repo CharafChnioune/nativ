@@ -9881,6 +9881,16 @@
         }
       }
     },
+    "Next" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volgende"
+          }
+        }
+      }
+    },
     "Next match" : {
       "localizations" : {
         "nl" : {
@@ -11972,6 +11982,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voorvertoning niet beschikbaar"
+          }
+        }
+      }
+    },
+    "Previous" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorige"
           }
         }
       }

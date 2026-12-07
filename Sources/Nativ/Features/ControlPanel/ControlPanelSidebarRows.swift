@@ -134,6 +134,7 @@ struct ControlPanelRecentSessionRow: View {
                 .foregroundStyle(isDeleteHovering ? Color.red : Color.secondary)
                 .disabled(isDeleteDisabled)
                 .help("Delete \(recent.title)")
+                .accessibilityLabel("Delete \(recent.title)")
                 .opacity(isHovering && !isSelecting && !isDeleteDisabled ? 1 : 0)
                 .allowsHitTesting(isHovering && !isSelecting && !isDeleteDisabled)
                 .onHover { isDeleteHovering = $0 }

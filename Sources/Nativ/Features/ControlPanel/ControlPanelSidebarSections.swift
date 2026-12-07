@@ -217,6 +217,7 @@ extension ControlPanelView {
                 }
                 .buttonStyle(.plain)
                 .help("New project")
+                .accessibilityLabel("New project")
                 .opacity(isProjectsHeaderHovering ? 1 : 0)
                 .allowsHitTesting(isProjectsHeaderHovering)
             }

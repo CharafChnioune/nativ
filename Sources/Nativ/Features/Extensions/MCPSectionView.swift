@@ -193,6 +193,7 @@ private struct MCPServerRow: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                     .help("Reconnect")
+                    .accessibilityLabel("Reconnect")
                 }
                 Button(action: onEdit) {
                     Image(systemName: "pencil")
@@ -200,6 +201,7 @@ private struct MCPServerRow: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .help("Edit")
+                .accessibilityLabel("Edit")
                 if let onDelete {
                     Menu {
                         Button(role: .destructive, action: onDelete) {
