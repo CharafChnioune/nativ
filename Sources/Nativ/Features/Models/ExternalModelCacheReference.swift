@@ -25,7 +25,7 @@ struct ExternalModelCacheReference: Codable, Equatable, Sendable {
             case .modelSwitchInProgress:
                 "Wait for the current model change to finish before changing model storage."
             case .serverCouldNotStop:
-                "Nativ could not stop the model server. Try again after stopping it manually."
+                "Amsi Nativ could not stop the model server. Try again after stopping it manually."
             }
         }
     }
@@ -46,7 +46,7 @@ struct ExternalModelCacheReference: Codable, Equatable, Sendable {
             case .unavailable:
                 "The selected folder is unavailable. Make sure its drive is connected and try again."
             case .notDirectory:
-                "Choose a folder for Nativ’s model storage."
+                "Choose a folder for Amsi Nativ’s model storage."
             case .networkVolume:
                 "Choose a folder on a locally attached drive. Network storage is not supported."
             case .internalVolume:
@@ -56,9 +56,9 @@ struct ExternalModelCacheReference: Codable, Equatable, Sendable {
             case .readOnly:
                 "The selected drive is read-only."
             case .notReadable:
-                "Nativ cannot read the selected folder."
+                "Amsi Nativ cannot read the selected folder."
             case .notWritable:
-                "Nativ cannot write to the selected folder."
+                "Amsi Nativ cannot write to the selected folder."
             case .differentVolume:
                 "A different drive is mounted at the selected location."
             }

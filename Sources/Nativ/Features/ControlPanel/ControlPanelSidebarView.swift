@@ -24,7 +24,7 @@ extension ControlPanelView {
                         height: ControlPanelLayout.sidebarBrandIconSize
                     )
 
-                Text("Nativ")
+                Text("Amsi Nativ")
                     .legacyTextStyle(.brandTitle)
                     .foregroundStyle(.primary)
                 Spacer(minLength: 0)
@@ -77,7 +77,7 @@ extension ControlPanelView {
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
         }
-        .navigationTitle("Nativ")
+        .navigationTitle("Amsi Nativ")
         .alert(
             "Delete chat?",
             isPresented: Binding(
@@ -140,7 +140,7 @@ extension ControlPanelView {
             }
         } message: { project in
             Text(
-                "“\(project.name)” will be removed from Nativ. Its local folder and files will not be deleted. Deleting its chats saves recoverable worktree snapshots before removing their checkouts and branches. Ignored files require confirmation and aren’t saved."
+                "“\(project.name)” will be removed from Amsi Nativ. Its local folder and files will not be deleted. Deleting its chats saves recoverable worktree snapshots before removing their checkouts and branches. Ignored files require confirmation and aren’t saved."
             )
         }
         .alert(

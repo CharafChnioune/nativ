@@ -10,7 +10,7 @@ final class KnowledgeExtension: NativHostExtension {
     // The sidebar shows these titles as they are, so they are translated here.
     let manifest = NativExtensionManifest(
         id: identifier, version: "1.0.0", minimumNativVersion: "1.0.0", displayName: String(localized: "Knowledge"),
-        summary: String(localized: "Search your own files, folders, web pages and recordings from any chat."), developer: "Nativ fork contributors",
+        summary: String(localized: "Search your own files, folders, web pages and recordings from any chat."), developer: "Amsi Nativ fork contributors",
         systemImage: "books.vertical", included: true, enabledByDefault: true, runtime: .builtIn,
         contributions: .init(sidebar: [.init(id: pageID, title: String(localized: "Knowledge"), systemImage: "books.vertical", order: 240)])
     )

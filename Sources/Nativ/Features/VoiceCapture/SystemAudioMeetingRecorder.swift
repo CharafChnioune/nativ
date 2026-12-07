@@ -12,13 +12,13 @@ enum SystemAudioMeetingRecorderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noDisplayAvailable:
-            "Nativ could not find a display to use for system-audio capture."
+            "Amsi Nativ could not find a display to use for system-audio capture."
         case .recordingDidNotFinish:
             "The meeting recording did not finish correctly."
         case .noAudioCaptured:
             "The meeting recording did not contain any audio."
         case .couldNotCreateAudioFile:
-            "Nativ could not create the meeting audio file."
+            "Amsi Nativ could not create the meeting audio file."
         }
     }
 }

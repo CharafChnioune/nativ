@@ -51,7 +51,7 @@ public enum NativAudioSpeechError: Error, LocalizedError {
         case .invalidResponse:
             "Invalid speech response"
         case .localSpeechIsolationUnavailable:
-            "This local runtime does not enforce prepared speech assets. Restart the updated Nativ runtime before using translation speech."
+            "This local runtime does not enforce prepared speech assets. Restart the updated Amsi Nativ runtime before using translation speech."
         case .httpStatus(let statusCode, let body):
             NativServerErrorMessage.endpointFailure(
                 endpoint: "Speech endpoint",
@@ -353,9 +353,9 @@ public enum NativAudioAnalysisError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .serverNotRunning:
-            "The Nativ server could not start. Check the server status and retry."
+            "The Amsi Nativ server could not start. Check the server status and retry."
         case .unavailable:
-            "This server does not support speaker analysis. Update the Nativ server to a release with diarization and speaker embedding endpoints."
+            "This server does not support speaker analysis. Update the Amsi Nativ server to a release with diarization and speaker embedding endpoints."
         case .invalidResponse:
             "The server returned an invalid speaker analysis response."
         case .httpStatus(let status, let body):

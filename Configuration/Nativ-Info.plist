@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>$(NATIV_PRODUCT_NAME)</string>
+	<string>$(NATIV_DISPLAY_NAME)</string>
 	<key>CFBundleIconFile</key>
 	<string>NotificationAppIcon</string>
 	<key>CFBundleIconName</key>
@@ -17,7 +17,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>$(NATIV_DISPLAY_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
@@ -42,13 +42,13 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2025 Prince Canuma &amp; contributors</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Nativ records your microphone for dictation, voice notes, and meeting capture.</string>
+	<string>Amsi Nativ records your microphone for dictation, voice notes, and meeting capture.</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Nativ records system audio when you start an audio capture.</string>
+	<string>Amsi Nativ records system audio when you start an audio capture.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Nativ reads the current calendar event when you record a meeting, to title the recording and suggest who is speaking. Only if you turn this on.</string>
+	<string>Amsi Nativ reads the current calendar event when you record a meeting, to title the recording and suggest who is speaking. Only if you turn this on.</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Nativ uses ScreenCaptureKit to record system audio when you start an audio capture. If you turn on screen reading for speaker names, it also looks at the meeting window during a recording. Pictures are never saved.</string>
+	<string>Amsi Nativ uses ScreenCaptureKit to record system audio when you start an audio capture. If you turn on screen reading for speaker names, it also looks at the meeting window during a recording. Pictures are never saved.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NativGitHubAppClientID</key>
@@ -83,7 +83,7 @@
 				<string>com.apple.package</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Nativ Extension</string>
+			<string>Amsi Nativ Extension</string>
 			<key>UTTypeIdentifier</key>
 			<string>io.github.charafchnioune.nativ.extension-package</string>
 			<key>UTTypeTagSpecification</key>

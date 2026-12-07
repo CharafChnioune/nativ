@@ -105,7 +105,7 @@ extension ControlPanelView {
     func importChat(_ archive: ChatArchive) async {
         do {
             guard let sessionID = try chat.importArchive(archive) else {
-                chatImportAlert = .failed("Nativ could not save the imported chat.")
+                chatImportAlert = .failed("Amsi Nativ could not save the imported chat.")
                 return
             }
             exitSelectMode()
@@ -144,7 +144,7 @@ extension ControlPanelView {
             }
         } catch {
             chatImportAlert = .failed(
-                "The chat was imported, but Nativ could not check the local model library: "
+                "The chat was imported, but Amsi Nativ could not check the local model library: "
                     + error.localizedDescription
             )
         }
@@ -345,7 +345,7 @@ extension ControlPanelView {
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
         panel.prompt = "Create Project"
-        panel.message = "Choose a folder Nativ can read and write for this project."
+        panel.message = "Choose a folder Amsi Nativ can read and write for this project."
         guard panel.runModal() == .OK, let directoryURL = panel.url else {
             return
         }

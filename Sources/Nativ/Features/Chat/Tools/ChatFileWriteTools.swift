@@ -149,7 +149,7 @@ enum ChatFileWriteToolError: Error, Equatable, Sendable {
         case .invalidArguments(let message), .invalidPatch(let message): message
         case .notConfigured: "File Write has no authorized folder."
         case .outsideAllowedRoot: "The requested path is outside the authorized write folder."
-        case .sensitivePath: "Nativ will not modify this sensitive system or credential path."
+        case .sensitivePath: "Amsi Nativ will not modify this sensitive system or credential path."
         case .binaryDocument: "Plain-text file tools cannot modify this binary document format."
         case .approvalRequired:
             "This protected file requires human confirmation before it can be changed."
@@ -165,7 +165,7 @@ enum ChatFileWriteToolError: Error, Equatable, Sendable {
             "old_string was not found, including with whitespace-tolerant matching."
         case .ambiguousMatch(let count):
             "old_string matched \(count) locations. Include more context or set replace_all=true."
-        case .permissionDenied: "Nativ does not have permission to modify this path."
+        case .permissionDenied: "Amsi Nativ does not have permission to modify this path."
         case .unexpectedFailure: "The file operation failed unexpectedly."
         }
     }

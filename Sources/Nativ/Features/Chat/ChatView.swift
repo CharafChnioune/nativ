@@ -626,7 +626,7 @@ private struct ChatProjectContextControls: View {
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
         panel.prompt = "Create Project"
-        panel.message = "Choose a folder Nativ can read and write for this project."
+        panel.message = "Choose a folder Amsi Nativ can read and write for this project."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { selectProject(try projects.createProject(directoryURL: url).id) }
         catch { setupError = error.localizedDescription }

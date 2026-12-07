@@ -221,7 +221,7 @@ private struct MCPServerRow: View {
             if case .authorizingGitHub(let code, let verificationURL) = state {
                 GitHubSetupCallout(
                     icon: "key.fill",
-                    title: "Authorize Nativ on GitHub",
+                    title: "Authorize Amsi Nativ on GitHub",
                     message: "Enter this one-time code on GitHub to continue.",
                     actionTitle: "Open GitHub",
                     actionIcon: "arrow.up.right",
@@ -252,7 +252,7 @@ private struct MCPServerRow: View {
                 GitHubSetupCallout(
                     icon: "folder.badge.plus",
                     title: "Choose Repository Access",
-                    message: "GitHub authorization is complete. Select which repositories Nativ can use. You can change this later on GitHub.",
+                    message: "GitHub authorization is complete. Select which repositories Amsi Nativ can use. You can change this later on GitHub.",
                     actionTitle: "Choose repositories",
                     actionIcon: "arrow.up.right",
                     destination: installationURL
@@ -528,7 +528,7 @@ private struct MCPServerEditor: View {
                     )
                         .legacyTextStyle(.code)
                         .textFieldStyle(.roundedBorder)
-                    Text("Paste the executable and any arguments on one line. Nativ launches it directly over stdio without invoking a shell.")
+                    Text("Paste the executable and any arguments on one line. Amsi Nativ launches it directly over stdio without invoking a shell.")
                         .legacyTextStyle(.supporting)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -643,7 +643,7 @@ private struct MCPServerEditor: View {
 
     private func validateJSON() {
         if decodedJSONServer() == nil {
-            jsonError = "Enter a valid Nativ MCP server JSON object."
+            jsonError = "Enter a valid Amsi Nativ MCP server JSON object."
         } else {
             jsonError = nil
         }

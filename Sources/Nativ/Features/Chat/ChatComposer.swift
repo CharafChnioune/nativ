@@ -1545,7 +1545,7 @@ private struct ChatAccessPicker: View {
             }
         }
         .accessibilityLabel("Tool access: \(selection.title)")
-        .help("Choose how Nativ asks for approval")
+        .help("Choose how Amsi Nativ asks for approval")
         .background {
             NativArrowlessPopoverPresenter(isPresented: $showsOptions, alignment: .leading, title: "Access level",
                                           anchorTogglesPresentation: true) {
@@ -1666,7 +1666,7 @@ private struct ChatAccessComparison: View {
                     .keyboardShortcut(.defaultAction)
             }
 
-            Text("When Nativ asks for approval in this chat.")
+            Text("When Amsi Nativ asks for approval in this chat.")
                 .legacyTextStyle(.supporting)
                 .foregroundStyle(.secondary)
 

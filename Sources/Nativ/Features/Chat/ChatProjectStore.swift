@@ -55,9 +55,9 @@ enum ChatProjectStoreError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidDirectory:
-            "Choose an existing folder that Nativ can read."
+            "Choose an existing folder that Amsi Nativ can read."
         case .directoryNotWritable:
-            "Choose a folder that Nativ can read and write."
+            "Choose a folder that Amsi Nativ can read and write."
         case .duplicateDirectory(let name):
             "That folder is already used by the project “\(name)”."
         case .projectNotFound:
@@ -121,7 +121,7 @@ struct ChatToolScope: Equatable, Sendable {
         guard isProject else { return nil }
         guard let rootPath else {
             return """
-                This chat belongs to a Nativ project, but its folder is currently unavailable. \
+                This chat belongs to an Amsi Nativ project, but its folder is currently unavailable. \
                 Do not claim to have read, searched, changed, or run commands in the project. \
                 Ask the user to locate the project folder in the sidebar if filesystem access is needed.
                 """
@@ -139,14 +139,14 @@ struct ChatToolScope: Equatable, Sendable {
         } ?? ""
         if projectToolsEnabled {
             return """
-                You are working in the Nativ project “\(name)”. Its workspace root is \
+                You are working in the Amsi Nativ project “\(name)”. Its workspace root is \
                 \(rootPath). Resolve relative file-tool paths from that root. Terminal commands start \
                 in that directory but are not otherwise filesystem-confined. Every terminal command \
                 still requires the user's approval.\(checkoutContext)
                 """
         }
         return """
-            This chat belongs to the Nativ project “\(name)” at \(rootPath), but project agentic \
+            This chat belongs to the Amsi Nativ project “\(name)” at \(rootPath), but project agentic \
             tools are disabled in Settings. Do not claim to have accessed the project filesystem.
             """
     }

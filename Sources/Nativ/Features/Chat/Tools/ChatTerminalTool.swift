@@ -24,7 +24,7 @@ enum ChatTerminalToolRegistry {
                     "cwd": .object([
                         "type": .string("string"),
                         "description": .string(
-                            "Optional working directory. Relative paths are resolved from Nativ's default working directory (the project root in a project chat, or the user's home directory otherwise)."
+                            "Optional working directory. Relative paths are resolved from Amsi Nativ's default working directory (the project root in a project chat, or the user's home directory otherwise)."
                         ),
                         "minLength": .number(1),
                     ]),

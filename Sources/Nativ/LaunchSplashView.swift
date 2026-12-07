@@ -129,7 +129,7 @@ struct LaunchSplashView: View {
         }
         .shadow(color: .black.opacity(0.45), radius: 12, y: 8)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("What's new in Nativ")
+        .accessibilityLabel("What's new in Amsi Nativ")
     }
 
     private var header: some View {
@@ -283,7 +283,7 @@ private struct LaunchSplashMedia: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Nativ chat with a webpage open beside it, showing \(feature.title.lowercased()).")
+        .accessibilityLabel("Amsi Nativ chat with a webpage open beside it, showing \(feature.title.lowercased()).")
     }
 }
 
