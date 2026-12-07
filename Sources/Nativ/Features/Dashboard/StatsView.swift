@@ -580,6 +580,8 @@ private struct UserActivityPanel: View {
                 .contentShape(shape)
                 .onHover { isHovered = $0 }
                 .help(help)
+                // One element: the hover bubble is a text inside this view, and a name that lands on a text overflows the stack.
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(help)
         }
     }

@@ -427,17 +427,21 @@ overflows, as soon as VoiceOver or another accessibility client reads a text tha
 after its first read (any page you navigate to). The name lands on a text when it is set:
 
 - on the text after a view modifier (`Text(x).fixedSize().accessibilityLabel(…)`);
-- on a `Label`;
+- on a `Label` or a `LabeledContent`;
 - on a stack, a group or a view of your own with a loose text inside, such as the content
-  of a settings row: the name is copied to every element in it.
+  of a settings row: the name is copied to every element in it;
+- on any view, also a button or a shape, that shows a text in an `overlay` or `background`
+  earlier in the same chain. A bubble that appears on hover counts: that crashed the
+  Dashboard whenever the pointer rested on a heatmap cell.
 
-Inside the label of a `Button` it is harmless, because the button is the element. Make the
+A name on a control is harmless for the text the control itself shows (the label of a
+`Button`, the title of a `Toggle` or `Picker`), because the control is the element. Make the
 view one element first (`.accessibilityElement(children: .ignore)`) or replace it
-(`.accessibilityRepresentation`). `.accessibilityValue`, `.accessibilityHint` and `.help` do
-not have this problem. `scripts/tests/test_accessibility_labels.py` fails on the first two
-forms and on a stack that holds a `Text`; a text hidden in a view of your own it cannot
-see. A decorative image is `Image(decorative:)`; otherwise it is read by the name of its
-asset.
+(`.accessibilityRepresentation`); a text with `.accessibilityHidden(true)` is out of reach
+too. `.accessibilityValue`, `.accessibilityHint` and `.help` do not have this problem.
+`scripts/tests/test_accessibility_labels.py` fails on these forms as far as one file shows
+them: a text inside a view of your own it cannot see. A decorative image is
+`Image(decorative:)`; otherwise it is read by the name of its asset.
 
 ## Media generation additions
 
