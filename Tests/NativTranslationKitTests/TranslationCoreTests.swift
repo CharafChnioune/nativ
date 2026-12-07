@@ -168,14 +168,6 @@ func frame(
   }
 }
 
-@Test func automaticDirectionRequiresMeasuredQualification() async throws {
-  let core = TranslationSession(backend: ControlledBackend())
-  var config = configuration()
-  config.directionMode = .automatic
-  await #expect(throws: TranslationFailure.self) { try await core.prepare(configuration: config) }
-  #expect(await core.snapshot().state == .failed)
-}
-
 @Test func interruptionKeepsWaitingTurnAndRejectsOldGenerationEvents() async throws {
   let backend = ControlledBackend()
   let session = TranslationSession(backend: backend)
@@ -935,7 +927,6 @@ private func completeForReplay(_ core: TranslationSession, backend: ControlledBa
   let preparations = await backend.preparations
   #expect(preparations.count == 2)
   #expect(preparations.last?.languagePair == .init(source: "nl", target: "en"))
-  #expect(preparations.last?.directionMode == .fixed)
   #expect(preparations.last?.provider == originalConfiguration.provider)
   #expect(preparations.last?.outputMode == originalConfiguration.outputMode)
   #expect(preparations.last?.source == originalConfiguration.source)

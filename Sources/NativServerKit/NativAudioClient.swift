@@ -42,7 +42,6 @@ public struct NativAudioTranscription: Decodable, Equatable, Sendable {
 
 public enum NativAudioSpeechError: Error, LocalizedError {
     case invalidResponse
-    case localSpeechIsolationUnavailable
     case httpStatus(Int, String)
     case emptyAudio
 
@@ -50,8 +49,6 @@ public enum NativAudioSpeechError: Error, LocalizedError {
         switch self {
         case .invalidResponse:
             "Invalid speech response"
-        case .localSpeechIsolationUnavailable:
-            "This local runtime does not enforce prepared speech assets. Restart the updated Amsi Nativ runtime before using translation speech."
         case .httpStatus(let statusCode, let body):
             NativServerErrorMessage.endpointFailure(
                 endpoint: "Speech endpoint",
@@ -70,26 +67,22 @@ public final class NativAudioClient: Sendable {
     private let session: URLSession
     private let timeout: TimeInterval
     private let decoder = JSONDecoder()
-    private let localOnly: Bool
 
     public init(
         baseURL: URL,
         apiKey: String? = nil,
         timeout: TimeInterval = 1_800,
-        sessionConfiguration: URLSessionConfiguration = .ephemeral,
-        localOnly: Bool = false
+        sessionConfiguration: URLSessionConfiguration = .ephemeral
     ) {
         self.baseURL = baseURL
         self.apiKey = apiKey
         self.timeout = timeout
-        self.localOnly = localOnly
 
         let configuration = sessionConfiguration
         configuration.timeoutIntervalForRequest = timeout
         configuration.timeoutIntervalForResource = timeout
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        if localOnly { NativLoopbackEndpoint.configure(configuration) }
-        session = URLSession(configuration: configuration, delegate: localOnly ? NativLocalOnlyRedirectDelegate() : nil, delegateQueue: nil)
+        session = URLSession(configuration: configuration)
     }
 
     deinit {
@@ -114,7 +107,6 @@ public final class NativAudioClient: Sendable {
         model: String,
         language: String? = nil
     ) async throws -> NativAudioTranscription {
-        if localOnly { try NativLoopbackEndpoint.validate(baseURL) }
         let request = makeURLRequest(
             audioData: audioData,
             fileName: fileName,
@@ -140,11 +132,8 @@ public final class NativAudioClient: Sendable {
         return transcription
     }
 
-    public func synthesize(text: String, model: String, language: String? = nil, referenceAudioPath: String? = nil,
-                           voice: String? = nil, referenceText: String? = nil, speechTokenizerPath: String? = nil) async throws -> Data {
-        if localOnly { try await verifyLocalSpeechIsolation(requiresPinnedAssets: speechTokenizerPath != nil) }
-        let request = try makeSpeechURLRequest(text: text, model: model, language: language, referenceAudioPath: referenceAudioPath,
-                                              voice: voice, referenceText: referenceText, speechTokenizerPath: speechTokenizerPath)
+    public func synthesize(text: String, model: String, language: String? = nil) async throws -> Data {
+        let request = try makeSpeechURLRequest(text: text, model: model, language: language)
         let (data, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw NativAudioSpeechError.invalidResponse
@@ -161,29 +150,7 @@ public final class NativAudioClient: Sendable {
         return data
     }
 
-    /// This read-only preflight sends no speech and fails closed for older runtimes.
-    public func verifyLocalSpeechIsolation(requiresPinnedAssets: Bool = false) async throws {
-        try NativLoopbackEndpoint.validate(baseURL)
-        var request = URLRequest(url: baseURL.appendingPathComponent("nativ/translation-capabilities"))
-        request.timeoutInterval = min(timeout, 10)
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        NativServerAuthorization.authorize(&request, apiKey: apiKey)
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-              let capabilities = try? JSONDecoder().decode(LocalSpeechCapabilities.self, from: data),
-              capabilities.local_speech_assets_policy == 1,
-              !requiresPinnedAssets || capabilities.pinned_speech_assets_policy == 1 else {
-            throw NativAudioSpeechError.localSpeechIsolationUnavailable
-        }
-    }
-    private struct LocalSpeechCapabilities: Decodable {
-        let local_speech_assets_policy: Int
-        let pinned_speech_assets_policy: Int?
-    }
-
-    func makeSpeechURLRequest(text: String, model: String, language: String? = nil, referenceAudioPath: String? = nil,
-                              voice: String? = nil, referenceText: String? = nil, speechTokenizerPath: String? = nil) throws -> URLRequest {
-        if localOnly { try NativLoopbackEndpoint.validate(baseURL) }
+    func makeSpeechURLRequest(text: String, model: String, language: String? = nil) throws -> URLRequest {
         var request = URLRequest(url: baseURL.appendingPathComponent("v1/audio/speech"))
         request.httpMethod = "POST"
         request.timeoutInterval = timeout
@@ -191,9 +158,7 @@ public final class NativAudioClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("audio/wav", forHTTPHeaderField: "Accept")
         NativServerAuthorization.authorize(&request, apiKey: apiKey)
-        request.httpBody = try JSONEncoder().encode(SpeechRequest(model: model, input: text, lang_code: language,
-            ref_audio: referenceAudioPath, voice: voice, ref_text: referenceText,
-            nativ_speech_tokenizer_path: speechTokenizerPath, nativ_local_only: localOnly ? true : nil))
+        request.httpBody = try JSONEncoder().encode(SpeechRequest(model: model, input: text, lang_code: language))
         return request
     }
 
@@ -201,11 +166,6 @@ public final class NativAudioClient: Sendable {
         let model: String
         let input: String
         let lang_code: String?
-        let ref_audio: String?
-        let voice: String?
-        let ref_text: String?
-        let nativ_speech_tokenizer_path: String?
-        let nativ_local_only: Bool?
         let response_format = "wav"
         let stream = false
     }

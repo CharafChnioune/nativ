@@ -34,7 +34,6 @@ import mlx_vlm.server as base
 import mlx_vlm.server.cli as base_cli
 import mlx_vlm.server.generation as base_generation
 import mlx_vlm.server.openai as base_openai
-from nativ_translation_local import install as install_translation_local_assets
 
 
 def safe_failure_code(error: BaseException | None = None, status: int | None = None) -> str:
@@ -1612,7 +1611,6 @@ def install_speech_preload() -> None:
 install_model_load_progress()
 # Without this a question asked after a picture was indexed is compared through a distorted vector.
 install_fork_feature("embedding-positions", install_embedding_positions)
-install_fork_feature("translation", lambda: install_translation_local_assets(base))
 install_runtime_settings_overlay()
 install_metrics_overlay()
 

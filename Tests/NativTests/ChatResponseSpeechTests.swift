@@ -47,6 +47,29 @@ final class NativAudioSpeechClientTests: XCTestCase {
         }
     }
 
+    func testSpeechLanguageIsSentAsLangCodeOnlyWhenGiven() throws {
+        let client = NativAudioClient(baseURL: try XCTUnwrap(URL(string: "http://127.0.0.1:8181")))
+        func body(_ language: String?) throws -> [String: Any] {
+            let request = try client.makeSpeechURLRequest(text: "Drie, niet vier.", model: "local/chatterbox", language: language)
+            return try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
+        }
+        XCTAssertEqual(try body("nl")["lang_code"] as? String, "nl")
+        XCTAssertNil(try body(nil)["lang_code"])
+    }
+
+    func testTranscriptionAlwaysAsksToTranscribeAndSendsALanguageOnlyWhenGiven() throws {
+        let client = NativAudioClient(baseURL: try XCTUnwrap(URL(string: "http://127.0.0.1:8181")))
+        func body(_ language: String?) throws -> String {
+            let request = client.makeURLRequest(audioData: Data([0, 0]), fileName: "utterance.wav", model: "local/whisper",
+                                                language: language, boundary: "test")
+            return String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self)
+        }
+        XCTAssertTrue(try body("nl").contains("name=\"language\"\r\n\r\nnl\r\n"))
+        XCTAssertFalse(try body(nil).contains("name=\"language\""))
+        // Never Whisper's "translate" task, which would answer in English.
+        for language in ["nl", nil] { XCTAssertTrue(try body(language).contains("name=\"task\"\r\n\r\ntranscribe\r\n")) }
+    }
+
     private func client(host: String) throws -> NativAudioClient {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [SpeechURLProtocol.self]

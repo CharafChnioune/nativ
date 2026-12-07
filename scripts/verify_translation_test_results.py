@@ -6,7 +6,7 @@ import subprocess
 
 REQUIRED = {"LFM3BackendTests", "TranslationContentGuardTests", "TranslationModelStoreTests", "TranslationRuntimeTests", "AudioSessionCoordinatorTests",
             "TranslationAudioTests", "LiveTranslationIntegrationTests", "SoftwareUpdaterTests",
-            "TranslationLocalTransportTests", "TranslationOmniCatalogTests",
+            "TranslationOmniCatalogTests",
             "TranslationResourceAssessmentTests", "TranslationHostOperationGateTests",
             "TranslationDownloadReservationsTests",
             "GenerationPersistenceTests", "GenerationAudioCoordinationTests", "MusicPresentationStateTests",

@@ -639,7 +639,7 @@ final class LiveTranslationCoordinator: ObservableObject {
                 status = String(localized: "Incomplete input. Retry within 30 seconds or repeat after Resume.")
                 await capture.stopAndWait(); await systemCapture.stopAndWait()
             } else { throw failure }
-        case .directionSelected, .contextRolledOver: break
+        case .contextRolledOver: break
         }
     }
     private func beginSpeakerPause() {
