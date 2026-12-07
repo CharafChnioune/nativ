@@ -184,7 +184,7 @@ struct ControlPanelRecentSession: Identifiable, Equatable {
 
     init(generation session: GenerationSession) {
         id = .generation(storeID: session.storeID, modality: session.modality.rawValue, sessionID: session.id)
-        title = session.title.isEmpty ? "Untitled" : session.title
+        title = session.title.isEmpty ? String(localized: "Untitled") : session.title
         createdAt = Date(timeIntervalSince1970: session.createdAt)
         updatedAt = Date(timeIntervalSince1970: session.updatedAt)
         pinned = false; pinnedOrder = nil; sessionOrder = nil; projectID = nil; scheduledTaskID = nil
@@ -233,11 +233,11 @@ struct ControlPanelRecentSession: Identifiable, Equatable {
     var badgeLabel: String? {
         switch id {
         case .chat:
-            scheduledTaskID == nil ? nil : "Scheduled task"
+            scheduledTaskID == nil ? nil : String(localized: "Scheduled task")
         case .imageGeneration:
-            "Image session"
+            String(localized: "Image session")
         case .generation(_, let modality, _):
-            modality == "music" ? "Music session" : "Video session"
+            modality == "music" ? String(localized: "Music session") : String(localized: "Video session")
         }
     }
 

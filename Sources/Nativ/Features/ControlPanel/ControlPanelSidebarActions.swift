@@ -175,12 +175,12 @@ extension ControlPanelView {
     }
 
     var bulkDeleteDescription: String {
-        let base = "The selected chats and their managed worktrees and branches are permanently deleted. You’ll be asked before discarding uncommitted files or unmerged commits."
+        let base = String(localized: "The selected chats and their managed worktrees and branches are permanently deleted. You’ll be asked before discarding uncommitted files or unmerged commits.")
         let includesScheduledRun = selectedChats.contains { $0.scheduledTaskID != nil }
         guard includesScheduledRun else {
             return base
         }
-        return "\(base) Linked scheduled tasks and their run records are kept."
+        return base + " " + String(localized: "Linked scheduled tasks and their run records are kept.")
     }
 
     var hasSelectedChats: Bool {
@@ -194,7 +194,7 @@ extension ControlPanelView {
 
     var bulkSelectionTitle: String {
         let count = selectedRecentIDs.count
-        return count == 0 ? "Select items" : "\(count) selected"
+        return count == 0 ? String(localized: "Select items") : String(localized: "\(count) selected")
     }
 
     func bulkTogglePinSelected() {

@@ -317,7 +317,7 @@ private final class ModelMenuSectionHeaderView: NSView {
         super.init(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
 
         let title = NSMutableAttributedString(
-            string: "Installed ",
+            string: String(localized: "Installed "),
             attributes: [
                 .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
                 .foregroundColor: NSColor.labelColor,
@@ -325,7 +325,7 @@ private final class ModelMenuSectionHeaderView: NSView {
         )
         title.append(
             NSAttributedString(
-                string: "models",
+                string: String(localized: "models"),
                 attributes: [
                     .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
                     .foregroundColor: NSColor.controlAccentColor,
@@ -503,7 +503,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
         guard WelcomePreferences.hasCompleted else {
             let setupItem = NSMenuItem(
-                title: "Finish Setup…",
+                title: String(localized: "Finish Setup…"),
                 action: #selector(openWelcomeFromMenu(_:)),
                 keyEquivalent: ""
             )
@@ -513,7 +513,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             menu.addItem(.separator())
 
             let quitMenuItem = NSMenuItem(
-                title: "Quit",
+                title: String(localized: "Quit"),
                 action: #selector(quit(_:)),
                 keyEquivalent: "q"
             )
@@ -534,7 +534,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         } else {
             let statusMenuItem = NSMenuItem(
                 title: model.isRunning
-                    ? model.unavailableMetricsText : "Amsi Nativ Server is Not Running",
+                    ? model.unavailableMetricsText : String(localized: "Amsi Nativ Server is Not Running"),
                 action: nil,
                 keyEquivalent: ""
             )
@@ -548,7 +548,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let serverActionMenuItem = NSMenuItem(
-            title: model.isRunning ? "Stop Server" : "Start Server",
+            title: model.isRunning ? String(localized: "Stop Server") : String(localized: "Start Server"),
             action: #selector(toggleServerFromMenu(_:)),
             keyEquivalent: "s"
         )
@@ -562,7 +562,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let dashboardMenuItem = NSMenuItem(
-            title: "Dashboard…",
+            title: String(localized: "Dashboard…"),
             action: #selector(openDashboardFromMenu(_:)),
             keyEquivalent: ""
         )
@@ -574,7 +574,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             extensionID: NativExtensionManager.voiceDictationID
         ) {
             let audioMenuItem = NSMenuItem(
-                title: "Audio…",
+                title: String(localized: "Audio…"),
                 action: #selector(openAudioFromMenu(_:)),
                 keyEquivalent: ""
             )
@@ -584,7 +584,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         }
 
         let systemMenuItem = NSMenuItem(
-            title: "System…",
+            title: String(localized: "System…"),
             action: #selector(openSystemFromMenu(_:)),
             keyEquivalent: ""
         )
@@ -596,7 +596,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(systemMenuItem)
 
         let modelsMenuItem = NSMenuItem(
-            title: "Models…",
+            title: String(localized: "Models…"),
             action: #selector(openModelsFromMenu(_:)),
             keyEquivalent: ","
         )
@@ -609,7 +609,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             extensionID: NativExtensionManager.voiceDictationID
         ) {
             let recordingsMenuItem = NSMenuItem(
-                title: "Show Voice Recordings",
+                title: String(localized: "Show Voice Recordings"),
                 action: #selector(openVoiceRecordingsFromMenu(_:)),
                 keyEquivalent: ""
             )
@@ -621,7 +621,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let quitMenuItem = NSMenuItem(
-            title: "Quit",
+            title: String(localized: "Quit"),
             action: #selector(quit(_:)),
             keyEquivalent: "q"
         )
@@ -665,7 +665,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private func refreshVisibleMenuState() {
         modelMenuItem?.title = modelMenuTitle
         modelMenuItem?.submenu = makeModelSubmenu()
-        serverActionMenuItem?.title = model.isRunning ? "Stop Server" : "Start Server"
+        serverActionMenuItem?.title = model.isRunning ? String(localized: "Stop Server") : String(localized: "Start Server")
         serverActionMenuItem?.image = menuIcon(
             model.isRunning ? "stop.circle" : "play.circle",
             description: model.isRunning ? "Stop server" : "Start server"
@@ -689,13 +689,13 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
         if model.inferenceActivityInProgress {
             submenu.addItem(disabledMenuItem(
-                "Models can’t be changed while a response is being generated."
+                String(localized: "Models can’t be changed while a response is being generated.")
             ))
             return submenu
         }
 
         if model.isModelLoading {
-            submenu.addItem(disabledMenuItem(model.modelLoadingStatusText ?? "Loading model…"))
+            submenu.addItem(disabledMenuItem(model.modelLoadingStatusText ?? String(localized: "Loading model…")))
             return submenu
         }
 
@@ -716,7 +716,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             submenu.addItem(.separator())
         }
 
-        submenu.addItem(modelOptionMenuItem(title: "Load on Demand", modelID: nil))
+        submenu.addItem(modelOptionMenuItem(title: String(localized: "Load on Demand"), modelID: nil))
 
         let selectedModelID = model.settings.normalized().languageModelID
         let pickerModels = localModels.filter { localModel in
@@ -745,17 +745,17 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         if pickerModels.isEmpty, selectedModelID == nil {
             let message =
                 modelScanInProgress
-                ? "Scanning for local models…"
+                ? String(localized: "Scanning for local models…")
                 : modelScanError
                     ?? (localModels.isEmpty
-                        ? "No local models found"
-                        : "No language models found")
+                        ? String(localized: "No local models found")
+                        : String(localized: "No language models found"))
             submenu.addItem(disabledMenuItem(message))
         }
 
         submenu.addItem(.separator())
         let refreshItem = NSMenuItem(
-            title: modelScanInProgress ? "Refreshing Models…" : "Refresh Models",
+            title: modelScanInProgress ? String(localized: "Refreshing Models…") : String(localized: "Refresh Models"),
             action: #selector(refreshModelsFromMenu(_:)),
             keyEquivalent: ""
         )
@@ -818,7 +818,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     private var selectedModelMenuTitle: String {
         guard let modelID = model.settings.normalized().languageModelID else {
-            return "On demand"
+            return String(localized: "On demand")
         }
         let shortName = modelID.split(separator: "/").last.map(String.init) ?? modelID
         return NativFormatting.truncateModelName(shortName, maxLength: 28)
@@ -827,14 +827,14 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private var modelMenuTitle: String {
         if model.isModelLoading {
             if let percentage = model.modelLoadingPercentageText {
-                return "Model: Loading \(percentage)"
+                return String(localized: "Model: Loading \(percentage)")
             }
-            return "Model: Loading…"
+            return String(localized: "Model: Loading…")
         }
         if model.modelLoadFailure != nil {
-            return "Model: Load failed"
+            return String(localized: "Model: Load failed")
         }
-        return "Model: \(selectedModelMenuTitle)"
+        return String(localized: "Model: \(selectedModelMenuTitle)")
     }
 
     private func modelDisplayName(_ modelID: String) -> String {
@@ -844,7 +844,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     private func missingModelMenuLabel(_ modelID: String) -> String {
         let shortName = modelID.split(separator: "/").last.map(String.init) ?? modelID
-        return "\(NativFormatting.truncateModelName(shortName, maxLength: 34))  ·  Not found"
+        return String(localized: "\(NativFormatting.truncateModelName(shortName, maxLength: 34))  ·  Not found")
     }
 
     private func modelDetails(_ localModel: LocalModel) -> String {
@@ -861,35 +861,35 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         if let contextSize = localModel.contextSize {
             details.append("\(compactContextSize(contextSize)) ctx")
         }
-        return details.isEmpty ? "Model details unavailable" : details.joined(separator: " · ")
+        return details.isEmpty ? String(localized: "Model details unavailable") : details.joined(separator: " · ")
     }
 
     private func modelMenuTooltip(_ localModel: LocalModel) -> String {
         var lines = [localModel.repoID]
         if let provider = localModel.provider {
-            lines.append("Provider: \(provider.displayName)")
+            lines.append(String(localized: "Provider: \(provider.displayName)"))
         }
         if let parameterSize = localModel.parameterSizeLabel {
-            lines.append("Parameters: \(parameterSize)")
+            lines.append(String(localized: "Parameters: \(parameterSize)"))
         }
         if let quantization = localModel.quantizationLabel {
-            lines.append("Quantization: \(quantization)")
+            lines.append(String(localized: "Quantization: \(quantization)"))
         }
         if let sizeBytes = localModel.sizeBytes {
             lines.append(
-                "Size: \(ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file))")
+                String(localized: "Size: \(ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file))"))
         }
         if let contextSize = localModel.contextSize {
             let formatted = NumberFormatter.localizedString(
                 from: NSNumber(value: contextSize), number: .decimal)
-            lines.append("Context: \(formatted) tokens")
+            lines.append(String(localized: "Context: \(formatted) tokens"))
         }
         if !localModel.capabilities.isEmpty {
             let capabilities = localModel.capabilities
                 .map(\.displayName)
                 .sorted()
                 .joined(separator: ", ")
-            lines.append("Capabilities: \(capabilities)")
+            lines.append(String(localized: "Capabilities: \(capabilities)"))
         }
         if let memoryEstimate = localModel.memoryEstimate() {
             lines.append(memoryEstimate.compatibilityLabel)
@@ -970,7 +970,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         let submenu = NSMenu()
 
         guard model.isRunning else {
-            submenu.addItem(disabledMenuItem("Server is off"))
+            submenu.addItem(disabledMenuItem(String(localized: "Server is off")))
             return submenu
         }
 
@@ -979,19 +979,19 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             return submenu
         }
 
-        addSection("Session", entries: NativStats.sessionEntries(metrics), to: submenu)
+        addSection(String(localized: "Session"), entries: NativStats.sessionEntries(metrics), to: submenu)
 
         submenu.addItem(.separator())
-        addSection("All-Time", entries: NativStats.allTimeEntries(model.allTimeStats), to: submenu)
+        addSection(String(localized: "All-Time"), entries: NativStats.allTimeEntries(model.allTimeStats), to: submenu)
 
         if let latest = metrics.latest {
             submenu.addItem(.separator())
             addSection(
-                "Latest Request", entries: NativStats.latestRequestEntries(latest), to: submenu)
+                String(localized: "Latest Request"), entries: NativStats.latestRequestEntries(latest), to: submenu)
         }
 
         submenu.addItem(.separator())
-        addSection("Runtime", entries: NativStats.runtimeEntries(metrics.server), to: submenu)
+        addSection(String(localized: "Runtime"), entries: NativStats.runtimeEntries(metrics.server), to: submenu)
 
         return submenu
     }
@@ -1018,6 +1018,8 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     private func makeAlignedStatsItem(label: String, value: String, tooltip: String?) -> NSMenuItem
     {
+        // The issue report reads the same labels in English, so they are translated here, where they are shown.
+        let label = label.uiLocalized, tooltip = tooltip?.uiLocalized
         let item = NSMenuItem(title: "\(label): \(value)", action: nil, keyEquivalent: "")
         item.isEnabled = false
         item.toolTip = tooltip
@@ -1213,10 +1215,10 @@ private struct SessionStatsContainerView: View {
                     isHighlighted: highlightState.isHighlighted,
                     section: section,
                     statusText: model.modelLoadFailure != nil
-                        ? "Load failed"
+                        ? String(localized: "Load failed")
                         : model.settings.normalized().languageModelID == nil
-                            ? "Starting server…"
-                            : model.modelLoadingStatusText ?? "Loading model…",
+                            ? String(localized: "Starting server…")
+                            : model.modelLoadingStatusText ?? String(localized: "Loading model…"),
                     failure: model.modelLoadFailure
                 )
             }
@@ -1270,7 +1272,8 @@ private struct SessionStatsMenuView: View {
     }
 
     private var displayModelSubtitle: String? {
-        let subtitle = displayModel == "None" ? "On demand" : displayModel
+        // The name is compared as data below; only what is shown is translated.
+        let subtitle = (displayModel == "None" ? "On demand" : displayModel).uiLocalized
         return NativFormatting.truncateModelName(subtitle, maxLength: 24)
     }
 
@@ -1364,7 +1367,7 @@ private struct SessionStatsMenuView: View {
                     ProgressView()
                         .controlSize(.small)
                         .tint(primaryTextColor)
-                    Text(loadingStatusText ?? "Loading model…")
+                    Text(loadingStatusText ?? String(localized: "Loading model…"))
                         .font(.headline)
                 }
             }
@@ -1397,12 +1400,12 @@ private struct SessionStatsMenuView: View {
 
             HStack(spacing: 16) {
                 tokenBreakdown(
-                    "Prompt",
+                    String(localized: "Prompt"),
                     value: metrics.summary.promptTokensTotal,
                     color: accent
                 )
                 tokenBreakdown(
-                    "Generated",
+                    String(localized: "Generated"),
                     value: metrics.summary.generatedTokensTotal,
                     color: generatedAccent
                 )
@@ -1441,7 +1444,7 @@ private struct SessionStatsMenuView: View {
         HStack(alignment: .firstTextBaseline) {
             metric(
                 "Latest request",
-                "\(formatted(latest.promptTokens + latest.generatedTokens)) tokens"
+                String(localized: "\(formatted(latest.promptTokens + latest.generatedTokens)) tokens")
             )
             Spacer(minLength: 8)
             metric(
@@ -1459,7 +1462,7 @@ private struct SessionStatsMenuView: View {
     }
 
     private func metric(
-        _ label: String,
+        _ label: LocalizedStringKey,
         _ value: String,
         alignment: HorizontalAlignment = .leading
     ) -> some View {
@@ -1497,7 +1500,7 @@ private struct SessionStatsLoadingMenuView: View {
     }
 
     private var modelSubtitle: String? {
-        return NativFormatting.truncateModelName(modelName, maxLength: 20)
+        return NativFormatting.truncateModelName(modelName.uiLocalized, maxLength: 20)
     }
 
     private var modelIndicatorColor: Color {
@@ -1564,11 +1567,11 @@ private struct SessionStatsLoadingMenuView: View {
         .accessibilityLabel(
             section == .header
                 ? failure == nil
-                    ? "Amsi Nativ Server is loading \(modelName)"
-                    : "Amsi Nativ Server could not load \(modelName)"
+                    ? String(localized: "Amsi Nativ Server is loading \(modelName)")
+                    : String(localized: "Amsi Nativ Server could not load \(modelName)")
                 : failure == nil
-                    ? "Waiting for session statistics"
-                    : failure?.message ?? "Model loading failed")
+                    ? String(localized: "Waiting for session statistics")
+                    : failure?.message ?? String(localized: "Model loading failed"))
     }
 
     private var header: some View {
@@ -1730,6 +1733,6 @@ private struct SessionActivityPlot: View {
         let promptTokens = plottedValues.reduce(0) { $0 + $1.promptTokens }
         let generatedTokens = plottedValues.reduce(0) { $0 + $1.generatedTokens }
         return
-            "\(promptTokens) prompt and \(generatedTokens) generated tokens over the last 10 minutes"
+            String(localized: "\(promptTokens) prompt and \(generatedTokens) generated tokens over the last 10 minutes")
     }
 }

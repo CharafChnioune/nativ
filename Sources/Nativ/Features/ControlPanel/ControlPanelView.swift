@@ -218,7 +218,7 @@ struct ControlPanelView: View {
                 .frame(width: 0, height: 0)
         }
         .alert(
-            chatImportAlert?.title ?? "Import Chat",
+            chatImportAlert?.title ?? String(localized: "Import Chat"),
             isPresented: Binding(
                 get: { chatImportAlert != nil },
                 set: { if !$0 { chatImportAlert = nil } }
@@ -330,7 +330,7 @@ struct ControlPanelView: View {
             }
             .keyboardShortcut(.defaultAction)
         } message: {
-            Text(contentState.launchAtLoginErrorMessage ?? "An unknown error occurred.")
+            Text(contentState.launchAtLoginErrorMessage ?? String(localized: "An unknown error occurred."))
         }
     }
 
@@ -376,7 +376,7 @@ struct ControlPanelView: View {
 
     private func controlPanelTopButton(
         systemName: String,
-        help: String,
+        help: LocalizedStringKey,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {

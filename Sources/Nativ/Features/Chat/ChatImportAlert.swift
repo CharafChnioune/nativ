@@ -25,28 +25,28 @@ enum ChatImportAlert: Identifiable, Equatable {
     var title: String {
         switch self {
         case .originalModel:
-            "Original model"
+            String(localized: "Original model")
         case .switchModel:
-            "Switch models?"
+            String(localized: "Switch models?")
         case .modelMissing:
-            "Model required"
+            String(localized: "Model required")
         case .contextExceeded:
-            "Chat is too long to continue"
+            String(localized: "Chat is too long to continue")
         case .failed:
-            "Couldn’t import chat"
+            String(localized: "Couldn’t import chat")
         }
     }
 
     var message: String {
         switch self {
         case let .originalModel(modelID):
-            "This chat was created with \(modelID). You can continue with it or choose another downloaded model."
+            String(localized: "This chat was created with \(modelID). You can continue with it or choose another downloaded model.")
         case let .switchModel(modelID):
-            "This chat was created with \(modelID). You can switch to it or continue with any downloaded model."
+            String(localized: "This chat was created with \(modelID). You can switch to it or continue with any downloaded model.")
         case let .modelMissing(modelID):
-            "This chat was created with \(modelID), which is not downloaded. You can find it in Models or continue with another downloaded model."
+            String(localized: "This chat was created with \(modelID), which is not downloaded. You can find it in Models or continue with another downloaded model.")
         case let .contextExceeded(modelID, tokenCount, contextWindow):
-            "This chat uses \(tokenCount) tokens, which exceeds \(modelID)’s \(contextWindow)-token context window. You can view it, but not continue it."
+            String(localized: "This chat uses \(tokenCount) tokens, which exceeds \(modelID)’s \(contextWindow)-token context window. You can view it, but not continue it.")
         case let .failed(message):
             message
         }

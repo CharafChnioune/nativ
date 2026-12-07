@@ -98,10 +98,7 @@ extension ControlPanelView {
             if case .chat(let id) = recent.selection, chat.sessions.contains(where: { $0.id == id && $0.worktree != nil }) {
                 Text("“\(recent.title)” will be permanently deleted. Its worktree will be saved in Settings > Recently deleted worktrees before the checkout and branch are removed. Ignored files require confirmation and aren’t saved. The local project folder will be kept.")
             } else if recent.scheduledTaskID != nil {
-                Text(
-                    "“\(recent.title)” will be permanently deleted. "
-                        + "The scheduled task and its run record will be kept."
-                )
+                Text("“\(recent.title)” will be permanently deleted. The scheduled task and its run record will be kept.")
             } else {
                 Text("“\(recent.title)” will be permanently deleted.")
             }
@@ -154,7 +151,7 @@ extension ControlPanelView {
                 projectErrorMessage = nil
             }
         } message: {
-            Text(projectErrorMessage ?? "The project could not be updated.")
+            Text(projectErrorMessage ?? String(localized: "The project could not be updated."))
         }
         .alert("Couldn’t delete chat", isPresented: Binding(
             get: { chatDeletionErrorMessage != nil },
@@ -162,7 +159,7 @@ extension ControlPanelView {
         )) {
             Button("OK", role: .cancel) { chatDeletionErrorMessage = nil }
         } message: {
-            Text(chatDeletionErrorMessage ?? "The chat and its remaining worktree data have been kept. Try again.")
+            Text(chatDeletionErrorMessage ?? String(localized: "The chat and its remaining worktree data have been kept. Try again."))
         }
     }
 
@@ -242,7 +239,7 @@ extension ControlPanelView {
     }
 
     func sidebarChatAction(
-        _ title: String,
+        _ title: LocalizedStringKey,
         systemImage: String,
         action: @escaping () -> Void
     ) -> some View {
@@ -261,7 +258,7 @@ extension ControlPanelView {
             applySidebarSelection(selection)
         } label: {
             HStack(spacing: 8) {
-                Label(tab.rawValue, systemImage: tab.systemImage)
+                Label(tab.rawValue.uiLocalized, systemImage: tab.systemImage)
                     .labelStyle(SidebarNavigationLabelStyle())
                 Spacer(minLength: 0)
                 if tab == .extensions, !isExtensionsBadgeDismissed {
@@ -299,7 +296,7 @@ extension ControlPanelView {
         return Button {
             applySidebarSelection(selection)
         } label: {
-            Label(contribution.title, systemImage: contribution.systemImage)
+            Label(contribution.title.uiLocalized, systemImage: contribution.systemImage)
                 .labelStyle(SidebarNavigationLabelStyle())
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)

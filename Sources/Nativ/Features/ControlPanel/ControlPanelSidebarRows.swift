@@ -82,8 +82,8 @@ struct ControlPanelRecentSessionRow: View {
                                     RoundedRectangle(cornerRadius: 4, style: .continuous)
                                         .fill(Color.secondary.opacity(0.1))
                                 )
-                                .help(recent.badgeLabel ?? "Session")
-                                .accessibilityLabel(recent.badgeLabel ?? "Session")
+                                .help(recent.badgeLabel ?? String(localized: "Session"))
+                                .accessibilityLabel(recent.badgeLabel ?? String(localized: "Session"))
                         }
 
                         Text(recent.title)
@@ -328,7 +328,7 @@ struct ControlPanelProjectHeaderView: View {
                 Label("Remove Project", systemImage: "trash")
             }
         }
-        .help(isAvailable ? project.rootPath : "Project folder unavailable: \(project.rootPath)")
+        .help(isAvailable ? project.rootPath : String(localized: "Project folder unavailable: \(project.rootPath)"))
     }
 
     private var folderIcon: some View {
