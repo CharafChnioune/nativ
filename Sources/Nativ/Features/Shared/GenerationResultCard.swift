@@ -21,18 +21,18 @@ struct GenerationResultCard: View {
     }
     private var deploymentTitle: String {
         switch job.profile["deployment"]?.stringValue {
-        case "local": "Local · Amsi Nativ server"
-        case "remote_gpu": "Remote GPU"
-        case "hosted": "Hosted provider"
-        default: "Deployment unavailable"
+        case "local": String(localized: "Local · Amsi Nativ server")
+        case "remote_gpu": String(localized: "Remote GPU")
+        case "hosted": String(localized: "Hosted provider")
+        default: String(localized: "Deployment unavailable")
         }
     }
     private var active: Bool { playback.activeID == job.storeID + ":" + (job.assetID ?? "") }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(job.request["prompt"]?.stringValue ?? "Generation").font(.body).textSelection(.enabled)
+            Text(job.request["prompt"]?.stringValue ?? String(localized: "Generation")).font(.body).textSelection(.enabled)
             HStack {
-                Text(job.profile["display_name"]?.stringValue ?? job.request["model"]?.stringValue ?? "Model").font(.caption.weight(.semibold))
+                Text(job.profile["display_name"]?.stringValue ?? job.request["model"]?.stringValue ?? String(localized: "Model")).font(.caption.weight(.semibold))
                 Spacer()
                 Text(deploymentTitle).font(.caption).foregroundStyle(.secondary)
             }
@@ -40,7 +40,7 @@ struct GenerationResultCard: View {
             DisclosureGroup("Generation details", isExpanded: $showsDetails) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Job \(job.jobID)").textSelection(.enabled)
-                    Text("\(job.state.rawValue) · \(job.stage.replacingOccurrences(of: "_", with: " "))")
+                    Text("\(job.state.rawValue.uiLocalized) · \(job.stage.replacingOccurrences(of: "_", with: " ").uiLocalized)")
                     if let lyrics = job.request["lyrics"]?.stringValue, !lyrics.isEmpty { Text(lyrics).textSelection(.enabled) }
                     if let generated = asset?.metadata["provider_reported"]?.objectValue?["generated_lyrics"]?.stringValue, !generated.isEmpty {
                         Text("Generated lyrics").font(.caption.weight(.semibold))
@@ -131,12 +131,12 @@ struct GenerationResultCard: View {
                 Text(GenerationPresentation.status(job)).foregroundStyle(job.error == nil ? Color.secondary : .orange)
             }
             if let progress = job.progress, progress.isFinite, (0...1).contains(progress), !job.state.isTerminal {
-                ProgressView(value: progress).accessibilityLabel("\(job.stage) progress")
+                ProgressView(value: progress).accessibilityLabel("\(job.stage.replacingOccurrences(of: "_", with: " ").uiLocalized) progress")
             }
             if !job.state.isTerminal {
                 HStack(spacing: 4) { Text("Submitted"); Text(Date(timeIntervalSince1970: job.createdAt), style: .relative); Text("ago") }.font(.caption).foregroundStyle(.secondary)
             }
-            if let error = job.error { Text(error.message).font(.callout).foregroundStyle(.orange).textSelection(.enabled) }
+            if let error = job.error { Text(error.message.uiLocalized).font(.callout).foregroundStyle(.orange).textSelection(.enabled) }
             if job.state == .submissionUnknown || unresolvedReservation {
                 Text("The provider may still be working and charging your account. This request will not be automatically submitted again.").font(.caption).foregroundStyle(.secondary)
             }
@@ -171,18 +171,18 @@ struct GenerationResultCard: View {
 enum GenerationPresentation {
     static func status(_ job: GenerationJob) -> String {
         switch job.state {
-        case .queued: return job.stage == "waiting_for_memory" ? "Waiting for memory" : "Queued · waiting for compute"
-        case .recoveryHold: return "Waiting for Resume after restart"
-        case .preparing: return "Preparing model"
-        case .running: return job.stage.replacingOccurrences(of: "_", with: " ").capitalized
-        case .finalizing: return job.modality == .music ? "Validating and writing audio" : "Encoding and importing video"
-        case .retrievalPending: return "Existing generation · retrieval needs attention"
-        case .succeeded: return "Completed"
-        case .cancelRequested: return "Cancellation requested"
-        case .cancelled: return job.remoteReservation == "reserved" ? "Observation cancelled · provider stop unconfirmed" : "Cancelled"
-        case .interrupted: return "Interrupted · Regenerate creates a new job"
-        case .failed: return "Generation failed"
-        case .submissionUnknown: return "Remote outcome is uncertain"
+        case .queued: return job.stage == "waiting_for_memory" ? String(localized: "Waiting for memory") : String(localized: "Queued · waiting for compute")
+        case .recoveryHold: return String(localized: "Waiting for Resume after restart")
+        case .preparing: return String(localized: "Preparing model")
+        case .running: return job.stage.replacingOccurrences(of: "_", with: " ").capitalized.uiLocalized
+        case .finalizing: return job.modality == .music ? String(localized: "Validating and writing audio") : String(localized: "Encoding and importing video")
+        case .retrievalPending: return String(localized: "Existing generation · retrieval needs attention")
+        case .succeeded: return String(localized: "Completed")
+        case .cancelRequested: return String(localized: "Cancellation requested")
+        case .cancelled: return job.remoteReservation == "reserved" ? String(localized: "Observation cancelled · provider stop unconfirmed") : String(localized: "Cancelled")
+        case .interrupted: return String(localized: "Interrupted · Regenerate creates a new job")
+        case .failed: return String(localized: "Generation failed")
+        case .submissionUnknown: return String(localized: "Remote outcome is uncertain")
         }
     }
 }

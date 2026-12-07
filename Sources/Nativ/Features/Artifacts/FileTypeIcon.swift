@@ -58,7 +58,7 @@ struct FileTypeStyle {
             return FileTypeStyle(
                 icon: .fileDashed,
                 tint: .secondary,
-                label: normalized.isEmpty ? "FILE" : normalized.uppercased()
+                label: normalized.isEmpty ? String(localized: "FILE") : normalized.uppercased()
             )
         }
     }

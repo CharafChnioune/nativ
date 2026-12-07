@@ -63,7 +63,7 @@ private struct GenerationChatJobContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             GenerationResultCard(job: job, viewModel: model)
-            Button("Open in \(job.modality.rawValue.capitalized)") {
+            Button("Open in \(job.modality.rawValue.capitalized.uiLocalized)") {
                 NotificationCenter.default.post(name: .openGenerationSession, object: GenerationChatJobReference(storeID: job.storeID, jobID: job.jobID, sessionID: job.sessionID, modality: job.modality))
             }.font(.caption)
         }.padding(.top, 10)

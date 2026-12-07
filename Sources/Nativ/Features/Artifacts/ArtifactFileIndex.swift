@@ -321,7 +321,7 @@ final class ArtifactFileSearch {
         } catch is CancellationError {
         } catch {
             guard !Task.isCancelled else { return }
-            self.error = "File search is unavailable. Try again."
+            self.error = String(localized: "File search is unavailable. Try again.")
             isSearching = false
         }
     }

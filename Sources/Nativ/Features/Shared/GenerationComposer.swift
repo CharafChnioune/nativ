@@ -30,7 +30,7 @@ struct GenerationComposer: View {
                 .accessibilityLabel("Generation description")
             if viewModel.modality == .music { musicControls } else { videoControls }
             if let profile = viewModel.profile, profile.deployment != "local" {
-                Toggle("Send this request\(viewModel.firstFrame == nil ? "" : " and reference images") to \(profile.deploymentLabel). Account charges may apply.", isOn: $viewModel.allowRemote)
+                Toggle(viewModel.firstFrame == nil ? "Send this request to \(profile.deploymentLabel). Account charges may apply." : "Send this request and reference images to \(profile.deploymentLabel). Account charges may apply.", isOn: $viewModel.allowRemote)
                     .font(.caption)
             }
             // Selectable label text leaves the disclosure triangle without a name for VoiceOver.
@@ -79,7 +79,7 @@ struct GenerationComposer: View {
                 if viewModel.profile != nil {
                 Picker("Preset", selection: $viewModel.outputPreset) {
                     ForEach(viewModel.availableOutputPresets, id: \.self) { preset in
-                        Text(preset.replacingOccurrences(of: "-", with: " ").capitalized).tag(preset)
+                        Text(preset.replacingOccurrences(of: "-", with: " ").capitalized.uiLocalized).tag(preset)
                     }
                 }.labelsHidden()
                 Picker("Audio", selection: $viewModel.audioMode) {
@@ -174,7 +174,7 @@ struct GenerationComposer: View {
                     Text("Musical hints guide generation; the resulting tempo, key and meter can vary.").foregroundStyle(.secondary)
                 }
             }
-            Text("Qualification: \(profile.qualification). Requested settings and measured output are recorded separately.")
+            Text("Qualification: \(profile.qualification.uiLocalized). Requested settings and measured output are recorded separately.")
                 .foregroundStyle(.secondary)
         }
     }
@@ -184,8 +184,8 @@ enum GenerationPresetDescription {
     static func label(_ preset: [String: GenerationJSONValue]) -> String {
         let width = preset["width"]?.numberValue.map { String(Int($0)) } ?? "?"
         let height = preset["height"]?.numberValue.map { String(Int($0)) } ?? "?"
-        guard let frames = preset["frame_count"]?.numberValue, let fps = preset["fps"]?.numberValue, fps > 0 else { return "\(width) × \(height) · timing determined by provider" }
-        return "\(width) × \(height) · \(Int(frames)) frames at \(Int(fps)) fps · approximately \(String(format: "%.2f", frames / fps)) seconds"
+        guard let frames = preset["frame_count"]?.numberValue, let fps = preset["fps"]?.numberValue, fps > 0 else { return String(localized: "\(width) × \(height) · timing determined by provider") }
+        return String(localized: "\(width) × \(height) · \(Int(frames)) frames at \(Int(fps)) fps · approximately \(String(format: "%.2f", frames / fps)) seconds")
     }
 }
 

@@ -389,7 +389,7 @@ final class ImageGenerationViewModel: ObservableObject {
             return
         }
         if let currentSessionID, !canModifySession(currentSessionID) {
-            statusText = "This image session is already generating in another window."
+            statusText = String(localized: "This image session is already generating in another window.")
             return
         }
         materializeDraftSession(modelID: requestModelID)
@@ -405,7 +405,7 @@ final class ImageGenerationViewModel: ObservableObject {
             windowID: windowID,
             operationID: operationID
         ) else {
-            statusText = "This image session is already generating in another window."
+            statusText = String(localized: "This image session is already generating in another window.")
             return
         }
         appModel.clearModelLoadFailure(for: requestModelID)
@@ -424,7 +424,7 @@ final class ImageGenerationViewModel: ObservableObject {
                 resource: activityResource,
                 operationID: operationID
             )
-            statusText = "The selected model does not support image editing."
+            statusText = String(localized: "The selected model does not support image editing.")
             return
         }
         if references.count == 1 {
@@ -451,11 +451,11 @@ final class ImageGenerationViewModel: ObservableObject {
         pendingImageAttachments.removeAll()
         isGenerating = true
         if modelIsInstalled {
-            statusText = references.isEmpty ? "Generating image…" : "Editing image…"
+            statusText = references.isEmpty ? String(localized: "Generating image…") : String(localized: "Editing image…")
         } else {
             statusText = references.isEmpty
-                ? "Downloading model before generating image…"
-                : "Downloading model before editing image…"
+                ? String(localized: "Downloading model before generating image…")
+                : String(localized: "Downloading model before editing image…")
         }
         persistCurrentSession(updateTimestamp: true)
         bumpScroll()
@@ -488,7 +488,7 @@ final class ImageGenerationViewModel: ObservableObject {
                         token: huggingFaceToken
                     )
                     try Task.checkCancellation()
-                    statusText = references.isEmpty ? "Generating image…" : "Editing image…"
+                    statusText = references.isEmpty ? String(localized: "Generating image…") : String(localized: "Editing image…")
                 }
 
                 let outputs = try await ImageGenerationExecutor().run(
@@ -507,14 +507,14 @@ final class ImageGenerationViewModel: ObservableObject {
 
                 if outputs.count == 1, modelSupportsEditing {
                     activeReference = outputs[0].attachment
-                    statusText = "Image ready. Your next prompt will edit it."
+                    statusText = String(localized: "Image ready. Your next prompt will edit it.")
                 } else {
                     activeReference = nil
                     statusText = outputs.count == 1
-                        ? "Image ready."
+                        ? String(localized: "Image ready.")
                         : modelSupportsEditing
-                            ? "\(outputs.count) images ready. Choose one to continue editing."
-                            : "\(outputs.count) images ready."
+                            ? String(localized: "\(outputs.count) images ready. Choose one to continue editing.")
+                            : String(localized: "\(outputs.count) images ready.")
                 }
                 persistCurrentSession(updateTimestamp: true)
                 bumpScroll()
@@ -659,7 +659,7 @@ final class ImageGenerationViewModel: ObservableObject {
             return
         }
         activeReference = nil
-        statusText = "Your next prompt will create a new image."
+        statusText = String(localized: "Your next prompt will create a new image.")
         persistCurrentSession(updateTimestamp: true)
     }
 
@@ -687,9 +687,9 @@ final class ImageGenerationViewModel: ObservableObject {
 
         do {
             try result.imageData.write(to: url, options: .atomic)
-            statusText = "Saved \(url.lastPathComponent)."
+            statusText = String(localized: "Saved \(url.lastPathComponent).")
         } catch {
-            statusText = "Could not save image: \(error.localizedDescription)"
+            statusText = String(localized: "Could not save image: \(error.localizedDescription)")
         }
     }
 
@@ -706,8 +706,8 @@ final class ImageGenerationViewModel: ObservableObject {
             applyEditSize(for: size)
         }
         statusText = attachments.count == 1
-            ? "Reference image attached."
-            : "\(attachments.count) reference images attached."
+            ? String(localized: "Reference image attached.")
+            : String(localized: "\(attachments.count) reference images attached.")
     }
 
     private func setActiveReference(_ attachment: ChatImageAttachment) {
@@ -716,7 +716,7 @@ final class ImageGenerationViewModel: ObservableObject {
         if let size = pixelSize(for: attachment) {
             applyEditSize(for: size)
         }
-        statusText = "Selected \(attachment.filename) for the next edit."
+        statusText = String(localized: "Selected \(attachment.filename) for the next edit.")
         persistCurrentSession(updateTimestamp: true)
     }
 
@@ -742,7 +742,7 @@ final class ImageGenerationViewModel: ObservableObject {
             turn.status = .cancelled
             turn.errorMessage = "Image generation canceled."
         }
-        statusText = "Canceled."
+        statusText = String(localized: "Canceled.")
         persistCurrentSession(updateTimestamp: true)
         bumpScroll()
     }

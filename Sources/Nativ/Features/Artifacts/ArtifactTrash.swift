@@ -9,7 +9,7 @@ final class ArtifactTrash: ObservableObject {
     nonisolated static var localizedName: String {
         let fileManager = FileManager.default
         guard let url = fileManager.urls(for: .trashDirectory, in: .userDomainMask).first else {
-            return "Trash"
+            return String(localized: "Trash")
         }
         return fileManager.displayName(atPath: url.path)
     }
@@ -19,10 +19,10 @@ final class ArtifactTrash: ObservableObject {
 
         var errorDescription: String? {
             switch self {
-            case .busy: "A linked session is generating a response. Try again when it finishes."
-            case .missing: "The file is no longer available. It may have been removed from the \(ArtifactTrash.localizedName)."
-            case .saveFailed: "The history or recovery record could not be saved. Please try again."
-            case .conflict: "Another file exists at the original location. Nothing was overwritten."
+            case .busy: String(localized: "A linked session is generating a response. Try again when it finishes.")
+            case .missing: String(localized: "The file is no longer available. It may have been removed from the \(ArtifactTrash.localizedName).")
+            case .saveFailed: String(localized: "The history or recovery record could not be saved. Please try again.")
+            case .conflict: String(localized: "Another file exists at the original location. Nothing was overwritten.")
             }
         }
     }
@@ -61,12 +61,12 @@ final class ArtifactTrash: ObservableObject {
                     do {
                         records.append(try JSONDecoder().decode(ArtifactRecovery.self, from: Data(contentsOf: url)))
                     } catch {
-                        errorMessage = "A recovery record could not be read: \(url.lastPathComponent)"
+                        errorMessage = String(localized: "A recovery record could not be read: \(url.lastPathComponent)")
                     }
                 }
             }
         } catch {
-            errorMessage = "Some recovery records could not be read: \(error.localizedDescription)"
+            errorMessage = String(localized: "Some recovery records could not be read: \(error.localizedDescription)")
         }
         activationCancellable = NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in self?.reconcile() }
@@ -174,7 +174,8 @@ final class ArtifactTrash: ObservableObject {
             var attachment = ChatImageAttachment(id: record.id, filename: record.artifact.filename,
                                                  mimeType: record.artifact.mimeType, asset: asset, origin: record.artifact.source)
             attachment.generation = record.artifact.generation
-            let session = ChatSession(id: record.recoveredChatID, title: "Recovered artifacts", customTitle: "Recovered artifacts",
+            let title = String(localized: "Recovered artifacts")
+            let session = ChatSession(id: record.recoveredChatID, title: title, customTitle: title,
                                       createdAt: .now, updatedAt: .now,
                                       messages: [ChatTranscriptMessage(role: .user, content: "", imageAttachments: [attachment])])
             // Retries must not replace a recovered chat that the user has since edited.

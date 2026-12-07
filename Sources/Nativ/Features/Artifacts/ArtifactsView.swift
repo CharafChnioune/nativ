@@ -516,7 +516,7 @@ struct ArtifactsView: View {
                 )
             }
         }
-        .alert("Delete \(pendingDelete.count) \(pendingDelete.count == 1 ? "item" : "items")?", isPresented: $isConfirmingDelete) {
+        .alert(pendingDelete.count == 1 ? String(localized: "Delete 1 item?") : String(localized: "Delete \(pendingDelete.count) items?"), isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) {
                 let deletedIDs = store.delete(pendingDelete)
                 showsDeletionFailure = deletedIDs.count < Set(pendingDelete.map(\.id)).count
@@ -534,7 +534,7 @@ struct ArtifactsView: View {
         .alert("Some files could not be removed", isPresented: $showsDeletionFailure) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(store.trash?.errorMessage ?? "The files could not be moved to the \(ArtifactTrash.localizedName). Please try again.")
+            Text(store.trash?.errorMessage ?? String(localized: "The files could not be moved to the \(ArtifactTrash.localizedName). Please try again."))
         }
         .alert("Remove Smart Search model?", isPresented: $isConfirmingSemanticModelRemoval) {
             Button("Remove Model", role: .destructive) {
@@ -549,7 +549,7 @@ struct ArtifactsView: View {
         .overlay {
             if let albumSessionID {
                 ArtifactAlbum(
-                    title: filtered.first { $0.sessionID == albumSessionID }?.sessionTitle ?? "Chat",
+                    title: filtered.first { $0.sessionID == albumSessionID }?.sessionTitle ?? String(localized: "Chat"),
                     artifacts: filtered.filter { $0.sessionID == albumSessionID },
                     store: store,
                     onOpen: { artifact in
@@ -647,7 +647,7 @@ struct ArtifactsView: View {
         }
         return order.map { id in
             let items = buckets[id] ?? []
-            return ArtifactGroup(id: id.uuidString, title: items.first?.sessionTitle ?? "Chat", items: items)
+            return ArtifactGroup(id: id.uuidString, title: items.first?.sessionTitle ?? String(localized: "Chat"), items: items)
         }
     }
 
@@ -735,7 +735,7 @@ struct ArtifactsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Artifacts")
                     .font(.title2.weight(.semibold))
-                Text("\(filtered.count) \(filtered.count == 1 ? "item" : "items")")
+                Text(filtered.count == 1 ? "1 item" : "\(filtered.count) items")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -801,7 +801,7 @@ struct ArtifactsView: View {
     private var filterBar: some View {
         VStack(spacing: 7) {
             HStack(spacing: 8) {
-                filterChip(title: "All", isOn: kindFilter == nil) {
+                filterChip(title: String(localized: "All"), isOn: kindFilter == nil) {
                     kindFilter = nil
                 }
 
@@ -813,7 +813,7 @@ struct ArtifactsView: View {
                 }
 
                 filterChip(
-                    title: "Favorites",
+                    title: String(localized: "Favorites"),
                     systemImage: favoritesOnly ? "star.fill" : "star",
                     isOn: favoritesOnly
                 ) {
@@ -846,7 +846,7 @@ struct ArtifactsView: View {
 
                     Picker("Date", selection: $dateFilter) {
                         ForEach(ArtifactDateFilter.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                            Text(option.rawValue.uiLocalized).tag(option)
                         }
                     }
                     .pickerStyle(.inline)
@@ -862,12 +862,12 @@ struct ArtifactsView: View {
                 Menu {
                     Picker("Sort", selection: $sort) {
                         ForEach(ArtifactSort.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                            Text(option.rawValue.uiLocalized).tag(option)
                         }
                     }
                     .pickerStyle(.inline)
                 } label: {
-                    Label("Sort: \(sort.rawValue)", systemImage: "arrow.up.arrow.down")
+                    Label("Sort: \(sort.rawValue.uiLocalized)", systemImage: "arrow.up.arrow.down")
                 }
                 .help("Sort artifacts")
                 .fixedSize()
@@ -880,7 +880,7 @@ struct ArtifactsView: View {
 
             if activeFilterCount > 0 {
                 HStack {
-                    Text("\(activeFilterCount) \(activeFilterCount == 1 ? "filter" : "filters") applied")
+                    Text(activeFilterCount == 1 ? "1 filter applied" : "\(activeFilterCount) filters applied")
                         .legacyTextStyle(.metadata)
                         .foregroundStyle(.secondary)
 
@@ -917,7 +917,7 @@ struct ArtifactsView: View {
         }
     }
 
-    private func layoutButton(_ option: ArtifactLayout, systemImage: String, help: String) -> some View {
+    private func layoutButton(_ option: ArtifactLayout, systemImage: String, help: LocalizedStringKey) -> some View {
         Button {
             layout = option
         } label: {
@@ -1080,7 +1080,7 @@ struct ArtifactsView: View {
         .buttonStyle(.plain)
     }
 
-    private func emptyState(title: String, message: String) -> some View {
+    private func emptyState(title: LocalizedStringKey, message: LocalizedStringKey) -> some View {
         VStack(spacing: 10) {
             Image(systemName: "photo.stack")
                 .font(.system(size: 42))
@@ -1111,17 +1111,17 @@ struct ArtifactsView: View {
     private static func bucketTitle(for date: Date) -> String {
         let calendar = Calendar.current
         if calendar.isDateInToday(date) {
-            return "Today"
+            return String(localized: "Today")
         }
         if calendar.isDateInYesterday(date) {
-            return "Yesterday"
+            return String(localized: "Yesterday")
         }
         if let days = calendar.dateComponents([.day], from: date, to: Date()).day {
             if days < 7 {
-                return "This Week"
+                return String(localized: "This Week")
             }
             if days < 30 {
-                return "This Month"
+                return String(localized: "This Month")
             }
         }
         return date.formatted(.dateTime.month(.wide).year())
@@ -1454,7 +1454,7 @@ struct ArtifactInspector: View {
                         detailRow("Name", store.displayName(for: artifact))
                         detailRow("Type", artifact.typeLabel)
                         detailRow("Source", artifact.source.label)
-                        detailRow("Used in", "\(Set(artifact.locations.map(\.sessionID)).count) sessions")
+                        detailRow("Used in", String(localized: "\(Set(artifact.locations.map(\.sessionID)).count) sessions"))
                         detailRow("Size", Int64(artifact.byteSize).formatted(.byteCount(style: .file)))
                         detailRow("Created", artifact.createdAt.formatted(date: .abbreviated, time: .shortened))
                         if let prompt = artifact.prompt, !prompt.isEmpty {
@@ -1483,7 +1483,7 @@ struct ArtifactInspector: View {
         .frame(width: 380, height: 540)
     }
 
-    private func detailRow(_ label: String, _ value: String) -> some View {
+    private func detailRow(_ label: LocalizedStringKey, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text(label)
                 .legacyTextStyle(.supporting)
@@ -1497,7 +1497,7 @@ struct ArtifactInspector: View {
         }
     }
 
-    private func action(_ title: String, _ icon: String, _ handler: @escaping () -> Void) -> some View {
+    private func action(_ title: LocalizedStringKey, _ icon: String, _ handler: @escaping () -> Void) -> some View {
         Button(action: handler) {
             Label(title, systemImage: icon)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1554,7 +1554,7 @@ struct ChatDeck: View {
             Text(group.title)
                 .legacyTextStyle(.sectionTitle)
                 .lineLimit(1)
-            Text("\(group.items.count) \(group.items.count == 1 ? "item" : "items")")
+            Text(group.items.count == 1 ? "1 item" : "\(group.items.count) items")
                 .legacyTextStyle(.metadata)
                 .foregroundStyle(.secondary)
         }

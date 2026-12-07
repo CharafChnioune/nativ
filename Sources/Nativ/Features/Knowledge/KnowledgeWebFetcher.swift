@@ -248,7 +248,7 @@ enum KnowledgeWebFetcher {
                 self.continuation = nil
                 if let failure { return (continuation, .failure(failure)) }
                 if let transportError { return (continuation, .failure(Failure.unreachable(transportError.localizedDescription))) }
-                guard let response else { return (continuation, .failure(Failure.unreachable("no response"))) }
+                guard let response else { return (continuation, .failure(Failure.unreachable(String(localized: "no response")))) }
                 return (continuation, .success((data, response)))
             }
             if let (continuation, result) = outcome { continuation.resume(with: result) }

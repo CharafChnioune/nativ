@@ -13,26 +13,26 @@ enum ArtifactKind: String, CaseIterable, Codable, Identifiable {
     var label: String {
         switch self {
         case .image:
-            "Image"
+            String(localized: "Image")
         case .audio:
-            "Audio"
+            String(localized: "Audio")
         case .video:
-            "Video"
+            String(localized: "Video")
         case .document:
-            "Document"
+            String(localized: "Document")
         }
     }
 
     var pluralLabel: String {
         switch self {
         case .image:
-            "Images"
+            String(localized: "Images")
         case .audio:
-            "Audio"
+            String(localized: "Audio")
         case .video:
-            "Videos"
+            String(localized: "Videos")
         case .document:
-            "Documents"
+            String(localized: "Documents")
         }
     }
 
@@ -78,11 +78,11 @@ enum ArtifactSource: String, CaseIterable, Codable, Identifiable, Sendable {
     var label: String {
         switch self {
         case .uploaded:
-            "Uploaded"
+            String(localized: "Uploaded")
         case .generated:
-            "Generated"
+            String(localized: "Generated")
         case .unknown:
-            "Unknown"
+            String(localized: "Unknown")
         }
     }
 

@@ -153,7 +153,7 @@ final class ArtifactStore: ObservableObject {
                     let url = try await library.mediaURL(asset: asset)
                     serviceCacheURLs[artifact.id] = url
                     objectWillChange.send()
-                } catch { trash?.errorMessage = error.localizedDescription }
+                } catch { trash?.errorMessage = error.localizedDescription.uiLocalized }
             }
             return nil
         }
@@ -381,7 +381,7 @@ final class ArtifactStore: ObservableObject {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
-        panel.prompt = "Export Here"
+        panel.prompt = String(localized: "Export Here")
         guard panel.runModal() == .OK, let directory = panel.url else {
             return
         }

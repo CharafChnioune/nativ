@@ -36,7 +36,7 @@ struct FileReadConfigurationView: View {
 
             GroupBox {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(configuredRootURL?.path ?? "No folder selected")
+                    Text(configuredRootURL?.path ?? String(localized: "No folder selected"))
                         .font(.system(.body, design: .monospaced))
                         .foregroundStyle(configuredRootURL == nil ? .secondary : .primary)
                         .textSelection(.enabled)
@@ -82,14 +82,14 @@ struct FileReadConfigurationView: View {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = false
-        panel.prompt = "Allow Reading"
-        panel.message = "Choose the folder that Amsi Nativ’s File Read tools may access."
+        panel.prompt = String(localized: "Allow Reading")
+        panel.message = String(localized: "Choose the folder that Amsi Nativ’s File Read tools may access.")
         panel.directoryURL = configuredRootURL
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let resolved = url.standardizedFileURL.resolvingSymlinksInPath()
         guard FileReadAccessPolicy.isConfigured(rootPath: resolved.path) else {
-            errorMessage = "That folder is not readable."
+            errorMessage = String(localized: "That folder is not readable.")
             return
         }
         updateRoot(resolved.path)

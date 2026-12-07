@@ -147,7 +147,7 @@ class GenerationWorkspaceModel: ObservableObject {
         if let target = Self.animationProfileID(current: profile, among: library.profiles) { selectProfile(target) }
         // With no model chosen yet the still stays as a draft; a chosen text-only model cannot take it.
         if let profile, !profile.stringList("operations").contains("image_to_video") {
-            errorMessage = "No ready video model can animate an image. Install a model with image-to-video, such as Wan2.2."
+            errorMessage = String(localized: "No ready video model can animate an image. Install a model with image-to-video, such as Wan2.2.")
             return
         }
         operation = "image_to_video"
@@ -164,51 +164,51 @@ class GenerationWorkspaceModel: ObservableObject {
         let scoped = url.startAccessingSecurityScopedResource(); defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size > 0, size <= 25 * 1024 * 1024 else { throw GenerationAPIError(code: "input_size", message: "Choose a still image smaller than 25 MiB.") }
+            guard size > 0, size <= 25 * 1024 * 1024 else { throw GenerationAPIError(code: "input_size", message: String(localized: "Choose a still image smaller than 25 MiB.")) }
             let imported = try snapshot(data: Data(contentsOf: url), filename: url.lastPathComponent)
             if last { lastFrame = imported } else { firstFrame = imported; operation = "image_to_video" }
         } catch { errorMessage = error.localizedDescription }
     }
     private func snapshot(data: Data, filename: String) throws -> URL {
-        guard data.count <= 25 * 1024 * 1024 else { throw GenerationAPIError(code: "input_size", message: "Choose a still image smaller than 25 MiB.") }
+        guard data.count <= 25 * 1024 * 1024 else { throw GenerationAPIError(code: "input_size", message: String(localized: "Choose a still image smaller than 25 MiB.")) }
         let url = GenerationPersistence.directory.appendingPathComponent("Draft Inputs").appendingPathComponent(UUID().uuidString).appendingPathComponent((filename as NSString).lastPathComponent)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic); return url
     }
     func request() throws -> [String: GenerationJSONValue] {
-        guard let profile else { throw GenerationAPIError(code: "model_required", message: "Choose a configured model first.") }
-        guard !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw GenerationAPIError(code: "prompt_required", message: "Enter a description.") }
+        guard let profile else { throw GenerationAPIError(code: "model_required", message: String(localized: "Choose a configured model first.")) }
+        guard !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw GenerationAPIError(code: "prompt_required", message: String(localized: "Enter a description.")) }
         var request: [String: GenerationJSONValue] = ["model": .string(profile.id), "prompt": .string(prompt), "allow_remote": .bool(allowRemote)]
         if let selectedSessionID { request["session_id"] = .string(selectedSessionID) }
         if profile.capabilities["seed"]?.boolValue == true, !seedText.isEmpty {
             let maximum: Int64 = modality == .video ? 4_294_967_295 : profile.provider == "stable_audio_cloud" ? 4_294_967_294 : Int64.max
-            guard let seed = Int64(seedText), (0...maximum).contains(seed) else { throw GenerationAPIError(code: "invalid_seed", message: "Seed must be a whole number between 0 and \(maximum).", field: "seed") }
+            guard let seed = Int64(seedText), (0...maximum).contains(seed) else { throw GenerationAPIError(code: "invalid_seed", message: String(localized: "Seed must be a whole number between 0 and \(String(maximum))."), field: "seed") }
             request["seed"] = .integer(seed)
         }
         if modality == .music {
             let options = Set(profile.stringList("options"))
             if options.contains("bpm"), !bpmText.isEmpty {
                 guard let bpm = Int64(bpmText), (30...300).contains(bpm) else {
-                    throw GenerationAPIError(code: "invalid_control", message: "Tempo hint must be a whole number between 30 and 300 BPM.", field: "bpm")
+                    throw GenerationAPIError(code: "invalid_control", message: String(localized: "Tempo hint must be a whole number between 30 and 300 BPM."), field: "bpm")
                 }
                 request["bpm"] = .integer(bpm)
             }
             if options.contains("key"), !musicalKey.isEmpty {
                 guard musicalKey.unicodeScalars.count <= 32 else {
-                    throw GenerationAPIError(code: "invalid_control", message: "Use a musical key hint of at most 32 characters.", field: "key")
+                    throw GenerationAPIError(code: "invalid_control", message: String(localized: "Use a musical key hint of at most 32 characters."), field: "key")
                 }
                 request["key"] = .string(musicalKey)
             }
             if options.contains("time_signature"), !timeSignature.isEmpty {
                 guard ["2", "3", "4", "6"].contains(timeSignature) else {
-                    throw GenerationAPIError(code: "invalid_control", message: "Choose a time signature hint of 2, 3, 4 or 6.", field: "time_signature")
+                    throw GenerationAPIError(code: "invalid_control", message: String(localized: "Choose a time signature hint of 2, 3, 4 or 6."), field: "time_signature")
                 }
                 request["time_signature"] = .string(timeSignature)
             }
             request["instrumental"] = .bool(instrumental)
             if !instrumental, profile.capabilities["lyrics"]?.boolValue == true {
                 if profile.capabilities["lyrics_required_for_vocals"]?.boolValue == true, lyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    throw GenerationAPIError(code: "lyrics_required", message: "This vocal model requires your lyrics.", field: "lyrics")
+                    throw GenerationAPIError(code: "lyrics_required", message: String(localized: "This vocal model requires your lyrics."), field: "lyrics")
                 }
                 request["lyrics"] = .string(lyrics)
             }
@@ -218,11 +218,11 @@ class GenerationWorkspaceModel: ObservableObject {
             request["operation"] = .string(operation); request["output_preset"] = .string(outputPreset); request["audio_mode"] = .string(audioMode)
             if profile.defaults["duration"] != nil {
                 guard duration.isFinite, (1...380).contains(duration), duration.rounded() == duration else {
-                    throw GenerationAPIError(code: "invalid_duration", message: "Choose a whole-number video duration supported by this provider.", field: "duration")
+                    throw GenerationAPIError(code: "invalid_duration", message: String(localized: "Choose a whole-number video duration supported by this provider."), field: "duration")
                 }
                 let seconds = Int64(duration)
                 guard availableDurations.isEmpty || availableDurations.contains(seconds) else {
-                    throw GenerationAPIError(code: "unsupported_duration", message: "Choose a duration advertised for this model and preset.", field: "duration")
+                    throw GenerationAPIError(code: "unsupported_duration", message: String(localized: "Choose a duration advertised for this model and preset."), field: "duration")
                 }
                 request["duration"] = .integer(seconds)
             }
@@ -244,7 +244,7 @@ class GenerationWorkspaceModel: ObservableObject {
               let firstFrame, let preset = profile.capabilities["presets"]?.objectValue?[outputPreset]?.objectValue,
               let width = preset["width"]?.numberValue, let height = preset["height"]?.numberValue,
               width.isFinite, height.isFinite, (1...8192).contains(width), (1...8192).contains(height), width.rounded() == width, height.rounded() == height else {
-            errorMessage = "Choose a model, output preset and first frame before preparing the reference."; return
+            errorMessage = String(localized: "Choose a model, output preset and first frame before preparing the reference."); return
         }
         isPreparingReferences = true; errorMessage = nil
         defer { isPreparingReferences = false }
@@ -256,7 +256,7 @@ class GenerationWorkspaceModel: ObservableObject {
             for (role, source) in [("first_frame", Optional(firstFrame)), ("last_frame", lastFrame)] {
                 guard let source else { continue }
                 let input = try await client.uploadInput(file: source)
-                guard let inputID = input["input_id"]?.stringValue else { throw GenerationAPIError(code: "invalid_input", message: "The server did not return an immutable input identity.") }
+                guard let inputID = input["input_id"]?.stringValue else { throw GenerationAPIError(code: "invalid_input", message: String(localized: "The server did not return an immutable input identity.")) }
                 let derivative = try await client.prepareInput(inputID: inputID, width: Int(width), height: Int(height), transform: transform)
                 guard signature == referencePreparationSignature, library.storeID == storeID else { throw CancellationError() }
                 guard derivative["store_id"]?.stringValue == storeID, derivative["input_id"]?.stringValue == inputID,
@@ -265,19 +265,19 @@ class GenerationWorkspaceModel: ObservableObject {
                       derivative["color_space"]?.stringValue == "sRGB", derivative["encoding"]?.stringValue == "RGB PNG", let id = derivative["derivative_id"]?.stringValue,
                       let sha = derivative["sha256"]?.stringValue, let size = derivative["byte_size"]?.numberValue, size.isFinite, (1...167_772_160).contains(size), size.rounded() == size,
                       derivative["width"]?.numberValue == width, derivative["height"]?.numberValue == height else {
-                    throw GenerationAPIError(code: "invalid_reference_preview", message: "The server returned a reference preview for a different store or output size.")
+                    throw GenerationAPIError(code: "invalid_reference_preview", message: String(localized: "The server returned a reference preview for a different store or output size."))
                 }
                 let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!.appendingPathComponent(NativBuildIdentity.applicationSupportDirectoryName).appendingPathComponent("Video Input Previews")
                 let preview = directory.appendingPathComponent(GenerationMediaCache.key(storeID + ":" + id + ":" + sha) + ".png")
                 _ = try await client.downloadInputDerivative(inputID: inputID, derivativeID: id, to: preview)
                 guard try await GenerationPreparedReference.verify(url: preview, sha256: sha, byteSize: Int64(size)) else {
-                    throw GenerationAPIError(code: "corrupt_reference_preview", message: "The reference preview did not match its canonical content digest. Prepare it again.")
+                    throw GenerationAPIError(code: "corrupt_reference_preview", message: String(localized: "The reference preview did not match its canonical content digest. Prepare it again."))
                 }
                 prepared[role] = GenerationPreparedReference(storeID: storeID, inputID: inputID, derivativeID: id, sha256: sha, byteSize: Int64(size), role: role, signature: signature, transform: transform, previewURL: preview)
             }
             guard signature == referencePreparationSignature, library.storeID == storeID else { throw CancellationError() }
             preparedReferences = prepared
-        } catch is CancellationError { errorMessage = "The reference changed while preparing. Prepare the new selection before generating." }
+        } catch is CancellationError { errorMessage = String(localized: "The reference changed while preparing. Prepare the new selection before generating.") }
         catch { errorMessage = error.localizedDescription }
     }
     func submit() async {
@@ -287,7 +287,7 @@ class GenerationWorkspaceModel: ObservableObject {
         do {
             var accepted = try request()
             if modality == .video, operation == "image_to_video" {
-                guard referencesArePrepared else { throw GenerationAPIError(code: "reference_preview_required", message: "Prepare and review the canonical reference preview before generating.") }
+                guard referencesArePrepared else { throw GenerationAPIError(code: "reference_preview_required", message: String(localized: "Prepare and review the canonical reference preview before generating.")) }
                 accepted["inputs"] = .array(["first_frame", "last_frame"].compactMap { preparedReferences[$0]?.requestValue })
             }
             let job = try await library.submit(accepted, intentID: UUID().uuidString)
@@ -309,7 +309,7 @@ class GenerationWorkspaceModel: ObservableObject {
         if playback.activeID == job.storeID + ":" + id, playback.isPlaying { playback.pause(); return }
         do {
             let url = try await library.mediaURL(asset: asset)
-            await playback.play(id: job.storeID + ":" + id, title: job.request["prompt"]?.stringValue ?? modality.rawValue.capitalized, url: url)
+            await playback.play(id: job.storeID + ":" + id, title: job.request["prompt"]?.stringValue ?? modality.rawValue.capitalized.uiLocalized, url: url)
         } catch { errorMessage = error.localizedDescription }
     }
     func export(_ job: GenerationJob) async {

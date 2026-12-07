@@ -221,7 +221,7 @@ private struct KnowledgeLibraryDetail: View {
                         try await hub.addWebPage(address, to: library.id)
                         message = nil
                     } catch {
-                        message = error.localizedDescription
+                        message = error.localizedDescription.uiLocalized
                     }
                     await reload()
                 }

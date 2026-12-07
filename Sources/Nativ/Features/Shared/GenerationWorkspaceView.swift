@@ -31,7 +31,7 @@ struct GenerationWorkspaceView: View {
             }
             // Connection failures are named by the composer's blocker instead.
             if let error = viewModel.errorMessage ?? (library.isConnected ? library.errorMessage : nil) {
-                Label(error, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                Label(error.uiLocalized, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
                     .textSelection(.enabled).padding(.horizontal, 32).padding(.bottom, 10)
             }
             GenerationComposer(viewModel: viewModel, blocker: library.blocker(model: model, profile: viewModel.profile), onSetup: { showsSetup = true })
@@ -61,7 +61,7 @@ struct GenerationWorkspaceView: View {
             Menu {
                 Button("All results") { viewModel.selectedSessionID = nil }
                 ForEach(viewModel.visibleSessions) { session in
-                    Button(session.title.isEmpty ? "Untitled" : session.title) { viewModel.selectedSessionID = session.id }
+                    Button(session.title.isEmpty ? String(localized: "Untitled") : session.title) { viewModel.selectedSessionID = session.id }
                 }
                 if viewModel.selectedSessionID != nil {
                     Divider()

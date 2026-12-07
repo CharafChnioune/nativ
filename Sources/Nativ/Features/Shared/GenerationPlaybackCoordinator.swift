@@ -19,7 +19,7 @@ final class GenerationPlaybackCoordinator: ObservableObject {
     let player = AVPlayer()
     private let audio: AudioSessionCoordinator
     private var lease: AudioSessionLease?
-    private let owner = AudioSessionOwner(name: "Music and Video")
+    private let owner = AudioSessionOwner(name: String(localized: "Music and Video"))
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var routeObserver: NSObjectProtocol?
@@ -81,7 +81,7 @@ final class GenerationPlaybackCoordinator: ObservableObject {
                     guard item.status == .failed else { return }
                     Task { @MainActor [weak self] in
                         guard let self, self.player.currentItem === item else { return }
-                        self.pause(); self.errorMessage = "This media file could not be played. Download the original again or inspect its format."
+                        self.pause(); self.errorMessage = String(localized: "This media file could not be played. Download the original again or inspect its format.")
                     }
                 }
                 player.replaceCurrentItem(with: item); loadedURL = url

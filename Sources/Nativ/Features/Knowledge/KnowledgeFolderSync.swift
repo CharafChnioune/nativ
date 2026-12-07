@@ -19,7 +19,7 @@ enum KnowledgeFolders {
         let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.resolvingSymlinksInPath().path
         let refused = ["/", "/Users", "/Volumes", "/System", "/Applications", "/Library", "/private", home, home + "/Library"]
         guard refused.contains(path) else { return nil }
-        return "“\(folder.lastPathComponent.isEmpty ? path : folder.lastPathComponent)” holds too much to search through. Choose a folder inside it."
+        return String(localized: "“\(folder.lastPathComponent.isEmpty ? path : folder.lastPathComponent)” holds too much to search through. Choose a folder inside it.")
     }
 
     /// Directory names that hold generated or third-party files, never the user's own writing.

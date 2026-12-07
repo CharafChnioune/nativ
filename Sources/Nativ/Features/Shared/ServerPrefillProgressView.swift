@@ -61,8 +61,8 @@ extension NativPrefillProgressState {
     var prefillStatusText: String {
         let percentage = fractionCompleted.formatted(.percent.precision(.fractionLength(0)))
         let counts = requests.map {
-            "\($0.processedTokens.formatted()) / \($0.totalTokens.formatted()) tokens"
+            String(localized: "\($0.processedTokens.formatted()) / \($0.totalTokens.formatted()) tokens")
         }.joined(separator: ", ")
-        return "Server prefill \(percentage) · \(counts)"
+        return String(localized: "Server prefill \(percentage) · \(counts)")
     }
 }
