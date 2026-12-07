@@ -51,8 +51,8 @@ struct VoiceWakeWordCapture {
         case discontinuity, confirmationTimeout
         var errorDescription: String? {
             switch self {
-            case .discontinuity: "Wake-word audio was interrupted. Retrying…"
-            case .confirmationTimeout: "Wake-word confirmation timed out. Check the speech model and server."
+            case .discontinuity: String(localized: "Wake-word audio was interrupted. Retrying…")
+            case .confirmationTimeout: String(localized: "Wake-word confirmation timed out. Check the speech model and server.")
             }
         }
     }

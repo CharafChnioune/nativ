@@ -34,7 +34,7 @@ final class TranslationPCMBridge: @unchecked Sendable {
     init(format: TranslationPCMFormat, context: TranslationCaptureContext, meter: RealtimeAudioMeter? = nil) throws {
         _ = try format.duration(byteCount: format.encoding.bytesPerSample)
         guard format.channels == 1, let target = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 1) else {
-            throw TranslationFailure(code: .invalidAudio, message: "Capture requires a negotiated mono PCM format.")
+            throw TranslationFailure(code: .invalidAudio, message: String(localized: "Capture requires a negotiated mono PCM format."))
         }
         self.format = format; targetFormat = target; self.context = context; self.meter = meter
         let pair = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -56,7 +56,7 @@ final class TranslationPCMBridge: @unchecked Sendable {
                         converter?.downmix = true
                     }
                     guard let converter, let output = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: 4096) else {
-                        throw TranslationFailure(code: .invalidAudio, message: "Could not convert the microphone format.")
+                        throw TranslationFailure(code: .invalidAudio, message: String(localized: "Could not convert the microphone format."))
                     }
                     pendingBuffer = buffer
                     defer { pendingBuffer = nil }
@@ -103,7 +103,7 @@ final class TranslationPCMBridge: @unchecked Sendable {
         let count = Int(pcm.frameLength)
         let duration = Double(count) / format.sampleRate
         guard retainedSeconds + duration <= 2.0000001 else {
-            throw TranslationFailure(code: .overload, message: "Audio input exceeded the two-second transport limit. This turn is incomplete; pause and repeat it.")
+            throw TranslationFailure(code: .overload, message: String(localized: "Audio input exceeded the two-second transport limit. This turn is incomplete; pause and repeat it."))
         }
         var bytes = Data(capacity: count * format.encoding.bytesPerSample)
         var squared: Float = 0
@@ -166,7 +166,7 @@ final class TranslationAudioCapture {
         let id = UUID(); requestID = id
         let meter = RealtimeAudioMeter(profile: .inputMonitor)
         let bridge = try TranslationPCMBridge(format: format, context: .init(sessionID: sessionID, generation: generation, sourceID: sourceID), meter: meter)
-        let input = makeInput(.init(id: sessionID.rawValue, name: "Live Translation"))
+        let input = makeInput(.init(id: sessionID.rawValue, name: String(localized: "Live Translation")))
         self.input = input; self.bridge = bridge
         consumer = Task.detached(priority: .userInitiated) { [weak self] in
             do {
@@ -184,7 +184,7 @@ final class TranslationAudioCapture {
         }
         do {
             guard await NativSystemPermissionController.requestMicrophone() else {
-                throw TranslationFailure(code: .invalidState, message: "Allow microphone access in System Settings.")
+                throw TranslationFailure(code: .invalidState, message: String(localized: "Allow microphone access in System Settings."))
             }
             guard requestID == id, !Task.isCancelled else { throw CancellationError() }
             try await input.start(deviceUniqueID: deviceUniqueID, tap: { buffer, _ in bridge.submit(buffer) }) { [weak self] error in

@@ -170,7 +170,7 @@ struct MeetingNamingReview: View {
     }
 
     private func currentName(_ speakerID: Int) -> String {
-        record.diarization?.speakerName(speakerID) ?? String(localized: "Speaker \(speakerID + 1)")
+        record.diarization?.displaySpeakerName(speakerID) ?? String(localized: "Speaker \(speakerID + 1)")
     }
 
     private func reason(_ item: MeetingSpeakerNamer.Pending) -> String {

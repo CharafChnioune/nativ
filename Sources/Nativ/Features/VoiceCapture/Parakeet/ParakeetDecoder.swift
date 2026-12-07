@@ -40,7 +40,7 @@ struct ParakeetDecoder {
             let output = try await step(frame, previous, hidden, cell)
             guard output.hidden.count == stateCount, output.cell.count == stateCount,
                   output.hidden.allSatisfy(\.isFinite), output.cell.allSatisfy(\.isFinite) else {
-                throw ParakeetError.invalidOutput("decoder state")
+                throw ParakeetError.invalidOutput(String(localized: "decoder state"))
             }
             let token = try argmax(output.tokenLogits, count: metadata.blankId + 1)
             var duration = metadata.durations[try argmax(output.durationLogits, count: metadata.durations.count)]
@@ -70,7 +70,7 @@ struct ParakeetDecoder {
 
     private static func argmax(_ values: [Float], count: Int) throws -> Int {
         guard values.count == count, !values.isEmpty, values.allSatisfy(\.isFinite) else {
-            throw ParakeetError.invalidOutput("decoder logits")
+            throw ParakeetError.invalidOutput(String(localized: "decoder logits"))
         }
         var best = 0
         for index in 1..<values.count where values[index] > values[best] { best = index }

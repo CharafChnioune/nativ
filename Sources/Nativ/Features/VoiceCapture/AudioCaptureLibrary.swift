@@ -148,21 +148,21 @@ enum AudioCaptureLibraryError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .microphonePermissionRequired:
-            "Microphone access is required to record audio."
+            String(localized: "Microphone access is required to record audio.")
         case .screenCapturePermissionRequired:
-            "Screen & System Audio Recording access is required to capture audio from other apps."
+            String(localized: "Screen & System Audio Recording access is required to capture audio from other apps.")
         case .serverNotRunning:
-            "Start the Amsi Nativ server before transcribing or summarizing a recording."
+            String(localized: "Start the Amsi Nativ server before transcribing or summarizing a recording.")
         case .missingSpeechModel:
-            "Install a speech-to-text model before transcribing recordings."
+            String(localized: "Install a speech-to-text model before transcribing recordings.")
         case .missingLanguageModel:
-            "Choose a language model before generating a summary."
+            String(localized: "Choose a language model before generating a summary.")
         case .recordingUnavailable:
-            "The saved audio file is no longer available."
+            String(localized: "The saved audio file is no longer available.")
         case .invalidAudioFile:
-            "The selected file does not contain a readable audio track."
+            String(localized: "The selected file does not contain a readable audio track.")
         case .emptyTranscript:
-            "The recording was saved, but the speech-to-text model did not produce a transcript."
+            String(localized: "The recording was saved, but the speech-to-text model did not produce a transcript.")
         }
     }
 }
@@ -197,7 +197,7 @@ final class AudioCaptureLibrary: ObservableObject {
         (@MainActor @Sendable () -> VoiceTranscriptionConfiguration?)?
 
     private var audioLease: AudioSessionLease?
-    private let playbackOwner = AudioSessionOwner(name: "Audio library playback")
+    private let playbackOwner = AudioSessionOwner(name: String(localized: "Audio library playback"))
     private var playbackRequestID = UUID()
     private var playbackRequestTask: Task<Void, Never>?
     private var audioPlayer: AVAudioPlayer?
@@ -374,9 +374,9 @@ final class AudioCaptureLibrary: ObservableObject {
         isShowingInterruptionNotice = true
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "Recording saved"
-        alert.informativeText = "Your recording was interrupted. The captured audio has been saved without a transcript. Open Audio → Library and select Transcribe to transcribe it manually."
-        alert.addButton(withTitle: "OK")
+        alert.messageText = String(localized: "Recording saved")
+        alert.informativeText = String(localized: "Your recording was interrupted. The captured audio has been saved without a transcript. Open Audio → Library and select Transcribe to transcribe it manually.")
+        alert.addButton(withTitle: String(localized: "OK"))
         alert.beginSheetModal(for: window) { [weak self] _ in
             // Do not clear a newer notice if another recording was saved meanwhile.
             if UserDefaults.standard.string(forKey: Self.interruptedRecordingKey) == recordID {
@@ -731,7 +731,7 @@ final class AudioCaptureLibrary: ObservableObject {
                 automaticallySummarize: true
             )
         } catch {
-            lastErrorMessage = "The audio could not be imported: \(error.localizedDescription)"
+            lastErrorMessage = String(localized: "The audio could not be imported: \(error.localizedDescription)")
         }
     }
 
@@ -1053,7 +1053,7 @@ final class AudioCaptureLibrary: ObservableObject {
                     try writeSummary(summary, recordID: recordID)
                     if kind == .meeting, let saved = analytics.record(withID: recordID) { extractActions(for: saved) }
                 } catch {
-                    lastErrorMessage = "The transcript was saved, but the summary failed: \(error.localizedDescription)"
+                    lastErrorMessage = String(localized: "The transcript was saved, but the summary failed: \(error.localizedDescription)")
                 }
             }
             if kind == .meeting { suggestSpeakerNames(recordID: recordID) }
@@ -1102,14 +1102,14 @@ final class AudioCaptureLibrary: ObservableObject {
                 modelID = selected!
             }
             diarizingRecordIDs.insert(recordID)
-            speakerRecognition.reportMeetingProgress(recordID: recordID, status: "Diarizing meeting…")
+            speakerRecognition.reportMeetingProgress(recordID: recordID, status: String(localized: "Diarizing meeting…"))
             let result = try await MeetingDiarizer.transcribe(recordingURL, client: analysisClient, model: modelID) {
                 self.diarizingRecordIDs.remove(recordID)
                 self.transcribingRecordIDs.insert(recordID)
-                self.speakerRecognition.reportMeetingProgress(recordID: recordID, status: "Transcribing meeting…")
+                self.speakerRecognition.reportMeetingProgress(recordID: recordID, status: String(localized: "Transcribing meeting…"))
             } segmentFinished: { end in
                 self.speakerRecognition.reportMeetingProgress(recordID: recordID,
-                    status: "Transcribing meeting… \(Int(end)) / \(Int(duration)) sec")
+                    status: String(localized: "Transcribing meeting… \(Int(end)) / \(Int(duration)) sec"))
             }
             transcript = result.text
             transcriptionFinishReason = nil
@@ -1290,7 +1290,7 @@ final class AudioCaptureLibrary: ObservableObject {
                     }, modelID: context.modelID)
                 actions.replacePendingProposals(proposals, for: record.id)
             } catch {
-                self.lastErrorMessage = "The action list could not be updated: \(error.localizedDescription)"
+                self.lastErrorMessage = String(localized: "The action list could not be updated: \(error.localizedDescription)")
             }
         }
     }
@@ -1590,7 +1590,7 @@ final class MeetingJoinMonitor {
 
         let displayName = Self.meetingApplicationNames[bundleIdentifier]
             ?? application.localizedName
-            ?? "the meeting app"
+            ?? String(localized: "the meeting app")
         let shouldRememberPrompt = onMeetingJoined?(
             MeetingApplication(
                 processIdentifier: processIdentifier,

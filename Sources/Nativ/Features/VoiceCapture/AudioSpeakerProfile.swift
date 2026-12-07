@@ -51,14 +51,14 @@ enum AudioSpeakerProfileError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .emptyName: "Enter a name for the speaker profile."
-        case .missingProfile: "This speaker profile is no longer available."
-        case .missingSpeaker: "This speaker is no longer available in the recording."
-        case .recordingChanged: "The recording changed while its voice was being analyzed. Please try again."
-        case .noVoiceSample: "Link this person to a recording with at least three seconds of clear solo speech first."
-        case .unsupportedStorage: "The audio library could not be read safely. Your saved library has not been changed."
-        case .transcriptionRequired: "Finish diarizing and transcribing this meeting before updating its speaker profiles."
-        case .invalidTranscriptForMerge: "This older transcript has no recoverable speaker timings. Regenerate its transcription before merging speakers."
+        case .emptyName: String(localized: "Enter a name for the speaker profile.")
+        case .missingProfile: String(localized: "This speaker profile is no longer available.")
+        case .missingSpeaker: String(localized: "This speaker is no longer available in the recording.")
+        case .recordingChanged: String(localized: "The recording changed while its voice was being analyzed. Please try again.")
+        case .noVoiceSample: String(localized: "Link this person to a recording with at least three seconds of clear solo speech first.")
+        case .unsupportedStorage: String(localized: "The audio library could not be read safely. Your saved library has not been changed.")
+        case .transcriptionRequired: String(localized: "Finish diarizing and transcribing this meeting before updating its speaker profiles.")
+        case .invalidTranscriptForMerge: String(localized: "This older transcript has no recoverable speaker timings. Regenerate its transcription before merging speakers.")
         }
     }
 }
@@ -188,7 +188,7 @@ struct AudioSpeakerReviewItem: Identifiable, Equatable, Sendable {
 enum AudioSpeakerReviewUndoError: LocalizedError {
     case changed
     var errorDescription: String? {
-        "This speaker or voice profile changed after that action. Undo is no longer available."
+        String(localized: "This speaker or voice profile changed after that action. Undo is no longer available.")
     }
 }
 

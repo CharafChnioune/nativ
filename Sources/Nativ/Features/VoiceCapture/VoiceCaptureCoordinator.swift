@@ -369,7 +369,7 @@ final class VoiceCaptureCoordinator {
             return VoiceWakeWordTranscription(text: result.text, modelID: DefaultSpeechModel.identifier)
         }
         guard let configuration = transcriptionConfigurationProvider?(), configuration.serverIsRunning else {
-            throw VoiceWakeWordModelError.invalidModel("Start the Amsi Nativ server to confirm wake words.")
+            throw VoiceWakeWordModelError.invalidModel(String(localized: "Start the Amsi Nativ server to confirm wake words."))
         }
         let models = try await LocalModelDiscovery.scan(searchPaths: LocalModelSearchPaths(
             primary: configuration.modelSearchPath,
@@ -377,7 +377,7 @@ final class VoiceCaptureCoordinator {
         ))
         try Task.checkCancellation()
         guard let modelID = LocalModelDiscovery.speechToTextModelID(in: models, selectedModelID: configuration.selectedModelID) else {
-            throw VoiceWakeWordModelError.invalidModel("Install a speech-to-text model to confirm wake words.")
+            throw VoiceWakeWordModelError.invalidModel(String(localized: "Install a speech-to-text model to confirm wake words."))
         }
         let client = NativAudioClient(baseURL: configuration.serverBaseURL, apiKey: configuration.serverAPIKey, timeout: 15)
         do {
@@ -570,7 +570,7 @@ final class VoiceCaptureCoordinator {
                 }
                 self.finishOverlayTranscription(overlayTranscriptionID)
                 self.showTranscriptionError(
-                    title: "Transcription failed",
+                    title: String(localized: "Transcription failed"),
                     message: error.localizedDescription
                 )
             }
@@ -616,7 +616,7 @@ final class VoiceCaptureCoordinator {
             )
             guard !Task.isCancelled else { return }
             finishOverlayTranscription(overlayTranscriptionID)
-            showTranscriptionError(title: "Transcription failed", message: error.localizedDescription)
+            showTranscriptionError(title: String(localized: "Transcription failed"), message: error.localizedDescription)
             return
         }
 
@@ -669,8 +669,8 @@ final class VoiceCaptureCoordinator {
             showMissingSpeechModelAlert()
         case .serverStopped:
             showTranscriptionError(
-                title: "Amsi Nativ server is not running",
-                message: "Start the Amsi Nativ server, then record again to transcribe the audio."
+                title: String(localized: "Amsi Nativ server is not running"),
+                message: String(localized: "Start the Amsi Nativ server, then record again to transcribe the audio.")
             )
         }
     }
@@ -730,12 +730,12 @@ final class VoiceCaptureCoordinator {
     private func showRecentRecordingUnavailable() {
         let preferences = VoiceShortcutPreferences.shared
         showTranscriptionError(
-            title: "No recent recording",
-            message: """
+            title: String(localized: "No recent recording"),
+            message: String(localized: """
             Audio is available for five minutes after recording. Use \
             \(preferences.recordShortcut.displayName) to record again, then use \
             \(preferences.retryShortcut.displayName) before the audio expires.
-            """
+            """)
         )
     }
 
@@ -748,13 +748,13 @@ final class VoiceCaptureCoordinator {
 
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Speech-to-text model required"
-        alert.informativeText = """
+        alert.messageText = String(localized: "Speech-to-text model required")
+        alert.informativeText = String(localized: """
         Install a speech-to-text model such as Parakeet, Qwen3-ASR, or \
         MOSS-Transcribe from the Models table, then record again.
-        """
-        alert.addButton(withTitle: "Open Models")
-        alert.addButton(withTitle: "Cancel")
+        """)
+        alert.addButton(withTitle: String(localized: "Open Models"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         let response = alert.runModal()
         isPresentingAlert = false
         shortcutMonitor.resynchronizeAfterModalInteraction()
@@ -775,7 +775,7 @@ final class VoiceCaptureCoordinator {
         alert.alertStyle = .warning
         alert.messageText = title
         alert.informativeText = message
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: String(localized: "OK"))
         alert.runModal()
         isPresentingAlert = false
         shortcutMonitor.resynchronizeAfterModalInteraction()
@@ -794,14 +794,14 @@ final class VoiceCaptureCoordinator {
 
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "Amsi Nativ could not insert text"
-        alert.informativeText = """
+        alert.messageText = String(localized: "Amsi Nativ could not insert text")
+        alert.informativeText = String(localized: """
         The transcript is on the clipboard. macOS denied Nativ permission to \
         paste it at the cursor. Enable Nativ in System Settings to insert future \
         transcripts automatically.
-        """
-        alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "Not Now")
+        """)
+        alert.addButton(withTitle: String(localized: "Open System Settings"))
+        alert.addButton(withTitle: String(localized: "Not Now"))
         let response = alert.runModal()
         isPresentingAlert = false
         shortcutMonitor.resynchronizeAfterModalInteraction()
@@ -820,13 +820,13 @@ final class VoiceCaptureCoordinator {
 
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "Microphone access needed"
-        alert.informativeText = """
+        alert.messageText = String(localized: "Microphone access needed")
+        alert.informativeText = String(localized: """
         Nativ needs microphone access to record dictation. Enable Nativ under \
         Microphone in System Settings, then try the shortcut again.
-        """
-        alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "Not Now")
+        """)
+        alert.addButton(withTitle: String(localized: "Open System Settings"))
+        alert.addButton(withTitle: String(localized: "Not Now"))
         let response = alert.runModal()
         isPresentingAlert = false
         shortcutMonitor.resynchronizeAfterModalInteraction()

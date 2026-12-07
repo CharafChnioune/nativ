@@ -205,7 +205,7 @@ struct AudioRecordingDetail: View {
     private var metadata: String {
         var parts = [record.recordedAt.formatted(date: .abbreviated, time: .shortened)]
         if let duration = record.durationSeconds { parts.append(NativFormatting.clockDuration(duration)) }
-        if !record.transcript.isEmpty { parts.append("\(record.wordCount.formatted()) words") }
+        if !record.transcript.isEmpty { parts.append(String(localized: "\(record.wordCount.formatted()) words")) }
         if let modelID = record.modelID { parts.append(audioTranscriptionModelDisplayName(modelID)) }
         return parts.joined(separator: " · ")
     }
@@ -465,7 +465,7 @@ struct AudioRecordingActions: View {
         )) {
             Button("OK", role: .cancel) { exportError = nil }
         } message: {
-            Text(exportError ?? "The document could not be saved.")
+            Text(exportError ?? String(localized: "The document could not be saved."))
         }
         .task(id: exportedFormat) {
             guard exportedFormat != nil else { return }
@@ -484,8 +484,8 @@ struct AudioRecordingActions: View {
         guard document.isAvailable, !isExporting else { return }
         exportedFormat = nil
         let panel = NSSavePanel()
-        panel.title = "Export Summary and Transcript"
-        panel.prompt = "Export"
+        panel.title = String(localized: "Export Summary and Transcript")
+        panel.prompt = String(localized: "Export")
         panel.allowedContentTypes = [format.contentType]
         panel.nameFieldStringValue = document.filename(for: format)
         panel.canCreateDirectories = true

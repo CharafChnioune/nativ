@@ -38,8 +38,8 @@ struct AudioRecordExport: Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .unavailableContent: "Generate a summary and transcript before exporting this recording."
-            case .pdfGenerationFailed: "The PDF could not be created. Try exporting as Word or plain text."
+            case .unavailableContent: String(localized: "Generate a summary and transcript before exporting this recording.")
+            case .pdfGenerationFailed: String(localized: "The PDF could not be created. Try exporting as Word or plain text.")
             }
         }
     }

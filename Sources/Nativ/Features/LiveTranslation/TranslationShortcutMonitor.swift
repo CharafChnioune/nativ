@@ -34,8 +34,8 @@ final class TranslationShortcutMonitor {
         case invalid, unavailable
         var errorDescription: String? {
             switch self {
-            case .invalid: "Choose a keyed shortcut with a modifier that differs from the Audio shortcuts."
-            case .unavailable: "This shortcut is already in use or unavailable. Choose another shortcut."
+            case .invalid: String(localized: "Choose a keyed shortcut with a modifier that differs from the Audio shortcuts.")
+            case .unavailable: String(localized: "This shortcut is already in use or unavailable. Choose another shortcut.")
             }
         }
     }

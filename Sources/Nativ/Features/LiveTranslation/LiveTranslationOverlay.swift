@@ -16,7 +16,7 @@ final class LiveTranslationOverlay {
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         NativAudioOverlayLayout.configure(panel, interactive: true)
         panel.isMovableByWindowBackground = true
-        panel.setAccessibilityLabel("Live Translate controls")
+        panel.setAccessibilityLabel(String(localized: "Live Translate controls"))
         screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
             object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.position() } }
         styleObservation = self.animationPreferences.$selectedStyle.removeDuplicates().dropFirst().sink { [weak self] style in
@@ -84,7 +84,7 @@ private struct TranslationOverlayContent: View {
                 Spacer()
                 Button(action: coordinator.stop) { Image(systemName: "stop.fill") }.help("Stop translation").accessibilityLabel("Stop translation")
             }
-            Text(coordinator.translatedText.isEmpty ? "Speech and captions stay on this Mac." : coordinator.translatedText)
+            Text(coordinator.translatedText.isEmpty ? String(localized: "Speech and captions stay on this Mac.") : coordinator.translatedText)
                 .legacyTextStyle(.body).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             HStack {
                 Button(coordinator.state == .running ? "Pause" : "Resume", action: coordinator.toggle)

@@ -29,13 +29,13 @@ struct AudioSummaryView: View {
                                     } label: {
                                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                                             Text(String(format: "%02d", section.id + 1)).monospacedDigit().foregroundStyle(.tertiary)
-                                            Text(section.title ?? "Overview").multilineTextAlignment(.leading)
+                                            Text(section.title ?? String(localized: "Overview")).multilineTextAlignment(.leading)
                                         }
                                         .font(.system(size: 12)).foregroundStyle(.secondary)
                                         .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
-                                    .accessibilityLabel("Jump to \(section.title ?? "Overview")")
+                                    .accessibilityLabel("Jump to \(section.title ?? String(localized: "Overview"))")
                                 }
                             }
                             .padding(.leading, 26).padding(.trailing, 20).padding(.top, 40)
@@ -182,7 +182,7 @@ private struct AudioSummarySourceRow: View {
                                     } label: {
                                         VStack(alignment: .leading, spacing: 7) {
                                             HStack {
-                                                Text(moment.speaker.isEmpty ? "Transcript" : moment.speaker).fontWeight(.medium)
+                                                Text(moment.speaker.isEmpty ? String(localized: "Transcript") : moment.speaker).fontWeight(.medium)
                                                 Spacer()
                                                 Text(moment.time).monospacedDigit().foregroundStyle(Color.accentColor)
                                                 Image(systemName: "arrow.up.right").foregroundStyle(Color.accentColor)
@@ -255,12 +255,12 @@ struct AudioSummaryDocument {
         let definitions = lines.enumerated().filter { !coveredLines.contains($0.offset + 1) }
             .map(\.element).joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         let titleNode = nodes.first.flatMap { $0.kind == "heading" && $0.level == 1 ? $0 : nil }
-        title = titleNode.map(Self.plainText) ?? "Meeting notes"
+        title = titleNode.map(Self.plainText) ?? String(localized: "Meeting notes")
         let diarization = record.diarization?.groupedByProfile
         people = (diarization?.speakerIDs ?? []).compactMap { speaker in
             guard let passage = sources.passages.first(where: { $0.turn.speakers.contains(speaker) }),
                   let url = URL(string: "nativ://recording/speaker/\(passage.id)?id=\(speaker)") else { return nil }
-            return Person(id: speaker, name: diarization?.speakerName(speaker) ?? "Speaker \(speaker + 1)", url: url)
+            return Person(id: speaker, name: diarization?.displaySpeakerName(speaker) ?? String(localized: "Speaker \(speaker + 1)"), url: url)
         }
         var groups: [(title: String?, nodes: [MarkdownNode])] = []
         for node in nodes where node.startLine != titleNode?.startLine {
@@ -279,7 +279,7 @@ struct AudioSummaryDocument {
                       let passage = sources.passages.first(where: { $0.url == link.destination }),
                       !moments.contains(where: { $0.id == passage.id }) else { continue }
                 moments.append(Moment(id: passage.id, url: url, time: passage.label, seconds: seconds,
-                    speaker: passage.turn.speakers.map { diarization?.speakerName($0) ?? "Speaker \($0 + 1)" }.joined(separator: " + "),
+                    speaker: passage.turn.speakers.map { diarization?.displaySpeakerName($0) ?? String(localized: "Speaker \($0 + 1)") }.joined(separator: " + "),
                     excerpt: passage.turn.text))
             }
             let validLinks = Set(links.compactMap { link -> String? in

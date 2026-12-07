@@ -1290,35 +1290,35 @@ private struct VoiceCaptureOverlayView: View {
         if let kind = model.presentation.audioCaptureKind {
             return switch model.state {
             case .preparing:
-                "Preparing \(kind.title.lowercased()) recording"
+                String(localized: "Preparing \(kind.title.uiLocalized.lowercased()) recording")
             case .recording:
-                "Recording \(kind.title.lowercased()), \(formattedElapsed)"
+                String(localized: "Recording \(kind.title.uiLocalized.lowercased()), \(formattedElapsed)")
             case .transcribing:
-                "Saving and transcribing \(kind.title.lowercased())"
+                String(localized: "Saving and transcribing \(kind.title.uiLocalized.lowercased())")
             case .finishing:
-                "Finished recording \(kind.title.lowercased())"
+                String(localized: "Finished recording \(kind.title.uiLocalized.lowercased())")
             case .failed, .microphoneUnavailable:
-                "Could not record \(kind.title.lowercased())"
+                String(localized: "Could not record \(kind.title.uiLocalized.lowercased())")
             case .noSpeech:
-                "No speech detected"
+                String(localized: "No speech detected")
             }
         }
         if model.showsNoSpeechFeedback {
-            return "No speech detected"
+            return String(localized: "No speech detected")
         }
         return switch model.state {
         case .preparing:
-            "Preparing microphone"
+            String(localized: "Preparing microphone")
         case .recording:
-            "Recording audio, \(formattedElapsed)"
+            String(localized: "Recording audio, \(formattedElapsed)")
         case .transcribing:
-            "Transcribing audio"
+            String(localized: "Transcribing audio")
         case .finishing:
-            "Finished recording audio"
+            String(localized: "Finished recording audio")
         case .failed, .microphoneUnavailable:
-            "Microphone unavailable"
+            String(localized: "Microphone unavailable")
         case .noSpeech:
-            "No speech detected"
+            String(localized: "No speech detected")
         }
     }
 }
@@ -1538,7 +1538,7 @@ private struct VoiceCaptureIslandView: View {
     private var feedbackText: String {
         return switch model.state {
         case .failed, .microphoneUnavailable:
-            "Mic"
+            String(localized: "Mic")
         case .preparing, .recording, .transcribing, .finishing, .noSpeech:
             formattedElapsed
         }
@@ -1548,35 +1548,35 @@ private struct VoiceCaptureIslandView: View {
         if let kind = model.presentation.audioCaptureKind {
             return switch model.state {
             case .preparing:
-                "Preparing \(kind.title.lowercased()) recording"
+                String(localized: "Preparing \(kind.title.uiLocalized.lowercased()) recording")
             case .recording:
-                "Recording \(kind.title.lowercased()), \(formattedElapsed)"
+                String(localized: "Recording \(kind.title.uiLocalized.lowercased()), \(formattedElapsed)")
             case .transcribing:
-                "Saving and transcribing \(kind.title.lowercased())"
+                String(localized: "Saving and transcribing \(kind.title.uiLocalized.lowercased())")
             case .finishing:
-                "Finished recording \(kind.title.lowercased())"
+                String(localized: "Finished recording \(kind.title.uiLocalized.lowercased())")
             case .failed, .microphoneUnavailable:
-                "Could not record \(kind.title.lowercased())"
+                String(localized: "Could not record \(kind.title.uiLocalized.lowercased())")
             case .noSpeech:
-                "No speech detected"
+                String(localized: "No speech detected")
             }
         }
         if model.showsNoSpeechFeedback {
-            return "No speech detected"
+            return String(localized: "No speech detected")
         }
         return switch model.state {
         case .preparing:
-            "Preparing microphone in Dynamic Island"
+            String(localized: "Preparing microphone in Dynamic Island")
         case .recording:
-            "Recording audio in Dynamic Island, \(formattedElapsed)"
+            String(localized: "Recording audio in Dynamic Island, \(formattedElapsed)")
         case .transcribing:
-            "Transcribing audio in Dynamic Island"
+            String(localized: "Transcribing audio in Dynamic Island")
         case .finishing:
-            "Finished recording audio in Dynamic Island"
+            String(localized: "Finished recording audio in Dynamic Island")
         case .failed, .microphoneUnavailable:
-            "Microphone unavailable"
+            String(localized: "Microphone unavailable")
         case .noSpeech:
-            "No speech detected"
+            String(localized: "No speech detected")
         }
     }
 }
@@ -2034,7 +2034,7 @@ private struct VoiceCaptureRecordingControls: View {
 }
 
 private struct VoiceCaptureActionButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     let tint: Color
     let action: (() -> Void)?
@@ -2725,7 +2725,7 @@ final class MeetingTranscriptionSuggestionController {
 
 @MainActor
 private final class MeetingTranscriptionSuggestionModel: ObservableObject {
-    @Published var applicationName = "the meeting app"
+    @Published var applicationName = String(localized: "the meeting app")
     @Published var secondsRemaining = Int(meetingTranscriptionSuggestionDuration)
     @Published var progress: CGFloat = 1
     var onStart: (() -> Void)?

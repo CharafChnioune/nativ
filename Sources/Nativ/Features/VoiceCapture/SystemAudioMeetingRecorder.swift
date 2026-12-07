@@ -12,13 +12,13 @@ enum SystemAudioMeetingRecorderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noDisplayAvailable:
-            "Amsi Nativ could not find a display to use for system-audio capture."
+            String(localized: "Amsi Nativ could not find a display to use for system-audio capture.")
         case .recordingDidNotFinish:
-            "The meeting recording did not finish correctly."
+            String(localized: "The meeting recording did not finish correctly.")
         case .noAudioCaptured:
-            "The meeting recording did not contain any audio."
+            String(localized: "The meeting recording did not contain any audio.")
         case .couldNotCreateAudioFile:
-            "Amsi Nativ could not create the meeting audio file."
+            String(localized: "Amsi Nativ could not create the meeting audio file.")
         }
     }
 }
@@ -44,7 +44,7 @@ final class SystemAudioMeetingRecorder: NSObject {
     private var captureGeneration = UUID()
     private var startupTask: Task<Void, Error>?
     private var audioLease: AudioSessionLease?
-    private let audioOwner = AudioSessionOwner(name: "Meeting recording")
+    private let audioOwner = AudioSessionOwner(name: String(localized: "Meeting recording"))
     private var stream: SCStream?
     private var temporaryAudioURL: URL?
     private var destinationAudioURL: URL?

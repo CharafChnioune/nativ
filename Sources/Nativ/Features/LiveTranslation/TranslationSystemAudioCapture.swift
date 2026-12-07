@@ -50,7 +50,7 @@ final class TranslationSystemAudioCapture: NSObject, SCStreamOutput, SCStreamDel
                onFailure: @escaping @MainActor @Sendable (Error) -> Void) async throws {
         await stopAndWait()
         let id = UUID(); requestID = id; failureHandler = onFailure
-        let lease = try await AudioSessionCoordinator.shared.acquire(owner: .init(id: sessionID.rawValue, name: "Live Translation"), resources: [.systemAudio])
+        let lease = try await AudioSessionCoordinator.shared.acquire(owner: .init(id: sessionID.rawValue, name: String(localized: "Live Translation")), resources: [.systemAudio])
         guard requestID == id, !Task.isCancelled else { AudioSessionCoordinator.shared.release(lease); throw CancellationError() }
         self.lease = lease
         do {

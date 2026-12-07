@@ -14,7 +14,7 @@ final class WebRTCTranslationVoiceActivityDetector: TranslationVoiceActivityDete
     private let lock = NSLock()
     private let instance: OpaquePointer
     init() throws {
-        guard let instance = fvad_new() else { throw TranslationFailure(code: .invalidState, message: "Could not allocate the local voice detector.") }
+        guard let instance = fvad_new() else { throw TranslationFailure(code: .invalidState, message: String(localized: "Could not allocate the local voice detector.")) }
         self.instance = instance
         fvad_set_sample_rate(instance, 16000)
         fvad_set_mode(instance, 2)
@@ -22,9 +22,9 @@ final class WebRTCTranslationVoiceActivityDetector: TranslationVoiceActivityDete
     deinit { fvad_free(instance) }
     func isSpeech(_ samples: [Int16]) throws -> Bool {
         try lock.withLock {
-            guard samples.count == 320 else { throw TranslationFailure(code: .invalidAudio, message: "Voice detection requires 20 ms of 16 kHz mono PCM.") }
+            guard samples.count == 320 else { throw TranslationFailure(code: .invalidAudio, message: String(localized: "Voice detection requires 20 ms of 16 kHz mono PCM.")) }
             let result = samples.withUnsafeBufferPointer { fvad_process(instance, $0.baseAddress, $0.count) }
-            guard result >= 0 else { throw TranslationFailure(code: .invalidAudio, message: "The voice detector rejected an audio window.") }
+            guard result >= 0 else { throw TranslationFailure(code: .invalidAudio, message: String(localized: "The voice detector rejected an audio window.")) }
             return result == 1
         }
     }
@@ -65,7 +65,7 @@ actor TranslationSpeechSegmenter {
 
     func consume(_ frame: OwnedPCMFrame) throws -> [TranslationSegmentationEvent] {
         _ = try frame.format.duration(byteCount: frame.bytes.count)
-        guard frame.format.channels == 1 else { throw TranslationFailure(code: .invalidAudio, message: "The segmenter requires mono capture.") }
+        guard frame.format.channels == 1 else { throw TranslationFailure(code: .invalidAudio, message: String(localized: "The segmenter requires mono capture.")) }
         let sampleBytes = frame.format.encoding.bytesPerSample
         let windowBytes = max(sampleBytes, Int((frame.format.sampleRate * 0.02).rounded()) * sampleBytes)
         var events: [TranslationSegmentationEvent] = []

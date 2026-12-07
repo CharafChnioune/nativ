@@ -112,7 +112,7 @@ struct LiveTranslationView: View {
                 Label(coordinator.isSpeaking ? "Speaking" : "Output quiet", systemImage: "speaker.wave.2")
             }.legacyTextStyle(.metadata).foregroundStyle(.secondary)
             if let error = coordinator.errorMessage {
-                Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).textSelection(.enabled)
+                Label(error.uiLocalized, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).textSelection(.enabled)
             }
             if coordinator.canRetry {
                 Button("Retry retained turn (expires after 30 seconds)", action: coordinator.retryLastTurn)
@@ -131,7 +131,7 @@ struct LiveTranslationView: View {
                     .legacyTextStyle(.supporting).foregroundStyle(.orange)
                 ForEach(Array(coordinator.incompleteIntervals.suffix(4).enumerated()), id: \.offset) { _, interval in
                     if let start = interval.startCaptureTimestampNanoseconds, let end = interval.endCaptureTimestampNanoseconds {
-                        Text("\(interval.sourceID ?? String(localized: "Input")): \(Double(start) / 1e9, specifier: "%.2f")–\(Double(end) / 1e9, specifier: "%.2f") s (capture clock)")
+                        Text("\(interval.sourceID?.uiLocalized ?? String(localized: "Input")): \(Double(start) / 1e9, specifier: "%.2f")–\(Double(end) / 1e9, specifier: "%.2f") s (capture clock)")
                             .legacyTextStyle(.metadata)
                     }
                 }
@@ -271,7 +271,7 @@ struct LiveTranslationView: View {
             if !coordinator.latestMetrics.isEmpty {
                 Text("Current session").legacyTextStyle(.supportingEmphasized)
                 ForEach(coordinator.latestMetrics.keys.sorted { $0.rawValue < $1.rawValue }, id: \.self) { key in
-                    Text("\(key.rawValue): \(coordinator.latestMetrics[key] ?? 0, specifier: "%.1f")").monospacedDigit()
+                    Text("\(key.rawValue.uiLocalized): \(coordinator.latestMetrics[key] ?? 0, specifier: "%.1f")").monospacedDigit()
                 }
             }
         }.legacyTextStyle(.supporting).foregroundStyle(.secondary).textSelection(.enabled)

@@ -108,7 +108,7 @@ struct AudioSpeakerProfilesView: View {
         )) {
             Button("OK") { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Please try again.")
+            Text(errorMessage ?? String(localized: "Please try again."))
         }
         .onChange(of: store.speakerProfiles) { _, _ in
             if let id = selectedProfileID, store.profile(withID: id) == nil {
@@ -150,8 +150,8 @@ struct AudioSpeakerProfilesView: View {
             meetingUpdateStatus
 
             HStack(spacing: 4) {
-                directoryTab("People", section: .people, count: store.speakerProfiles.count)
-                directoryTab("Review", section: .review, count: store.speakerReviewItems.count)
+                directoryTab(String(localized: "People"), section: .people, count: store.speakerProfiles.count)
+                directoryTab(String(localized: "Review"), section: .review, count: store.speakerReviewItems.count)
             }
             .padding(4)
             .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
@@ -292,7 +292,8 @@ struct AudioSpeakerProfilesView: View {
                 HStack(alignment: .top, spacing: 20) {
                     Text("New meetings update profiles automatically. Use Process recordings to choose older meetings.")
                     Spacer(minLength: 0)
-                    Text("\(store.speakerProfiles.count.formatted()) \(store.speakerProfiles.count == 1 ? "profile" : "profiles") · Stored on this Mac")
+                    Text(store.speakerProfiles.count == 1 ? "\(store.speakerProfiles.count.formatted()) profile · Stored on this Mac"
+                         : "\(store.speakerProfiles.count.formatted()) profiles · Stored on this Mac")
                         .multilineTextAlignment(.trailing)
                 }
                 .font(.caption).foregroundStyle(.secondary)
@@ -421,7 +422,8 @@ struct AudioSpeakerProfilesView: View {
         let matches = store.speakerReviewItems.filter { profileID == nil || $0.suggestion?.profileID == profileID }
         if !matches.isEmpty {
             HStack(spacing: 16) {
-                Label("\(matches.count) possible voice \(matches.count == 1 ? "match" : "matches")", systemImage: "person.crop.circle.badge.questionmark")
+                Label(matches.count == 1 ? "\(matches.count) possible voice match" : "\(matches.count) possible voice matches",
+                      systemImage: "person.crop.circle.badge.questionmark")
                     .font(.callout)
                 Spacer()
                 Button("Review speakers") {
@@ -611,7 +613,7 @@ struct AudioSpeakerProfilesView: View {
         }
     }
 
-    private func informationRow(title: String, symbol: String, detail: String) -> some View {
+    private func informationRow(title: LocalizedStringKey, symbol: String, detail: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(title, systemImage: symbol).font(.callout.weight(.medium))
             Text(detail).font(.caption).foregroundStyle(.secondary)
@@ -630,7 +632,7 @@ struct AudioSpeakerProfilesView: View {
     }
 
     private func meetingCount(_ count: Int) -> String {
-        "\(count.formatted()) linked \(count == 1 ? "meeting" : "meetings")"
+        count == 1 ? String(localized: "\(count.formatted()) linked meeting") : String(localized: "\(count.formatted()) linked meetings")
     }
 
     private func meetingMetadata(_ record: AudioTranscriptionRecord) -> String {
@@ -775,8 +777,9 @@ struct AudioSpeakerExcerptButton: View {
                     .font(.callout).foregroundStyle(.white)
                     .frame(width: compact ? 28 : 34, height: compact ? 28 : 34)
                     .background(canPlay ? Color.accentColor : .gray, in: Circle())
-                Text(excerpt.map { "\(isPlaying ? "Pause" : "Listen") · \(String(format: "%.1f", $0.end - $0.start)) sec" }
-                     ?? "No preview")
+                Text(excerpt.map { isPlaying ? String(localized: "Pause · \(String(format: "%.1f", $0.end - $0.start)) sec")
+                                             : String(localized: "Listen · \(String(format: "%.1f", $0.end - $0.start)) sec") }
+                     ?? String(localized: "No preview"))
                     .font(.callout.weight(.medium)).lineLimit(1)
             }
             .frame(maxWidth: compact ? nil : .infinity, alignment: .leading)
@@ -785,7 +788,7 @@ struct AudioSpeakerExcerptButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(!canPlay)
-        .accessibilityLabel("\(isPlaying ? "Pause" : "Play") \(speakerName) voice sample")
+        .accessibilityLabel(isPlaying ? "Pause \(speakerName) voice sample" : "Play \(speakerName) voice sample")
         .accessibilityIdentifier(identifier)
         .help(canPlay ? "Preview \(speakerName)’s voice; stops at the end of the clip"
               : "No playable solo speech is available")

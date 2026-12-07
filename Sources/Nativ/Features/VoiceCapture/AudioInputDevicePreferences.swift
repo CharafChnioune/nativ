@@ -115,10 +115,10 @@ final class AudioInputDevicePreferences: ObservableObject {
 
     var selectionTitle: String {
         guard let id = resolvedDeviceID(passive: false), let device = devices.first(where: { $0.id == id })
-        else { return "No allowed microphone" }
+        else { return String(localized: "No allowed microphone") }
         if selectedDeviceID == id { return device.name }
-        if selectedDeviceID.isEmpty, device.isSystemDefault { return "System Default — \(device.name)" }
-        return "Using \(device.name)"
+        if selectedDeviceID.isEmpty, device.isSystemDefault { return String(localized: "System Default — \(device.name)") }
+        return String(localized: "Using \(device.name)")
     }
 
     var selectionIsUnavailable: Bool {

@@ -122,7 +122,7 @@ struct AudioLibraryRecordings: View {
                     .overlay { Circle().stroke(Color.primary.opacity(0.12), lineWidth: 1) }
             }
             .buttonStyle(.plain).disabled(library.audioURL(for: record) == nil)
-            .accessibilityLabel("\(playing ? "Pause" : "Play") \(record.displayTitle)")
+            .accessibilityLabel(playing ? "Pause \(record.displayTitle)" : "Play \(record.displayTitle)")
             .accessibilityIdentifier("audio.library.play.\(record.id)")
             AudioRecordingActions(record: record, library: library, onDelete: { onDelete(record) }, onRename: {
                 editedTitle = record.displayTitle
@@ -135,13 +135,13 @@ struct AudioLibraryRecordings: View {
         guard let diarization = record.diarization?.groupedByProfile else { return [] }
         return diarization.speakerIDs.map { speaker in
             let profileID = diarization.speakerProfileIDs?[String(speaker)]
-            return profiles.first { $0.id == profileID }?.name ?? diarization.speakerName(speaker)
+            return profiles.first { $0.id == profileID }?.name ?? diarization.displaySpeakerName(speaker)
         }
     }
 
     private func excerpt(_ record: AudioTranscriptionRecord) -> AttributedString {
         guard let summary = record.summary, !summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return AttributedString("No summary yet. Open the recording to generate one.")
+            return AttributedString(String(localized: "No summary yet. Open the recording to generate one."))
         }
         let text = summary.split(separator: "\n").prefix(8).map {
             String($0).replacingOccurrences(of: #"^\s*(?:#{1,6}\s+|[-*+]\s+)"#,
@@ -162,8 +162,8 @@ struct AudioLibraryControls: View {
     var identifier = "audio.library"
 
     private var speakerTitle: String {
-        if filter.speakerID == AudioLibraryFilter.unlinkedSpeakerID { return "Unlinked speakers" }
-        return profiles.first { $0.id == filter.speakerID }?.name ?? "All speakers"
+        if filter.speakerID == AudioLibraryFilter.unlinkedSpeakerID { return String(localized: "Unlinked speakers") }
+        return profiles.first { $0.id == filter.speakerID }?.name ?? String(localized: "All speakers")
     }
 
     var body: some View {
@@ -287,7 +287,7 @@ struct AudioSpeakerRecordingPicker: View {
             AudioLibraryControls(filter: $filter, profiles: store.speakerProfiles,
                                  showsKind: false, defaultStatus: .needsProcessing, identifier: "speaker-processing")
             HStack {
-                Button("Select all \(selectable.count) \(selectable.count == 1 ? "result" : "results")") {
+                Button(selectable.count == 1 ? "Select all \(selectable.count) result" : "Select all \(selectable.count) results") {
                     selectedIDs.formUnion(selectable)
                 }
                 .disabled(selectable.isEmpty).accessibilityIdentifier("speaker-processing.select-all")
@@ -343,7 +343,7 @@ struct AudioSpeakerRecordingPicker: View {
                 Text("Original audio files are kept.").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Process \(selected.count) \(selected.count == 1 ? "recording" : "recordings")") {
+                Button(selected.count == 1 ? "Process \(selected.count) recording" : "Process \(selected.count) recordings") {
                     onProcess(selected)
                     dismiss()
                 }

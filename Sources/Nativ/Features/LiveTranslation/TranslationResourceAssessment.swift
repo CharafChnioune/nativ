@@ -35,19 +35,18 @@ struct TranslationResourceAssessment: Equatable, Sendable {
     }
     var canAttemptLoad: Bool { hardware.pressure != .critical }
     var hardwareLabel: String {
-        ByteCountFormatter.string(fromByteCount: Int64(clamping: hardware.physicalMemoryBytes), countStyle: .memory)
-            + " unified memory · pressure " + hardware.pressure.rawValue
+        String(localized: "\(ByteCountFormatter.string(fromByteCount: Int64(clamping: hardware.physicalMemoryBytes), countStyle: .memory)) unified memory · pressure \(hardware.pressure.rawValue.uiLocalized)")
     }
     var explanation: String {
         if hardware.pressure == .critical {
-            return "macOS currently reports critical memory pressure. Translation is paused; release other model workloads or explicitly choose a lighter profile before retrying."
+            return String(localized: "macOS currently reports critical memory pressure. Translation is paused; release other model workloads or explicitly choose a lighter profile before retrying.")
         }
         if exceedsPlanningBudget {
-            return "The selected weight files exceed this Mac's planning budget before runtime allocations. Choose smaller components or precision explicitly. No model is replaced automatically."
+            return String(localized: "The selected weight files exceed this Mac's planning budget before runtime allocations. Choose smaller components or precision explicitly. No model is replaced automatically.")
         }
         if hardware.pressure == .warning {
-            return "macOS currently reports elevated memory pressure. Resident models, activation peaks and other applications can exceed a weights-only estimate."
+            return String(localized: "macOS currently reports elevated memory pressure. Resident models, activation peaks and other applications can exceed a weights-only estimate.")
         }
-        return "Model fit and latency depend on this Mac and current workloads. The planning budget reserves 20% of physical memory; it is an estimate, not a measured fit or qualification."
+        return String(localized: "Model fit and latency depend on this Mac and current workloads. The planning budget reserves 20% of physical memory; it is an estimate, not a measured fit or qualification.")
     }
 }

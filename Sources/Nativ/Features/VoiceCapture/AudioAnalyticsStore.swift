@@ -9,9 +9,9 @@ enum AudioRecordKind: String, Codable, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .dictation:
-            "Dictation"
+            String(localized: "Dictation")
         case .voiceNote, .meeting:
-            "Recording"
+            String(localized: "Recording")
         }
     }
 
@@ -54,11 +54,10 @@ struct AudioTranscriptionRecord: Codable, Equatable, Identifiable, Sendable {
 
     var displayTitle: String {
         if let title, !title.isEmpty {
-            if resolvedKind != .dictation {
-                for prefix in ["Meeting · ", "Voice note · ", "Voice Note · "]
-                where title.hasPrefix(prefix) {
-                    return "Recording · " + String(title.dropFirst(prefix.count))
-                }
+            // A default title is stored as "<kind> · <date>" in the language of that moment; show its kind in today's.
+            let defaults = resolvedKind == .dictation ? ["Dictation · "] : ["Recording · ", "Meeting · ", "Voice note · ", "Voice Note · "]
+            for prefix in defaults where title.hasPrefix(prefix) {
+                return "\(resolvedKind.title) · " + String(title.dropFirst(prefix.count))
             }
             return title
         }
@@ -811,7 +810,7 @@ final class AudioAnalyticsStore: ObservableObject {
                 let excerpt = AudioSpeakerReviewExcerpt.best(in: turns)
                 let item = AudioSpeakerReviewItem(recordID: record.id, speakerID: speakerID,
                     recordingTitle: record.displayTitle, recordedAt: record.recordedAt,
-                    speakerName: diarization.speakerName(speakerID),
+                    speakerName: diarization.displaySpeakerName(speakerID),
                     reason: !hasUsableSpeech ? .insufficientSpeech : suggestion == nil ? .noMatch : .possibleMatch,
                     suggestion: suggestion, suggestedProfileName: suggestion == nil ? nil : profile?.name,
                     excerpt: excerpt,

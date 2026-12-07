@@ -10,13 +10,13 @@ enum VoiceAudioRecorderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .couldNotStart:
-            "Amsi Nativ could not start audio recording."
+            String(localized: "Amsi Nativ could not start audio recording.")
         case .inputDeviceUnavailable:
-            "The selected microphone is no longer available. Choose another input device or use System Default."
+            String(localized: "The selected microphone is no longer available. Choose another input device or use System Default.")
         case .noAllowedMicrophone:
-            "No allowed microphone is available. Connect a microphone or update exclusions in Audio settings."
+            String(localized: "No allowed microphone is available. Connect a microphone or update exclusions in Audio settings.")
         case .couldNotConvert:
-            "Amsi Nativ could not convert audio from the microphone’s current format."
+            String(localized: "Amsi Nativ could not convert audio from the microphone’s current format.")
         }
     }
 }

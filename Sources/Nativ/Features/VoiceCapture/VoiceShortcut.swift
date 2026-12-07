@@ -50,11 +50,11 @@ struct VoiceShortcutModifiers: OptionSet, Codable, Hashable, Sendable {
 
     var displayParts: [String] {
         var parts: [String] = []
-        if contains(.function) { parts.append("Fn") }
-        if contains(.control) { parts.append("Control") }
-        if contains(.option) { parts.append("Option") }
-        if contains(.shift) { parts.append("Shift") }
-        if contains(.command) { parts.append("Command") }
+        if contains(.function) { parts.append(String(localized: "Fn")) }
+        if contains(.control) { parts.append(String(localized: "Control")) }
+        if contains(.option) { parts.append(String(localized: "Option")) }
+        if contains(.shift) { parts.append(String(localized: "Shift")) }
+        if contains(.command) { parts.append(String(localized: "Command")) }
         return parts
     }
 
@@ -86,8 +86,9 @@ struct VoiceShortcut: Codable, Equatable, Sendable {
     )
 
     var displayName: String {
-        let parts = modifiers.displayParts + (keyDisplay.map { [$0] } ?? [])
-        return parts.isEmpty ? "Not set" : parts.joined(separator: " + ")
+        // The stored key name stays English. "Delete" is also the catalog key of the command, so that key keeps its name.
+        let parts = modifiers.displayParts + (keyDisplay.map { [$0 == "Delete" ? $0 : $0.uiLocalized] } ?? [])
+        return parts.isEmpty ? String(localized: "Not set") : parts.joined(separator: " + ")
     }
 
     var isValid: Bool {

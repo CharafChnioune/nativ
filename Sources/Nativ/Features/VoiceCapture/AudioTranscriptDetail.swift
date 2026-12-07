@@ -140,7 +140,7 @@ struct AudioTranscriptDetail: View {
     }
 
     private func name(_ speaker: Int) -> String {
-        record.diarization?.speakerName(speaker) ?? "Speaker \(speaker + 1)"
+        record.diarization?.displaySpeakerName(speaker) ?? String(localized: "Speaker \(speaker + 1)")
     }
 
     private var searchControls: some View {
@@ -333,7 +333,7 @@ struct AudioTranscriptDetail: View {
                     Circle()
                         .fill(Self.color(turn.speakers.first ?? 0))
                         .frame(width: 6, height: 6)
-                    Text(turn.speakers.isEmpty ? "Unassigned speaker" : turn.speakers.map(name).joined(separator: " + "))
+                    Text(turn.speakers.isEmpty ? String(localized: "Unassigned speaker") : turn.speakers.map(name).joined(separator: " + "))
                         .font(.callout.weight(.semibold))
                         .foregroundStyle(Self.color(turn.speakers.first ?? 0))
                 }
