@@ -1012,6 +1012,25 @@ final class NativSettingsTests: XCTestCase {
         XCTAssertNil(NativSettings().launchEnvironment["NATIV_MODEL_CONFIGS"])
     }
 
+    func testDeletedModelKeepsNoProfileAndNoRole() {
+        var settings = NativSettings(languageModelID: "org/main", embeddingModelID: "org/embedder")
+        settings.speculativeDecodingEnabled = true
+        settings.draftModelID = "org/draft"
+        settings.rememberProfile(forModel: "org/main")
+        settings.rememberProfile(forModel: "org/draft")
+
+        settings.forgetDeletedModel("org/draft")
+        XCTAssertNil(settings.modelProfile(for: "org/draft"))
+        XCTAssertEqual(settings.draftModelID, "")
+        XCTAssertEqual(settings.modelProfile(for: "org/main")?.draftModelID, "")
+        XCTAssertFalse(settings.speculativeDecodingActive)
+        XCTAssertEqual(settings.embeddingModelID, "org/embedder")
+        XCTAssertNotNil(settings.modelProfile(for: "org/main"))
+
+        settings.forgetDeletedModel("org/embedder")
+        XCTAssertNil(settings.embeddingModelID)
+    }
+
     func testPromptCacheSweepRemovesIdleThenLeastRecentlyUsedAndKeepsTheNewest() throws {
         let files = FileManager.default
         let root = files.temporaryDirectory.appendingPathComponent("apc-\(UUID().uuidString)")

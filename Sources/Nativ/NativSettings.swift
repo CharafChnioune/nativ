@@ -1131,6 +1131,14 @@ struct NativSettings: Codable, Equatable {
         draftKind = profile.draftKind
     }
 
+    /// A deleted model keeps no saved profile and no role as embedding or draft model.
+    mutating func forgetDeletedModel(_ repoID: String) {
+        modelConfigs[repoID] = nil
+        if embeddingModelID == repoID { embeddingModelID = nil }
+        if draftModelID == repoID { draftModelID = "" }
+        for key in modelConfigs.keys where modelConfigs[key]?.draftModelID == repoID { modelConfigs[key]?.draftModelID = "" }
+    }
+
     static func load(
         from url: URL = storageURL,
         credentialStore: ServerAPICredentialStoring = ServerAPIKeychain(),

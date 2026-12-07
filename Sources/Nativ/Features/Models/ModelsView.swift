@@ -1266,6 +1266,7 @@ struct ModelsView: View {
                 settings.speechToTextModelID = nil
             }
             settings.pinnedModelIDs.removeAll { $0 == repoID }
+            settings.forgetDeletedModel(repoID)
             model.settings = settings
             NotificationCenter.default.post(name: .localModelLibraryDidChange, object: nil)
         }
