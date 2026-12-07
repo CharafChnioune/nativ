@@ -456,10 +456,9 @@ struct AudioRecordingActions: View {
                     .disabled(!hasAudio)
                 Button("Delete Recording", role: .destructive, action: onDelete)
             } label: {
-                Image(systemName: "ellipsis").frame(width: 24, height: 24)
+                Image(systemName: "ellipsis").frame(width: 24, height: 24).accessibilityLabel("Recording actions")
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .accessibilityLabel("Recording actions")
         }
         .alert("Export Failed", isPresented: Binding(
             get: { exportError != nil }, set: { if !$0 { exportError = nil } }

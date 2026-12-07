@@ -111,13 +111,13 @@ struct ControlPanelRecentSessionRow: View {
                         .font(.caption)
                         .frame(width: 24, height: 20)
                         .contentShape(.rect)
+                        .accessibilityLabel("Actions")
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .foregroundStyle(.secondary)
                 .help("Actions")
-                .accessibilityLabel("Actions")
                 .opacity(isHovering && !isSelecting ? 1 : 0)
                 .allowsHitTesting(isHovering && !isSelecting)
 

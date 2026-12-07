@@ -108,7 +108,7 @@ struct GenerationResultCard: View {
                 Button("Remove this session usage and move unused original to Trash", role: .destructive) {
                     Task { do { try await viewModel.library.removeSessionUsageAndTrash(job: job) } catch { viewModel.errorMessage = error.localizedDescription } }
                 }
-            } label: { Image(systemName: "ellipsis") }.menuStyle(.borderlessButton).frame(width: 24)
+            } label: { Image(systemName: "ellipsis").accessibilityLabel("Actions") }.menuStyle(.borderlessButton).frame(width: 24)
             if job.modality == .video {
                 Button { NSApp.keyWindow?.toggleFullScreen(nil) } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.help("Toggle full screen")
             }

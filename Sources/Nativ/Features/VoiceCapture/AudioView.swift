@@ -2986,11 +2986,11 @@ struct AudioView: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .frame(width: 20)
+                    .accessibilityLabel("Actions")
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .accessibilityLabel("Actions")
         }
         .padding(10)
         .background(

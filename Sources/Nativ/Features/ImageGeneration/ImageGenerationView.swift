@@ -235,6 +235,7 @@ private struct ImageGenerationComposer: View {
                     }
                     .buttonStyle(.plain)
                     .help("Image settings")
+                    .accessibilityLabel("Image settings")
                     .disabled(viewModel.isCurrentSessionActiveInAnotherWindow)
                     .popover(isPresented: $showsSettings, arrowEdge: .bottom) {
                         ImageGenerationSettingsView(
@@ -259,6 +260,7 @@ private struct ImageGenerationComposer: View {
                     .buttonStyle(.plain)
                     .disabled(!viewModel.isGenerating && !canSubmit)
                     .help(viewModel.isGenerating ? "Stop" : actionHelp)
+                    .accessibilityLabel(viewModel.isGenerating ? "Stop" : actionHelp)
                 }
                 .padding(.leading, 10)
                 .padding(.trailing, 12)

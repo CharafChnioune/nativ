@@ -184,9 +184,8 @@ struct AudioRecordingSpeakersPanel: View {
                                 }
                             }
                         }
-                    } label: { Image(systemName: "ellipsis") }
+                    } label: { Image(systemName: "ellipsis").accessibilityLabel("Correct speaker links for \(linked.name)") }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                    .accessibilityLabel("Correct speaker links for \(linked.name)")
                 }
             } else if let suggested {
                 Divider()

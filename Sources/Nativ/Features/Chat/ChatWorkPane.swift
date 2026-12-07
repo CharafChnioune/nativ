@@ -283,12 +283,12 @@ struct ChatWorkPane: View {
         } label: {
             Image(systemName: "ellipsis").frame(width: 30, height: 30)
                 .background(Color.primary.opacity(0.07), in: Circle())
+                .accessibilityLabel("More work pane actions")
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
         .help("More work pane actions")
-        .accessibilityLabel("More work pane actions")
     }
 
     private var newTabPage: some View {
@@ -423,10 +423,10 @@ struct ChatWorkPane: View {
                         }
                     }
                 } label: {
-                    Image(nsImage: Self.pageMenuIcon).frame(width: 30, height: 30)
+                    Image(nsImage: Self.pageMenuIcon).frame(width: 30, height: 30).accessibilityLabel("Files options")
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("Files options").accessibilityLabel("Files options")
+                .help("Files options")
             }
             .buttonStyle(.plain)
             .font(.system(size: 12))
@@ -669,12 +669,12 @@ struct ChatWorkPane: View {
                 .font(.system(size: 12))
                 .frame(width: 30, height: 30)
                 .background(Color.primary.opacity(0.07), in: Circle())
+                .accessibilityLabel("Page actions")
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
         .help("Page actions")
-        .accessibilityLabel("Page actions")
         .translationPresentation(isPresented: $showsTranslation, text: translationText)
     }
 
@@ -862,12 +862,12 @@ private struct ChatWorkCopyButton: View {
                     .font(.system(size: 9, weight: .medium))
                     .frame(width: 26, height: 30)
                     .contentShape(.rect)
+                    .accessibilityLabel("Copy options")
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Copy options")
-            .accessibilityLabel("Copy options")
         }
         .buttonStyle(.plain)
         .font(.system(size: 12))

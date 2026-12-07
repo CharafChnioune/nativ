@@ -434,12 +434,11 @@ struct ChatWorkTerminalPane: View {
                             .disabled(session.isRunning)
                     }
                 } label: {
-                    Image(systemName: "ellipsis").frame(width: 28, height: 28)
+                    Image(systemName: "ellipsis").frame(width: 28, height: 28).accessibilityLabel("Terminal actions")
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .accessibilityLabel("Terminal actions")
             }
             .font(.system(size: 12))
             .padding(.horizontal, 12)

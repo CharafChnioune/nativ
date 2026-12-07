@@ -2848,6 +2848,7 @@ private struct ChatQueuedPromptRow: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .frame(width: 24, height: 24)
+                    .accessibilityLabel("Queue options")
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)

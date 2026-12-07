@@ -96,11 +96,11 @@ struct ScheduledTaskCard: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .frame(width: 24, height: 24)
+                    .accessibilityLabel("Actions")
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .accessibilityLabel("Actions")
             .padding(.trailing, 16)
         }
         .nativPanelStyle(isHighlighted: isHovering)

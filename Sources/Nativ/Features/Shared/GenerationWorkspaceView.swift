@@ -75,8 +75,8 @@ struct GenerationWorkspaceView: View {
                     }
                 }
             } label: { Label("History", systemImage: "clock") }
-            Button { viewModel.newDraft() } label: { Image(systemName: "square.and.pencil") }.help("New draft")
-            Button { showsSetup = true } label: { Image(systemName: "slider.horizontal.3") }.help("Providers and runtimes")
+            Button { viewModel.newDraft() } label: { Image(systemName: "square.and.pencil") }.help("New draft").accessibilityLabel("New draft")
+            Button { showsSetup = true } label: { Image(systemName: "slider.horizontal.3") }.help("Providers and runtimes").accessibilityLabel("Providers and runtimes")
         }
         .buttonStyle(.plain).padding(.horizontal, 32).frame(height: 54)
         // Keeps the controls below the window drag strip, which takes clicks in the top 30 points.

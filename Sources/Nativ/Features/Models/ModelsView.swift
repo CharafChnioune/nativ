@@ -2227,6 +2227,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                     .rotationEffect(.degrees(90))
                     .frame(width: 30, height: 30)
                     .contentShape(Rectangle())
+                    .accessibilityLabel("Actions for \(localModel.repoID)")
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -2236,7 +2237,6 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                     ? "Model actions"
                     : "Model actions — stop the server before deleting this model"
             )
-            .accessibilityLabel("Actions for \(localModel.repoID)")
         }
     }
 
@@ -2537,12 +2537,12 @@ private struct IncompleteDownloadRow: View {
                     .rotationEffect(.degrees(90))
                     .frame(width: 30, height: 30)
                     .contentShape(Rectangle())
+                    .accessibilityLabel("Actions for \(download.repoID)")
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Download actions")
-            .accessibilityLabel("Actions for \(download.repoID)")
         }
     }
 }
