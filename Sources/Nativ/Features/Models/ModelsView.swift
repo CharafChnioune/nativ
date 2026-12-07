@@ -233,6 +233,7 @@ struct ModelsView: View {
     @StateObject private var localLibrary = LocalModelLibrary()
     @StateObject private var hubLibrary = HuggingFaceModelLibrary()
     @StateObject private var readmeStore = HuggingFaceModelReadmeStore()
+    @ObservedObject private var recommendations = ModelRecommendationStore.shared
     // Keep download progress observation in the banner and individual rows.
     // Observing the manager here invalidates the entire Models view for every
     // progress tick, which makes Discover scroll janky during downloads.
@@ -632,6 +633,7 @@ struct ModelsView: View {
                 }
             case .discover:
                 discoverScroller()
+                    .task { await recommendations.refreshIfNeeded(token: modelState.effectiveHuggingFaceToken) }
             }
         }
     }
@@ -889,6 +891,7 @@ struct ModelsView: View {
     private func discoverScroller() -> some View {
         if let error = hubLibrary.error {
             ScrollView {
+                recommendedBlock(installedIDs: installedModelIDs)
                 ModelsNotice(
                     title: "Hugging Face Hub is unavailable",
                     message: error,
@@ -900,6 +903,7 @@ struct ModelsView: View {
             }
         } else if hubLibrary.isSearching && hubLibrary.models.isEmpty {
             ScrollView {
+                recommendedBlock(installedIDs: installedModelIDs)
                 ModelsLoadingState(
                     title: searchQuery.isEmpty
                         ? "Finding popular Safetensors models…" : "Searching Hugging Face Hub…")
@@ -907,6 +911,7 @@ struct ModelsView: View {
             }
         } else if hubLibrary.models.isEmpty {
             ScrollView {
+                recommendedBlock(installedIDs: installedModelIDs)
                 if hubCapabilityFilters.isEmpty && hubAccessFilter == .all {
                     ModelsEmptyState(
                         systemImage: "magnifyingglass",
@@ -936,43 +941,9 @@ struct ModelsView: View {
             // every scroll pass is noticeably more expensive than Installed.
             ScrollView {
                 LazyVStack(spacing: 0) {
+                    recommendedBlock(installedIDs: installedIDs)
                     ForEach(models) { hubModel in
-                        HubModelRowContainer(
-                            model: hubModel,
-                            token: modelState.effectiveHuggingFaceToken,
-                            isInstalled: installedIDs.contains(hubModel.id),
-                            isReadmeSelected: readmeSelection?.repoID == hubModel.id,
-                            onShowReadme: {
-                                showReadme(
-                                    repoID: hubModel.id,
-                                    provider: hubModel.provider,
-                                    localSnapshotURL: nil
-                                )
-                            },
-                            onDownload: { downloadSizeBytes in
-                                downloadManager.download(
-                                    repoID: hubModel.id,
-                                    sizeBytes: downloadSizeBytes,
-                                    revision: hubModel.revision,
-                                    cachePath: modelState.settings.modelSearchPath,
-                                    volumeIdentifier: modelState.settings
-                                        .externalModelCache?.volumeIdentifier,
-                                    token: modelState.effectiveHuggingFaceToken
-                                ) {}
-                            },
-                            onPauseResume: {
-                                if downloadManager.isPaused(for: hubModel.id) {
-                                    downloadManager.resumeDownload(hubModel.id)
-                                } else {
-                                    downloadManager.pauseDownload(hubModel.id)
-                                }
-                            },
-                            onRemoveDownload: {
-                                downloadManager.removeDownload(hubModel.id)
-                            }
-                        )
-                        .equatable()
-                        .modelsListRow()
+                        hubRow(hubModel, installedIDs: installedIDs)
                     }
 
                     discoverPagination
@@ -983,6 +954,144 @@ struct ModelsView: View {
                         .modelsListRow(top: 0, bottom: 0)
                 }
             }
+        }
+    }
+
+    private func hubRow(
+        _ hubModel: HuggingFaceModel,
+        badge: String? = nil,
+        installedIDs: Set<String>,
+        onDownloaded: @escaping () -> Void = {}
+    ) -> some View {
+        HubModelRowContainer(
+            model: hubModel,
+            token: modelState.effectiveHuggingFaceToken,
+            isInstalled: installedIDs.contains(hubModel.id),
+            isReadmeSelected: readmeSelection?.repoID == hubModel.id,
+            badge: badge,
+            onShowReadme: {
+                showReadme(
+                    repoID: hubModel.id,
+                    provider: hubModel.provider,
+                    localSnapshotURL: nil
+                )
+            },
+            onDownload: { downloadSizeBytes in
+                downloadManager.download(
+                    repoID: hubModel.id,
+                    sizeBytes: downloadSizeBytes,
+                    revision: hubModel.revision,
+                    cachePath: modelState.settings.modelSearchPath,
+                    volumeIdentifier: modelState.settings
+                        .externalModelCache?.volumeIdentifier,
+                    token: modelState.effectiveHuggingFaceToken,
+                    onCompletion: onDownloaded
+                )
+            },
+            onPauseResume: {
+                if downloadManager.isPaused(for: hubModel.id) {
+                    downloadManager.resumeDownload(hubModel.id)
+                } else {
+                    downloadManager.pauseDownload(hubModel.id)
+                }
+            },
+            onRemoveDownload: {
+                downloadManager.removeDownload(hubModel.id)
+            }
+        )
+        .equatable()
+        .modelsListRow()
+    }
+
+    /// The best small and large model per category for this Mac, above the results while the
+    /// search field is empty; a capability filter narrows it to the matching categories.
+    @ViewBuilder
+    private func recommendedBlock(installedIDs: Set<String>) -> some View {
+        let categories = ModelRecommendationCategory.allCases.filter {
+            hubCapabilityFilters.isEmpty || hubCapabilityFilters.contains($0.capability)
+        }
+        if searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !categories.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Recommended for this Mac")
+                    .font(.headline)
+                    .modelsListRow(top: 14)
+                if recommendations.snapshot == nil {
+                    Label {
+                        Text(recommendations.isRefreshing
+                            ? "Finding models for this Mac…"
+                            : recommendations.lastRefreshFailed
+                                ? "Connect to the internet to see recommended models."
+                                : "No recommended models are available right now.")
+                    } icon: {
+                        if recommendations.isRefreshing { ProgressView().controlSize(.small) } else { Image(systemName: "wifi.exclamationmark") }
+                    }
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .modelsListRow(top: 8)
+                } else {
+                    ForEach(categories) { category in
+                        let items = recommendations.recommendations(for: category)
+                        Label(category.title, systemImage: category.systemImage)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .modelsListRow(top: 12, bottom: 2)
+                        if items.isEmpty {
+                            Text("No recommended models are available right now.")
+                                .font(.callout)
+                                .foregroundStyle(.tertiary)
+                                .modelsListRow()
+                        }
+                        ForEach(items) { item in
+                            hubRow(item.model, badge: item.badge, installedIDs: installedIDs) {
+                                finishRecommendedDownload(item.pick)
+                            }
+                        }
+                        if let leaderboard = category.leaderboard {
+                            Link(String(localized: "Ranking: \(leaderboard.name)"), destination: leaderboard.url)
+                                .font(.caption)
+                                .modelsListRow(top: 2)
+                        }
+                    }
+                    if categories.contains(where: { $0.leaderboard == nil }), let attribution = recommendations.attribution {
+                        Link(attribution, destination: ArenaLeaderboard.datasetURL)
+                            .font(.caption)
+                            .modelsListRow(top: 8)
+                    }
+                }
+                Text("All models")
+                    .font(.headline)
+                    .modelsListRow(top: 18)
+            }
+        }
+    }
+
+    /// After a recommended helper model downloads: an embedding model gets the configuration Knowledge
+    /// reads, and a speech or read-aloud model becomes active when nothing is chosen for it yet.
+    private func finishRecommendedDownload(_ pick: ModelRecommendation) {
+        let settings = model.settings.normalized()
+        switch pick.category {
+        case .embeddings:
+            EmbeddingModelPreparer.prepare(repoID: pick.repoID, searchPath: settings.modelSearchPath)
+            NotificationCenter.default.post(name: .localModelLibraryDidChange, object: nil)
+        case .speechToText, .textToSpeech:
+            let slot: ModelPreloadSlot = pick.category == .speechToText ? .speechToText : .textToSpeech
+            guard settings.modelID(for: slot) == nil else { return }
+            guard model.isRunning else {
+                model.settings.setModelID(pick.repoID, for: slot)
+                return
+            }
+            Task { @MainActor in
+                let installed = (try? await LocalModelDiscovery.scan(searchPaths: settings.localModelSearchPaths)) ?? []
+                guard model.settings.normalized().modelID(for: slot) == nil else { return }
+                if let local = installed.first(where: { $0.repoID == pick.repoID }) {
+                    // Same path as choosing it in Audio: it warns first when the preloads would not fit.
+                    model.requestPreloadedModelSwitch(to: local, for: slot, availableModels: installed)
+                } else {
+                    model.switchPreloadedModel(to: pick.repoID, for: slot)
+                }
+            }
+        default:
+            break
         }
     }
 
@@ -1569,7 +1678,7 @@ struct ModelsView: View {
         panel.allowsMultipleSelection = false
         panel.directoryURL = URL(filePath: "/Volumes", directoryHint: .isDirectory)
         panel.prompt = "Choose"
-        panel.message = "Choose a folder on an external APFS drive. Nativ will unload selected models and restart the server."
+        panel.message = "Choose a folder on an external APFS drive. Amsi Nativ will unload selected models and restart the server."
         guard panel.runModal() == .OK, let selectedURL = panel.url else { return }
 
         do {
@@ -2067,7 +2176,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                 .keyboardShortcut(.defaultAction)
         } message: {
             Text(
-                runtimeConfigurationError ?? "\(localModel.repoID) is installed in your Hugging Face cache, but Nativ can’t use it for chat, image generation, text-to-speech, or speech-to-text."
+                runtimeConfigurationError ?? "\(localModel.repoID) is installed in your Hugging Face cache, but Amsi Nativ can’t use it for chat, image generation, text-to-speech, or speech-to-text."
             )
         }
         .alert("Delete \(modelName(localModel.repoID))?", isPresented: $showsDeleteConfirmation) {
@@ -2630,6 +2739,7 @@ private struct HubModelRow: View, @MainActor Equatable {
     let isResolvingSize: Bool
     let isInstalled: Bool
     let isReadmeSelected: Bool
+    var badge: String?
     let isDownloading: Bool
     let downloadProgress: Double
     let isDownloadPaused: Bool
@@ -2647,6 +2757,7 @@ private struct HubModelRow: View, @MainActor Equatable {
             && lhs.isResolvingSize == rhs.isResolvingSize
             && lhs.isInstalled == rhs.isInstalled
             && lhs.isReadmeSelected == rhs.isReadmeSelected
+            && lhs.badge == rhs.badge
             && lhs.isDownloading == rhs.isDownloading
             && lhs.downloadProgress == rhs.downloadProgress
             && lhs.isDownloadPaused == rhs.isDownloadPaused
@@ -2689,6 +2800,9 @@ private struct HubModelRow: View, @MainActor Equatable {
                                 Text(modelName(model.id))
                                     .font(.body.weight(.semibold))
                                     .lineLimit(1)
+                                if let badge {
+                                    ModelPill(title: badge, systemImage: "star", color: .accentColor)
+                                }
                                 if model.isGated {
                                     ModelPill(title: "Gated", systemImage: "lock")
                                 }
@@ -2751,7 +2865,7 @@ private struct HubModelRow: View, @MainActor Equatable {
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .help("Show README for \(model.id)")
                 .accessibilityLabel("Show details for \(model.id)")
-                .accessibilityValue(sizeLabel)
+                .accessibilityValue(badge.map { "\($0), \(sizeLabel)" } ?? sizeLabel)
 
                 if isInstalled {
                     Label("Installed", systemImage: "checkmark.circle.fill")
@@ -2982,6 +3096,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
     let model: HuggingFaceModel
     let isInstalled: Bool
     let isReadmeSelected: Bool
+    let badge: String?
     let onShowReadme: () -> Void
     let onDownload: (Int64?) -> Void
     let onPauseResume: () -> Void
@@ -2992,6 +3107,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
         token: String?,
         isInstalled: Bool,
         isReadmeSelected: Bool,
+        badge: String? = nil,
         onShowReadme: @escaping () -> Void,
         onDownload: @escaping (Int64?) -> Void,
         onPauseResume: @escaping () -> Void,
@@ -3001,6 +3117,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
         self.token = token
         self.isInstalled = isInstalled
         self.isReadmeSelected = isReadmeSelected
+        self.badge = badge
         self.onShowReadme = onShowReadme
         self.onDownload = onDownload
         self.onPauseResume = onPauseResume
@@ -3020,6 +3137,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
             && lhs.token == rhs.token
             && lhs.isInstalled == rhs.isInstalled
             && lhs.isReadmeSelected == rhs.isReadmeSelected
+            && lhs.badge == rhs.badge
     }
 
     var body: some View {
@@ -3030,6 +3148,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
             isResolvingSize: resolvedRequest != sizeRequest || isResolvingSize,
             isInstalled: isInstalled,
             isReadmeSelected: isReadmeSelected,
+            badge: badge,
             isDownloading: downloadSnapshot.isDownloading,
             downloadProgress: downloadSnapshot.progress,
             isDownloadPaused: downloadSnapshot.isPaused,

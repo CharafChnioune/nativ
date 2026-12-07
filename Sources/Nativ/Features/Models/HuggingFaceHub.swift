@@ -385,11 +385,14 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
             MLXDrafterModelResolver.shared.metadata(
                 for: modelConfiguration
             )?.kind
-        capabilities = HuggingFaceCapabilityFilter.resolveCapabilities(
+        var resolved = HuggingFaceCapabilityFilter.resolveCapabilities(
             pipelineTag: pipelineTag,
             tags: tags,
             configIdentifiesDrafter: drafterKind != nil
         )
+        // Few repositories tag tool calling; the chat template shows it.
+        if supportConfiguration?.templateSupportsTools == true { resolved.insert(.tools) }
+        capabilities = resolved
     }
 }
 
@@ -510,19 +513,22 @@ private struct HuggingFaceHubClient: Sendable {
         return try await pages(at: urls, token: token)
     }
 
-    func modelData(id: String, token: String?) async throws -> Data {
+    func modelData(id: String, token: String?, extraFields: [String] = []) async throws -> Data {
         var components = URLComponents()
         components.scheme = "https"
         components.host = "huggingface.co"
         components.path = "/api/models/\(id)"
-        components.queryItems = Self.expandedFields.map {
+        components.queryItems = (Self.expandedFields + extraFields).map {
             URLQueryItem(name: "expand[]", value: $0)
         }
 
         guard let url = components.url else {
             throw HuggingFaceHubError.invalidResponse
         }
+        return try await data(at: url, token: token)
+    }
 
+    func data(at url: URL, token: String?) async throws -> Data {
         var request = URLRequest(url: url)
         request.timeoutInterval = 20
         request.setValue("MLXPlatform/1.0", forHTTPHeaderField: "User-Agent")
@@ -684,6 +690,25 @@ struct HuggingFaceCuratedModelLoader: Sendable {
 }
 
 enum HuggingFaceModelCatalog {
+    /// A model listing with the Hub's default fields, most downloaded first. Default fields keep a
+    /// 1000-entry page under a megabyte; expanded fields would make it about twenty times larger.
+    static func listingData(search: String, filters: [String], limit: Int, token: String?) async throws -> Data {
+        var components = URLComponents(string: "https://huggingface.co/api/models")!
+        components.queryItems = [
+            URLQueryItem(name: "search", value: search),
+            URLQueryItem(name: "sort", value: "downloads"),
+            URLQueryItem(name: "direction", value: "-1"),
+            URLQueryItem(name: "limit", value: String(limit)),
+        ] + filters.map { URLQueryItem(name: "filter", value: $0) }
+        guard let url = components.url else { throw HuggingFaceHubError.invalidResponse }
+        return try await HuggingFaceHubClient().data(at: url, token: token)
+    }
+
+    /// One model with the fields Discover rows use (support, capabilities, revision) and its file names.
+    static func modelData(id: String, token: String?) async throws -> Data {
+        try await HuggingFaceHubClient().modelData(id: id, token: token, extraFields: ["siblings"])
+    }
+
     static func popularModels(
         with capability: LocalModelCapability,
         token: String?

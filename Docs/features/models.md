@@ -19,6 +19,67 @@ the background for visible rows; “Checking size…” changes to a verified to
 Size sorting uses these totals across the buffered search results. Memory-fit warnings remain
 separate estimates of runtime memory needs.
 
+## Recommendations
+
+Onboarding and Discover recommend, per use, the best small and large model for this Mac, ranked by
+public leaderboards. Source: [`ModelRecommendations.swift`](../../Sources/Nativ/Features/Models/ModelRecommendations.swift).
+
+| Category | Leaderboard | Data terms |
+|---|---|---|
+| Coding, General chat, Reasoning & math, Vision & documents, Image generation, Image editing, video profiles | Arena dataset [`lmarena-ai/leaderboard-dataset`](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), through Hugging Face's dataset viewer API (the Arena website has no API and forbids automated access) | CC BY 4.0, attributed in the UI |
+| Speech to text | [Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard), read from the Space's Gradio configuration (its result files are private; no documented API) | no data licence stated; cite arXiv 2510.06961 |
+| Read aloud | [TTS Arena V2](https://huggingface.co/spaces/TTS-AGI/TTS-Arena-V2), the `/api/models` route its page uses | no data terms published |
+| Knowledge & Smart Search | [MTEB](https://huggingface.co/spaces/mteb/leaderboard) backend, benchmark MTEB (Multilingual, v2) | CC0 |
+| Music profiles | [Music Arena](https://github.com/gclef-cmu/music-arena) dated leaderboard files on GitHub (the website forbids automated access; the files do not) | MIT |
+
+- Arena categories combine boards: Coding (text coding and WebDev), General chat (overall and
+  instruction following), Reasoning & math (math and hard prompts), Vision & documents (vision and
+  document), Image generation (text-to-image), Image editing (image edit). Each board is scaled to 0–1
+  before boards are averaged, because their ratings use different scales.
+- Language models are recommended only as uncensored MLX builds (abliterated, heretic or uncensored in
+  the name, 4 bits or more) that also see images and call tools: the Hub lists them as `image-text-to-text`
+  and their chat template (`config.chat_template_jinja` in the Hub's model data) emits tool calls. A ranked
+  model without such a build is skipped. Image models prefer such a build
+  and otherwise show the original, labelled Original; only Diffusers releases count, not ComfyUI, GGUF
+  or bitsandbytes copies. Speech, read-aloud and Knowledge models have no such rule.
+- A leaderboard names the original repository; its MLX builds are found by name and only build words
+  (it, instruct, abliterated, mlx, 4bit, int4, bf16, …) may follow it, so "GLM-5.3-Flash" or a distill
+  into another base model never counts as the ranked model.
+- Large is the most precise build of the best model that fits; small is the leanest build of the best
+  other, smaller model. Chat and image models may use 60% and 25% of memory. Speech, read-aloud and
+  Knowledge models run beside the chat model, so they get 15% and 5%. Everything stays inside the 80%
+  budget of the "Likely fits" estimate.
+- Every pick must load in this build: a supported architecture, not gated, and filed under the right
+  task the way the app files installed models (so an embedding build without sentence-transformers
+  files, which the app would treat as a chat model, is skipped). Speech models that need processor
+  files, Whisper included, must ship `preprocessor_config.json`; vision picks need vision.
+- Speech follows the Mac's language: the Open ASR column for that language (Dutch has one), the main
+  table for English, otherwise the multilingual average. TTS Arena has no Dutch votes, so read aloud is
+  ranked by the overall Elo among builds tagged with the Mac's language; when none exists the English
+  ones are shown with the language named, e.g. "Large · English".
+- Knowledge only lists embedding families it can search with (`KnowledgeModelCatalog.readsText`).
+  Rerankers are not recommended: there is no live reranker leaderboard, no reranker setting, and
+  Knowledge picks its reranker itself.
+- After a recommended speech-to-text or read-aloud model downloads from Discover it becomes the
+  active model when nothing is chosen for that slot yet (the server restarts once, after the usual
+  memory check). A recommended embedding model gets the configuration Knowledge reads; nothing is
+  selected.
+- Speech models preloaded in a slot load on the server's audio thread, where speech runs
+  (`install_speech_preload_on_audio_thread` in
+  [`nativ_server.py`](../../PythonDistribution/Overlay/nativ_server.py)). mlx-vlm 0.8.3 loaded them on
+  another thread, and a preloaded Chatterbox then failed every request with "There is no Stream(gpu, 2)
+  in current thread", while it read fine on demand. Read aloud passes the text's language to
+  Chatterbox: it needs an ISO code, and the server's default "a" is Kokoro's.
+- Video profiles are ranked by their family's Arena video score (text-to-video and image-to-video);
+  music profiles by Music Arena, separately for songs (the vocal board, profiles that sing) and for
+  instrumentals. Sizes are pinned checkpoint sizes, not measured peak memory. The ranking only chooses
+  the first model when nothing is remembered or ready.
+- Each source is read on its own. A source that fails keeps its categories' previous picks and the
+  refresh is tried again after an hour; otherwise the result, saved in Application Support, is
+  refreshed at most daily, and only when onboarding, Discover, the Music or Video workspace or the
+  chat's image tool needs it. A refresh takes about 110 Hub requests (searches asked twice are made
+  once) plus about 3 MB of leaderboard data, and about 15 seconds.
+
 ## External model storage
 
 The primary Hugging Face cache can live on a locally attached APFS external drive. Open
