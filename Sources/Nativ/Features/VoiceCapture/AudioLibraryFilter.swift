@@ -7,11 +7,11 @@ struct AudioLibraryFilter: Equatable {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .recordings: "Recordings"
-            case .meetings: "Meetings"
-            case .voiceNotes: "Voice notes"
-            case .dictations: "Dictations"
-            case .all: "All audio"
+            case .recordings: String(localized: "Recordings")
+            case .meetings: String(localized: "Meetings")
+            case .voiceNotes: String(localized: "Voice notes")
+            case .dictations: String(localized: "Dictations")
+            case .all: String(localized: "All audio")
             }
         }
     }
@@ -20,10 +20,10 @@ struct AudioLibraryFilter: Equatable {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .all: "All dates"
-            case .week: "Last 7 days"
-            case .month: "Last 30 days"
-            case .year: "Last year"
+            case .all: String(localized: "All dates")
+            case .week: String(localized: "Last 7 days")
+            case .month: String(localized: "Last 30 days")
+            case .year: String(localized: "Last year")
             }
         }
         var days: Int? {
@@ -35,11 +35,11 @@ struct AudioLibraryFilter: Equatable {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .all: "Any status"
-            case .needsProcessing: "Needs processing"
-            case .needsTranscript: "Needs transcription"
-            case .needsSpeakers: "Needs speaker matching"
-            case .summarized: "Has summary"
+            case .all: String(localized: "Any status")
+            case .needsProcessing: String(localized: "Needs processing")
+            case .needsTranscript: String(localized: "Needs transcription")
+            case .needsSpeakers: String(localized: "Needs speaker matching")
+            case .summarized: String(localized: "Has summary")
             }
         }
     }

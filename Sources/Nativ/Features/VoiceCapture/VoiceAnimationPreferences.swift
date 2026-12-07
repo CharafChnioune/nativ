@@ -12,39 +12,39 @@ enum VoiceCaptureAnimationStyle: String, CaseIterable, Codable, Identifiable, Se
     var title: String {
         switch self {
         case .cursorWaveform:
-            "Cursor Waveform"
+            String(localized: "Cursor Waveform")
         case .gradientIsland:
-            "Gradient Island"
+            String(localized: "Gradient Island")
         case .notchShelf:
-            "Wide Notch"
+            String(localized: "Wide Notch")
         case .verticalRecorder:
-            "Vertical Recorder"
+            String(localized: "Vertical Recorder")
         }
     }
 
     var subtitle: String {
         switch self {
         case .cursorWaveform:
-            "A live waveform that follows your pointer."
+            String(localized: "A live waveform that follows your pointer.")
         case .gradientIsland:
-            "A liquid-glass listening orb with start and finish cues."
+            String(localized: "A liquid-glass listening orb with start and finish cues.")
         case .notchShelf:
-            "Widens the MacBook notch sideways without making it taller."
+            String(localized: "Widens the MacBook notch sideways without making it taller.")
         case .verticalRecorder:
-            "A movable recording meter for the side of your screen."
+            String(localized: "A movable recording meter for the side of your screen.")
         }
     }
 
     var locationLabel: String {
         switch self {
         case .cursorWaveform:
-            "At pointer"
+            String(localized: "At pointer")
         case .gradientIsland:
-            "Beside camera"
+            String(localized: "Beside camera")
         case .notchShelf:
-            "Around camera"
+            String(localized: "Around camera")
         case .verticalRecorder:
-            "Right side"
+            String(localized: "Right side")
         }
     }
 }
@@ -109,22 +109,22 @@ enum VoiceCaptureSoundStyle: String, CaseIterable, Codable, Identifiable, Sendab
     var title: String {
         switch self {
         case .nativChime:
-            "Amsi Nativ Chime"
+            String(localized: "Amsi Nativ Chime")
         case .minimalPlay:
-            "Minimal Play"
+            String(localized: "Minimal Play")
         case .none:
-            "No Sound"
+            String(localized: "No Sound")
         }
     }
 
     var subtitle: String {
         switch self {
         case .nativChime:
-            "The original spacious Amsi Nativ start and finish chimes."
+            String(localized: "The original spacious Amsi Nativ start and finish chimes.")
         case .minimalPlay:
-            "A short, neutral UI SFX cue with a crisp start and stop."
+            String(localized: "A short, neutral UI SFX cue with a crisp start and stop.")
         case .none:
-            "Keep visual feedback while muting capture cues."
+            String(localized: "Keep visual feedback while muting capture cues.")
         }
     }
 

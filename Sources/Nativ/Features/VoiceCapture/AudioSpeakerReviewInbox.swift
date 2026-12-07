@@ -97,7 +97,7 @@ struct AudioSpeakerReviewInbox: View {
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
-        } message: { Text(errorMessage ?? "Please try again.") }
+        } message: { Text(errorMessage ?? String(localized: "Please try again.")) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("speaker-review.inbox")
     }
@@ -137,7 +137,7 @@ struct AudioSpeakerReviewInbox: View {
                 .font(.callout).padding(9)
                 .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 7))
                 Picker("Review reason", selection: $filter) {
-                    ForEach(ReviewFilter.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(ReviewFilter.allCases) { Text($0.rawValue.uiLocalized).tag($0) }
                 }
                 .labelsHidden().pickerStyle(.menu)
                 .accessibilityIdentifier("speaker-review.filter")
@@ -152,7 +152,10 @@ struct AudioSpeakerReviewInbox: View {
             }
             Divider()
             VStack(alignment: .leading, spacing: 8) {
-                Text("\(visibleItems.count) \(visibleItems.count == 1 ? "speaker" : "speakers") in \(Set(visibleItems.map(\.recordID)).count) \(Set(visibleItems.map(\.recordID)).count == 1 ? "meeting" : "meetings")")
+                let speakers = visibleItems.count, meetings = Set(visibleItems.map(\.recordID)).count
+                Text(speakers == 1 ? String(localized: "\(speakers) speaker in \(meetings) meeting")
+                     : meetings == 1 ? String(localized: "\(speakers) speakers in \(meetings) meeting")
+                     : String(localized: "\(speakers) speakers in \(meetings) meetings"))
                     .font(.caption).foregroundStyle(.secondary)
                 if deferredCount > 0 {
                     Button("Bring back \(deferredCount) set aside") { deferredIDs.removeAll() }
@@ -316,7 +319,7 @@ struct AudioSpeakerReviewInbox: View {
 
     private func currentVoice(_ item: AudioSpeakerReviewItem, record: AudioTranscriptionRecord?) -> some View {
         AudioSpeakerReviewVoiceCard(
-            title: "This meeting", subtitle: item.speakerName,
+            title: String(localized: "This meeting"), subtitle: item.speakerName,
             record: record, excerpt: item.excerpt, quote: item.transcriptQuote,
             library: library, identifier: "speaker-review.listen-current"
         )
@@ -327,7 +330,7 @@ struct AudioSpeakerReviewInbox: View {
             let reference = referenceClip(for: profile, excluding: recordID)
             AudioSpeakerReviewVoiceCard(
                 title: profile.name,
-                subtitle: reference?.record.displayTitle ?? "No comparison clip available",
+                subtitle: reference?.record.displayTitle ?? String(localized: "No comparison clip available"),
                 record: reference?.record, excerpt: reference?.excerpt, quote: reference?.quote,
                 library: library, identifier: "speaker-review.listen-reference"
             )
@@ -379,9 +382,9 @@ struct AudioSpeakerReviewInbox: View {
 
     private func reasonLabel(_ item: AudioSpeakerReviewItem) -> String {
         switch item.reason {
-        case .possibleMatch: "Possible match"
-        case .noMatch: "Choose a person"
-        case .insufficientSpeech: "Too little speech"
+        case .possibleMatch: String(localized: "Possible match")
+        case .noMatch: String(localized: "Choose a person")
+        case .insufficientSpeech: String(localized: "Too little speech")
         }
     }
 
@@ -394,12 +397,12 @@ struct AudioSpeakerReviewInbox: View {
 
     private func detailExplanation(_ item: AudioSpeakerReviewItem, selectedProfile: AudioSpeakerProfile?) -> String {
         if item.reason == .insufficientSpeech {
-            return "There isn’t enough clear solo speech for voice matching. You can identify this speaker yourself or leave it for later."
+            return String(localized: "There isn’t enough clear solo speech for voice matching. You can identify this speaker yourself or leave it for later.")
         }
         if selectedProfile != nil {
-            return "Listen to both clips before linking this voice to a person."
+            return String(localized: "Listen to both clips before linking this voice to a person.")
         }
-        return "No profile is suggested for this voice. Choose someone you know or create a new profile."
+        return String(localized: "No profile is suggested for this voice. Choose someone you know or create a new profile.")
     }
 
     private var emptyInbox: some View {

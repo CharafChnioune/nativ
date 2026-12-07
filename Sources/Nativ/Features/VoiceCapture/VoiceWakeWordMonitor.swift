@@ -11,14 +11,14 @@ final class VoiceWakeWordMonitor: ObservableObject {
 
         var description: String {
             switch self {
-            case .off: "Wake word is off."
-            case .paused: "Wake word is paused while audio is busy."
-            case .pausedForInactivity: "Paused to save power. Move the mouse or press a key to resume."
-            case .pausedForMicrophone: "No allowed microphone for passive listening. Connect one or update microphone exclusions."
-            case .preparing: "Preparing on-device wake word…"
-            case .listening: "Listening for “hey nativ”."
-            case .confirming: "Confirming “hey nativ”…"
-            case .capturing: "Recording dictation…"
+            case .off: String(localized: "Wake word is off.")
+            case .paused: String(localized: "Wake word is paused while audio is busy.")
+            case .pausedForInactivity: String(localized: "Paused to save power. Move the mouse or press a key to resume.")
+            case .pausedForMicrophone: String(localized: "No allowed microphone for passive listening. Connect one or update microphone exclusions.")
+            case .preparing: String(localized: "Preparing on-device wake word…")
+            case .listening: String(localized: "Listening for “hey nativ”.")
+            case .confirming: String(localized: "Confirming “hey nativ”…")
+            case .capturing: String(localized: "Recording dictation…")
             case let .unavailable(message): message
             }
         }
@@ -56,7 +56,7 @@ final class VoiceWakeWordMonitor: ObservableObject {
     private var continuation: AsyncStream<VoiceWakeWordAudioChunk>.Continuation?
 
     init(
-        inputSession: AudioInputCaptureSession = AudioInputCaptureSession(passive: true, owner: .init(name: "Wake word"), passiveListener: true),
+        inputSession: AudioInputCaptureSession = AudioInputCaptureSession(passive: true, owner: .init(name: String(localized: "Wake word")), passiveListener: true),
         requestMicrophone: @escaping () async -> Bool = { await NativSystemPermissionController.requestMicrophone() },
         makeProcessor: @escaping @Sendable () throws -> VoiceWakeWordProcessor = {
             guard let url = Bundle.main.url(forResource: "HeyNativ", withExtension: "mlmodelc")
@@ -129,7 +129,7 @@ final class VoiceWakeWordMonitor: ObservableObject {
             let granted = await requestMicrophone()
             guard isCurrent(id) else { return }
             guard granted else {
-                fail("Allow microphone access in System Settings, then try again.", id: id, retry: false)
+                fail(String(localized: "Allow microphone access in System Settings, then try again."), id: id, retry: false)
                 return
             }
             guard let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)
@@ -141,7 +141,7 @@ final class VoiceWakeWordMonitor: ObservableObject {
             let bridge = VoiceWakeWordAudioBridge(format: format, continuation: continuation) {
                 [weak self] in
                 Task { @MainActor [weak self] in
-                    self?.fail("Could not read microphone audio. Retrying…", id: id)
+                    self?.fail(String(localized: "Could not read microphone audio. Retrying…"), id: id)
                 }
             }
             let makeProcessor = makeProcessor
@@ -158,14 +158,14 @@ final class VoiceWakeWordMonitor: ObservableObject {
                             await self?.handle(output, processor: processor, id: id)
                         }
                     }
-                    await self?.fail("Wake-word recognition stopped. Retrying…", id: id)
+                    await self?.fail(String(localized: "Wake-word recognition stopped. Retrying…"), id: id)
                 } catch {
                     guard !Task.isCancelled else { return }
-                    await self?.fail("Wake word is unavailable: \(error.localizedDescription)", id: id)
+                    await self?.fail(String(localized: "Wake word is unavailable: \(error.localizedDescription)"), id: id)
                 }
             }
         } catch {
-            fail("Wake word is unavailable: \(error.localizedDescription)", id: id)
+            fail(String(localized: "Wake word is unavailable: \(error.localizedDescription)"), id: id)
         }
     }
 
@@ -191,7 +191,7 @@ final class VoiceWakeWordMonitor: ObservableObject {
             onCandidate?()
         case let .confirm(candidateID, audio):
             guard let confirm else {
-                fail("Wake-word confirmation is unavailable.", id: id, retry: false)
+                fail(String(localized: "Wake-word confirmation is unavailable."), id: id, retry: false)
                 return
             }
             confirmationTask = Task { [weak self] in
@@ -212,7 +212,7 @@ final class VoiceWakeWordMonitor: ObservableObject {
                     }
                 } catch {
                     guard let self, self.isCurrent(id) else { return }
-                    self.fail("Wake-word confirmation failed: \(error.localizedDescription)", id: id)
+                    self.fail(String(localized: "Wake-word confirmation failed: \(error.localizedDescription)"), id: id)
                 }
             }
         case let .finished(result):

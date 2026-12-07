@@ -101,7 +101,7 @@ final class AudioSpeakerRecognition: ObservableObject {
     func pauseMeetingUpdates() {
         guard isUpdatingMeetings, !isMeetingUpdatePaused else { return }
         isMeetingUpdatePaused = true
-        libraryStatus = "Pausing the current meeting…"
+        libraryStatus = String(localized: "Pausing the current meeting…")
         refreshTask?.cancel()
     }
 
@@ -134,10 +134,10 @@ final class AudioSpeakerRecognition: ObservableObject {
             isUpdatingMeetings = false
             saveBatchCheckpoint()
             if isMeetingUpdatePaused {
-                libraryStatus = "Completed work is saved. Resume to continue the remaining meetings."
+                libraryStatus = String(localized: "Completed work is saved. Resume to continue the remaining meetings.")
             } else if Task.isCancelled, !pendingMeetingIDs.isEmpty {
                 isMeetingUpdatePaused = true
-                libraryStatus = "Processing interrupted. Resume to continue the selected recordings."
+                libraryStatus = String(localized: "Processing interrupted. Resume to continue the selected recordings.")
             }
         }
         while !Task.isCancelled && !isMeetingUpdatePaused {
@@ -153,7 +153,7 @@ final class AudioSpeakerRecognition: ObservableObject {
                 continue
             }
             meetingProgress.currentRecordID = recordID
-            libraryStatus = "Updating speakers · \(record.displayTitle)"
+            libraryStatus = String(localized: "Updating speakers · \(record.displayTitle)")
             do {
                 try await updateMeeting(recordID: recordID)
                 try Task.checkCancellation()
@@ -171,7 +171,9 @@ final class AudioSpeakerRecognition: ObservableObject {
         }
         if !Task.isCancelled && !isMeetingUpdatePaused {
             libraryStatus = meetingProgress.failed == 0 ? nil
-                : "\(meetingProgress.failed) \(meetingProgress.failed == 1 ? "meeting needs" : "meetings need") a retry. Select them in Process recordings to try again."
+                : meetingProgress.failed == 1
+                    ? String(localized: "\(meetingProgress.failed) meeting needs a retry. Select them in Process recordings to try again.")
+                    : String(localized: "\(meetingProgress.failed) meetings need a retry. Select them in Process recordings to try again.")
         }
     }
 
@@ -195,7 +197,7 @@ final class AudioSpeakerRecognition: ObservableObject {
             if !finished { statusMessages[recordID] = nil }
         }
         if record.diarization?.hasCompletedTranscription != true {
-            reportMeetingProgress(recordID: recordID, status: "Diarizing and transcribing meeting…")
+            reportMeetingProgress(recordID: recordID, status: String(localized: "Diarizing and transcribing meeting…"))
             try await prepareMeeting(recordID)
             try Task.checkCancellation()
         }
@@ -203,7 +205,7 @@ final class AudioSpeakerRecognition: ObservableObject {
               prepared.audioFileName == record.audioFileName,
               var detected = prepared.diarization else { throw AudioSpeakerProfileError.recordingChanged }
         guard detected.hasCompletedTranscription else { throw AudioSpeakerProfileError.transcriptionRequired }
-        reportMeetingProgress(recordID: recordID, status: "Updating speaker profiles…")
+        reportMeetingProgress(recordID: recordID, status: String(localized: "Updating speaker profiles…"))
         // Migrations retain the opt-in and confirmed links. Rebuild stale
         // references before classifying new voices into a different model space.
         for profileID in store.speakerProfiles.filter(\.needsVoiceReenrollment).map(\.id) {
@@ -231,7 +233,7 @@ final class AudioSpeakerRecognition: ObservableObject {
                 unresolved += 1
                 continue
             }
-            reportMeetingProgress(recordID: recordID, status: "Matching speaker \(index + 1) of \(speakersToMatch.count)…")
+            reportMeetingProgress(recordID: recordID, status: String(localized: "Matching speaker \(index + 1) of \(speakersToMatch.count)…"))
             let embedding: SpeakerVoiceEmbedding
             do {
                 embedding = try await voice(recordID: recordID, url: url, diarization: current, speakerID: speakerID)
@@ -272,8 +274,10 @@ final class AudioSpeakerRecognition: ObservableObject {
         // Bound ephemeral query storage to this pass. Linked profiles supply
         // persistent references; uncertain voices can be retried explicitly.
         queryVoices[recordID] = nil
-        statusMessages[recordID] = "\(linked) linked · \(created) new \(created == 1 ? "profile" : "profiles")"
-            + (unresolved == 0 ? "" : " · \(unresolved) \(unresolved == 1 ? "speaker needs" : "speakers need") review")
+        statusMessages[recordID] = (created == 1 ? String(localized: "\(linked) linked · \(created) new profile")
+                                                 : String(localized: "\(linked) linked · \(created) new profiles"))
+            + (unresolved == 0 ? "" : unresolved == 1 ? String(localized: " · \(unresolved) speaker needs review")
+                                                        : String(localized: " · \(unresolved) speakers need review"))
         finished = true
         if let extractionError {
             throw extractionError

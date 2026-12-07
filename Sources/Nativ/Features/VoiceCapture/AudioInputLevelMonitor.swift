@@ -17,7 +17,7 @@ final class AudioInputLevelMonitor: ObservableObject {
     @Published private(set) var isMonitoring = false
     @Published private(set) var errorMessage: String?
 
-    private let inputSession = AudioInputCaptureSession(passive: true, owner: AudioSessionOwner(name: "Input test"))
+    private let inputSession = AudioInputCaptureSession(passive: true, owner: AudioSessionOwner(name: String(localized: "Input test")))
     private var requestID = UUID()
     private var realtimeMeter: RealtimeAudioMeter?
     private var meterPublisherTask: Task<Void, Never>?
@@ -37,7 +37,7 @@ final class AudioInputLevelMonitor: ObservableObject {
         stopMeterPublisher()
 
         guard Self.hasMicrophoneAccess() else {
-            errorMessage = "Microphone access is required to test this input."
+            errorMessage = String(localized: "Microphone access is required to test this input.")
             return
         }
 
@@ -168,7 +168,7 @@ final class AudioInputCaptureSession {
     private let passiveListener: Bool
     private var lease: AudioSessionLease?
 
-    init(passive: Bool = false, owner: AudioSessionOwner = .init(name: "Microphone recording"),
+    init(passive: Bool = false, owner: AudioSessionOwner = .init(name: String(localized: "Microphone recording")),
          passiveListener: Bool = false, audioSessions: AudioSessionCoordinator = .shared,
          makeCapture: (() -> any AudioInputCaptureDriving)? = nil) {
         self.makeCapture = makeCapture ?? { SystemAudioInputCapture(passive: passive) }

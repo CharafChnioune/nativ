@@ -178,8 +178,8 @@ struct AudioSummarySources {
 
         var errorDescription: String? {
             switch self {
-            case .incomplete: "The summary model stopped before completing the notes. Increase the output token limit or try again."
-            case .empty: "The summary model returned no notes. Please try again."
+            case .incomplete: String(localized: "The summary model stopped before completing the notes. Increase the output token limit or try again.")
+            case .empty: String(localized: "The summary model returned no notes. Please try again.")
             }
         }
     }
@@ -362,7 +362,7 @@ struct AudioSummarySources {
             if let url = URL(string: destination), let target = target(for: url) {
                 switch target {
                 case .passage(let seconds): replacement = "[\(AudioDiarization.timestamp(seconds))](\(destination))"
-                case .speaker(let id): replacement = "[\(Self.escapeLabel(diarization?.speakerName(id) ?? label))](\(destination))"
+                case .speaker(let id): replacement = "[\(Self.escapeLabel(diarization?.displaySpeakerName(id) ?? label))](\(destination))"
                 }
             } else { replacement = label }
             result.replaceCharacters(in: match.range, with: replacement)

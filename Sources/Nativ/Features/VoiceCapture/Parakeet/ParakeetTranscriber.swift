@@ -149,7 +149,7 @@ actor ParakeetTranscriber {
                 let last = window.keptEncodedFrames.upperBound * m.encoderDim
                 features.append(contentsOf: encoded[first..<last])
             }
-            guard features.count == valid * m.encoderDim else { throw ParakeetError.invalidOutput("chunk lengths") }
+            guard features.count == valid * m.encoderDim else { throw ParakeetError.invalidOutput(String(localized: "chunk lengths")) }
             return try await ParakeetDecoder.decode(validFrames: valid, metadata: m, vocabulary: vocabulary) { frame, previous, hidden, cell in
                 let start = frame * m.encoderDim
                 return try await decodeStep(
@@ -174,7 +174,7 @@ actor ParakeetTranscriber {
             let values = try Self.floats(&encoded, name: names["features"]!, shape: [1, count, m.encoderDim], type: .float16)
             let lengths = try Self.take(&encoded, name: names["lengths"]!, shape: [1], type: .float16)
             guard lengths.view(as: Float16.self)[scalarAt: [0]] == Float16((validFrames + m.subsamplingFactor - 1) / m.subsamplingFactor) else {
-                throw ParakeetError.invalidOutput("encoder length")
+                throw ParakeetError.invalidOutput(String(localized: "encoder length"))
             }
             return values
         }

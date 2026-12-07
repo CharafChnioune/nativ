@@ -18,14 +18,14 @@ private enum AudioDestination: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .record: "Record"
-        case .overview: "Overview"
-        case .history: "Library"
-        case .speakers: "Speakers"
-        case .actions: "Action Lists"
-        case .model: "Models"
-        case .animation: "Animation"
-        case .shortcuts: "Shortcuts"
+        case .record: String(localized: "Record")
+        case .overview: String(localized: "Overview")
+        case .history: String(localized: "Library")
+        case .speakers: String(localized: "Speakers")
+        case .actions: String(localized: "Action Lists")
+        case .model: String(localized: "Models")
+        case .animation: String(localized: "Animation")
+        case .shortcuts: String(localized: "Shortcuts")
         }
     }
 
@@ -59,11 +59,11 @@ private enum AudioModelUsageFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: "All models"
-        case .dictations: "Dictations"
-        case .recordings: "Recordings"
-        case .timedAudio: "Timed audio"
-        case .legacy: "Legacy"
+        case .all: String(localized: "All models")
+        case .dictations: String(localized: "Dictations")
+        case .recordings: String(localized: "Recordings")
+        case .timedAudio: String(localized: "Timed audio")
+        case .legacy: String(localized: "Legacy")
         }
     }
 }
@@ -79,11 +79,11 @@ private enum AudioModelUsageSort: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .transcriptions: "Transcriptions"
-        case .words: "Words"
-        case .audio: "Audio duration"
-        case .recent: "Recently used"
-        case .name: "Model name"
+        case .transcriptions: String(localized: "Transcriptions")
+        case .words: String(localized: "Words")
+        case .audio: String(localized: "Audio duration")
+        case .recent: String(localized: "Recently used")
+        case .name: String(localized: "Model name")
         }
     }
 }
@@ -99,21 +99,21 @@ private enum AudioModelUsagePeriod: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .day: "Day"
-        case .week: "Week"
-        case .month: "Month"
-        case .year: "Year"
-        case .allTime: "All time"
+        case .day: String(localized: "Day")
+        case .week: String(localized: "Week")
+        case .month: String(localized: "Month")
+        case .year: String(localized: "Year")
+        case .allTime: String(localized: "All time")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .day: "Compare today's speech-to-text activity across models"
-        case .week: "Compare this week's speech-to-text activity across models"
-        case .month: "Compare this month's speech-to-text activity across models"
-        case .year: "Compare this year's speech-to-text activity across models"
-        case .allTime: "Compare all-time speech-to-text activity across models"
+        case .day: String(localized: "Compare today's speech-to-text activity across models")
+        case .week: String(localized: "Compare this week's speech-to-text activity across models")
+        case .month: String(localized: "Compare this month's speech-to-text activity across models")
+        case .year: String(localized: "Compare this year's speech-to-text activity across models")
+        case .allTime: String(localized: "Compare all-time speech-to-text activity across models")
         }
     }
 
@@ -285,7 +285,7 @@ struct AudioView: View {
                 .keyboardShortcut(.defaultAction)
             }
         } message: {
-            Text(captureLibrary.lastErrorMessage ?? "Audio capture failed.")
+            Text(captureLibrary.lastErrorMessage ?? String(localized: "Audio capture failed."))
         }
         .alert(
             "Delete dictation?",
@@ -545,7 +545,7 @@ struct AudioView: View {
             AudioMetricCard(
                 title: "Average speed",
                 value: analytics.averageWordsPerMinute.map {
-                    "\(Int($0.rounded())) WPM"
+                    String(localized: "\(Int($0.rounded())) WPM")
                 } ?? "—",
                 detail: "Across timed dictations",
                 systemImage: "speedometer",
@@ -567,7 +567,7 @@ struct AudioView: View {
             )
             AudioMetricCard(
                 title: "Current streak",
-                value: "\(analytics.currentStreak) \(analytics.currentStreak == 1 ? "day" : "days")",
+                value: analytics.currentStreak == 1 ? String(localized: "\(analytics.currentStreak) day") : String(localized: "\(analytics.currentStreak) days"),
                 detail: analytics.currentStreak == 0 ? "Start with a dictation" : "Keep it going",
                 systemImage: "flame.fill",
                 tint: .orange
@@ -931,7 +931,7 @@ struct AudioView: View {
                         .font(.callout.weight(.semibold))
                         .lineLimit(1)
 
-                    Text(usage.modelID ?? "Model metadata was not recorded")
+                    Text(usage.modelID ?? String(localized: "Model metadata was not recorded"))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
@@ -956,13 +956,13 @@ struct AudioView: View {
             HStack(spacing: 6) {
                 if usage.dictations > 0 {
                     modelUsageKindBadge(
-                        "\(usage.dictations.formatted()) \(usage.dictations == 1 ? "dictation" : "dictations")",
+                        usage.dictations == 1 ? "\(usage.dictations.formatted()) dictation" : "\(usage.dictations.formatted()) dictations",
                         systemImage: "mic.fill"
                     )
                 }
                 if usage.recordings > 0 {
                     modelUsageKindBadge(
-                        "\(usage.recordings.formatted()) \(usage.recordings == 1 ? "recording" : "recordings")",
+                        usage.recordings == 1 ? "\(usage.recordings.formatted()) recording" : "\(usage.recordings.formatted()) recordings",
                         systemImage: "waveform"
                     )
                 }
@@ -1014,7 +1014,7 @@ struct AudioView: View {
     }
 
     private func modelUsageKindBadge(
-        _ title: String,
+        _ title: LocalizedStringKey,
         systemImage: String
     ) -> some View {
         Label(title, systemImage: systemImage)
@@ -1069,7 +1069,7 @@ struct AudioView: View {
     }
 
     private func modelUsageMetric(
-        _ title: String,
+        _ title: LocalizedStringKey,
         value: String
     ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -1142,7 +1142,7 @@ struct AudioView: View {
     }
 
     private func modelUsageDisplayName(_ usage: AudioModelUsage) -> String {
-        usage.modelID.map(audioTranscriptionModelDisplayName) ?? "Unknown / legacy"
+        usage.modelID.map(audioTranscriptionModelDisplayName) ?? String(localized: "Unknown / legacy")
     }
 
     private var audioInputPanel: some View {
@@ -1206,13 +1206,13 @@ struct AudioView: View {
                     ForEach(inputDevices.devices) { device in
                         let exclusion = inputDevices.exclusions.first { $0.id == device.id }
                         let exclusionDescription = exclusion.map {
-                            $0.allUses ? "Excluded from all microphone use" : "Excluded from passive listening"
+                            $0.allUses ? String(localized: "Excluded from all microphone use") : String(localized: "Excluded from passive listening")
                         } ?? ""
                         Button {
                             inputDevices.selectedDeviceID = device.id
                         } label: {
                             if exclusion != nil {
-                                Label(device.isSystemDefault ? "\(device.name) (Default)" : device.name, systemImage: "mic.slash")
+                                Label(device.isSystemDefault ? String(localized: "\(device.name) (Default)") : device.name, systemImage: "mic.slash")
                             } else if inputDevices.selectedDeviceID == device.id {
                                 Label(device.name, systemImage: "checkmark")
                             } else if device.isSystemDefault {
@@ -1460,11 +1460,11 @@ struct AudioView: View {
                 }
                 Spacer()
                 Picker("Summary language", selection: $summaryLanguage) {
-                    Text(AudioSummaryLanguage.automatic.title)
+                    Text(AudioSummaryLanguage.automatic.title.uiLocalized)
                         .tag(AudioSummaryLanguage.automatic)
                     Divider()
                     ForEach(AudioSummaryLanguage.allCases.filter { $0 != .automatic }) { language in
-                        Text(language.title).tag(language)
+                        Text(language.title.uiLocalized).tag(language)
                     }
                 }
                 .labelsHidden()
@@ -1514,7 +1514,7 @@ struct AudioView: View {
     private var summaryPromptEditors: some View {
         VStack(alignment: .leading, spacing: 16) {
             summaryPromptEditor(
-                title: "Summary prompt",
+                title: String(localized: "Summary prompt"),
                 detail: "Used for the transcript, or each section of a long recording.",
                 prompt: $summaryPrompt,
                 defaultPrompt: AudioCapturePreferences.defaultSummaryPrompt
@@ -1523,7 +1523,7 @@ struct AudioView: View {
             Divider()
 
             summaryPromptEditor(
-                title: "Merge prompt",
+                title: String(localized: "Merge prompt"),
                 detail: "Used to combine section summaries for long recordings.",
                 prompt: $summaryMergePrompt,
                 defaultPrompt: AudioCapturePreferences.defaultSummaryMergePrompt
@@ -1537,7 +1537,7 @@ struct AudioView: View {
 
     private func summaryPromptEditor(
         title: String,
-        detail: String,
+        detail: LocalizedStringKey,
         prompt: Binding<String>,
         defaultPrompt: String
     ) -> some View {
@@ -1666,20 +1666,20 @@ struct AudioView: View {
     private var audioInputStatus: String {
         switch captureLibrary.phase {
         case .recording:
-            "Recording"
+            String(localized: "Recording")
         case .preparing:
-            "Preparing"
+            String(localized: "Preparing")
         case .processing:
-            "Processing"
+            String(localized: "Processing")
         case .idle:
             if audioInputErrorMessage != nil {
-                "Unavailable"
+                String(localized: "Unavailable")
             } else if inputDevices.passiveDeviceID == nil {
-                "Preview off"
+                String(localized: "Preview off")
             } else if inputLevelMonitor.isMonitoring {
-                "Input active"
+                String(localized: "Input active")
             } else {
-                "Connecting"
+                String(localized: "Connecting")
             }
         }
     }
@@ -1704,13 +1704,13 @@ struct AudioView: View {
     private var activeCaptureTitle: String {
         switch captureLibrary.phase {
         case .idle:
-            "Ready"
+            String(localized: "Ready")
         case .preparing:
-            "Preparing \(captureLibrary.activeKind?.title.lowercased() ?? "recording")…"
+            captureLibrary.activeKind == .dictation ? String(localized: "Preparing dictation…") : String(localized: "Preparing recording…")
         case .recording:
-            "Recording"
+            String(localized: "Recording")
         case .processing:
-            "Saving and transcribing…"
+            String(localized: "Saving and transcribing…")
         }
     }
 
@@ -1719,17 +1719,17 @@ struct AudioView: View {
         case .idle:
             ""
         case .preparing:
-            "Waiting for the required macOS permissions and audio devices."
+            String(localized: "Waiting for the required macOS permissions and audio devices.")
         case .recording:
             if captureLibrary.activeKind == .meeting,
                captureLibrary.activeIncludesSystemAudio
             {
-                "System audio and \(inputDevices.selectionTitle) are being captured."
+                String(localized: "System audio and \(inputDevices.selectionTitle) are being captured.")
             } else {
-                "Recording from \(inputDevices.selectionTitle)."
+                String(localized: "Recording from \(inputDevices.selectionTitle).")
             }
         case .processing:
-            "The recording is safely stored locally while your speech-to-text model creates text."
+            String(localized: "The recording is safely stored locally while your speech-to-text model creates text.")
         }
     }
 
@@ -1749,12 +1749,12 @@ struct AudioView: View {
     }
 
     private func capturePreferenceRow(
-        title: String,
-        detail: String,
+        title: LocalizedStringKey,
+        detail: LocalizedStringKey,
         systemImage: String,
         tint: Color,
         isOn: Binding<Bool>,
-        accessibilityLabel: String
+        accessibilityLabel: LocalizedStringKey
     ) -> some View {
         HStack(alignment: .center, spacing: 14) {
             Image(systemName: systemImage)
@@ -1820,7 +1820,7 @@ struct AudioView: View {
 
     private var speechModelMenu: some View {
         Menu {
-            speechModelMenuButton(title: "Automatic", modelID: "")
+            speechModelMenuButton(title: String(localized: "Automatic"), modelID: "")
 
             if let selectedModelID,
                !speechModels.contains(where: { $0.repoID == selectedModelID })
@@ -2103,8 +2103,8 @@ struct AudioView: View {
     }
 
     private func animationSection(
-        title: String,
-        subtitle: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
         styles: [VoiceCaptureAnimationStyle],
         purpose: AudioAnimationPurpose
     ) -> some View {
@@ -2244,11 +2244,11 @@ struct AudioView: View {
         }
         return switch style {
         case .notchShelf:
-            "Notch Recorder"
+            String(localized: "Notch Recorder")
         case .verticalRecorder:
-            "Side Recorder"
+            String(localized: "Side Recorder")
         case .cursorWaveform, .gradientIsland:
-            "Floating Recorder"
+            String(localized: "Floating Recorder")
         }
     }
 
@@ -2261,11 +2261,11 @@ struct AudioView: View {
         }
         return switch style {
         case .notchShelf:
-            "Widens the MacBook notch with the Amsi Nativ mark and recording controls."
+            String(localized: "Widens the MacBook notch with the Amsi Nativ mark and recording controls.")
         case .verticalRecorder:
-            "A vertical live meter you can drag anywhere along your screen."
+            String(localized: "A vertical live meter you can drag anywhere along your screen.")
         case .cursorWaveform, .gradientIsland:
-            "A compact Amsi Nativ recording pill with restart, delete, and finish controls."
+            String(localized: "A compact Amsi Nativ recording pill with restart, delete, and finish controls.")
         }
     }
 
@@ -2278,11 +2278,11 @@ struct AudioView: View {
         }
         return switch style {
         case .notchShelf:
-            "Around camera"
+            String(localized: "Around camera")
         case .verticalRecorder:
-            "Movable · right side"
+            String(localized: "Movable · right side")
         case .cursorWaveform, .gradientIsland:
-            "Top of screen"
+            String(localized: "Top of screen")
         }
     }
 
@@ -2621,11 +2621,11 @@ struct AudioView: View {
 
     private var handsFreeDescription: String {
         guard shortcuts.isHandsFreeEnabled else {
-            return "Hold while speaking; release to transcribe."
+            return String(localized: "Hold while speaking; release to transcribe.")
         }
         return shortcuts.recordShortcut.keyCode == nil
-            ? "Tap once to start; tap again to transcribe."
-            : "Press once to start; press again to transcribe."
+            ? String(localized: "Tap once to start; tap again to transcribe.")
+            : String(localized: "Press once to start; press again to transcribe.")
     }
 
     private var shortcutConfigurationPanel: some View {
@@ -2928,9 +2928,9 @@ struct AudioView: View {
 
     private func chooseAudioToImport() {
         let panel = NSOpenPanel()
-        panel.title = "Add Recording"
-        panel.message = "Choose a recording to transcribe and summarize locally."
-        panel.prompt = "Add"
+        panel.title = String(localized: "Add Recording")
+        panel.message = String(localized: "Choose a recording to transcribe and summarize locally.")
+        panel.prompt = String(localized: "Add")
         panel.allowedContentTypes = [.audio]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -2945,7 +2945,7 @@ struct AudioView: View {
     }
 
     private func shortcutRow(
-        title: String,
+        title: LocalizedStringKey,
         subtitle: String? = nil,
         shortcut: VoiceShortcut,
         kind: AudioShortcutKind
@@ -3066,7 +3066,7 @@ struct AudioView: View {
 
     private var speechModelSelectionTitle: String {
         guard let selectedModelID else {
-            return "Automatic"
+            return String(localized: "Automatic")
         }
         return speechModels.first { $0.repoID == selectedModelID }?.displayName
             ?? selectedModelID
@@ -3182,7 +3182,7 @@ struct AudioView: View {
             $0.0 != kind && $0.1 == shortcut
         }) else {
             NSSound.beep()
-            shortcutConflict = "That shortcut is already assigned to another action."
+            shortcutConflict = String(localized: "That shortcut is already assigned to another action.")
             return
         }
 
@@ -3247,8 +3247,8 @@ private enum AudioShortcutKind: String, Identifiable {
 
     var title: String {
         switch self {
-        case .record: "Dictation shortcut"
-        case .retry: "Retry shortcut"
+        case .record: String(localized: "Dictation shortcut")
+        case .retry: String(localized: "Retry shortcut")
         }
     }
 }
@@ -3293,9 +3293,9 @@ private struct AudioPage<Content: View>: View {
 }
 
 private struct AudioMetricCard: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
-    let detail: String
+    let detail: LocalizedStringKey
     let systemImage: String
     let tint: Color
 
@@ -3337,7 +3337,7 @@ private struct AudioActivityTooltip: View {
                 Text("\(item.words.formatted()) words")
                 Text("·")
                     .foregroundStyle(.tertiary)
-                Text("\(item.sessions) \(item.sessions == 1 ? "dictation" : "dictations")")
+                Text(item.sessions == 1 ? "\(item.sessions) dictation" : "\(item.sessions) dictations")
             }
             .font(.caption2)
             .foregroundStyle(.secondary)
@@ -3395,7 +3395,7 @@ private struct AudioTitleDoubleClickTarget: NSViewRepresentable {
 
 struct InlineEditableAudioTitle: View {
     let title: String
-    let placeholder: String
+    let placeholder: LocalizedStringKey
     let font: Font
     let onRename: (String) -> Void
 
@@ -3614,7 +3614,7 @@ private struct AudioTranscriptionModelProviderBadge: View {
             }
         }
         .frame(width: 28, height: 28)
-        .help(provider?.displayName ?? "Unknown model provider")
+        .help(provider?.displayName ?? String(localized: "Unknown model provider"))
     }
 }
 
@@ -3636,7 +3636,7 @@ private struct ShortcutCaptureSheet: View {
     let conflictMessage: String?
     let onCapture: (VoiceShortcut) -> Void
     let onCancel: () -> Void
-    @State private var preview = "Press a shortcut"
+    @State private var preview = String(localized: "Press a shortcut")
 
     var body: some View {
         VStack(spacing: 18) {
@@ -3753,7 +3753,7 @@ private final class ShortcutRecorderNSView: NSView {
         let modifiers = VoiceShortcutModifiers(eventFlags: event.modifierFlags)
         guard !modifiers.isEmpty else {
             NSSound.beep()
-            onPreview?("Include at least one modifier")
+            onPreview?(String(localized: "Include at least one modifier"))
             return
         }
         let shortcut = VoiceShortcut(

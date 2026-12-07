@@ -129,11 +129,11 @@ enum SpeakerVoiceEmbeddingError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .insufficientSpeech:
-            "Voice matching needs at least three seconds of clear speech without another speaker talking."
+            String(localized: "Voice matching needs at least three seconds of clear speech without another speaker talking.")
         case .invalidEmbedding:
-            "The voice model returned an invalid speaker embedding. Try another recording."
+            String(localized: "The voice model returned an invalid speaker embedding. Try another recording.")
         case .invalidAudio:
-            "The selected speaker audio could not be read from this recording."
+            String(localized: "The selected speaker audio could not be read from this recording.")
         }
     }
 }

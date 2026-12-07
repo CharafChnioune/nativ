@@ -24,7 +24,7 @@ final class VoiceWakeWordFeatures {
 
     init() throws {
         guard let setup = vDSP_DFT_zop_CreateSetup(nil, 512, .FORWARD) else {
-            throw VoiceWakeWordModelError.invalidModel("Could not create the Accelerate FFT.")
+            throw VoiceWakeWordModelError.invalidModel(String(localized: "Could not create the Accelerate FFT."))
         }
         self.setup = setup
         let step = Float(2 * Double.pi / 400)
@@ -54,7 +54,7 @@ final class VoiceWakeWordFeatures {
     ) throws {
         guard audio.count == Self.windowSamples, audio.allSatisfy(\.isFinite) else {
             reset()
-            throw VoiceWakeWordModelError.invalidModel("Expected 32,000 finite mono samples at 16 kHz.")
+            throw VoiceWakeWordModelError.invalidModel(String(localized: "Expected 32,000 finite mono samples at 16 kHz."))
         }
         var shift = Self.frameCount
         if let windowEnd, let previousWindowEnd, windowEnd > previousWindowEnd {

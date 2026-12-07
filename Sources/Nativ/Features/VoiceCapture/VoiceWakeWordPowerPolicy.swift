@@ -7,8 +7,8 @@ enum VoiceWakeWordListeningMode: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .automatic: "Automatic power saving"
-        case .alwaysListening: "Always listening"
+        case .automatic: String(localized: "Automatic power saving")
+        case .alwaysListening: String(localized: "Always listening")
         }
     }
 }

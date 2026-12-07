@@ -182,7 +182,7 @@ final class MeetingActionStore: ObservableObject {
         let proposal = proposals[p]
         var seriesIndex = series.firstIndex { $0.recordIDs.contains(proposal.recordID) }
         if seriesIndex == nil {
-            series.append(MeetingSeries(name: recordTitle ?? "Meeting actions", recordIDs: [proposal.recordID]))
+            series.append(MeetingSeries(name: recordTitle ?? String(localized: "Meeting actions"), recordIDs: [proposal.recordID]))
             seriesIndex = series.count - 1
         }
         guard let s = seriesIndex else { return }

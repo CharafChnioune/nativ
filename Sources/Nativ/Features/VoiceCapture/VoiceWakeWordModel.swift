@@ -7,7 +7,7 @@ enum VoiceWakeWordModelError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingModel: "The bundled Hey Nativ model is missing. Reinstall Amsi Nativ and try again."
+        case .missingModel: String(localized: "The bundled Hey Nativ model is missing. Reinstall Amsi Nativ and try again.")
         case let .invalidModel(message): message
         }
     }
@@ -122,7 +122,7 @@ final class VoiceWakeWordModel {
               constraint.dataType == .float32,
               model.modelDescription.outputDescriptionsByName["probability"]?.multiArrayConstraint?.shape
                 .map(\.intValue) == [1]
-        else { throw VoiceWakeWordModelError.invalidModel("The Hey Nativ model has an incompatible audio format.") }
+        else { throw VoiceWakeWordModelError.invalidModel(String(localized: "The Hey Nativ model has an incompatible audio format.")) }
         input = try MLMultiArray(shape: [1, 128, 200], dataType: .float32)
         provider = try MLDictionaryFeatureProvider(dictionary: ["mels": MLFeatureValue(multiArray: input)])
     }
@@ -148,7 +148,7 @@ final class VoiceWakeWordModel {
         guard let value = metadata["default_threshold"],
               let threshold = Float(value), threshold.isFinite, (0...1).contains(threshold)
         else {
-            throw VoiceWakeWordModelError.invalidModel("The Hey Nativ model has a missing or invalid detection threshold.")
+            throw VoiceWakeWordModelError.invalidModel(String(localized: "The Hey Nativ model has a missing or invalid detection threshold."))
         }
         return threshold
     }
@@ -162,7 +162,7 @@ final class VoiceWakeWordModel {
         let result = try model.prediction(from: provider)
         guard let score = result.featureValue(for: "probability")?.multiArrayValue?[0].floatValue,
               score.isFinite, (0...1).contains(score)
-        else { throw VoiceWakeWordModelError.invalidModel("The Hey Nativ model returned an invalid score.") }
+        else { throw VoiceWakeWordModelError.invalidModel(String(localized: "The Hey Nativ model returned an invalid score.")) }
         return score
     }
 }

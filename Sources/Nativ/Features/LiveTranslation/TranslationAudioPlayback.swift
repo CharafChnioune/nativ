@@ -34,7 +34,7 @@ final class TranslationOutputRouteMonitor: TranslationOutputRouteWatching {
     private var epoch = UUID()
     private var onChange: (@MainActor (Error) -> Void)?
     static var changedError: TranslationFailure {
-        .init(code: .invalidAudio, message: "Audio output changed or disconnected. Check the playback device and headphones, then Resume.")
+        .init(code: .invalidAudio, message: String(localized: "Audio output changed or disconnected. Check the playback device and headphones, then Resume."))
     }
     func start(deviceID: AudioDeviceID?, onChange: @escaping @MainActor (Error) -> Void) throws {
         stop()
@@ -159,7 +159,7 @@ final class TranslationAudioPlayback {
     func start(outputDeviceID: AudioDeviceID? = nil, sessionID: TranslationSessionID? = nil) async throws {
         stop()
         let id = requestID
-        let owner = AudioSessionOwner(id: sessionID?.rawValue ?? UUID(), name: "Live Translation")
+        let owner = AudioSessionOwner(id: sessionID?.rawValue ?? UUID(), name: String(localized: "Live Translation"))
         let lease = try await audioSessions.acquire(owner: owner, resources: [.playback])
         guard requestID == id, !Task.isCancelled else { audioSessions.release(lease); throw CancellationError() }
         self.lease = lease; self.outputDeviceID = outputDeviceID
@@ -178,9 +178,9 @@ final class TranslationAudioPlayback {
 
     func enqueue(_ chunk: TranslationAudioChunk) async throws {
         try Task.checkCancellation()
-        guard chunk.committed else { throw TranslationFailure(code: .invalidEvent, message: "Tentative speech must not play.") }
+        guard chunk.committed else { throw TranslationFailure(code: .invalidEvent, message: String(localized: "Tentative speech must not play.")) }
         guard let lease, audioSessions.isActive(lease) else {
-            throw TranslationFailure(code: .invalidState, message: "Speech output is not active.")
+            throw TranslationFailure(code: .invalidState, message: String(localized: "Speech output is not active."))
         }
         let seconds = try chunk.format.duration(byteCount: chunk.bytes.count)
         let token = try queue.reserve(seconds: seconds)
@@ -189,7 +189,7 @@ final class TranslationAudioPlayback {
             let pcm = try await Self.decodeForPlayback(chunk)
             guard requestID == playbackID, !Task.isCancelled else { throw CancellationError() }
             if format != chunk.format {
-                guard queue.pendingSeconds <= seconds + 0.000001 else { throw TranslationFailure(code: .invalidAudio, message: "Speech output changed format before its previous audio finished.") }
+                guard queue.pendingSeconds <= seconds + 0.000001 else { throw TranslationFailure(code: .invalidAudio, message: String(localized: "Speech output changed format before its previous audio finished.")) }
                 removeEngineObserver()
                 player.stop(); engine.stop()
                 engine.disconnectNodeOutput(player)
@@ -257,7 +257,7 @@ final class TranslationAudioPlayback {
         let count = chunk.bytes.count / (channels * chunk.format.encoding.bytesPerSample)
         guard let format = AVAudioFormat(standardFormatWithSampleRate: chunk.format.sampleRate, channels: AVAudioChannelCount(channels)),
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)) else {
-            throw TranslationFailure(code: .invalidAudio, message: "Invalid speech output format.")
+            throw TranslationFailure(code: .invalidAudio, message: String(localized: "Invalid speech output format."))
         }
         buffer.frameLength = AVAudioFrameCount(count)
         chunk.bytes.withUnsafeBytes { raw in

@@ -120,6 +120,13 @@ struct AudioDiarization: Codable, Equatable, Sendable {
         return name.isEmpty ? "Speaker \(id + 1)" : name
     }
 
+    /// The name to show. `speakerName` stays English: it is stored, parsed back and sent to the model.
+    /// Only the default name is translated; a real name that happens to be a catalog key ("Dev") is left alone.
+    func displaySpeakerName(_ id: Int) -> String {
+        let name = speakerNames?[String(id)]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? String(localized: "Speaker \(id + 1)") : name
+    }
+
     var formattedTranscript: String? {
         let turns = groupedByProfile.resolvedTranscriptSegments
         guard !turns.isEmpty else { return speakerTranscript }
@@ -237,5 +244,5 @@ struct AudioDiarization: Codable, Equatable, Sendable {
 enum MeetingDiarizationError: LocalizedError {
     case invalidOutput
 
-    var errorDescription: String? { "Speaker detection returned invalid timings." }
+    var errorDescription: String? { String(localized: "Speaker detection returned invalid timings.") }
 }

@@ -12,14 +12,14 @@ enum ParakeetError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .runtimeUnavailable: "This build does not support CoreAI. Select a speech-to-text model in the Amsi Nativ server."
-        case .invalidBundle: "The Parakeet speech model is missing or incompatible. Try downloading it again."
-        case .modelDownloadFailed(let status): "The Parakeet model download failed (HTTP \(status)). Try again later."
-        case .invalidModelArchive: "The downloaded Parakeet model archive is invalid. Try again."
-        case .invalidAudio: "The recording could not be read as finite PCM audio."
-        case .tooShort: "The recording is too short to transcribe."
-        case .invalidOutput(let name): "Parakeet returned invalid \(name)."
-        case .decodingIncomplete: "Parakeet could not finish decoding this recording. Try a shorter recording."
+        case .runtimeUnavailable: String(localized: "This build does not support CoreAI. Select a speech-to-text model in the Amsi Nativ server.")
+        case .invalidBundle: String(localized: "The Parakeet speech model is missing or incompatible. Try downloading it again.")
+        case .modelDownloadFailed(let status): String(localized: "The Parakeet model download failed (HTTP \(String(status))). Try again later.")
+        case .invalidModelArchive: String(localized: "The downloaded Parakeet model archive is invalid. Try again.")
+        case .invalidAudio: String(localized: "The recording could not be read as finite PCM audio.")
+        case .tooShort: String(localized: "The recording is too short to transcribe.")
+        case .invalidOutput(let name): String(localized: "Parakeet returned invalid \(name).")
+        case .decodingIncomplete: String(localized: "Parakeet could not finish decoding this recording. Try a shorter recording.")
         }
     }
 }

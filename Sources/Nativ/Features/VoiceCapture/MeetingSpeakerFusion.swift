@@ -600,7 +600,7 @@ enum MeetingTalkTime {
         }
         let total = seconds.values.reduce(0, +)
         guard total > 0 else { return [] }
-        return seconds.map { Entry(speakerID: $0.key, name: grouped.speakerName($0.key), seconds: $0.value, share: $0.value / total) }
+        return seconds.map { Entry(speakerID: $0.key, name: grouped.displaySpeakerName($0.key), seconds: $0.value, share: $0.value / total) }
             .sorted { $0.seconds == $1.seconds ? $0.speakerID < $1.speakerID : $0.seconds > $1.seconds }
     }
 }

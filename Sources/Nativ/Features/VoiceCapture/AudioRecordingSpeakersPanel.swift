@@ -40,7 +40,8 @@ struct AudioRecordingSpeakersPanel: View {
     }
     private var matchingStatus: String? {
         if !isFindingMatches, pendingMatchCount > 0 {
-            return "\(pendingMatchCount) possible voice \(pendingMatchCount == 1 ? "match" : "matches") to review."
+            return pendingMatchCount == 1 ? String(localized: "\(pendingMatchCount) possible voice match to review.")
+                : String(localized: "\(pendingMatchCount) possible voice matches to review.")
         }
         return recognition.statusMessages[record.id]
     }
@@ -112,7 +113,7 @@ struct AudioRecordingSpeakersPanel: View {
             get: { operationError != nil }, set: { if !$0 { operationError = nil } }
         )) {
             Button("OK", role: .cancel) { operationError = nil }
-        } message: { Text(operationError ?? "Please try again.") }
+        } message: { Text(operationError ?? String(localized: "Please try again.")) }
     }
 
     private func speakerCard(_ speaker: Int) -> some View {
@@ -134,7 +135,7 @@ struct AudioRecordingSpeakersPanel: View {
                     .frame(width: 32, height: 32)
                     .background(AudioTranscriptDetail.color(speaker).opacity(0.12), in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(linked?.name ?? currentRecord.diarization?.speakerName(speaker) ?? "Speaker \(speaker + 1)")
+                    Text(linked?.name ?? currentRecord.diarization?.displaySpeakerName(speaker) ?? String(localized: "Speaker \(speaker + 1)"))
                         .font(.callout.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Text(linked == nil ? "This recording only" : "Linked profile")

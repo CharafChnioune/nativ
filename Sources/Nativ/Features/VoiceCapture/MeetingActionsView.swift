@@ -5,10 +5,11 @@ import UniformTypeIdentifiers
 extension MeetingItem.Status {
     var title: String {
         switch self {
+        // Not looked up: the catalog's "Open" is the command ("Openen"); the status reads "Open" in Dutch too.
         case .open: "Open"
-        case .inProgress: "In progress"
-        case .done: "Done"
-        case .dropped: "Dropped"
+        case .inProgress: String(localized: "In progress")
+        case .done: String(localized: "Done")
+        case .dropped: String(localized: "Dropped")
         }
     }
 }
@@ -112,10 +113,18 @@ struct MeetingActionsPane: View {
         }
     }
 
+    /// The on-screen wording of `MeetingActionStore.describe`, whose English text is kept in each item's history.
     private func description(_ proposal: MeetingProposal) -> String {
-        guard case .update(let itemID, _, _, _, _) = proposal.change,
-              let item = linked?.items.first(where: { $0.id == itemID }) else { return MeetingActionStore.describe(proposal.change) }
-        return "\(item.text): \(MeetingActionStore.describe(proposal.change))"
+        switch proposal.change {
+        case .add(let kind, let text, _, _):
+            return kind == .action ? String(localized: "New action: \(text)") : String(localized: "New decision: \(text)")
+        case .update(let itemID, let status, let owner, let due, let remark):
+            let changes = [status.map { String(localized: "status \($0.title.lowercased())") }, owner.map { String(localized: "owner \($0)") },
+                           due.map { String(localized: "due \($0)") }, remark.map { String(localized: "remark: \($0)") }]
+                .compactMap { $0 }.joined(separator: ", ")
+            guard let item = linked?.items.first(where: { $0.id == itemID }) else { return changes }
+            return "\(item.text): \(changes)"
+        }
     }
 }
 
@@ -229,7 +238,7 @@ struct MeetingActionListsView: View {
                     ForEach(store.series) { Text($0.name).tag(Optional($0.id)) }
                 }
                 .fixedSize()
-                Button { selectedID = store.createSeries(named: "New action list").id } label: { Label("New", systemImage: "plus") }
+                Button { selectedID = store.createSeries(named: String(localized: "New action list")).id } label: { Label("New", systemImage: "plus") }
                 Spacer()
                 Button("Import…", action: importList)
                 Menu("Export") {
@@ -267,7 +276,7 @@ struct MeetingActionListsView: View {
                     : MeetingActionsSpreadsheet.parseCSV(String(decoding: data, as: UTF8.self))
                 let items = MeetingActionsSpreadsheet.items(from: rows)
                 guard !items.isEmpty else {
-                    errorMessage = "No rows found. The first row needs a column such as Action, Item or Actie."
+                    errorMessage = String(localized: "No rows found. The first row needs a column such as Action, Item or Actie.")
                     return
                 }
                 let target = selected ?? store.createSeries(named: url.deletingPathExtension().lastPathComponent)
