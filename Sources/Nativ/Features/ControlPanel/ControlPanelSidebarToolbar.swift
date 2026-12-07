@@ -70,7 +70,8 @@ extension ControlPanelView {
                     Button {
                         reportIssue(category: category)
                     } label: {
-                        Label(category.displayName, systemImage: category.systemImage)
+                        // The category name goes into the report in English; only the menu shows it translated.
+                        Label(category.displayName.uiLocalized, systemImage: category.systemImage)
                     }
                 }
             } label: {
