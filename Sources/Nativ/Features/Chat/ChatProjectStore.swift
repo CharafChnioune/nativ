@@ -55,15 +55,15 @@ enum ChatProjectStoreError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidDirectory:
-            "Choose an existing folder that Amsi Nativ can read."
+            String(localized: "Choose an existing folder that Amsi Nativ can read.")
         case .directoryNotWritable:
-            "Choose a folder that Amsi Nativ can read and write."
+            String(localized: "Choose a folder that Amsi Nativ can read and write.")
         case .duplicateDirectory(let name):
-            "That folder is already used by the project “\(name)”."
+            String(localized: "That folder is already used by the project “\(name)”.")
         case .projectNotFound:
-            "The project no longer exists."
+            String(localized: "The project no longer exists.")
         case .persistenceFailed(let detail):
-            "The project could not be saved: \(detail)"
+            String(localized: "The project could not be saved: \(detail)")
         }
     }
 }

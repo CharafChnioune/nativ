@@ -84,11 +84,11 @@ struct ChatGenerationToolExecutor {
         return String(decoding: try encoder.encode(reference), as: UTF8.self)
     }
     private func choose(_ profiles: [GenerationProfile], modality: GenerationModality) throws -> GenerationProfile {
-        let alert = NSAlert(); alert.messageText = "Choose a \(modality.rawValue) model"
-        alert.informativeText = "The selected model receives this request. Remote providers may charge your configured account. This starts one generation; its result appears in the saved job card."
+        let alert = NSAlert(); alert.messageText = modality == .music ? String(localized: "Choose a music model") : String(localized: "Choose a video model")
+        alert.informativeText = String(localized: "The selected model receives this request. Remote providers may charge your configured account. This starts one generation; its result appears in the saved job card.")
         let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 440, height: 28))
         picker.addItems(withTitles: profiles.map { "\($0.displayName) · \($0.deploymentLabel)" })
-        alert.accessoryView = picker; alert.addButton(withTitle: "Generate with Selected Provider"); alert.addButton(withTitle: "Cancel")
+        alert.accessoryView = picker; alert.addButton(withTitle: String(localized: "Generate with Selected Provider")); alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { throw CancellationError() }
         return profiles[picker.indexOfSelectedItem]
     }

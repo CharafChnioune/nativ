@@ -55,7 +55,7 @@ enum ChatGitHead: Codable, Equatable, Sendable {
     var displayName: String {
         switch self {
         case .branch(let name): name
-        case .detached(let commit): "Detached HEAD · \(commit.prefix(8))"
+        case .detached(let commit): String(localized: "Detached HEAD · \(String(commit.prefix(8)))")
         }
     }
 }
@@ -157,9 +157,9 @@ struct ChatWorktreeSetupProgress: Equatable {
 
         var title: String {
             switch self {
-            case .sync: "Sync remote"
-            case .name: "Name branch"
-            case .checkout: "Create worktree"
+            case .sync: String(localized: "Sync remote")
+            case .name: String(localized: "Name branch")
+            case .checkout: String(localized: "Create worktree")
             }
         }
     }
@@ -184,7 +184,8 @@ struct ChatGitWorktreeRemoval: Sendable {
     var requiresConfirmation: Bool { !ignoredFiles.isEmpty }
     var warning: String {
         let examples = ignoredFiles.prefix(5).joined(separator: "\n")
-        return "Git history and uncommitted work will be saved in Recently deleted worktrees. These ignored files or folders won’t be saved and will be permanently removed:\n\n\(examples)\(ignoredFiles.count > 5 ? "\n…and more" : "")\n\nCopy any ignored files you need before continuing."
+        let more = ignoredFiles.count > 5 ? "\n" + String(localized: "…and more") : ""
+        return String(localized: "Git history and uncommitted work will be saved in Recently deleted worktrees. These ignored files or folders won’t be saved and will be permanently removed:\n\n\(examples)\(more)\n\nCopy any ignored files you need before continuing.")
     }
 }
 
@@ -231,19 +232,19 @@ struct ChatGitWorktreeStore: Sendable {
 
     func plan(projectPath: String, sessionID: UUID) throws -> ChatGitWorktree {
         guard let project = FileWriteAccessPolicy.configuredRootURL(rootPath: projectPath) else {
-            throw ChatGitWorktreeError(message: "The project folder is unavailable.")
+            throw ChatGitWorktreeError(message: String(localized: "The project folder is unavailable."))
         }
         guard (try? git(["rev-parse", "--is-inside-work-tree"], at: project.path)) == "true" else {
-            throw ChatGitWorktreeError(message: "Worktree requires a Git repository. Choose Local for this folder.")
+            throw ChatGitWorktreeError(message: String(localized: "Worktree requires a Git repository. Choose Local for this folder."))
         }
         let repository = URL(fileURLWithPath: try git(["rev-parse", "--show-toplevel"], at: project.path))
         guard let commit = try? git(["rev-parse", "--verify", "HEAD^{commit}"], at: repository.path) else {
-            throw ChatGitWorktreeError(message: "Make an initial commit in the project before creating a worktree.")
+            throw ChatGitWorktreeError(message: String(localized: "Make an initial commit in the project before creating a worktree."))
         }
         let common = try git(["rev-parse", "--path-format=absolute", "--git-common-dir"], at: repository.path)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         guard let storage = FileWriteAccessPolicy.configuredRootURL(rootPath: root.path) else {
-            throw ChatGitWorktreeError(message: "The worktree storage folder is unavailable.")
+            throw ChatGitWorktreeError(message: String(localized: "The worktree storage folder is unavailable."))
         }
         let subpath = project.path == repository.path ? "" : String(project.path.dropFirst(repository.path.count + 1))
         return ChatGitWorktree(
@@ -261,19 +262,19 @@ struct ChatGitWorktreeStore: Sendable {
         // A previous launch may have finished Git's checkout before saving the ready state.
         if !plan.registered {
             guard !FileManager.default.fileExists(atPath: plan.path) else {
-                throw ChatGitWorktreeError(message: "The worktree folder already exists but is not registered with this repository: \(plan.path)")
+                throw ChatGitWorktreeError(message: String(localized: "The worktree folder already exists but is not registered with this repository: \(plan.path)"))
             }
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             let existingCommit = try? git(["rev-parse", "--verify", "refs/heads/\(plan.branch)"], at: plan.repositoryPath)
             if let existingCommit, usesSessionBranch(plan) {
                 guard existingCommit == plan.baseCommit else {
-                    throw ChatGitWorktreeError(message: "The worktree branch already contains different work. It has been preserved: \(plan.branch)")
+                    throw ChatGitWorktreeError(message: String(localized: "The worktree branch already contains different work. It has been preserved: \(plan.branch)"))
                 }
                 // Git may have created the branch before a previous checkout was interrupted.
                 _ = try git(["worktree", "add", "--", plan.path, plan.branch], at: plan.repositoryPath)
             } else {
                 guard existingCommit == nil else {
-                    throw ChatGitWorktreeError(message: "The branch \(plan.branch) already exists. It has been preserved. Start a new chat with a different task name.")
+                    throw ChatGitWorktreeError(message: String(localized: "The branch \(plan.branch) already exists. It has been preserved. Start a new chat with a different task name."))
                 }
                 // Git refuses a concurrent collision; never adopt an existing user's branch.
                 _ = try git(["worktree", "add", "-b", result.branch, "--", plan.path, plan.baseCommit], at: plan.repositoryPath)
@@ -281,7 +282,7 @@ struct ChatGitWorktreeStore: Sendable {
         }
         result.isReady = true
         guard result.availableRootPath != nil else {
-            throw ChatGitWorktreeError(message: "The worktree was created, but the project folder is unavailable in that commit: \(plan.projectPath)")
+            throw ChatGitWorktreeError(message: String(localized: "The worktree was created, but the project folder is unavailable in that commit: \(plan.projectPath)"))
         }
         return result
     }
@@ -310,18 +311,18 @@ struct ChatGitWorktreeStore: Sendable {
             result.baseCommit = try git(["rev-parse", "--verify", "HEAD^{commit}"])
             result.baseReference = try? git(["symbolic-ref", "-q", "HEAD"])
             try cancellation.checkCancellation()
-            return (result, "No remote · Using local commit")
+            return (result, String(localized: "No remote · Using local commit"))
         }
         let trackingRemote = try? git(["config", "--get", "branch.\(currentHead(at: path)?.displayName ?? "").remote"])
         try cancellation.checkCancellation()
         guard let remote = remotes.contains("origin") ? "origin"
             : trackingRemote.flatMap({ remotes.contains($0) ? $0 : nil }) ?? (remotes.count == 1 ? remotes[0] : nil) else {
-            throw ChatGitWorktreeError(message: "Choose an origin remote or configure the current branch's upstream before creating a worktree.")
+            throw ChatGitWorktreeError(message: String(localized: "Choose an origin remote or configure the current branch's upstream before creating a worktree."))
         }
         let advertised = try git(["ls-remote", "--symref", "--", remote, "HEAD"])
         let prefix = "ref: refs/heads/"
         guard let line = advertised.components(separatedBy: "\n").first(where: { $0.hasPrefix(prefix) && $0.hasSuffix("\tHEAD") }) else {
-            throw ChatGitWorktreeError(message: "The default branch of \(remote) could not be found. Check the remote's HEAD and try again.")
+            throw ChatGitWorktreeError(message: String(localized: "The default branch of \(remote) could not be found. Check the remote's HEAD and try again."))
         }
         let branch = String(line.dropFirst(prefix.count).dropLast("\tHEAD".count))
         let ref = "refs/remotes/\(remote)/\(branch)"
@@ -352,7 +353,7 @@ struct ChatGitWorktreeStore: Sendable {
             return branch
         }
         guard let branch = fallbackBranches.filter({ !existing.contains($0) }).randomElement() else {
-            throw ChatGitWorktreeError(message: "All random branch names are in use. Retry with a descriptive task name.")
+            throw ChatGitWorktreeError(message: String(localized: "All random branch names are in use. Retry with a descriptive task name."))
         }
         return branch
     }
@@ -370,7 +371,7 @@ struct ChatGitWorktreeStore: Sendable {
         guard (3...60).contains(slug.count), slug.first?.isLetter == true || slug.first?.isNumber == true,
               slug.last?.isLetter == true || slug.last?.isNumber == true,
               !slug.contains("--"), slug.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }) else {
-            throw ChatGitWorktreeError(message: "The model did not return a valid branch name. Retry the request to name the worktree.")
+            throw ChatGitWorktreeError(message: String(localized: "The model did not return a valid branch name. Retry the request to name the worktree."))
         }
         return "nativ/\(slug)"
     }
@@ -385,11 +386,11 @@ struct ChatGitWorktreeStore: Sendable {
                 == String(worktree.branch.dropLast(id.count + 1)))
         let namedBranch = (try? Self.namedBranch(String(worktree.branch.dropFirst(6)))) == worktree.branch
         guard worktree.path == expectedPath, legacyName || namedBranch else {
-            throw ChatGitWorktreeError(message: "This checkout is outside the chat's managed worktree folder. It has been preserved.")
+            throw ChatGitWorktreeError(message: String(localized: "This checkout is outside the chat's managed worktree folder. It has been preserved."))
         }
         let common = try git(["rev-parse", "--path-format=absolute", "--git-common-dir"], at: worktree.repositoryPath)
         guard URL(fileURLWithPath: common).standardizedFileURL.resolvingSymlinksInPath().path == worktree.commonDirectory else {
-            throw ChatGitWorktreeError(message: "The worktree's original repository could not be verified. It has been preserved.")
+            throw ChatGitWorktreeError(message: String(localized: "The worktree's original repository could not be verified. It has been preserved."))
         }
         let entries = try git(["worktree", "list", "--porcelain", "-z"], at: worktree.repositoryPath)
             .components(separatedBy: "\0\0").map { $0.components(separatedBy: "\0") }
@@ -402,7 +403,7 @@ struct ChatGitWorktreeStore: Sendable {
         if exists {
             guard worktree.registered, checkout != nil,
                   FileWriteAccessPolicy.configuredRootURL(rootPath: worktree.path)?.path == worktree.path else {
-                throw ChatGitWorktreeError(message: "The checkout's registration has changed. It has been preserved.")
+                throw ChatGitWorktreeError(message: String(localized: "The checkout's registration has changed. It has been preserved."))
             }
         }
         let ownedCommit = try? git(["rev-parse", "--verify", branchRef], at: worktree.repositoryPath)
@@ -418,7 +419,7 @@ struct ChatGitWorktreeStore: Sendable {
             guard let commit, head != nil,
                   (try? git(["cat-file", "-t", commit], at: worktree.repositoryPath)) == "commit",
                   !exists || (worktree.currentHead == head && commit == listedCommit) else {
-                throw ChatGitWorktreeError(message: "The checkout's HEAD could not be verified. It has been preserved; try again after Git finishes.")
+                throw ChatGitWorktreeError(message: String(localized: "The checkout's HEAD could not be verified. It has been preserved; try again after Git finishes."))
             }
         } else {
             // Partial setup or a retry after removing the checkout can still own a branch.
@@ -457,12 +458,12 @@ struct ChatGitWorktreeStore: Sendable {
               latest.checkoutHead == state.checkoutHead, latest.headCommit == state.headCommit,
               latest.branchCommit == state.branchCommit, latest.removesManagedBranch == state.removesManagedBranch,
               discardChanges || !latest.requiresConfirmation else {
-            throw ChatGitWorktreeError(message: "The worktree changed while it was being saved. It has been kept; try deleting it again.")
+            throw ChatGitWorktreeError(message: String(localized: "The worktree changed while it was being saved. It has been kept; try deleting it again."))
         }
         if let snapshot, FileManager.default.fileExists(atPath: worktree.path) {
             guard try git(["write-tree"], at: worktree.path) == snapshot.indexTree,
                   try workingTree(at: worktree.path, indexTree: snapshot.indexTree) == snapshot.workingTree else {
-                throw ChatGitWorktreeError(message: "Files changed while the snapshot was being saved. The checkout has been kept; try deleting it again.")
+                throw ChatGitWorktreeError(message: String(localized: "Files changed while the snapshot was being saved. The checkout has been kept; try deleting it again."))
             }
         }
         if state.hasCheckout {
@@ -509,7 +510,7 @@ struct ChatGitWorktreeStore: Sendable {
         let outputText = String(decoding: data, as: UTF8.self)
         let text = trimOutput ? outputText.trimmingCharacters(in: .whitespacesAndNewlines) : outputText
         guard acceptedExitCodes.contains(process.terminationStatus) else {
-            throw ChatGitWorktreeError(message: text.isEmpty ? "Git could not prepare the worktree." : String(text.prefix(2_000)))
+            throw ChatGitWorktreeError(message: text.isEmpty ? String(localized: "Git could not prepare the worktree.") : String(text.prefix(2_000)))
         }
         return text
     }

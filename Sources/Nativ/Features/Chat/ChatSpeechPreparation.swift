@@ -72,7 +72,7 @@ struct ChatSpeechPreparation {
         case serverUnavailable
 
         var errorDescription: String? {
-            "The speech service could not start. Try reading aloud again."
+            String(localized: "The speech service could not start. Try reading aloud again.")
         }
     }
 }

@@ -20,9 +20,9 @@ struct ChatWorkAnnotationReference: Codable, Equatable, Sendable {
     }
 
     var pageLabel: String {
-        guard let address = selection?.url ?? url else { return "Saved file" }
-        guard let host = URL(string: address)?.host else { return "Webpage" }
-        return ["127.0.0.1", "localhost", "::1"].contains(host) ? "Local webpage" : host
+        guard let address = selection?.url ?? url else { return String(localized: "Saved file") }
+        guard let host = URL(string: address)?.host else { return String(localized: "Webpage") }
+        return ["127.0.0.1", "localhost", "::1"].contains(host) ? String(localized: "Local webpage") : host
     }
 
     func annotation(id: UUID = UUID()) -> ChatAnnotation {
@@ -69,7 +69,9 @@ struct ChatWorkAnnotationChip: View {
     @Environment(\.chatAnnotationActions) private var actions
     @State private var showsDetails = false
 
-    private var label: String { "\(annotations.count) annotation\(annotations.count == 1 ? "" : "s")" }
+    private var label: String {
+        annotations.count == 1 ? String(localized: "1 annotation") : String(localized: "\(annotations.count) annotations")
+    }
 
     var body: some View {
         Button { showsDetails.toggle() } label: {

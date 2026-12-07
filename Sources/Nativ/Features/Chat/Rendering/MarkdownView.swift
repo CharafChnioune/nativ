@@ -96,11 +96,11 @@ final class MarkdownSurface: NSView {
             return workSelectionActions.menu(text: selection.text, screenFrame: selection.selectionFrame, in: self)
         }
         let menu = NSMenu()
-        let copy = menu.addItem(withTitle: "Copy", action: #selector(copy(_:)), keyEquivalent: "")
+        let copy = menu.addItem(withTitle: String(localized: "Copy"), action: #selector(copy(_:)), keyEquivalent: "")
         copy.target = self
         copy.isEnabled = selection.range.length > 0
         if onTranslate != nil {
-            let translate = menu.addItem(withTitle: "Translate…", action: #selector(translateSelection(_:)), keyEquivalent: "")
+            let translate = menu.addItem(withTitle: String(localized: "Translate…"), action: #selector(translateSelection(_:)), keyEquivalent: "")
             translate.target = self
             translate.isEnabled = selection.range.length > 0
         }
@@ -377,7 +377,7 @@ private final class MarkdownCopyButton: NSButton {
     }
 
     private func showIcon(copied: Bool) {
-        let title = copied ? "Copied" : "Copy"
+        let title = copied ? String(localized: "Copied") : String(localized: "Copy")
         image = NSImage(
             systemSymbolName: copied ? "checkmark" : "doc.on.doc", accessibilityDescription: title)
         toolTip = title

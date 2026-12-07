@@ -59,7 +59,7 @@ struct ChatWorkPane: View {
                     Image(systemName: "checkmark.circle")
                     Text(item.kind == .terminal ? "Terminal in this chat" : "Saved in this chat")
                     Spacer()
-                    Text("\(item.updatedBy) · Revision \(item.revision)")
+                    Text("\(item.updatedBy.uiLocalized) · Revision \(item.revision)")
                 }
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
@@ -104,7 +104,7 @@ struct ChatWorkPane: View {
         )) {
             Button("OK") { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "")
+            Text((errorMessage ?? "").uiLocalized)
         }
         .alert("Rename file", isPresented: Binding(
             get: { renameTarget != nil }, set: { if !$0 { renameTarget = nil } }
@@ -136,7 +136,7 @@ struct ChatWorkPane: View {
                     HStack(spacing: 4) {
                         ForEach(chat.workState.openItems) { item in
                             if let sessionID = chat.currentSessionID {
-                                workTab(title: item.title, symbol: item.resolvedKind.symbol,
+                                workTab(title: displayTitle(item), symbol: item.resolvedKind.symbol,
                                         isSelected: chat.workState.selectedID == item.id,
                                         drag: ChatWorkTabDrag(sessionID: sessionID, itemID: item.id),
                                         select: { chat.openWorkItem(item.id) },
@@ -156,7 +156,7 @@ struct ChatWorkPane: View {
                             }
                         }
                         if chat.workState.selectedItem == nil {
-                            workTab(title: showsFiles ? "Files" : "New tab", symbol: showsFiles ? "folder" : "globe", isSelected: true,
+                            workTab(title: showsFiles ? String(localized: "Files") : String(localized: "New tab"), symbol: showsFiles ? "folder" : "globe", isSelected: true,
                                     select: {}, close: closeNewTab)
                                 .id("new")
                         }
@@ -314,7 +314,7 @@ struct ChatWorkPane: View {
                                             .font(.system(size: 25, weight: .light))
                                             .foregroundStyle(item.resolvedKind == .code ? Color.mint : .secondary)
                                             .frame(height: 34)
-                                        Text(item.title).font(.system(size: 12)).lineLimit(1)
+                                        Text(displayTitle(item)).font(.system(size: 12)).lineLimit(1)
                                     }
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 18)
@@ -337,7 +337,7 @@ struct ChatWorkPane: View {
                                             .frame(width: 30, height: 30)
                                             .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
                                         VStack(alignment: .leading, spacing: 3) {
-                                            Text(item.title).lineLimit(1)
+                                            Text(displayTitle(item)).lineLimit(1)
                                             Text(itemSubtitle(item)).foregroundStyle(.secondary).font(.system(size: 11)).lineLimit(1)
                                         }
                                         Spacer(minLength: 8)
@@ -369,7 +369,12 @@ struct ChatWorkPane: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func sectionTitle(_ title: String) -> some View {
+    /// An agent's terminal is stored under an English title; only that default is translated, never a title someone chose.
+    private func displayTitle(_ item: ChatWorkItem) -> String {
+        item.title == "Agent terminal" ? String(localized: "Agent terminal") : item.title
+    }
+
+    private func sectionTitle(_ title: LocalizedStringKey) -> some View {
         Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
     }
 
@@ -377,7 +382,7 @@ struct ChatWorkPane: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 16)
-                Text(title)
+                Text(title.uiLocalized)
                 Spacer(minLength: 0)
                 Image(systemName: title == "Files" ? "arrow.up.right" : "plus")
                     .font(.system(size: 10)).foregroundStyle(.tertiary)
@@ -389,7 +394,7 @@ struct ChatWorkPane: View {
             .contentShape(.rect)
         }
         .buttonStyle(ChatWorkCardStyle())
-        .help(title == "Files" ? "Browse files created in this chat" : "Create a \(title.lowercased())")
+        .help(title == "Files" ? "Browse files created in this chat" : "Create a \(title.uiLocalized.lowercased())")
     }
 
     private var filesPage: some View {
@@ -528,10 +533,10 @@ struct ChatWorkPane: View {
     private func itemSubtitle(_ item: ChatWorkItem) -> String {
         if let address = item.url, let host = URL(string: address)?.host { return host }
         switch item.resolvedKind {
-        case .document: return "Document"
-        case .code: return item.language.map { "Code · \($0)" } ?? "Code"
-        case .website: return "Website"
-        case .terminal: return item.terminalWorkingDirectory ?? "Terminal"
+        case .document: return String(localized: "Document")
+        case .code: return item.language.map { String(localized: "Code · \($0)") } ?? String(localized: "Code")
+        case .website: return String(localized: "Website")
+        case .terminal: return item.terminalWorkingDirectory ?? String(localized: "Terminal")
         }
     }
 
@@ -580,7 +585,7 @@ struct ChatWorkPane: View {
         .accessibilityLabel("View mode")
     }
 
-    private func viewModeButton(_ title: String, symbol: String, isSelected: Bool,
+    private func viewModeButton(_ title: LocalizedStringKey, symbol: String, isSelected: Bool,
                                 action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
@@ -796,12 +801,12 @@ struct ChatWorkPane: View {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = "Import a copy of a UTF-8 document, code file, or HTML page (up to 256 KB)."
+        panel.message = String(localized: "Import a copy of a UTF-8 document, code file, or HTML page (up to 256 KB).")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
             guard size <= ChatWorkState.maximumContentBytes else {
-                throw ChatWorkError.invalid("Choose a text file up to 256 KB.")
+                throw ChatWorkError.invalid(String(localized: "Choose a text file up to 256 KB."))
             }
             let text = try String(contentsOf: url, encoding: .utf8)
             let ext = url.pathExtension.lowercased()
@@ -823,7 +828,7 @@ struct ChatWorkPane: View {
     private func presentTranslation(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            errorMessage = "Select some text to translate."
+            errorMessage = String(localized: "Select some text to translate.")
             return
         }
         translationText = trimmed
@@ -928,7 +933,7 @@ private struct ChatWorkSourceEditor: NSViewRepresentable {
         editor.string = text
         context.coordinator.lastContent = text
         editor.delegate = context.coordinator
-        editor.setAccessibilityLabel("Work source editor")
+        editor.setAccessibilityLabel(String(localized: "Work source editor"))
         return scroll
     }
 

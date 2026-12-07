@@ -7,9 +7,9 @@ private enum GlobalChatCapabilityKind: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .connection: "MCPs"
-        case .skill: "Skills"
-        case .tool: "Tools"
+        case .connection: String(localized: "MCPs")
+        case .skill: String(localized: "Skills")
+        case .tool: String(localized: "Tools")
         }
     }
 }
@@ -54,7 +54,7 @@ struct ChatCapabilitiesSheet: View {
                 id: "custom-tool-\(tool.id.uuidString)",
                 target: .customTool(tool.toolName),
                 title: tool.name,
-                detail: "Tool · Custom",
+                detail: String(localized: "Tool · Custom"),
                 kind: .tool,
                 systemImage: tool.kind == .script
                     ? "terminal"
@@ -67,8 +67,8 @@ struct ChatCapabilitiesSheet: View {
             GlobalChatCapabilityItem(
                 id: "skill-\(skill.id.uuidString)",
                 target: .skill(skill.id),
-                title: skill.name.isEmpty ? "Untitled skill" : skill.name,
-                detail: "Skill",
+                title: skill.name.isEmpty ? String(localized: "Untitled skill") : skill.name.uiLocalized,
+                detail: String(localized: "Skill"),
                 kind: .skill,
                 systemImage: "sparkles",
                 isAvailable: true,
@@ -87,8 +87,8 @@ struct ChatCapabilitiesSheet: View {
                 return GlobalChatCapabilityItem(
                     id: "mcp-\(server.id.uuidString)",
                     target: .mcpServer(server.id),
-                    title: server.name.isEmpty ? "Untitled server" : server.name,
-                    detail: "MCP connection",
+                    title: server.name.isEmpty ? String(localized: "Untitled server") : server.name,
+                    detail: String(localized: "MCP connection"),
                     kind: .connection,
                     systemImage: entry?.symbol ?? "server.rack",
                     isAvailable: hasRequiredEnvironment,
@@ -120,8 +120,8 @@ struct ChatCapabilitiesSheet: View {
             return GlobalChatCapabilityItem(
                 id: "native-tool-\(toolName)",
                 target: .nativeTools(toolNames),
-                title: configuration?.displayName ?? humanized(toolName),
-                detail: "Tool · Built-in",
+                title: configuration?.displayName ?? humanized(toolName).uiLocalized,
+                detail: String(localized: "Tool · Built-in"),
                 kind: .tool,
                 systemImage: configuration?.systemImage ?? "wrench.and.screwdriver",
                 isAvailable: configuration?.isConfigured ?? true,
@@ -366,9 +366,9 @@ struct ChatKitsPickerSheet: View {
 
     private func kitRowContent(_ kit: NativKit, state: NativKitState) -> some View {
         let actionTitle = switch state {
-        case .off: "Enable"
-        case .partial: "Enable Missing"
-        case .enabled: "Enabled"
+        case .off: String(localized: "Enable")
+        case .partial: String(localized: "Enable Missing")
+        case .enabled: String(localized: "Enabled")
         }
         return HStack(spacing: 12) {
             Image(systemName: kit.symbol)
@@ -378,10 +378,10 @@ struct ChatKitsPickerSheet: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(kit.name)
+                Text(kit.name.uiLocalized)
                     .legacyTextStyle(.rowTitle)
                     .foregroundStyle(.primary)
-                Text(kit.summary)
+                Text(kit.summary.uiLocalized)
                     .legacyTextStyle(.supporting)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

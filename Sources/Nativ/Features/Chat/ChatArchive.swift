@@ -57,15 +57,15 @@ enum ChatArchiveError: Error, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidFormat:
-            "This is not an Amsi Nativ chat export."
+            String(localized: "This is not an Amsi Nativ chat export.")
         case let .unsupportedVersion(version):
-            "This chat export uses unsupported version \(version)."
+            String(localized: "This chat export uses unsupported version \(String(version)).")
         case .missingModelRepositoryID:
-            "The chat export does not identify its model."
+            String(localized: "The chat export does not identify its model.")
         case .duplicateMessageIDs:
-            "The chat export contains duplicate message identifiers."
+            String(localized: "The chat export contains duplicate message identifiers.")
         case let .invalidAttachment(filename):
-            "The attachment “\(filename)” contains missing or invalid data."
+            String(localized: "The attachment “\(filename)” contains missing or invalid data.")
         }
     }
 }

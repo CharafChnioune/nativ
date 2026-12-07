@@ -32,7 +32,7 @@ extension ChatGitWorktreeStore {
     func loadSnapshot(_ id: UUID) throws -> ChatWorktreeSnapshot {
         let snapshot = try JSONDecoder().decode(ChatWorktreeSnapshot.self,
             from: Data(contentsOf: snapshotDirectory(id).appendingPathComponent("snapshot.json")))
-        guard snapshot.id == id else { throw ChatGitWorktreeError(message: "The recovery record is invalid.") }
+        guard snapshot.id == id else { throw ChatGitWorktreeError(message: String(localized: "The recovery record is invalid.")) }
         return snapshot
     }
 
@@ -55,7 +55,7 @@ extension ChatGitWorktreeStore {
         // A retry after successful cleanup must not replace the previous snapshot with an empty one.
         let exists = FileManager.default.fileExists(atPath: worktree.path)
         guard let head = state.headCommit else {
-            guard !exists else { throw ChatGitWorktreeError(message: "The checkout has no readable HEAD. Its files have been kept.") }
+            guard !exists else { throw ChatGitWorktreeError(message: String(localized: "The checkout has no readable HEAD. Its files have been kept.")) }
             return nil
         }
         let indexTree = try exists ? git(["write-tree"], at: worktree.path)
@@ -64,7 +64,7 @@ extension ChatGitWorktreeStore {
         for treeID in Set([tree, indexTree]) {
             guard !(try git(["ls-tree", "-r", treeID], at: worktree.repositoryPath))
                 .components(separatedBy: "\n").contains(where: { $0.hasPrefix("160000 ") }) else {
-                throw ChatGitWorktreeError(message: "This worktree contains a submodule or nested Git repository. Its files cannot be fully snapshotted; the chat and checkout have been kept.")
+                throw ChatGitWorktreeError(message: String(localized: "This worktree contains a submodule or nested Git repository. Its files cannot be fully snapshotted; the chat and checkout have been kept."))
             }
         }
         let identity = ["GIT_AUTHOR_NAME": "Nativ", "GIT_AUTHOR_EMAIL": "snapshot@nativ.local",
@@ -114,18 +114,18 @@ extension ChatGitWorktreeStore {
               try git(["rev-parse", "\(record.commit)^{tree}"], at: temporary.path) == record.workingTree,
               try git(["rev-parse", "\(record.commit)^1^{tree}"], at: temporary.path) == record.indexTree,
               try git(["rev-parse", "\(record.commit)^1^1"], at: temporary.path) == record.head else {
-            throw ChatGitWorktreeError(message: "The worktree snapshot could not be verified. The checkout has been kept.")
+            throw ChatGitWorktreeError(message: String(localized: "The worktree snapshot could not be verified. The checkout has been kept."))
         }
     }
 
     func restorationPlan(_ record: ChatWorktreeSnapshot, sessionID: UUID) throws -> ChatGitWorktree {
         let common = try git(["rev-parse", "--path-format=absolute", "--git-common-dir"], at: record.worktree.repositoryPath)
         guard URL(fileURLWithPath: common).standardizedFileURL.resolvingSymlinksInPath().path == record.worktree.commonDirectory else {
-            throw ChatGitWorktreeError(message: "The original repository is unavailable. Restore it to its original location and try again. The snapshot has been kept.")
+            throw ChatGitWorktreeError(message: String(localized: "The original repository is unavailable. Restore it to its original location and try again. The snapshot has been kept."))
         }
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         guard let storage = FileWriteAccessPolicy.configuredRootURL(rootPath: root.path) else {
-            throw ChatGitWorktreeError(message: "The worktree storage folder is unavailable.")
+            throw ChatGitWorktreeError(message: String(localized: "The worktree storage folder is unavailable."))
         }
         let id = sessionID.uuidString.lowercased()
         return ChatGitWorktree(repositoryPath: record.worktree.repositoryPath, commonDirectory: record.worktree.commonDirectory,
@@ -139,7 +139,7 @@ extension ChatGitWorktreeStore {
               plan == (try restorationPlan(record, sessionID: sessionID)),
               !FileManager.default.fileExists(atPath: plan.path),
               (try? git(["rev-parse", "--verify", "refs/heads/\(plan.branch)"], at: plan.repositoryPath)) == nil else {
-            throw ChatGitWorktreeError(message: "The restore destination is already in use. Its files and the snapshot have been kept.")
+            throw ChatGitWorktreeError(message: String(localized: "The restore destination is already in use. Its files and the snapshot have been kept."))
         }
         let bundle = snapshotDirectory(id).appendingPathComponent("snapshot.bundle")
         try verify(record, bundle: bundle)
@@ -153,7 +153,7 @@ extension ChatGitWorktreeStore {
         var ready = plan
         ready.isReady = true
         guard ready.availableRootPath != nil else {
-            throw ChatGitWorktreeError(message: "The files were restored at \(plan.path), but the project subfolder is unavailable. The snapshot has been kept.")
+            throw ChatGitWorktreeError(message: String(localized: "The files were restored at \(plan.path), but the project subfolder is unavailable. The snapshot has been kept."))
         }
         return ready
     }

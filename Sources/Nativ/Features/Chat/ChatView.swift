@@ -284,7 +284,7 @@ private struct ChatProjectContextControls: View {
         VStack(alignment: .leading, spacing: isSummary ? 4 : 12) {
             HStack(spacing: 10) {
                 if isSummary {
-                    Text(project?.name ?? "Worktree")
+                    Text(project?.name ?? String(localized: "Worktree"))
                         .foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.middle)
                         .help(path)
@@ -319,7 +319,7 @@ private struct ChatProjectContextControls: View {
                         .accessibilityValue(showsProjectPicker ? "Shown" : "Hidden")
                         .background {
                             NativArrowlessPopoverPresenter(isPresented: $showsProjectPicker, gap: 14,
-                                                           alignment: .leading, cornerRadius: 10, title: "Choose project") {
+                                                           alignment: .leading, cornerRadius: 10, title: String(localized: "Choose project")) {
                                 ChatProjectPicker(projects: projects, selectedID: chat.currentProjectID,
                                                   onSelect: selectProject, onCreate: createProject)
                             }
@@ -398,7 +398,7 @@ private struct ChatProjectContextControls: View {
                 Divider().padding(.horizontal, 8).padding(.vertical, 4)
                 summaryRow("Files", icon: "folder", value: "\(chat.workState.items.filter(\.canEdit).count)")
                 summaryRow("Project tools", icon: "wrench.and.screwdriver",
-                           value: available ? (toolsEnabled ? "Enabled" : "Off") : "Folder unavailable")
+                           value: available ? (toolsEnabled ? String(localized: "Enabled") : String(localized: "Off")) : String(localized: "Folder unavailable"))
             }
         }
         .font(.system(size: 12))
@@ -474,7 +474,7 @@ private struct ChatProjectContextControls: View {
                 pullRequest = result
             } catch is CancellationError {
             } catch {
-                if !Task.isCancelled { pullRequest = .unavailable("Couldn’t check GitHub pull requests") }
+                if !Task.isCancelled { pullRequest = .unavailable(String(localized: "Couldn’t check GitHub pull requests")) }
             }
         }
     }
@@ -550,12 +550,12 @@ private struct ChatProjectContextControls: View {
     }
 
     private var pullRequestMessage: String {
-        guard case .branch = gitHead else { return "No branch selected" }
+        guard case .branch = gitHead else { return String(localized: "No branch selected") }
         return switch pullRequest {
-        case .found(let request): "Open pull request #\(request.number)"
-        case .notFound: "Create pull request"
+        case .found(let request): String(localized: "Open pull request #\(String(request.number))")
+        case .notFound: String(localized: "Create pull request")
         case .unavailable(let message): message
-        case nil: "Checking pull request…"
+        case nil: String(localized: "Checking pull request…")
         }
     }
 
@@ -568,7 +568,7 @@ private struct ChatProjectContextControls: View {
         .accessibilityLabel("Project folder")
     }
 
-    private func summaryRow(_ title: String, icon: String, value: String) -> some View {
+    private func summaryRow(_ title: LocalizedStringKey, icon: String, value: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon).foregroundStyle(.secondary).frame(width: 14)
             Text(title)
@@ -581,7 +581,7 @@ private struct ChatProjectContextControls: View {
     }
 
     private var projectLabel: some View {
-        Label(project?.name ?? (chat.currentWorktree == nil ? "No project" : "Worktree"),
+        Label(project?.name ?? (chat.currentWorktree == nil ? String(localized: "No project") : String(localized: "Worktree")),
               systemImage: available ? "folder" : "folder.badge.questionmark")
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(available ? (showsProjectPicker ? Color.primary : Color.secondary) : Color.orange)
@@ -625,8 +625,8 @@ private struct ChatProjectContextControls: View {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
-        panel.prompt = "Create Project"
-        panel.message = "Choose a folder Amsi Nativ can read and write for this project."
+        panel.prompt = String(localized: "Create Project")
+        panel.message = String(localized: "Choose a folder Amsi Nativ can read and write for this project.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { selectProject(try projects.createProject(directoryURL: url).id) }
         catch { setupError = error.localizedDescription }
@@ -692,8 +692,8 @@ private struct ChatProjectPicker: View {
             }
             .frame(height: CGFloat(max(1, min(projects.projects.count, 7)) * 26))
             Divider().padding(.horizontal, 4).padding(.vertical, 4)
-            ChatProjectPickerRow(title: "New project", icon: "plus", action: onCreate)
-            ChatProjectPickerRow(title: "Don’t work in a project", icon: "xmark", selected: selectedID == nil) {
+            ChatProjectPickerRow(title: String(localized: "New project"), icon: "plus", action: onCreate)
+            ChatProjectPickerRow(title: String(localized: "Don’t work in a project"), icon: "xmark", selected: selectedID == nil) {
                 onSelect(nil)
             }
         }
@@ -758,7 +758,7 @@ private struct ChatPinnedSummaryToggle: View {
         .accessibilityValue(isPresented ? "Shown" : "Hidden")
         .background {
             NativArrowlessPopoverPresenter(isPresented: $isPresented, gap: 14, alignment: .trailing,
-                                           edge: .bottom, cornerRadius: 10, title: "Pinned summary") {
+                                           edge: .bottom, cornerRadius: 10, title: String(localized: "Pinned summary")) {
                 ChatProjectContextControls(project: project, rootIsAvailable: rootIsAvailable,
                                            toolsEnabled: toolsEnabled, chat: chat, isSummary: true, isVisible: $isPresented,
                                            onCreatePullRequest: onCreatePullRequest)
@@ -1061,19 +1061,19 @@ private struct ChatTranscriptView: View {
         for message: ChatTranscriptMessage
     ) -> String? {
         guard message.role == .user else {
-            return "Only user prompts can be edited"
+            return String(localized: "Only user prompts can be edited")
         }
         guard chat.canEditUserMessage(message.id) else {
-            return "Stop the response and remove queued prompts before editing"
+            return String(localized: "Stop the response and remove queued prompts before editing")
         }
         guard model.isRunning else {
-            return "Start the server before editing a prompt"
+            return String(localized: "Start the server before editing a prompt")
         }
         guard !model.isModelLoading else {
-            return "Wait for the model to finish loading"
+            return String(localized: "Wait for the model to finish loading")
         }
         guard selectedModelID?.isEmpty == false else {
-            return "Choose a language model before editing a prompt"
+            return String(localized: "Choose a language model before editing a prompt")
         }
         if let validationError = model.settings.structuredOutputValidationError {
             return validationError
@@ -1275,7 +1275,7 @@ private struct ChatMessageRow: View, @MainActor Equatable {
                         if canCopyMessage {
                             ChatCopyMessageButton(
                                 didCopy: didCopyMessage,
-                                messageKind: message.role == .user ? "prompt" : "response",
+                                messageKind: message.role == .user ? String(localized: "prompt") : String(localized: "response"),
                                 onCopy: copyMessage
                             )
                         }
@@ -1304,7 +1304,7 @@ private struct ChatMessageRow: View, @MainActor Equatable {
                         if canForkAssistantResponse {
                             ChatMessageActionButton(
                                 icon: .asset("ChatForkIcon"),
-                                title: "Fork chat from this response",
+                                title: String(localized: "Fork chat from this response"),
                                 isActive: false,
                                 isEnabled: true
                             ) {
@@ -1400,11 +1400,11 @@ private struct ChatMessageRow: View, @MainActor Equatable {
             return ""
         case .assistant:
             return message.modelID.map { NativFormatting.truncateModelName($0, maxLength: 42) }
-                ?? "Assistant"
+                ?? String(localized: "Assistant")
         case .tool:
             return ""
         case .error:
-            return "Error"
+            return String(localized: "Error")
         }
     }
 
@@ -1509,12 +1509,12 @@ private struct ChatMessageRow: View, @MainActor Equatable {
 
     private var editActionTitle: String {
         if isEditingUserMessage {
-            return "Editing prompt"
+            return String(localized: "Editing prompt")
         }
         if canEditUserMessage {
-            return "Edit prompt"
+            return String(localized: "Edit prompt")
         }
-        return editUserMessageUnavailableReason ?? "Prompt editing is temporarily unavailable"
+        return editUserMessageUnavailableReason ?? String(localized: "Prompt editing is temporarily unavailable")
     }
 
     private func copyMessage() {
@@ -1570,18 +1570,18 @@ private struct ChatCompactionNotice: View {
     }
 
     private var title: String {
-        message.isCompacting ? "Compacting context…" : "Context compacted"
+        message.isCompacting ? String(localized: "Compacting context…") : String(localized: "Context compacted")
     }
 
     private var detail: String {
         if message.isCompacting {
-            return "Summarizing older context…"
+            return String(localized: "Summarizing older context…")
         }
         if let before = message.compactionMetrics?.inputTokensBefore,
            let after = message.compactionMetrics?.inputTokensAfter {
-            return "Compacted • \(before.formatted()) → \(after.formatted()) tokens."
+            return String(localized: "Compacted • \(before.formatted()) → \(after.formatted()) tokens.")
         }
-        return "Compacted."
+        return String(localized: "Compacted.")
     }
 
     private var rule: some View {
@@ -1680,7 +1680,7 @@ private struct ChatAgentTurnRow: View {
 
     private var modelTitle: String {
         turn.modelID.map { NativFormatting.truncateModelName($0, maxLength: 42) }
-            ?? "Assistant"
+            ?? String(localized: "Assistant")
     }
 
     private func shouldRender(_ message: ChatTranscriptMessage) -> Bool {
@@ -1708,8 +1708,8 @@ private struct ChatAgentActivityRow: View {
     }
 
     private var completedTitle: String {
-        guard let duration = turn.thinkingDuration else { return "Worked" }
-        return "Worked for \(NativFormatting.elapsedDuration(duration))"
+        guard let duration = turn.thinkingDuration else { return String(localized: "Worked") }
+        return String(localized: "Worked for \(NativFormatting.elapsedDuration(duration))")
     }
 
     var body: some View {
@@ -1721,7 +1721,7 @@ private struct ChatAgentActivityRow: View {
             } label: {
                 HStack(spacing: 8) {
                     if turn.isWorking {
-                        ChatThinkingShimmerText("Working")
+                        ChatThinkingShimmerText(String(localized: "Working"))
                     } else {
                         Text(completedTitle)
                             .font(.callout.weight(.medium))
@@ -1932,7 +1932,7 @@ private struct ChatAgentStepCell: View {
                 }
             }
             if message.toolStatus == .failed, let toolErrorMessage {
-                Text(toolErrorMessage)
+                Text(toolErrorMessage.uiLocalized)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -1944,17 +1944,17 @@ private struct ChatAgentStepCell: View {
     @ViewBuilder
     private var statusBadge: some View {
         if isReceivingArguments {
-            NativStatusBadge(text: "In progress", tone: .active)
+            NativStatusBadge(text: String(localized: "In progress"), tone: .active)
         } else {
             switch message.toolStatus {
             case .succeeded:
-                NativStatusBadge(text: "Done", tone: .success)
+                NativStatusBadge(text: String(localized: "Done"), tone: .success)
             case .failed:
-                NativStatusBadge(text: "Failed", tone: .danger)
+                NativStatusBadge(text: String(localized: "Failed"), tone: .danger)
             case .cancelled:
-                NativStatusBadge(text: "Canceled", tone: .neutral)
+                NativStatusBadge(text: String(localized: "Canceled"), tone: .neutral)
             case .declined:
-                NativStatusBadge(text: "Declined", tone: .neutral)
+                NativStatusBadge(text: String(localized: "Declined"), tone: .neutral)
             case .preparing, .running, .awaitingConsent,
                 .awaitingImageModelSelection, nil:
                 EmptyView()
@@ -2015,7 +2015,7 @@ private struct ChatAgentStepCell: View {
             NativCodeBlock(raw: request.command, lineLimit: 10)
 
             ForEach(terminalAssessment.warnings, id: \.self) { warning in
-                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                Label(warning.uiLocalized, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2053,7 +2053,7 @@ private struct ChatAgentStepCell: View {
     private var imageModelSelectionPrompt: some View {
         if let request = imageModelSelectionRequest {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Choose the model to use for \(request.operation.capabilityName).")
+                Text("Choose the model to use for \(request.operation.capabilityName.uiLocalized).")
                     .font(.callout)
                     .foregroundStyle(.secondary)
 
@@ -2097,7 +2097,7 @@ private struct ChatAgentStepCell: View {
     }
 
     private func imageModelSection(
-        title: String,
+        title: LocalizedStringKey,
         models: [ChatImageModelOption],
         defaultActionModelID: String? = nil
     ) -> some View {
@@ -2122,7 +2122,7 @@ private struct ChatAgentStepCell: View {
             let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
             let modelID = object["model_id"] as? String
         else {
-            return "a different model"
+            return String(localized: "a different model")
         }
         return modelID
     }
@@ -2217,26 +2217,26 @@ private struct ChatAgentStepCell: View {
     private var mcpServerSlug: String? { mcpToolParts?.slug }
 
     private var accessibilityStatus: String {
-        if isReceivingArguments { return "in progress" }
+        if isReceivingArguments { return String(localized: "in progress") }
         return switch message.toolStatus {
         case .preparing:
-            "preparing"
+            String(localized: "preparing")
         case .running:
-            "running"
+            String(localized: "running")
         case .succeeded:
-            "succeeded"
+            String(localized: "succeeded")
         case .failed:
-            "failed"
+            String(localized: "failed")
         case .cancelled:
-            "canceled"
+            String(localized: "canceled")
         case .awaitingConsent:
-            "awaiting your confirmation"
+            String(localized: "awaiting your confirmation")
         case .awaitingImageModelSelection:
-            "awaiting image model selection"
+            String(localized: "awaiting image model selection")
         case .declined:
-            "declined"
+            String(localized: "declined")
         case nil:
-            "unknown"
+            String(localized: "unknown")
         }
     }
 
@@ -2349,10 +2349,10 @@ private struct ChatImageModelOptionRow: View {
         if model.isInstalled {
             if isDefaultAction {
                 ChatToolConfirmationButton(
-                    title: "Use",
+                    title: String(localized: "Use"),
                     systemImage: "chevron.right",
                     showsReturnHint: false,
-                    accessibilityLabel: "Use \(model.displayName)",
+                    accessibilityLabel: String(localized: "Use \(model.displayName)"),
                     action: onChoose
                 )
             }
@@ -2381,10 +2381,10 @@ private struct ChatImageModelOptionRow: View {
 
     private var downloadTitle: String {
         guard let sizeBytes = model.downloadSizeBytes else {
-            return "Download"
+            return String(localized: "Download")
         }
         let size = ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file)
-        return "Download · \(size)"
+        return String(localized: "Download · \(size)")
     }
 }
 
@@ -2425,9 +2425,9 @@ private struct ChatSpeakResponseButton: View {
     private var isPreparing: Bool { isActive && context.speech.phase != .playing }
 
     private var title: String {
-        if isPreparing { return "Cancel reading aloud" }
-        if isActive { return "Stop reading aloud" }
-        return "Read aloud"
+        if isPreparing { return String(localized: "Cancel reading aloud") }
+        if isActive { return String(localized: "Stop reading aloud") }
+        return String(localized: "Read aloud")
     }
 
     var body: some View {
@@ -2459,7 +2459,7 @@ private struct ChatSpeakResponseButton: View {
         .buttonStyle(.plain)
         .help(title)
         .accessibilityLabel(title)
-        .accessibilityValue(isPreparing ? context.speech.statusText ?? "Preparing to read aloud" : isActive ? "Reading aloud" : "")
+        .accessibilityValue(isPreparing ? context.speech.statusText ?? String(localized: "Preparing to read aloud") : isActive ? String(localized: "Reading aloud") : "")
         .onHover { isHovering = $0 }
         .animation(.easeInOut(duration: 0.12), value: isHovering)
     }
@@ -2530,7 +2530,7 @@ private struct ChatThinkingBubble: View {
             } label: {
                 HStack(spacing: 8) {
                     if isThinking {
-                        ChatThinkingShimmerText("Working")
+                        ChatThinkingShimmerText(String(localized: "Working"))
                     } else {
                         Text(completedTitle)
                             .font(.callout.weight(.medium))
@@ -2597,9 +2597,9 @@ private struct ChatThinkingBubble: View {
 
     private var completedTitle: String {
         guard let thinkingDuration else {
-            return "Worked"
+            return String(localized: "Worked")
         }
-        return "Worked for \(NativFormatting.elapsedDuration(thinkingDuration))"
+        return String(localized: "Worked for \(NativFormatting.elapsedDuration(thinkingDuration))")
     }
 
     private var collapsedPreviewContent: String {
@@ -2690,25 +2690,25 @@ private struct ChatResponseMetricsRow: View {
     @ViewBuilder
     private var metricPills: some View {
         ChatResponseMetricPill(
-            label: "Total tokens",
+            label: String(localized: "Total tokens"),
             value: NativFormatting.integer(metrics.totalTokens)
         )
         ChatResponseMetricPill(
-            label: "Prefill",
+            label: String(localized: "Prefill"),
             value: NativFormatting.rate(metrics.prefillTokensPerSecond)
         )
         ChatResponseMetricPill(
-            label: "Decode",
+            label: String(localized: "Decode"),
             value: NativFormatting.rate(metrics.decodeTokensPerSecond)
         )
         if let acceptanceRate = metrics.specAcceptanceRate {
             ChatResponseMetricPill(
-                label: "Draft acceptance",
+                label: String(localized: "Draft acceptance"),
                 value: acceptanceRate.formatted(.percent.precision(.fractionLength(0)))
             )
         }
         ChatResponseMetricPill(
-            label: "Peak memory",
+            label: String(localized: "Peak memory"),
             value: metrics.peakMemoryGB.map(NativFormatting.gigabytes)
                 ?? NativFormatting.missingValue
         )
@@ -2820,7 +2820,7 @@ private struct ChatImageAttachmentView: View {
             Button("OK", role: .cancel) {}
                 .keyboardShortcut(.defaultAction)
         } message: {
-            Text(saveErrorMessage ?? "The image could not be saved.")
+            Text(saveErrorMessage ?? String(localized: "The image could not be saved."))
         }
         .task(id: attachment.id) {
             await loadDocumentThumbnail()
@@ -3012,27 +3012,27 @@ private struct ChatEmptyTranscriptView: View {
 
     private var title: String {
         if modelLoadingProgress != nil {
-            return "Loading model"
+            return String(localized: "Loading model")
         }
         if !isRunning {
-            return "Server is stopped"
+            return String(localized: "Server is stopped")
         }
         if selectedModelID == nil {
-            return "No model selected"
+            return String(localized: "No model selected")
         }
-        return "No messages"
+        return String(localized: "No messages")
     }
 
     private var detail: String {
         if let modelLoadingProgress {
             let percentage = Int((modelLoadingProgress * 100).rounded())
-            return "\(selectedModelID ?? "Model") · \(percentage)%"
+            return "\(selectedModelID ?? String(localized: "Model")) · \(percentage)%"
         }
         if !isRunning {
-            return "Start the server to chat."
+            return String(localized: "Start the server to chat.")
         }
         if selectedModelID == nil {
-            return "Choose a model in Models."
+            return String(localized: "Choose a model in Models.")
         }
         return selectedModelID ?? ""
     }

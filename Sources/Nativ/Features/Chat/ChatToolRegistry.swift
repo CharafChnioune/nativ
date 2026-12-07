@@ -70,13 +70,13 @@ enum ChatNativeToolConfiguration: Hashable {
     var displayName: String {
         switch self {
         case .webSearch:
-            "Web Search"
+            String(localized: "Web Search")
         case .webRead:
-            "Web Read"
+            String(localized: "Web Read")
         case .fileRead:
-            "File Read"
+            String(localized: "File Read")
         case .fileWrite:
-            "File Write"
+            String(localized: "File Write")
         }
     }
 
@@ -142,58 +142,58 @@ enum ChatToolRegistry {
             ChatNativeToolDescriptor(
                 definition: $0,
                 displayDescription: $0.function.name == ChatImageToolRegistry.editToolName
-                    ? "Edit an attached image by describing the changes."
-                    : "Create an image from a written description.",
+                    ? String(localized: "Edit an attached image by describing the changes.")
+                    : String(localized: "Create an image from a written description."),
                 configuration: nil
             )
         }
         tools += ChatGenerationToolRegistry.definitions().map {
-            ChatNativeToolDescriptor(definition: $0, displayDescription: "Create media with a deliberately selected configured provider.", configuration: nil)
+            ChatNativeToolDescriptor(definition: $0, displayDescription: String(localized: "Create media with a deliberately selected configured provider."), configuration: nil)
         }
         tools += ChatModelLibraryToolRegistry.definitions().map {
             ChatNativeToolDescriptor(
                 definition: $0,
-                displayDescription: "List the models downloaded on this device.",
+                displayDescription: String(localized: "List the models downloaded on this device."),
                 configuration: nil
             )
         }
         tools += ChatSwitchModelToolRegistry.definitions().map {
             ChatNativeToolDescriptor(
                 definition: $0,
-                displayDescription: "Change which model this chat uses.",
+                displayDescription: String(localized: "Change which model this chat uses."),
                 configuration: nil
             )
         }
         tools += ChatSystemMonitorToolRegistry.definitions().map {
             ChatNativeToolDescriptor(
                 definition: $0,
-                displayDescription: "Check this device’s CPU, GPU, memory, and disk usage.",
+                displayDescription: String(localized: "Check this device’s CPU, GPU, memory, and disk usage."),
                 configuration: nil
             )
         }
         tools += ChatServerStatsToolRegistry.definitions().map {
             ChatNativeToolDescriptor(
                 definition: $0,
-                displayDescription: "See the server’s speed, requests, and token usage.",
+                displayDescription: String(localized: "See the server’s speed, requests, and token usage."),
                 configuration: nil
             )
         }
         tools.append(
             ChatNativeToolDescriptor(
                 definition: ChatReadFileToolRegistry.definition,
-                displayDescription: "Read and search files in the folder you authorize.",
+                displayDescription: String(localized: "Read and search files in the folder you authorize."),
                 configuration: .fileRead
             ))
         tools.append(
             ChatNativeToolDescriptor(
                 definition: ChatSearchFilesToolRegistry.definition,
-                displayDescription: "Read and search files in the folder you authorize.",
+                displayDescription: String(localized: "Read and search files in the folder you authorize."),
                 configuration: .fileRead
             ))
         tools += ChatFileWriteToolRegistry.definitions.map {
             ChatNativeToolDescriptor(
                 definition: $0,
-                displayDescription: "Create and edit files in the folder you authorize.",
+                displayDescription: String(localized: "Create and edit files in the folder you authorize."),
                 configuration: .fileWrite
             )
         }
@@ -201,24 +201,24 @@ enum ChatToolRegistry {
             ChatNativeToolDescriptor(
                 definition: ChatTerminalToolRegistry.definition,
                 displayDescription:
-                    "Run approved shell commands locally on this Mac.",
+                    String(localized: "Run approved shell commands locally on this Mac."),
                 configuration: nil
             ))
         tools.append(
             ChatNativeToolDescriptor(
                 definition: ChatWebSearchToolRegistry.definition,
-                displayDescription: "Search the web for current information and sources.",
+                displayDescription: String(localized: "Search the web for current information and sources."),
                 configuration: .webSearch
             ))
         tools.append(
             ChatNativeToolDescriptor(
                 definition: ChatWebReadToolRegistry.definition,
-                displayDescription: "Read and find relevant information on public web pages.",
+                displayDescription: String(localized: "Read and find relevant information on public web pages."),
                 configuration: .webRead
             ))
         tools.append(ChatNativeToolDescriptor(
             definition: ChatWorkToolRegistry.definition,
-            displayDescription: "Work on documents, code, websites, and shared terminals beside chat.",
+            displayDescription: String(localized: "Work on documents, code, websites, and shared terminals beside chat."),
             configuration: nil
         ))
         return tools
@@ -636,9 +636,9 @@ enum ChatAccessMode: String, Codable, CaseIterable, Identifiable, Sendable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .standard: "Standard"
-        case .medium: "Medium"
-        case .fullAccess: "Full access"
+        case .standard: String(localized: "Standard")
+        case .medium: String(localized: "Medium")
+        case .fullAccess: String(localized: "Full access")
         }
     }
 
@@ -710,9 +710,9 @@ enum ChatToolPresentation {
     static func title(toolName: String?, status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch toolName {
         case ChatGenerationToolRegistry.music:
-            return status == .succeeded ? "Music job submitted" : "Generate music"
+            return status == .succeeded ? String(localized: "Music job submitted") : String(localized: "Generate music")
         case ChatGenerationToolRegistry.video:
-            return status == .succeeded ? "Video job submitted" : "Generate video"
+            return status == .succeeded ? String(localized: "Video job submitted") : String(localized: "Generate video")
         case ChatImageToolRegistry.generateToolName:
             return imageTitle(isEdit: false, status: status)
         case ChatImageToolRegistry.editToolName:
@@ -726,7 +726,7 @@ enum ChatToolPresentation {
         case ChatSwitchModelToolRegistry.toolName:
             return switchModelTitle(status: status)
         case ChatWorkToolRegistry.toolName:
-            return "Work pane"
+            return String(localized: "Work pane")
         case ChatWebSearchToolRegistry.toolName:
             return webSearchTitle(status: status)
         case ChatWebReadToolRegistry.toolName:
@@ -797,127 +797,127 @@ enum ChatToolPresentation {
     {
         switch status {
         case .preparing:
-            return "Checking image model…"
+            return String(localized: "Checking image model…")
         case .awaitingImageModelSelection:
-            return "Choose image model"
+            return String(localized: "Choose image model")
         case .running:
-            return isEdit ? "Editing image…" : "Generating image…"
+            return isEdit ? String(localized: "Editing image…") : String(localized: "Generating image…")
         case .succeeded:
-            return isEdit ? "Edited image" : "Generated image"
+            return isEdit ? String(localized: "Edited image") : String(localized: "Generated image")
         case .failed, .cancelled, .awaitingConsent, .declined:
-            return isEdit ? "Image edit" : "Image generation"
+            return isEdit ? String(localized: "Image edit") : String(localized: "Image generation")
         case nil:
-            return "Image tool"
+            return String(localized: "Image tool")
         }
     }
 
     private static func systemMonitorTitle(status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch status {
         case .preparing, .running:
-            return "Checking system stats…"
+            return String(localized: "Checking system stats…")
         case .succeeded:
-            return "Checked system stats"
+            return String(localized: "Checked system stats")
         case .failed, .cancelled, .awaitingConsent, .awaitingImageModelSelection, .declined:
-            return "System stats"
+            return String(localized: "System stats")
         case nil:
-            return "System tool"
+            return String(localized: "System tool")
         }
     }
 
     private static func modelLibraryTitle(status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch status {
         case .preparing, .running:
-            return "Listing downloaded models…"
+            return String(localized: "Listing downloaded models…")
         case .succeeded:
-            return "Listed downloaded models"
+            return String(localized: "Listed downloaded models")
         case .failed, .cancelled, .awaitingConsent, .awaitingImageModelSelection, .declined:
-            return "Model library"
+            return String(localized: "Model library")
         case nil:
-            return "Model library tool"
+            return String(localized: "Model library tool")
         }
     }
 
     private static func serverStatsTitle(status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch status {
         case .preparing, .running:
-            return "Checking server stats…"
+            return String(localized: "Checking server stats…")
         case .succeeded:
-            return "Checked server stats"
+            return String(localized: "Checked server stats")
         case .failed, .cancelled, .awaitingConsent, .awaitingImageModelSelection, .declined:
-            return "Server stats"
+            return String(localized: "Server stats")
         case nil:
-            return "Server stats tool"
+            return String(localized: "Server stats tool")
         }
     }
 
     private static func switchModelTitle(status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch status {
         case .awaitingConsent:
-            return "Switch model?"
+            return String(localized: "Switch model?")
         case .awaitingImageModelSelection:
-            return "Model switch"
+            return String(localized: "Model switch")
         case .preparing, .running:
-            return "Switching model…"
+            return String(localized: "Switching model…")
         case .succeeded:
-            return "Switched model"
+            return String(localized: "Switched model")
         case .declined:
-            return "Model switch declined"
+            return String(localized: "Model switch declined")
         case .failed, .cancelled:
-            return "Model switch"
+            return String(localized: "Model switch")
         case nil:
-            return "Model switch tool"
+            return String(localized: "Model switch tool")
         }
     }
 
     private static func webSearchTitle(status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch status {
         case .preparing, .running:
-            return "Searching the web…"
+            return String(localized: "Searching the web…")
         case .succeeded:
-            return "Searched the web"
+            return String(localized: "Searched the web")
         case .failed, .cancelled, .awaitingConsent, .awaitingImageModelSelection, .declined:
-            return "Web search"
+            return String(localized: "Web search")
         case nil:
-            return "Web search"
+            return String(localized: "Web search")
         }
     }
 
     private static func webReadTitle(status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch status {
         case .preparing, .running:
-            return "Reading web pages…"
+            return String(localized: "Reading web pages…")
         case .succeeded:
-            return "Read web pages"
+            return String(localized: "Read web pages")
         case .failed, .cancelled, .awaitingConsent, .awaitingImageModelSelection, .declined:
-            return "Web read"
+            return String(localized: "Web read")
         case nil:
-            return "Web read"
+            return String(localized: "Web read")
         }
     }
 
     private static func readFileTitle(status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch status {
         case .preparing, .running:
-            return "Reading file…"
+            return String(localized: "Reading file…")
         case .succeeded:
-            return "Read file"
+            return String(localized: "Read file")
         case .failed, .cancelled, .awaitingConsent, .awaitingImageModelSelection, .declined:
-            return "File read"
+            return String(localized: "File read")
         case nil:
-            return "File read"
+            return String(localized: "File read")
         }
     }
 
     private static func searchFilesTitle(status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch status {
         case .preparing, .running:
-            return "Searching files…"
+            return String(localized: "Searching files…")
         case .succeeded:
-            return "Searched files"
+            return String(localized: "Searched files")
         case .failed, .cancelled, .awaitingConsent, .awaitingImageModelSelection, .declined:
-            return "File search"
+            return String(localized: "File search")
         case nil:
-            return "File search"
+            return String(localized: "File search")
         }
     }
 
@@ -927,34 +927,34 @@ enum ChatToolPresentation {
     ) -> String {
         switch status {
         case .awaitingConsent:
-            return isPatch ? "Patch protected file?" : "Write protected file?"
+            return isPatch ? String(localized: "Patch protected file?") : String(localized: "Write protected file?")
         case .preparing, .running:
-            return isPatch ? "Patching files…" : "Writing file…"
+            return isPatch ? String(localized: "Patching files…") : String(localized: "Writing file…")
         case .succeeded:
-            return isPatch ? "Patched files" : "Wrote file"
+            return isPatch ? String(localized: "Patched files") : String(localized: "Wrote file")
         case .declined:
-            return isPatch ? "Patch declined" : "File write declined"
+            return isPatch ? String(localized: "Patch declined") : String(localized: "File write declined")
         case .failed, .cancelled, .awaitingImageModelSelection:
-            return isPatch ? "File patch" : "File write"
+            return isPatch ? String(localized: "File patch") : String(localized: "File write")
         case nil:
-            return isPatch ? "File patch" : "File write"
+            return isPatch ? String(localized: "File patch") : String(localized: "File write")
         }
     }
 
     private static func terminalTitle(status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch status {
         case .awaitingConsent:
-            return "Run terminal command?"
+            return String(localized: "Run terminal command?")
         case .preparing, .running:
-            return "Running terminal command…"
+            return String(localized: "Running terminal command…")
         case .succeeded:
-            return "Ran terminal command"
+            return String(localized: "Ran terminal command")
         case .declined:
-            return "Terminal command declined"
+            return String(localized: "Terminal command declined")
         case .failed, .cancelled, .awaitingImageModelSelection:
-            return "Terminal command"
+            return String(localized: "Terminal command")
         case nil:
-            return "Terminal"
+            return String(localized: "Terminal")
         }
     }
 
@@ -964,9 +964,9 @@ enum ChatToolPresentation {
         let name = toolName ?? "tool"
         switch status {
         case .preparing, .running:
-            return "Running \(name)…"
+            return String(localized: "Running \(name)…")
         case .succeeded:
-            return "Ran \(name)"
+            return String(localized: "Ran \(name)")
         case .failed, .cancelled, .awaitingConsent, .awaitingImageModelSelection, .declined, nil:
             return name
         }

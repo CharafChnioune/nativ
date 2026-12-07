@@ -162,7 +162,7 @@ struct ChatWorkState: Codable, Equatable, Sendable {
     /// Resolve text entered by the user; agent navigation still requires an explicit web URL.
     static func addressURL(_ raw: String) throws -> URL {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { throw ChatWorkError.invalid("Enter a website or a search term.") }
+        guard !text.isEmpty else { throw ChatWorkError.invalid(String(localized: "Enter a website or a search term.")) }
         let host = text.components(separatedBy: "/")[0].components(separatedBy: ":")[0].lowercased()
         let isLocal = host == "localhost" || host == "127.0.0.1" || text.hasPrefix("[::1]")
         if text.contains("://") || (!isLocal && !host.contains(".") && URL(string: text)?.scheme != nil) {
@@ -172,7 +172,7 @@ struct ChatWorkState: Codable, Equatable, Sendable {
             return try webURL("\(isLocal ? "http" : "https")://\(text)")
         }
         guard let url = searchURL(text) else {
-            throw ChatWorkError.invalid("Could not create a search URL. Try a different search term.")
+            throw ChatWorkError.invalid(String(localized: "Could not create a search URL. Try a different search term."))
         }
         return url
     }

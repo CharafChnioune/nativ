@@ -28,7 +28,7 @@ actor ChatAttachmentValidator {
         switch attachment.chatAttachmentKind {
         case .image:
             guard let data = attachment.imageData, !data.isEmpty else {
-                return .blocked(message: "“\(attachment.filename)” is empty or couldn’t be read.")
+                return .blocked(message: String(localized: "“\(attachment.filename)” is empty or couldn’t be read."))
             }
             return .ready
         case .generatedMedia:
@@ -39,7 +39,7 @@ actor ChatAttachmentValidator {
             return ChatKnowledgeAttachments.validation(for: attachment)
         case .unsupported:
             return .blocked(
-                message: "“\(attachment.filename)” isn’t supported in chat yet."
+                message: String(localized: "“\(attachment.filename)” isn’t supported in chat yet.")
             )
         }
     }
@@ -47,7 +47,7 @@ actor ChatAttachmentValidator {
     func validateDocument(_ attachment: ChatImageAttachment) async throws -> ChatAttachmentValidation {
         try Task.checkCancellation()
         guard let format = attachment.chatAttachmentKind.documentFormat else {
-            return .blocked(message: "“\(attachment.filename)” couldn’t be read as a document.")
+            return .blocked(message: String(localized: "“\(attachment.filename)” couldn’t be read as a document."))
         }
 
         do {
@@ -65,7 +65,7 @@ actor ChatAttachmentValidator {
             ))
         } catch {
             return .blocked(
-                message: "“\(attachment.filename)” couldn’t be processed: \(error.localizedDescription)"
+                message: String(localized: "“\(attachment.filename)” couldn’t be processed: \(error.localizedDescription)")
             )
         }
     }
@@ -77,19 +77,19 @@ actor ChatAttachmentValidator {
     ) -> String {
         switch error {
         case .emptyData:
-            "“\(filename)” is empty."
+            String(localized: "“\(filename)” is empty.")
         case .invalidDocument:
-            "“\(filename)” couldn’t be read as a document."
+            String(localized: "“\(filename)” couldn’t be read as a document.")
         case .passwordProtected:
-            "“\(filename)” is password-protected. Unlock it before attaching it."
+            String(localized: "“\(filename)” is password-protected. Unlock it before attaching it.")
         case .noExtractableText:
             format == .pdf
-                ? "“\(filename)” has no selectable text. OCR for scanned PDFs isn’t supported yet."
-                : "“\(filename)” contains no readable text."
+                ? String(localized: "“\(filename)” has no selectable text. OCR for scanned PDFs isn’t supported yet.")
+                : String(localized: "“\(filename)” contains no readable text.")
         case .unsupportedFormat:
-            "“\(filename)” uses a document format that isn’t supported yet."
+            String(localized: "“\(filename)” uses a document format that isn’t supported yet.")
         case .archiveTooLarge:
-            "“\(filename)” expands beyond the safe processing limit."
+            String(localized: "“\(filename)” expands beyond the safe processing limit.")
         }
     }
 }

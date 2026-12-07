@@ -202,12 +202,12 @@ final class ChatWorkDividerNSView: NSView {
         icon.isHidden = true
         icon.setAccessibilityElement(false)
         addSubview(icon)
-        toolTip = "Swap sides · Drag the divider to resize"
+        toolTip = String(localized: "Swap sides · Drag the divider to resize")
         setAccessibilityElement(true)
         setAccessibilityRole(.splitter)
-        setAccessibilityLabel("Chat pane width")
+        setAccessibilityLabel(String(localized: "Chat pane width"))
         setAccessibilityCustomActions([
-            NSAccessibilityCustomAction(name: "Swap chat and work pane", target: self,
+            NSAccessibilityCustomAction(name: String(localized: "Swap chat and work pane"), target: self,
                                         selector: #selector(swapPanes))
         ])
     }

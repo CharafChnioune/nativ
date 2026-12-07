@@ -282,7 +282,7 @@ final class ChatWorkBrowser: NSObject, ObservableObject, WKNavigationDelegate, W
             return selected || (document.querySelector('main,article') || document.body)?.innerText || '';
             """, arguments: [:], in: nil, contentWorld: .defaultClient)
         guard let text = text as? String, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw ChatWorkError.invalid("Select some text on the page to translate.")
+            throw ChatWorkError.invalid(String(localized: "Select some text on the page to translate."))
         }
         return text
     }
@@ -316,7 +316,8 @@ final class ChatWorkBrowser: NSObject, ObservableObject, WKNavigationDelegate, W
             let message = "The website returned HTTP \(response.statusCode) (\(HTTPURLResponse.localizedString(forStatusCode: response.statusCode)))."
             navigationFailure = ChatWorkNavigationFailure(url: response.url?.absoluteString,
                                                           message: message, httpStatus: response.statusCode)
-            errorMessage = message
+            // The model reads navigationFailure, which is always thrown before errorMessage.
+            errorMessage = String(localized: "The website returned HTTP \(String(response.statusCode)) (\(HTTPURLResponse.localizedString(forStatusCode: response.statusCode))).")
             elementLabels = [:]
         }
         return .allow
@@ -703,7 +704,7 @@ struct ChatWorkAddressField: View {
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) {
             Button("OK") { errorMessage = nil }
-        } message: { Text(errorMessage ?? "") }
+        } message: { Text((errorMessage ?? "").uiLocalized) }
     }
 }
 
@@ -782,7 +783,7 @@ struct ChatWorkBrowserView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let error = browser.errorMessage {
-                Text(error).font(.caption).foregroundStyle(.red).padding(10)
+                Text(error.uiLocalized).font(.caption).foregroundStyle(.red).padding(10)
             }
             if let error = browser.runtimeErrors.first {
                 Text("JavaScript: \(error)").font(.caption).foregroundStyle(.orange)

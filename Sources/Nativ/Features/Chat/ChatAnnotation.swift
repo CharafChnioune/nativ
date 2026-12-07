@@ -649,14 +649,14 @@ struct ChatSelectionObserver: NSViewRepresentable {
             ChatTextSelectionReader.trace("Showing quote badge")
             dismiss()
             self.annotation = annotation
-            let button = NSButton(title: "Quote reply", target: self, action: #selector(addQuote))
+            let button = NSButton(title: String(localized: "Quote reply"), target: self, action: #selector(addQuote))
             button.image = NSImage(systemSymbolName: "quote.bubble", accessibilityDescription: nil)
             button.imagePosition = .imageLeading
             button.bezelStyle = .rounded
             button.isBordered = false
             button.font = .systemFont(ofSize: 12, weight: .medium)
-            button.setAccessibilityLabel("Quote reply")
-            button.toolTip = "Reply to the selected text"
+            button.setAccessibilityLabel(String(localized: "Quote reply"))
+            button.toolTip = String(localized: "Reply to the selected text")
             button.frame = NSRect(x: 4, y: 2, width: 112, height: 28)
             let background = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 120, height: 32))
             background.material = .popover

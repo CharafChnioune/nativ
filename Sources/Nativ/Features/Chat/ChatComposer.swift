@@ -82,7 +82,7 @@ private struct ChatContextWindowRing: View, Equatable {
         .background {
             NativArrowlessPopoverPresenter(
                 isPresented: $showsDetails, gap: 6, alignment: .leading,
-                cornerRadius: 12, title: "Context window",
+                cornerRadius: 12, title: String(localized: "Context window"),
                 anchorTogglesPresentation: true
             ) {
                 ChatContextWindowDetails(usage: usage)
@@ -112,13 +112,15 @@ private struct ChatContextWindowRing: View, Equatable {
     }
 
     private var accessibilityValue: String {
-        let context = "\(usage.remainingPercentage) percent remaining, "
-            + "\(ChatContextWindowFormatting.tokenCount(usage.usedTokens)) of "
-            + "\(ChatContextWindowFormatting.tokenCount(usage.capacityTokens)) tokens used"
-        return usage.apcEnabled
-            ? context + ", cached tokens for the last response: "
-                + (usage.cachedTokens.map(ChatContextWindowFormatting.tokenCount) ?? "Not reported")
-            : context
+        let used = ChatContextWindowFormatting.tokenCount(usage.usedTokens)
+        let capacity = ChatContextWindowFormatting.tokenCount(usage.capacityTokens)
+        guard usage.apcEnabled else {
+            return String(localized: "\(usage.remainingPercentage) percent remaining, \(used) of \(capacity) tokens used")
+        }
+        guard let cachedTokens = usage.cachedTokens else {
+            return String(localized: "\(usage.remainingPercentage) percent remaining, \(used) of \(capacity) tokens used, cached tokens for the last response: Not reported")
+        }
+        return String(localized: "\(usage.remainingPercentage) percent remaining, \(used) of \(capacity) tokens used, cached tokens for the last response: \(ChatContextWindowFormatting.tokenCount(cachedTokens))")
     }
 
     private var ringColor: Color {
@@ -184,7 +186,7 @@ private struct ChatContextWindowDetails: View {
         .padding(16)
     }
 
-    private func sectionHeader(_ title: String, detail: String) -> some View {
+    private func sectionHeader(_ title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
         HStack {
             Text(title).fontWeight(.medium)
             Spacer()
@@ -192,7 +194,7 @@ private struct ChatContextWindowDetails: View {
         }
     }
 
-    private func percentageLabel(_ value: String, label: String) -> some View {
+    private func percentageLabel(_ value: String, label: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(value).font(.system(size: 21, weight: .medium))
             Text(label)
@@ -271,13 +273,13 @@ private enum ChatReasoningLevel: String, CaseIterable, Identifiable {
         case .off:
             ""
         case .low:
-            "Max 512 tokens"
+            String(localized: "Max 512 tokens")
         case .medium:
-            "Max 2,048 tokens"
+            String(localized: "Max 2,048 tokens")
         case .high:
-            "Max 8,192 tokens"
+            String(localized: "Max 8,192 tokens")
         case .max:
-            "Unlimited"
+            String(localized: "Unlimited")
         }
     }
 
@@ -697,7 +699,7 @@ struct ChatComposer<ContextHeader: View>: View {
             selectedModelLabel: selectedModelLabel,
             selectedModelProvider: selectedModelProvider,
             selectedModelDetail: selectedModelSupportsThinking
-                ? reasoningLevel.rawValue
+                ? reasoningLevel.rawValue.uiLocalized
                 : nil,
             showsFastIndicator: model.settings.speculativeDecodingActive,
             secondarySections: modelPickerSecondarySections,
@@ -767,7 +769,7 @@ struct ChatComposer<ContextHeader: View>: View {
 
     private var selectedModelLabel: String {
         guard let selectedModelID else {
-            return "Choose Model"
+            return String(localized: "Choose Model")
         }
         return modelMenuLabel(selectedModelID)
     }
@@ -775,16 +777,16 @@ struct ChatComposer<ContextHeader: View>: View {
     private var modelPickerAccessibilityValue: String {
         var components = [selectedModelLabel]
         if selectedModelSupportsThinking {
-            components.append("reasoning \(reasoningLevel.rawValue)")
+            components.append(String(localized: "reasoning \(reasoningLevel.rawValue.uiLocalized)"))
         }
         if model.settings.speculativeDecodingActive {
-            components.append("speed Fast")
+            components.append(String(localized: "speed Fast"))
         }
         let value = components.joined(separator: ", ")
         guard model.isModelLoading, let percentage = model.modelLoadingPercentage else {
             return value
         }
-        return "\(value), loading \(percentage) percent"
+        return String(localized: "\(value), loading \(percentage) percent")
     }
 
     private var modelLacksVision: Bool {
@@ -821,7 +823,7 @@ struct ChatComposer<ContextHeader: View>: View {
             notices.append(ChatAttachmentNotice(
                 id: "vision-model-required",
                 severity: .error,
-                title: "This model can’t view images",
+                title: String(localized: "This model can’t view images"),
                 message: visionModelWarningMessage(for: rejectedImages),
                 systemImage: "eye.slash.fill"
             ))
@@ -846,7 +848,7 @@ struct ChatComposer<ContextHeader: View>: View {
                 notices.append(ChatAttachmentNotice(
                     id: "attachment-\(attachment.id.uuidString)",
                     severity: .error,
-                    title: "Attachment can’t be used",
+                    title: String(localized: "Attachment can’t be used"),
                     message: message
                 ))
             case .ready:
@@ -860,8 +862,8 @@ struct ChatComposer<ContextHeader: View>: View {
             notices.append(ChatAttachmentNotice(
                 id: "historical-images-unavailable",
                 severity: .warning,
-                title: "Earlier images are unavailable",
-                message: "The selected model can’t access images from earlier messages in this chat.",
+                title: String(localized: "Earlier images are unavailable"),
+                message: String(localized: "The selected model can’t access images from earlier messages in this chat."),
                 systemImage: "eye.slash.fill"
             ))
         }
@@ -870,7 +872,7 @@ struct ChatComposer<ContextHeader: View>: View {
             notices.append(ChatAttachmentNotice(
                 id: "attachment-import-error",
                 severity: .warning,
-                title: "Some files weren’t added",
+                title: String(localized: "Some files weren’t added"),
                 message: attachmentImportError,
                 isDismissible: true
             ))
@@ -880,7 +882,7 @@ struct ChatComposer<ContextHeader: View>: View {
             notices.append(ChatAttachmentNotice(
                 id: "document-context-limit",
                 severity: .warning,
-                title: "Some documents weren’t included",
+                title: String(localized: "Some documents weren’t included"),
                 message: documentContextWarningMessage(for: omittedDocuments),
                 systemImage: "doc.badge.ellipsis",
                 isDismissible: true
@@ -903,9 +905,8 @@ struct ChatComposer<ContextHeader: View>: View {
             return ChatAttachmentNotice(
                 id: "imported-chat-context-limit",
                 severity: .error,
-                title: "This chat can’t be continued",
-                message: "Its \(tokenCount)-token history exceeds the selected model’s "
-                    + "\(contextWindow)-token context window."
+                title: String(localized: "This chat can’t be continued"),
+                message: String(localized: "Its \(tokenCount)-token history exceeds the selected model’s \(contextWindow)-token context window.")
             )
         }
         return nil
@@ -915,20 +916,22 @@ struct ChatComposer<ContextHeader: View>: View {
         for omissions: [ChatDocumentOmission]
     ) -> String {
         if omissions.count == 1, let filename = omissions.first?.filename {
-            return "The model’s context is full, so “\(filename)” wasn’t included."
+            return String(localized: "The model’s context is full, so “\(filename)” wasn’t included.")
         }
         let filenames = omissions.prefix(3).map { "“\($0.filename)”" }.joined(separator: ", ")
-        let suffix = omissions.count > 3 ? ", and \(omissions.count - 3) more" : ""
-        return "The model’s context is full, so \(filenames)\(suffix) weren’t included."
+        guard omissions.count > 3 else {
+            return String(localized: "The model’s context is full, so \(filenames) weren’t included.")
+        }
+        return String(localized: "The model’s context is full, so \(filenames), and \(omissions.count - 3) more weren’t included.")
     }
 
     private func visionModelWarningMessage(
         for attachments: [ChatImageAttachment]
     ) -> String {
         if attachments.count == 1, let filename = attachments.first?.filename {
-            return "Remove “\(filename)” or choose a vision-capable model to continue."
+            return String(localized: "Remove “\(filename)” or choose a vision-capable model to continue.")
         }
-        return "Remove these \(attachments.count) images or choose a vision-capable model to continue."
+        return String(localized: "Remove these \(attachments.count) images or choose a vision-capable model to continue.")
     }
 
     private var selectedLocalModel: LocalModel? {
@@ -980,9 +983,9 @@ struct ChatComposer<ContextHeader: View>: View {
 
     private var localModelStatusLabel: String {
         if localLibrary.isScanning {
-            return "Scanning for models…"
+            return String(localized: "Scanning for models…")
         }
-        return localLibrary.error ?? "No installed language models"
+        return localLibrary.error?.uiLocalized ?? String(localized: "No installed language models")
     }
 
     private func reasoningPickerSection(
@@ -995,13 +998,13 @@ struct ChatComposer<ContextHeader: View>: View {
         let level = reasoningLevel(for: profile)
         return ComposerModelPickerSecondarySection(
             id: "reasoning",
-            title: "Reasoning",
+            title: String(localized: "Reasoning"),
             selectedID: level.rawValue,
-            selectedLabel: level.rawValue,
+            selectedLabel: level.rawValue.uiLocalized,
             options: availableReasoningLevels(for: profile).map {
                 ComposerModelPickerSecondaryOption(
                     id: $0.rawValue,
-                    title: $0.rawValue,
+                    title: $0.rawValue.uiLocalized,
                     detail: $0.detail
                 )
             },
@@ -1082,14 +1085,14 @@ struct ChatComposer<ContextHeader: View>: View {
             ? profile.draftModelID
             : ""
         var options = [
-            ComposerModelPickerSecondaryOption(id: "", title: "Normal", detail: "")
+            ComposerModelPickerSecondaryOption(id: "", title: String(localized: "Normal"), detail: "")
         ]
         options.append(contentsOf: compatibleDrafters.map { drafter in
             ComposerModelPickerSecondaryOption(
                 id: drafter.repoID,
                 title: modelMenuLabel(drafter.repoID),
-                detail: drafter.drafterKindLabel ?? "Drafter",
-                summaryTitle: "Fast"
+                detail: drafter.drafterKindLabel ?? String(localized: "Drafter"),
+                summaryTitle: String(localized: "Fast")
             )
         })
 
@@ -1099,8 +1102,8 @@ struct ChatComposer<ContextHeader: View>: View {
                 ComposerModelPickerSecondaryOption(
                     id: activeDraftModelID,
                     title: modelMenuLabel(activeDraftModelID),
-                    detail: "Current",
-                    summaryTitle: "Fast"
+                    detail: String(localized: "Current"),
+                    summaryTitle: String(localized: "Fast")
                 ),
                 at: 1
             )
@@ -1109,17 +1112,17 @@ struct ChatComposer<ContextHeader: View>: View {
         let hasCompatibleDrafters = !compatibleDrafters.isEmpty
         return ComposerModelPickerSecondarySection(
             id: "drafter",
-            title: "Speed",
+            title: String(localized: "Speed"),
             selectedID: activeDraftModelID,
             selectedLabel: activeDraftModelID.isEmpty
-                ? "Normal"
-                : "Fast",
+                ? String(localized: "Normal")
+                : String(localized: "Fast"),
             options: options,
             statusTitle: !hasCompatibleDrafters && localLibrary.isScanning
-                ? "Scanning for drafters…"
+                ? String(localized: "Scanning for drafters…")
                 : nil,
             actionTitle: !hasCompatibleDrafters && !localLibrary.isScanning
-                ? "Find Draft Models..."
+                ? String(localized: "Find Draft Models...")
                 : nil,
             onAction: {
                 onFindDraftModels(modelID)
@@ -1137,12 +1140,12 @@ struct ChatComposer<ContextHeader: View>: View {
 
     private var modelPickerHelp: String {
         if viewModel.hasPendingRequests || model.inferenceActivityInProgress {
-            return "Models can’t be changed while a response is being generated."
+            return String(localized: "Models can’t be changed while a response is being generated.")
         }
         if model.isModelLoading {
-            return model.modelLoadingStatusText ?? "Loading \(selectedModelLabel)"
+            return model.modelLoadingStatusText ?? String(localized: "Loading \(selectedModelLabel)")
         }
-        return "Change model"
+        return String(localized: "Change model")
     }
 
     private func modelMenuLabel(_ modelID: String) -> String {
@@ -1318,10 +1321,10 @@ struct ChatComposer<ContextHeader: View>: View {
 
     private var actionButtonHelp: String {
         if showsStopButton {
-            return "Stop response"
+            return String(localized: "Stop response")
         }
         if showsResumeButton {
-            return unavailableReason ?? "Resume response (Return)"
+            return unavailableReason ?? String(localized: "Resume response (Return)")
         }
         if let blockingNotice = attachmentNotices.first(where: {
             $0.severity == .error || $0.severity == .progress
@@ -1329,9 +1332,9 @@ struct ChatComposer<ContextHeader: View>: View {
             return blockingNotice.message
         }
         if viewModel.promptEditContext != nil {
-            return "Save and regenerate (Return)"
+            return String(localized: "Save and regenerate (Return)")
         }
-        return "Send (Return)"
+        return String(localized: "Send (Return)")
     }
 
     private var showsStopButton: Bool {
@@ -1449,7 +1452,7 @@ private struct ChatLiveDecodeMetricsBadge: View, Equatable {
 
     private var accessibilityValue: String {
         [
-            metrics.generatedTokens.map { "\($0) generated tokens" },
+            metrics.generatedTokens.map { String(localized: "\($0) generated tokens") },
             metrics.decodeTokensPerSecond.map(NativFormatting.rate),
         ]
         .compactMap { $0 }
@@ -1547,7 +1550,7 @@ private struct ChatAccessPicker: View {
         .accessibilityLabel("Tool access: \(selection.title)")
         .help("Choose how Amsi Nativ asks for approval")
         .background {
-            NativArrowlessPopoverPresenter(isPresented: $showsOptions, alignment: .leading, title: "Access level",
+            NativArrowlessPopoverPresenter(isPresented: $showsOptions, alignment: .leading, title: String(localized: "Access level"),
                                           anchorTogglesPresentation: true) {
                 ChatAccessOptions(selection: selection) { mode in
                     onSelect(mode)
@@ -1575,9 +1578,9 @@ private extension ChatAccessMode {
 
     var accessDescription: String {
         switch self {
-        case .standard: "Ask before work-pane and sensitive actions"
-        case .medium: "Browse and edit; ask before sensitive actions"
-        case .fullAccess: "Ask only before commands and scripts"
+        case .standard: String(localized: "Ask before work-pane and sensitive actions")
+        case .medium: String(localized: "Browse and edit; ask before sensitive actions")
+        case .fullAccess: String(localized: "Ask only before commands and scripts")
         }
     }
 }
@@ -1712,7 +1715,7 @@ private struct ChatAccessComparison: View {
     }
 
     @ViewBuilder
-    private func row(_ action: String, operation: ChatToolOperation) -> some View {
+    private func row(_ action: LocalizedStringKey, operation: ChatToolOperation) -> some View {
         GridRow {
             Text(action)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1728,7 +1731,7 @@ private struct ChatAccessComparison: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(action)
         .accessibilityValue(ChatAccessMode.allCases.map { mode in
-            mode.title + ": " + (mode.requiresApproval(for: operation) ? "Ask" : "Automatic")
+            mode.title + ": " + (mode.requiresApproval(for: operation) ? String(localized: "Ask") : String(localized: "Automatic"))
         }.joined(separator: ". "))
         Divider()
             .opacity(0.5)
@@ -1890,7 +1893,7 @@ struct ComposerModelPicker: View {
     }
 
     private var pickerTooltip: String {
-        isDisabled ? helpText : "Choose Model"
+        isDisabled ? helpText : String(localized: "Choose Model")
     }
 
     private var tooltipPresentation: Binding<Bool> {
@@ -1945,7 +1948,7 @@ private struct ComposerModelPickerMenuControl: NSViewRepresentable {
         button.target = context.coordinator
         button.action = #selector(Coordinator.showMenu(_:))
         configureShortcut(for: button)
-        button.setAccessibilityLabel("Model")
+        button.setAccessibilityLabel(String(localized: "Model"))
         return button
     }
 
@@ -2013,7 +2016,7 @@ private struct ComposerModelPickerMenuControl: NSViewRepresentable {
             menu.autoenablesItems = false
 
             let modelItem = NSMenuItem(
-                title: "Model   \(parent.selectedModelLabel)",
+                title: String(localized: "Model   \(parent.selectedModelLabel)"),
                 action: nil,
                 keyEquivalent: ""
             )
@@ -2202,7 +2205,7 @@ private struct ComposerModelPickerMenuControl: NSViewRepresentable {
         private func selectModel(_ repoID: String) {
             let nextSecondarySections = parent.secondarySectionsForModel?(repoID)
             modelOptionViews.forEach { $0.isSelected = $0.optionID == repoID }
-            modelSummaryItem?.title = "Model   \(modelMenuLabel(repoID))"
+            modelSummaryItem?.title = String(localized: "Model   \(modelMenuLabel(repoID))")
 
             if let model = parent.models.first(where: { $0.repoID == repoID }) {
                 parent.onSelectModel(model)
@@ -2419,7 +2422,7 @@ private struct ChatComposerModelIcon: View {
 struct ChatComposerActionMenu: NSViewRepresentable {
     let isEnabled: Bool
     let canPasteImage: Bool
-    var uploadMenuTitle = "Upload Image…"
+    var uploadMenuTitle = String(localized: "Upload Image…")
     var uploadMenuSystemImage = "photo.badge.plus"
     let onAttachImages: () -> Void
     let onPasteImage: () -> Void
@@ -2438,11 +2441,11 @@ struct ChatComposerActionMenu: NSViewRepresentable {
         button.action = #selector(Coordinator.showMenu(_:))
         button.image = NSImage(
             systemSymbolName: "plus",
-            accessibilityDescription: "More message options"
+            accessibilityDescription: String(localized: "More message options")
         )?.withSymbolConfiguration(
             NSImage.SymbolConfiguration(pointSize: 16, weight: .regular)
         )
-        button.setAccessibilityLabel("More message options")
+        button.setAccessibilityLabel(String(localized: "More message options"))
         return button
     }
 
@@ -2491,22 +2494,22 @@ struct ChatComposerActionMenu: NSViewRepresentable {
             menu.addItem(fileItem)
 
             let pasteItem = NSMenuItem(
-                title: "Paste Image",
+                title: String(localized: "Paste Image"),
                 action: #selector(pasteImage(_:)),
                 keyEquivalent: ""
             )
             pasteItem.target = self
-            pasteItem.image = menuImage("doc.on.clipboard", description: "Paste Image")
+            pasteItem.image = menuImage("doc.on.clipboard", description: String(localized: "Paste Image"))
             pasteItem.isEnabled = parent.canPasteImage
             menu.addItem(pasteItem)
 
             let screenshotItem = NSMenuItem(
-                title: "Take a Screenshot",
+                title: String(localized: "Take a Screenshot"),
                 action: #selector(captureScreenshot(_:)),
                 keyEquivalent: ""
             )
             screenshotItem.target = self
-            screenshotItem.image = menuImage("camera.viewfinder", description: "Take a screenshot")
+            screenshotItem.image = menuImage("camera.viewfinder", description: String(localized: "Take a screenshot"))
             screenshotItem.isEnabled = true
             menu.addItem(screenshotItem)
 
@@ -2579,7 +2582,7 @@ struct ChatComposerActionPanel: View {
                 section("Add") {
                     ChatComposerActionRow(
                         title: "Upload File",
-                        detail: "Choose an image or document from your Mac",
+                        detail: String(localized: "Choose an image or document from your Mac"),
                         systemName: "doc.badge.plus",
                         action: onAttachImages
                     )
@@ -2587,7 +2590,7 @@ struct ChatComposerActionPanel: View {
                     if canPasteImage {
                         ChatComposerActionRow(
                             title: "Paste Image",
-                            detail: "Use an image from your clipboard",
+                            detail: String(localized: "Use an image from your clipboard"),
                             systemName: "doc.on.clipboard",
                             action: onPasteImage
                         )
@@ -2595,7 +2598,7 @@ struct ChatComposerActionPanel: View {
 
                     ChatComposerActionRow(
                         title: "Take a Screenshot",
-                        detail: "Capture part of your screen",
+                        detail: String(localized: "Capture part of your screen"),
                         systemName: "camera.viewfinder",
                         action: onCaptureScreenshot
                     )
@@ -2634,7 +2637,7 @@ struct ChatComposerActionPanel: View {
                         if let onOpenKits {
                             ChatComposerActionRow(
                                 title: "Kits",
-                                detail: "Enable a bundled set of capabilities",
+                                detail: String(localized: "Enable a bundled set of capabilities"),
                                 systemName: "shippingbox",
                                 showsDisclosure: true,
                                 action: onOpenKits
@@ -2644,7 +2647,7 @@ struct ChatComposerActionPanel: View {
                         if let onOpenCapabilities {
                             ChatComposerActionRow(
                                 title: "Directory",
-                                detail: "Manage tools, skills, and connections",
+                                detail: String(localized: "Manage tools, skills, and connections"),
                                 systemName: "square.grid.2x2",
                                 showsDisclosure: true,
                                 action: onOpenCapabilities
@@ -2659,11 +2662,11 @@ struct ChatComposerActionPanel: View {
     }
 
     private func capabilityDetail(provider: String?, isAvailable: Bool) -> String {
-        isAvailable ? (provider ?? "Ready") : "Needs setup"
+        isAvailable ? (provider ?? String(localized: "Ready")) : String(localized: "Needs setup")
     }
 
     private func section<Content: View>(
-        _ title: String,
+        _ title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -2680,7 +2683,7 @@ struct ChatComposerActionPanel: View {
 }
 
 private struct ChatComposerActionRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let detail: String
     let systemName: String
     var isSelected = false
@@ -2867,8 +2870,8 @@ private struct ChatQueuedPromptRow: View {
 
     private var attachmentLabel: String {
         prompt.attachmentCount == 1
-            ? "1 attachment"
-            : "\(prompt.attachmentCount) attachments"
+            ? String(localized: "1 attachment")
+            : String(localized: "\(prompt.attachmentCount) attachments")
     }
 }
 
@@ -3472,7 +3475,7 @@ private struct ChatPastedTextRawView: NSViewRepresentable {
             textView.isRichText = false
             textView.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
             textView.textContainerInset = NSSize(width: 16, height: 16)
-            textView.setAccessibilityLabel("Raw pasted text")
+            textView.setAccessibilityLabel(String(localized: "Raw pasted text"))
             textView.string = text
         }
         return scrollView

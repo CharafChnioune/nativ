@@ -447,21 +447,21 @@ struct ModelConfigurationView: View {
 
     private var systemPromptPlaceholder: String {
         if isLoadingModelConfiguration {
-            return "Reading chat template…"
+            return String(localized: "Reading chat template…")
         }
-        return modelConfiguration?.defaultSystemPrompt ?? "Optional custom system prompt"
+        return modelConfiguration?.defaultSystemPrompt ?? String(localized: "Optional custom system prompt")
     }
 
     private var systemPromptHint: String {
         if isLoadingModelConfiguration {
-            return "Looking for a default system prompt in the chat template."
+            return String(localized: "Looking for a default system prompt in the chat template.")
         }
         if modelConfiguration?.defaultSystemPrompt != nil {
             return settings.systemPrompt.isEmpty
-                ? "Template default shown above. Enter text to override it."
-                : "Custom prompt overrides the model’s chat-template default."
+                ? String(localized: "Template default shown above. Enter text to override it.")
+                : String(localized: "Custom prompt overrides the model’s chat-template default.")
         }
-        return "No default system prompt was found in the chat template."
+        return String(localized: "No default system prompt was found in the chat template.")
     }
 
     private var kvQuantizationSection: some View {
@@ -655,7 +655,7 @@ struct ModelConfigurationView: View {
             title += " (\(kindLabel))"
         }
         if isDrafterIncompatible(model) {
-            title += " — different target"
+            title += String(localized: " — different target")
         }
         return title
     }
@@ -672,26 +672,26 @@ struct ModelConfigurationView: View {
     private var draftModelHint: (text: String, isError: Bool) {
         let trimmedID = settings.draftModelID.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedID.isEmpty {
-            return ("Enter or choose a drafter model to activate speculative decoding.", true)
+            return (String(localized: "Enter or choose a drafter model to activate speculative decoding."), true)
         }
         guard let selected = draftModelLibrary.models.first(where: {
             $0.repoID == trimmedID
         }) else {
-            return ("The drafter is loaded on the next request. Changes to draft block size require a server restart.", false)
+            return (String(localized: "The drafter is loaded on the next request. Changes to draft block size require a server restart."), false)
         }
         if isDrafterIncompatible(selected),
            let drafterHiddenSize = selected.hiddenSize,
            let targetHiddenSize = modelConfiguration?.hiddenSize {
             return (
-                "This drafter was built for a different target model (hidden size \(drafterHiddenSize) vs \(targetHiddenSize)). The server will reject it.",
+                String(localized: "This drafter was built for a different target model (hidden size \(String(drafterHiddenSize)) vs \(String(targetHiddenSize))). The server will reject it."),
                 true
             )
         }
         if let kindLabel = selected.drafterKindLabel {
-            return ("Detected \(kindLabel) drafter. Loaded on the next request. Changes to draft block size require a server restart.", false)
+            return (String(localized: "Detected \(kindLabel) drafter. Loaded on the next request. Changes to draft block size require a server restart."), false)
         }
         return (
-            "No drafter metadata found in this model. Speculative decoding may fall back to DFlash or fail to load.",
+            String(localized: "No drafter metadata found in this model. Speculative decoding may fall back to DFlash or fail to load."),
             false
         )
     }
@@ -814,11 +814,11 @@ struct ModelConfigurationView: View {
 }
 
 private struct ChatConfigurationSection<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     private let content: Content
 
     init(
-        title: String,
+        title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
@@ -840,7 +840,7 @@ private struct ChatConfigurationSection<Content: View>: View {
 }
 
 private struct ConfigurationIntegerField: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var value: Int
     let range: ClosedRange<Int>
 
@@ -863,7 +863,7 @@ private struct ConfigurationIntegerField: View {
 }
 
 private struct ConfigurationDoubleField: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var value: Double
     let range: ClosedRange<Double>
 
@@ -889,7 +889,7 @@ private struct ConfigurationDoubleField: View {
 }
 
 private struct ConfigurationTextField: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var text: String
 
     var body: some View {

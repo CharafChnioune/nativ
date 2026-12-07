@@ -30,8 +30,8 @@ final class ChatWorkSelectionActions: NSObject {
         menu.allowsContextMenuPlugIns = false
         if #available(macOS 15.2, *) { menu.automaticallyInsertsWritingToolsItems = false }
         for (title, symbol, action, available) in [
-            ("Add to chat", "text.bubble", #selector(addToChat(_:)), onAddToChat != nil),
-            ("Edit", "pencil", #selector(requestEdit(_:)), onRequestEdit != nil)
+            (String(localized: "Add to chat"), "text.bubble", #selector(addToChat(_:)), onAddToChat != nil),
+            (String(localized: "Edit"), "pencil", #selector(requestEdit(_:)), onRequestEdit != nil)
         ] {
             let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
             item.target = self
@@ -163,7 +163,7 @@ private struct ChatWorkEditRequestView: View {
         )) {
             Button("OK", role: .cancel) { isFocused = true }
         } message: {
-            Text(errorMessage ?? "")
+            Text((errorMessage ?? "").uiLocalized)
         }
     }
 
@@ -235,8 +235,11 @@ final class ChatWorkAnnotator: NSObject, ObservableObject, WKScriptMessageHandle
         self.onSelect = onSelect
         isActive = true
         do {
-            _ = try await webView.callAsyncJavaScript(Self.pickerScript, arguments: ["token": token],
-                                                     in: nil, contentWorld: .defaultClient)
+            _ = try await webView.callAsyncJavaScript(Self.pickerScript, arguments: [
+                "token": token,
+                "hintText": String(localized: "Click an element to annotate · Esc to cancel"),
+                "overlayLabel": String(localized: "Select a page element to annotate. Escape to cancel."),
+            ], in: nil, contentWorld: .defaultClient)
             if self.token == token { webView.window?.makeFirstResponder(webView) }
         } catch {
             if self.token == token { cancel() }
@@ -270,12 +273,12 @@ final class ChatWorkAnnotator: NSObject, ObservableObject, WKScriptMessageHandle
     globalThis.__nativAnnotation?.cleanup();
     const overlay = document.createElement('div');
     overlay.setAttribute('data-nativ-annotation', '');
-    overlay.setAttribute('aria-label', 'Select a page element to annotate. Escape to cancel.');
+    overlay.setAttribute('aria-label', overlayLabel);
     overlay.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;cursor:crosshair;';
     const highlight = document.createElement('div');
     highlight.style.cssText = 'all:initial;position:fixed;pointer-events:none;border:2px solid #1684ff;background:#1684ff22;box-sizing:border-box;border-radius:4px;display:none;';
     const hint = document.createElement('div');
-    hint.textContent = 'Click an element to annotate · Esc to cancel';
+    hint.textContent = hintText;
     hint.style.cssText = 'all:initial;position:fixed;top:12px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:8px 12px;border-radius:8px;background:#202020;color:white;font:12px -apple-system,sans-serif;pointer-events:none;';
     overlay.append(highlight, hint);
     document.documentElement.append(overlay);
