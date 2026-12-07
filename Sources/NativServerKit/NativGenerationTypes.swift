@@ -60,7 +60,7 @@ public struct GenerationInfo: Codable, Sendable {
     enum CodingKeys: String, CodingKey { case storeID = "store_id", contractVersion = "contract_version", modality, limits }
 }
 
-public struct GenerationProfile: Codable, Identifiable, Sendable {
+public struct GenerationProfile: Codable, Identifiable, Equatable, Sendable {
     public let id: String
     public let modality: GenerationModality
     public let provider: String
@@ -81,7 +81,7 @@ public struct GenerationProfile: Codable, Identifiable, Sendable {
     }
 }
 
-public struct GenerationSession: Codable, Identifiable, Sendable {
+public struct GenerationSession: Codable, Identifiable, Equatable, Sendable {
     public let id: String
     public let storeID: String
     public let modality: GenerationModality
@@ -99,7 +99,7 @@ public enum GenerationJobState: String, Codable, Sendable {
     public var isTerminal: Bool { [.succeeded, .cancelled, .interrupted, .failed].contains(self) }
 }
 
-public struct GenerationAPIError: Error, Codable, LocalizedError, Sendable {
+public struct GenerationAPIError: Error, Codable, LocalizedError, Equatable, Sendable {
     public let code: String
     public let message: String
     public let field: String?
@@ -114,7 +114,7 @@ public struct GenerationAPIError: Error, Codable, LocalizedError, Sendable {
     enum CodingKeys: String, CodingKey { case code, message, field, retryable, jobID = "job_id", httpStatus = "http_status" }
 }
 
-public struct GenerationJob: Codable, Identifiable, Sendable {
+public struct GenerationJob: Codable, Identifiable, Equatable, Sendable {
     public var id: String { jobID }
     public let jobID: String
     public let storeID: String
@@ -144,7 +144,7 @@ public struct GenerationJob: Codable, Identifiable, Sendable {
     }
 }
 
-public struct GenerationAsset: Codable, Identifiable, Sendable {
+public struct GenerationAsset: Codable, Identifiable, Equatable, Sendable {
     public var id: String { assetID }
     public let assetID: String
     public let storeID: String

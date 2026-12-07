@@ -69,6 +69,14 @@ final class ImageSamplingDefaultsTests: XCTestCase {
         XCTAssertEqual(defaults.guidance, 0)
     }
 
+    func testImageCountIsClampedToTheSupportedRange() {
+        for (typed, expected) in [(0, 1), (1, 1), (10, 10), (11, 10)] {
+            var settings = ImageRequestSettings()
+            settings.count = typed
+            XCTAssertEqual(settings.clampedCount, expected, "typed \(typed)")
+        }
+    }
+
     func testNewSettingsPersistAutomaticSampling() throws {
         let settings = ImageRequestSettings()
         XCTAssertNil(settings.steps)

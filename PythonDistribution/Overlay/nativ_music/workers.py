@@ -12,18 +12,25 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import resource
 import runpy
 import secrets
 import shutil
+import subprocess
 import sys
 import traceback
 
 ACE_MODEL_REVISION = '19671f406d603126926c1b7e2adc169acbcade22'
 MINIMAX_MODEL_REVISION = 'd00a12c3c7f80eb66379dd02dd0f30ed0ce2d96e'
 STABLE_MODEL_REVISION = '30cb2644da54bfa63275d1bc7f1fa67fc718680f'
+ACE_CPP_MODEL_REVISION = '666ac70204440867d8c01ba4b119cc79c95b370a'
 RUNTIMES = {'acestep': 'acestep-1.5-ca1e85f', 'minimax_mlx': 'minimax-music3-mlx-0.6.4',
-            'stable_audio_mlx': 'stable-audio-3-mlx-790793b'}
+            'stable_audio_mlx': 'stable-audio-3-mlx-790793b', 'acestep_cpp': 'acestep-cpp-973517b'}
+# Stable Audio 3 profiles share one runtime: the profile picks the DiT and its codec.
+STABLE_BUNDLES = {'stable-audio-3-small-local': ('sm-music', 'same-s'), 'stable-audio-3-medium-local': ('medium', 'same-l')}
+ACE_CPP = dict(profile='acestep-v15-xl-turbo-local', synth_model='acestep-v15-xl-turbo-Q8_0.gguf',
+               lm_model='acestep-5Hz-lm-4B-Q8_0.gguf', steps=8, shift=3.0)
 
 
 def digest(path):
@@ -70,8 +77,8 @@ def validate_minimax_results(results):
     return audio, result.sample_rate
 
 
-def stable_arguments(request, output):
-    args = ['--prompt', request['prompt'], '--dit', 'sm-music', '--decoder', 'same-s',
+def stable_arguments(request, output, dit='sm-music', decoder='same-s'):
+    args = ['--prompt', request['prompt'], '--dit', dit, '--decoder', decoder,
         '--seconds', str(request['duration_seconds']), '--steps', '8', '--cfg', '1.0',
         '--dit-dtype', 'fp16', '--free-models', '--out', str(output)]
     if 'seed' in request: args += ['--seed', str(request['seed'])]
@@ -145,8 +152,11 @@ def run_ace(request, prepared, output, emit):
 
 
 def run_stable(request, prepared, output, emit):
+    profile = prepared.get('profile_id') or 'stable-audio-3-small-local'
+    if profile not in STABLE_BUNDLES: raise ValueError('Unknown Stable Audio profile')
+    dit, decoder = STABLE_BUNDLES[profile]
     source = Path(prepared['source_path']).resolve(strict=True)
-    model_root = verify_receipt(prepared['model_path'], 'stable-audio-3-small-local', STABLE_MODEL_REVISION)
+    model_root = verify_receipt(prepared['model_path'], profile, STABLE_MODEL_REVISION)
     script = source / 'optimized/mlx/scripts/sa3_mlx.py'
     if not script.is_file(): raise ValueError('Pinned Stable Audio MLX source is missing')
     sys.path.insert(0, str(script.parent))
@@ -161,12 +171,59 @@ def run_stable(request, prepared, output, emit):
     weights.ensure_local = local_only
     weights.is_present = lambda name: name in weights.FLAT_MANIFEST and (model_root / weights.FLAT_MANIFEST[name]).is_file()
     # Upstream preflight includes the editing-only encoder: omit it for text-to-music.
-    weights.DIT_BUNDLES['sm-music'] = [x for x in weights.DIT_BUNDLES['sm-music'] if 'encoder' not in x[0]]
-    sys.argv = [str(script)] + stable_arguments(request, output)
+    weights.DIT_BUNDLES[dit] = [x for x in weights.DIT_BUNDLES[dit] if 'encoder' not in x[0]]
+    sys.argv = [str(script)] + stable_arguments(request, output, dit, decoder)
     emit('dispatch'); emit('stage', stage='generating')
     runpy.run_path(str(script), run_name='__main__')
     return dict(steps=8, cfg_scale=1.0, free_models=True, sample_rate=44100, channels=2,
                 **({'seed': request['seed']} if 'seed' in request else {}))
+
+
+DUTCH_WORDS = frozenset('de het een ik jij mij mijn niet en van dat die op met voor zijn naar maar ook als wat nog wel geen wij ze zij er om door bij uit aan over nooit altijd hier waar hoe jou'.split())
+ENGLISH_WORDS = frozenset('the a i you me my not and of that on with for your to it they but so all be are was this when what never always here where how love'.split())
+
+
+def singing_language(text):
+    """'nl' or 'en' when the words clearly say so, else '' and ACE-Step's language model decides.
+
+    shortcut: Dutch and English only; left to itself the model sang Dutch lyrics as Norwegian."""
+    words = re.findall(r"[a-zà-ÿ']+", text.lower())
+    dutch, english = sum(w in DUTCH_WORDS for w in words), sum(w in ENGLISH_WORDS for w in words)
+    return 'nl' if dutch >= 3 and dutch > 2 * english else 'en' if english >= 3 and english > 2 * dutch else ''
+
+
+def acestep_cpp_request(request, seed):
+    """The acestep.cpp job. Empty lyrics let its language model write them, in the language of the prompt."""
+    lyrics = '[Instrumental]' if request['instrumental'] else request.get('lyrics', '')
+    job = dict(caption=request['prompt'], lyrics=lyrics, duration=float(request['duration_seconds']), seed=seed,
+               inference_steps=ACE_CPP['steps'], shift=ACE_CPP['shift'], output_format='wav16',
+               synth_model=ACE_CPP['synth_model'], lm_model=ACE_CPP['lm_model'])
+    if not request['instrumental']:
+        language = singing_language(lyrics if lyrics.strip() else request['prompt'])
+        if language: job['vocal_language'] = language
+    return job
+
+
+def run_acestep_cpp(request, prepared, output, emit):
+    model_root = verify_receipt(prepared['model_path'], ACE_CPP['profile'], ACE_CPP_MODEL_REVISION)
+    tools = Path(prepared['source_path']).resolve(strict=True).parent / 'bin'
+    for tool in ('ace-lm', 'ace-synth'):
+        if not (tools / tool).is_file(): raise ValueError('The built acestep.cpp tools are missing')
+    seed = request.get('seed', secrets.randbelow(2**31))
+    work = output.parent
+    job = work / 'acestep-request.json'
+    job.write_text(json.dumps(acestep_cpp_request(request, seed)))
+    emit('dispatch'); emit('stage', stage='generating')
+    # The tools write request0.json (lyrics, codes) and then request00.wav next to their input.
+    # Their own output goes to the private worker log, never to the protocol stream.
+    for command in ([str(tools / 'ace-lm'), '--models', str(model_root), '--request', str(job)],
+                    [str(tools / 'ace-synth'), '--models', str(model_root), '--request', str(work / 'acestep-request0.json')]):
+        subprocess.run(command, cwd=work, stdin=subprocess.DEVNULL, stdout=sys.stderr, stderr=sys.stderr, check=True)
+    produced = work / 'acestep-request00.wav'
+    if not produced.is_file(): raise ValueError('acestep.cpp returned no audio')
+    emit('stage', stage='writing_audio')
+    produced.replace(output)
+    return dict(seed=seed, steps=ACE_CPP['steps'], shift=ACE_CPP['shift'], duration_semantics='target', sample_rate=48000, channels=2)
 
 
 def main():
@@ -187,13 +244,14 @@ def main():
     if envelope.get('protocol') != 1 or envelope.get('type') != 'generate': raise ValueError('Worker protocol mismatch')
     output_dir = Path(envelope['output_dir']).resolve(strict=True)
     output = output_dir / 'candidate.wav'
+    prepared = dict(envelope.get('prepared', {}), profile_id=(envelope.get('profile') or {}).get('id'))
     os.environ.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', HF_DATASETS_OFFLINE='1')
     try:
-        if provider != 'acestep' and importlib.util.find_spec('mlx'):  # bound MLX's buffer cache (see nativ_video.workers)
+        if provider not in ('acestep', 'acestep_cpp') and importlib.util.find_spec('mlx'):  # bound MLX's buffer cache (see nativ_video.workers)
             importlib.import_module('mlx.core').set_cache_limit(4 << 30)
         with contextlib.redirect_stdout(sys.stderr):
-            effective = dict(acestep=run_ace, minimax_mlx=run_minimax, stable_audio_mlx=run_stable)[provider](
-                envelope['request'], envelope.get('prepared', {}), output, emit)
+            effective = dict(acestep=run_ace, minimax_mlx=run_minimax, stable_audio_mlx=run_stable,
+                             acestep_cpp=run_acestep_cpp)[provider](envelope['request'], prepared, output, emit)
         if not output.is_file(): raise ValueError('Worker returned no audio')
         mx = sys.modules.get('mlx.core')  # measured, never imported just for metrics
         emit('result', path=str(output), effective_parameters=effective,

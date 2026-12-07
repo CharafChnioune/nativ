@@ -255,7 +255,7 @@ public class NativGenerationClient: @unchecked Sendable {
         return numbers[0] == 10 || (numbers[0] == 172 && (16...31).contains(numbers[1])) || (numbers[0] == 192 && numbers[1] == 168)
     }
     private func makeRequest(_ path: String, method: String = "GET", query: [URLQueryItem] = []) throws -> URLRequest {
-        guard !connection.apiKey.isEmpty else { throw fail("authentication_required", "Configure the Nativ server API key before using generation.") }
+        guard !connection.apiKey.isEmpty else { throw fail("authentication_required", "Configure the Amsi Nativ server API key before using generation.") }
         guard let base = URLComponents(url: connection.baseURL, resolvingAgainstBaseURL: false),
               base.user == nil, base.password == nil, base.query == nil, base.fragment == nil,
               base.scheme == "https" || (base.scheme == "http" && allowedHTTPHost(base.host ?? "")) else {

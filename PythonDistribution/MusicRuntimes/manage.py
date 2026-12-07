@@ -12,6 +12,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import signal
 import subprocess
@@ -123,6 +124,39 @@ def extract_source(archive,destination):
                 with tar.extractfile(item) as source,target.open('wb') as output:shutil.copyfileobj(source,output)
 
 
+def cmake_path():
+    # An app started from Finder has no Homebrew in its PATH.
+    for candidate in (shutil.which('cmake'),'/opt/homebrew/bin/cmake','/usr/local/bin/cmake','/Applications/CMake.app/Contents/bin/cmake'):
+        if candidate and Path(candidate).is_file():return candidate
+    raise ValueError('Building this runtime needs CMake and the Xcode command line tools: install CMake (brew install cmake), then Repair')
+
+
+def build_native(spec,stage,prefix,cancel,compute_lease_fd=None):
+    """Compile pinned C++ sources (acestep.cpp with ggml on Metal) into stage/bin."""
+    if spec.get('tool')!='cmake' or not spec.get('targets'):raise ValueError('Unsupported native build specification')
+    cmake=cmake_path();source=stage/'source';build=source/'build'
+    env={k:v for k,v in os.environ.items() if k in ('HOME','TMPDIR','USER','LOGNAME','LANG')}
+    env['PATH']=':'.join([str(Path(cmake).parent),'/usr/bin','/bin','/usr/sbin','/sbin'])
+    candidates=[ROOT.parent/'Overlay',*sorted((prefix/'lib').glob('python*/site-packages'))]
+    helper=next((root/'nativ_generation/setup_command.py' for root in candidates if (root/'nativ_generation/setup_command.py').is_file()),None)
+    if helper is None:raise ValueError('The trusted Python prefix is missing its setup process supervisor')
+    spec_module=importlib.util.spec_from_file_location('nativ_owned_setup_command',helper)
+    module=importlib.util.module_from_spec(spec_module);spec_module.loader.exec_module(module)
+    jobs=str(max(1,min(8,os.cpu_count() or 4)))
+    for command in ([cmake,'-S',str(source),'-B',str(build),*spec.get('options',[])],
+                    [cmake,'--build',str(build),'--config','Release','-j',jobs,'--target',*spec['targets']]):
+        check(cancel)
+        if module.run_setup_command(command,env=env,cancel=cancel,compute_lease_fd=compute_lease_fd):
+            raise ValueError('The native build failed; check that the Xcode command line tools are installed')
+    (stage/'bin').mkdir(exist_ok=True)
+    for target in spec['targets']:
+        if not re.fullmatch(r'[A-Za-z0-9_.-]{1,100}',target):raise ValueError('Invalid native build target')
+        built=build/target
+        if not built.is_file():raise ValueError('The native build produced no '+target)
+        shutil.copy2(built,stage/'bin'/target)
+    shutil.rmtree(build)
+
+
 def build_runtime(manifest,destination,python_prefix,cancel,emit,*,compute_lease_fd=None):
     """Build an isolated relocatable-prefix candidate for release signing/QA.
 
@@ -156,6 +190,7 @@ def build_runtime(manifest,destination,python_prefix,cancel,emit,*,compute_lease
                     else:child.unlink()
             lock=(ROOT/manifest['lock']['path']).resolve()
             if digest(lock)!=manifest['lock']['sha256']:raise ValueError('Runtime dependency lock integrity failed')
+        if manifest['provider'] not in ('minimax_mlx','acestep_cpp'):
             python=stage/'python/bin/python3'
             clean={k:v for k,v in os.environ.items() if k in ('PATH','HOME','TMPDIR','SYSTEMROOT')}
             clean.update(PYTHONHOME=str(stage/'python'),PYTHONNOUSERSITE='1',PIP_DISABLE_PIP_VERSION_CHECK='1')
@@ -178,6 +213,13 @@ def build_runtime(manifest,destination,python_prefix,cancel,emit,*,compute_lease
             archive=stage/'source.tar.gz'
             download(source['url'],archive,source['bytes'],source['sha256'],cancel,emit)
             extract_source(archive,stage/'source');archive.unlink()
+            for module in source.get('submodules',()):
+                relative=PurePosixPath(module['path'])
+                if relative.is_absolute() or '..' in relative.parts:raise ValueError('Invalid source submodule path')
+                archive=stage/'submodule.tar.gz'
+                download(module['url'],archive,module['bytes'],module['sha256'],cancel,emit)
+                extract_source(archive,stage/'source'/Path(*relative.parts));archive.unlink()
+            if manifest.get('native_build'):build_native(manifest['native_build'],stage,prefix,cancel,compute_lease_fd)
             if manifest['provider']=='acestep':
                 site=next((stage/'python/lib').glob('python*/site-packages'))
                 shutil.copytree(stage/'source/acestep',site/'acestep',dirs_exist_ok=True)

@@ -16,7 +16,7 @@ final class GenerationShutdownCoordinator {
             if pending > 0 {
                 let alert = NSAlert()
                 alert.messageText = "\(reason) with \(pending) generation \(pending == 1 ? "job" : "jobs")?"
-                alert.informativeText = "This stops the embedded Nativ server. Active local generation is interrupted; undispatched queued jobs require Resume after restart. Saved originals remain intact. Remote providers may continue execution and charge your account. Nativ never automatically resubmits uncertain requests."
+                alert.informativeText = "This stops the embedded Amsi Nativ server. Active local generation is interrupted; undispatched queued jobs require Resume after restart. Saved originals remain intact. Remote providers may continue execution and charge your account. Amsi Nativ never automatically resubmits uncertain requests."
                 alert.addButton(withTitle: "Keep Server Running")
                 alert.addButton(withTitle: reason)
                 guard alert.runModal() == .alertSecondButtonReturn else { return false }
@@ -29,7 +29,7 @@ final class GenerationShutdownCoordinator {
             }
             if prepared["ready_to_stop"]?.boolValue != true {
                 let alert = NSAlert(); alert.messageText = "Generation cleanup is still running"
-                alert.informativeText = "Nativ is waiting for its owned generation workers to stop. Try again after cleanup finishes."
+                alert.informativeText = "Amsi Nativ is waiting for its owned generation workers to stop. Try again after cleanup finishes."
                 alert.addButton(withTitle: "Keep Running"); alert.runModal()
                 return false
             }

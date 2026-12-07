@@ -6,11 +6,13 @@ import json
 
 MLX_VIDEO_REVISION = '87db56a51758fefb748a359b90a5283bb8ba4837'
 LTX_MODEL_REVISION = '65b104b9387fb173d8e4b92fc5effc47625baf2a'
+LTX2_MLX_REVISION = '8ebae0a7cb08312fbf884790b91b4d155e714cdc'
+LTX25_MODEL_REVISION = '891eef810a598b93817afd2b592501a911290e21'
 WAN_MODEL_REVISION = '9624723c94ddf509832555c45e223a035baa7d1c'
 
 
-def _profile(id, provider, model, runtime, defaults, capabilities, *, revision=None):
-    title='LTX 2.3 Distilled (Local)' if provider=='ltx_mlx' else 'Wan 2.2 TI2V-5B mixed Q8 (Local)' if provider=='wan_mlx' else 'MiniMax H3 (License gated)' if provider=='minimax_h3_mlx' else 'Runway Gen-4.5' if provider=='runway' else model.replace('ltx-','LTX ').replace('-',' ').title()+' (Cloud)'
+def _profile(id, provider, model, runtime, defaults, capabilities, *, revision=None, title=None):
+    title=title or ('LTX 2.3 Distilled (Local)' if provider=='ltx_mlx' else 'LTX 2.5 Distilled (Local)' if provider=='ltx25_mlx' else 'Wan 2.2 TI2V-5B mixed Q8 (Local)' if provider=='wan_mlx' else 'MiniMax H3 (License gated)' if provider=='minimax_h3_mlx' else 'Runway Gen-4.5' if provider=='runway' else model.replace('ltx-','LTX ').replace('-',' ').title()+' (Cloud)')
     p = dict(id=id, modality='video', provider=provider,
              deployment='local' if runtime else 'hosted', display_name=title,
              model=model, model_revision=revision, runtime=runtime,
@@ -37,6 +39,20 @@ def profiles():
              presets={'draft-landscape':{'width':704,'height':448,'frame_count':97,'fps':24},
                       'draft-portrait':{'width':448,'height':704,'frame_count':97,'fps':24}},
              gate='runtime_checkpoint_license_and_hardware_qualification'), revision=LTX_MODEL_REVISION)]
+    # Same runtime and model; Gemma 3 replaced by an abliterated (heretic) copy so prompts are not steered away.
+    heretic=deepcopy(result[0]['capabilities']); heretic['text_encoder']='DreamFast/gemma-3-12b-it-heretic-v2'
+    result.append(_profile('ltx-2.3-distilled-heretic-local','ltx_mlx','prince-canuma/LTX-2.3-distilled','mlx-video-87db56a',
+        dict(result[0]['defaults']),heretic,revision=LTX_MODEL_REVISION,title='LTX 2.3 Distilled, heretic encoder (Local)'))
+    result.append(_profile('ltx-2.5-distilled-local','ltx25_mlx','mlx-community/ltx-2.5-mlx','ltx-2-mlx-8ebae0a',
+        dict(output_preset='hd-landscape',audio_mode='native_generated'),
+        dict(common,input_roles=['first_frame'],audio_modes=['native_generated'],audio_sample_rate=48000,audio_channels=2,
+             frame_grid={'modulus':8,'remainder':1},spatial_alignment=64,fps=[24],seed=True,cancellation='owned_process',
+             pipeline='distilled',runtime_revision=LTX2_MLX_REVISION,
+             quantization='int8 transformer (group 64); LTX-tuned Gemma 4 text encoder bf16',
+             presets={'hd-landscape':{'width':1280,'height':704,'frame_count':121,'fps':24},
+                      'hd-portrait':{'width':704,'height':1280,'frame_count':121,'fps':24},
+                      'draft-landscape':{'width':768,'height':448,'frame_count':97,'fps':24}},
+             gate='runtime_checkpoint_license_and_hardware_qualification'),revision=LTX25_MODEL_REVISION))
     result.append(_profile('wan2.2-ti2v-5b-q8-local','wan_mlx','Anes1032/Wan2.2-TI2V-5B-mlx-q8',
         'mlx-video-87db56a',dict(output_preset='wan-draft-landscape',audio_mode='silent'),
         dict(common,input_roles=['first_frame'],audio_modes=['silent'],audio_sample_rate=None,

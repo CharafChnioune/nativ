@@ -198,9 +198,12 @@ def build_runtime(manifest,destination,python_prefix,cancel,emit,*,compute_lease
             archive=stage/'source.tar.gz'
             download(source['url'],archive,source['bytes'],source['sha256'],cancel,emit)
             extract_source(archive,stage/'source');archive.unlink()
-            # Source-only mlx_video (PyPI "mlx-video" is unrelated); keep examples, tests and dev extras out of the runtime.
+            # Source-only packages (PyPI "mlx-video" is unrelated); keep examples, tests and dev extras out of the runtime.
             site=next((stage/'python/lib').glob('python*/site-packages'))
-            shutil.copytree(stage/'source/mlx_video',site/'mlx_video',dirs_exist_ok=True)
+            for package in source.get('packages',['mlx_video']):
+                relative=PurePosixPath(package)
+                if relative.is_absolute() or '..' in relative.parts or not relative.parts:raise ValueError('Invalid source package path')
+                shutil.copytree(stage/'source'/Path(*relative.parts),site/relative.name,dirs_exist_ok=True)
             notices=stage/'licenses'; notices.mkdir()
             for notice in (stage/'source').glob('LICENSE*'): shutil.copyfile(notice,notices/notice.name)
         # Video and shared contracts are copied into the child prefix, outside source checkout.

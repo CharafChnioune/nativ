@@ -2,6 +2,7 @@ from pathlib import Path
 import importlib.util
 import io
 import json
+import shlex
 import sys
 import tarfile
 import tempfile
@@ -91,7 +92,7 @@ class MusicInstallationTests(unittest.TestCase):
             # Tiny standalone-prefix protocol fixture; host Python is used only
             # for the real handshake, never inference or dependency installation.
             launcher=prefix/'bin/python3'
-            launcher.write_text('#!/bin/sh\nif [ "$1" = "-c" ]; then echo 3.12; exit 0; fi\nTASK_PREFIX="$(cd "$(dirname "$0")/.." && pwd)"\nunset PYTHONHOME\nexport PYTHONPATH="$TASK_PREFIX/lib/python3.12/site-packages"\nexec '+sys.executable+' "$@"\n')
+            launcher.write_text('#!/bin/sh\nif [ "$1" = "-c" ]; then echo 3.12; exit 0; fi\nTASK_PREFIX="$(cd "$(dirname "$0")/.." && pwd)"\nunset PYTHONHOME\nexport PYTHONPATH="$TASK_PREFIX/lib/python3.12/site-packages"\nexec '+shlex.quote(sys.executable)+' "$@"\n')
             launcher.chmod(0o755)
             pid='minimax-music3-mxfp8-local'
             manifest=dict(schema_version=1,id='minimax-music3-mlx-0.6.4',profile_id=pid,provider='minimax_mlx',qualification='experimental',

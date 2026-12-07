@@ -15,6 +15,8 @@ JSON_LIMIT=128*1024
 UPLOAD_LIMIT=25*1024*1024+64*1024
 
 class GenerationBoundary:
+    # Without a server API key, the embedded app passes a per-launch NATIV_GENERATION_API_KEY so Music and Video
+    # work out of the box while generation stays closed to every other client.
     def __init__(self,app,api_key=None,origins=None):
         self.app=app;self.api_key=api_key
         self.origins=origins if origins is not None else [x.strip() for x in os.environ.get('NATIV_GENERATION_ALLOWED_ORIGINS','').split(',') if x.strip()]
@@ -22,7 +24,7 @@ class GenerationBoundary:
         path=scope.get('path','')
         if scope['type']!='http' or not any(path.startswith('/v1/'+m+'/') for m in MODALITIES):return await self.app(scope,receive,send)
         from starlette.responses import JSONResponse
-        headers={k.lower():v for k,v in scope['headers']};key=self.api_key if self.api_key is not None else os.environ.get('MLX_VLM_SERVER_API_KEY','')
+        headers={k.lower():v for k,v in scope['headers']};key=self.api_key if self.api_key is not None else (os.environ.get('MLX_VLM_SERVER_API_KEY','') or os.environ.get('NATIV_GENERATION_API_KEY',''))
         async def reject(code,message,status):
             await JSONResponse({'error':GenerationError(code,message).public()},status_code=status)(scope,receive,send)
         origin=headers.get(b'origin',b'').decode('latin1')

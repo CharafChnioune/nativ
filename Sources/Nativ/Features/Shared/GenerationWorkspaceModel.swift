@@ -62,6 +62,7 @@ class GenerationWorkspaceModel: ObservableObject {
     func selectProfile(_ id: String) {
         selectedProfileID = id; preparedReferences = [:]
         guard let profile else { return }
+        UserDefaults.standard.set(id, forKey: lastProfileKey)
         allowRemote = false; seedText = ""; bpmText = ""; musicalKey = ""; timeSignature = ""
         instrumental = profile.defaults["instrumental"]?.boolValue ?? true
         duration = profile.defaults["duration_seconds"]?.numberValue ?? profile.defaults["duration"]?.numberValue ?? 30
@@ -72,9 +73,74 @@ class GenerationWorkspaceModel: ObservableObject {
     }
     func applyInitialProfile() {
         guard profile == nil else { return }
-        // Only a ready local profile is selected automatically. Remote choices remain explicit.
-        if let candidate = library.profiles.first(where: { $0.deployment == "local" && $0.readiness == "ready" }) { selectProfile(candidate.id) }
+        // A local model is always preselected, even one not ready yet, so the composer names what it
+        // still needs. Remote and hosted models stay an explicit choice.
+        let local = library.profiles.filter { $0.deployment == "local" && (operation != "image_to_video" || $0.stringList("operations").contains("image_to_video")) }
+        let remembered = UserDefaults.standard.string(forKey: lastProfileKey)
+        let snapshot = ModelRecommendationStore.shared.snapshot
+        let recommended: String? = switch modality {
+        case .video: Self.recommendedProfiles(local, modelBytes: library.modelBytes, ratings: snapshot?.videoRatings ?? [:]).large
+        case .music:
+            // A model for songs also makes instrumentals, so it is the better first choice.
+            Self.recommendedMusicProfiles(local, modelBytes: library.modelBytes, ratings: snapshot?.music).songs
+                ?? Self.recommendedMusicProfiles(local, modelBytes: library.modelBytes, ratings: snapshot?.music).instrumental
+        }
+        let candidate = local.first { $0.id == remembered } ?? local.first { $0.readiness == "ready" }
+            ?? local.first { $0.id == recommended }
+            ?? Self.defaultProfileIDs.lazy.compactMap { id in local.first { $0.id == id } }.first ?? local.first
+        if let candidate { selectProfile(candidate.id) }
     }
+    /// Video families by provider.
+    static let videoFamilies = ["ltx_mlx": "ltx-2", "ltx25_mlx": "ltx-2", "wan_mlx": "wan-22", "minimax_h3_mlx": "minimax-h3"]
+    /// Music families by profile: both Stable Audio 3 sizes share a provider and only Medium is ranked;
+    /// the XL build is scored with ACE-Step 1.5 Turbo. MiniMax and the disabled ACE-Step Turbo are not ranked.
+    static let musicFamilies = ["stable-audio-3-medium-local": "stable-audio-3", "acestep-v15-xl-turbo-local": "ace-step-15-turbo"]
+
+    /// Ranks local profiles by their model family's score (uncensored first on a tie): "large" is the
+    /// best within the large memory share, "small" the best other one within the small share.
+    static func recommendedProfiles(
+        _ profiles: [GenerationProfile],
+        modelBytes: [String: Int64],
+        ratings: [String: Double],
+        families: [String: String] = videoFamilies,
+        totalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory
+    ) -> (large: String?, small: String?) {
+        // shortcut: checkpoint bytes stand in for peak memory (LTX 2.5 peaks near 32 GB with 54 GB of files);
+        // upgrade when the catalog carries measured minimum_memory_bytes per profile.
+        let ranked = profiles.enumerated().compactMap { order, profile -> (profile: GenerationProfile, score: Double, bytes: Int64, uncensored: Bool, order: Int)? in
+            guard profile.deployment == "local", let family = families[profile.id] ?? families[profile.provider],
+                  let bytes = modelBytes[profile.id], bytes > 0,
+                  let score = ratings.filter({ ModelRecommendationRanking.belongs($0.key, toFamily: family) }).values.max() else { return nil }
+            return (profile, score, bytes, ModelRecommendationRanking.isUncensored(profile.id + " " + profile.displayName), order)
+        }
+        // Score high to low, then uncensored first, then catalog order.
+        .sorted { ($1.score, $1.uncensored ? 1 : 0, $0.order) < ($0.score, $0.uncensored ? 1 : 0, $1.order) }
+        let large = ranked.first { Double($0.bytes) <= Double(totalMemoryBytes) * ModelRecommendations.largeShare }
+        let small = ranked.first {
+            $0.profile.id != large?.profile.id && $0.bytes < (large?.bytes ?? .max)
+                && Double($0.bytes) <= Double(totalMemoryBytes) * ModelRecommendations.smallShare
+        }
+        return (large?.profile.id, small?.profile.id)
+    }
+
+    /// The best local music profile for songs (the vocal board, among profiles that sing) and for
+    /// instrumentals (the instrumental board), each within the large memory share.
+    static func recommendedMusicProfiles(
+        _ profiles: [GenerationProfile],
+        modelBytes: [String: Int64],
+        ratings: MusicRatings?,
+        totalMemoryBytes: UInt64 = ProcessInfo.processInfo.physicalMemory
+    ) -> (songs: String?, instrumental: String?) {
+        guard let ratings else { return (nil, nil) }
+        let singing = profiles.filter { $0.capabilities["vocals"]?.boolValue == true }
+        return (
+            recommendedProfiles(singing, modelBytes: modelBytes, ratings: ratings.vocal, families: musicFamilies, totalMemoryBytes: totalMemoryBytes).large,
+            recommendedProfiles(profiles, modelBytes: modelBytes, ratings: ratings.instrumental, families: musicFamilies, totalMemoryBytes: totalMemoryBytes).large
+        )
+    }
+    /// Fast local models that make good first choices; any other local model is the fallback.
+    private static let defaultProfileIDs = ["acestep-v15-xl-turbo-local", "stable-audio-3-medium-local", "ltx-2.5-distilled-local", "wan2.2-ti2v-5b-q8-local"]
+    private var lastProfileKey: String { "nativ.generation.\(modality.rawValue).profile" }
     func newDraft() { selectedSessionID = nil; prompt = ""; lyrics = ""; firstFrame = nil; lastFrame = nil; errorMessage = nil }
     func animate(image: Data, filename: String) {
         newDraft()
@@ -260,6 +326,15 @@ class GenerationWorkspaceModel: ObservableObject {
 
 extension GenerationProfile {
     func stringList(_ key: String) -> [String] { capabilities[key]?.arrayValue?.compactMap(\.stringValue) ?? [] }
-    var deploymentLabel: String { deployment == "local" ? "Local on Nativ server" : deployment == "remote_gpu" ? "Remote GPU" : "Hosted provider" }
-    var readinessLabel: String { (readiness ?? "configuration_required").replacingOccurrences(of: "_", with: " ").capitalized }
+    var deploymentLabel: String { deployment == "local" ? String(localized: "Local on Amsi Nativ server") : deployment == "remote_gpu" ? String(localized: "Remote GPU") : String(localized: "Hosted provider") }
+    var readinessLabel: String {
+        switch readiness ?? "configuration_required" {
+        case "ready": String(localized: "Ready")
+        case "unavailable": String(localized: "Unavailable")
+        case "configuration_required": String(localized: "Configuration required")
+        case let other: other.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+    }
+    /// The server words its reasons in English; known ones are translated in the String Catalog.
+    var localizedUnavailableReason: String? { unavailableReason.map { Bundle.main.localizedString(forKey: $0, value: $0, table: nil) } }
 }

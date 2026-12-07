@@ -9,11 +9,16 @@ final class GenerationLibraryObserver: ObservableObject {
     @Published private(set) var jobs: [GenerationJob] = []
     @Published private(set) var sessions: [GenerationSession] = []
     @Published private(set) var profiles: [GenerationProfile] = []
+    /// Checkpoint bytes per profile from the server's runtime list; read again when the profiles change.
+    @Published private(set) var modelBytes: [String: Int64] = [:]
     @Published private(set) var assets: [String: GenerationAsset] = [:]
     @Published private(set) var storeID: String?
     @Published private(set) var connection: GenerationConnection?
     @Published private(set) var errorMessage: String?
-    @Published private(set) var isRefreshing = false
+    /// Why the library is not connected: a server error code, or "unreachable" for transport errors.
+    @Published private(set) var failureCode: String?
+    /// Whether the model list has arrived since connecting; until then an empty list means nothing.
+    @Published private(set) var hasLoadedProfiles = false
     @Published private(set) var isConnected = false
     private var activeProfileID: String?
     private var observation: Task<Void, Never>?
@@ -42,7 +47,7 @@ final class GenerationLibraryObserver: ObservableObject {
         observation?.cancel(); epoch = UUID()
         GenerationToolAvailability.shared.set(modality, ready: false)
         activeProfileID = profileID; isConnected = false
-        connection = newConnection; storeID = nil; jobs = []; sessions = []; profiles = []; assets = [:]; errorMessage = nil
+        connection = newConnection; storeID = nil; jobs = []; sessions = []; profiles = []; modelBytes = [:]; assets = [:]; errorMessage = nil; failureCode = nil; hasLoadedProfiles = false
         guard let newConnection else { return }
         if let cachedIdentityURL, let data = try? Data(contentsOf: cachedIdentityURL), let cached = try? JSONDecoder().decode(String.self, from: data) {
             storeID = cached; connection = newConnection.bound(to: cached); loadSnapshot()
@@ -54,7 +59,7 @@ final class GenerationLibraryObserver: ObservableObject {
                 let info = try await waitForServer(connection: newConnection, epoch: token)
                 guard epoch == token else { return }
                 if storeID != info.storeID { jobs = []; sessions = []; assets = [:] }
-                storeID = info.storeID; connection = newConnection.bound(to: info.storeID); isConnected = true
+                storeID = info.storeID; connection = newConnection.bound(to: info.storeID); isConnected = true; failureCode = nil
                 if let cachedIdentityURL { try? GenerationPersistence.write(info.storeID, to: cachedIdentityURL) }
                 loadSnapshot()
                 do { try await reconcileIntents() } catch { errorMessage = error.localizedDescription }
@@ -62,8 +67,15 @@ final class GenerationLibraryObserver: ObservableObject {
                     await refresh()
                     try await Task.sleep(for: .seconds(1))
                 }
-            } catch is CancellationError {} catch { if epoch == token { errorMessage = error.localizedDescription } }
+            } catch is CancellationError {} catch { if epoch == token { recordFailure(error) } }
         }
+    }
+    private func changed<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<GenerationLibraryObserver, Value>, _ value: Value) {
+        if self[keyPath: keyPath] != value { self[keyPath: keyPath] = value }
+    }
+    private func recordFailure(_ error: Error) {
+        errorMessage = error.localizedDescription
+        failureCode = (error as? GenerationAPIError)?.code ?? (error is URLError ? "unreachable" : "failed")
     }
     private func waitForServer(connection: GenerationConnection, epoch token: UUID) async throws -> GenerationInfo {
         while !Task.isCancelled, epoch == token {
@@ -71,7 +83,7 @@ final class GenerationLibraryObserver: ObservableObject {
             catch let error as GenerationAPIError where !error.retryable { throw error }
             catch {
                 guard epoch == token else { throw CancellationError() }
-                errorMessage = error.localizedDescription
+                recordFailure(error)
                 try await Task.sleep(for: .seconds(2))
             }
         }
@@ -85,9 +97,9 @@ final class GenerationLibraryObserver: ObservableObject {
     }
     func refresh() async {
         guard !refreshing, let client, let storeID else { return }
-        refreshing = true; isRefreshing = true
+        refreshing = true
         let token = epoch
-        defer { refreshing = false; isRefreshing = false }
+        defer { refreshing = false }
         do {
             _ = try await client.info()
             async let catalog = client.models()
@@ -100,9 +112,13 @@ final class GenerationLibraryObserver: ObservableObject {
                 let page = try await client.sessions(cursor: cursor); history += page.items; cursor = page.nextCursor
             } while cursor != nil && history.count < 10_000
             let models = try await catalog
+            let bytes = models.map(\.id) == profiles.map(\.id) ? modelBytes : await Self.modelBytes(client)
             guard epoch == token, connection?.storeID == storeID else { return }
-            isConnected = true
-            jobs = listed.filter { $0.storeID == storeID }; sessions = history.filter { $0.storeID == storeID }; profiles = models
+            changed(\.modelBytes, bytes)
+            // Publish only real changes: this runs every second, and each publish re-renders every
+            // window showing the library (it also made the window list flicker for accessibility clients).
+            changed(\.isConnected, true); changed(\.failureCode, nil); changed(\.hasLoadedProfiles, true)
+            changed(\.jobs, listed.filter { $0.storeID == storeID }); changed(\.sessions, history.filter { $0.storeID == storeID }); changed(\.profiles, models)
             GenerationToolAvailability.shared.set(modality, ready: models.contains { $0.readiness == "ready" })
             var observedAssets: [String: GenerationAsset] = [:]
             for job in jobs {
@@ -111,13 +127,14 @@ final class GenerationLibraryObserver: ObservableObject {
                 else if let cached = assets[id] { observedAssets[id] = cached }
             }
             guard epoch == token else { return }
-            assets = observedAssets
-            errorMessage = try await journal.rejectionNotice(storeID: storeID, connectionID: connectionID ?? "", modality: modality.rawValue)
+            changed(\.assets, observedAssets)
+            let notice = try await journal.rejectionNotice(storeID: storeID, connectionID: connectionID ?? "", modality: modality.rawValue)
+            changed(\.errorMessage, notice)
             do { try await chatReferences?.reconcile(library: self); try await reconcileReferences() }
             catch { errorMessage = error.localizedDescription }
             guard epoch == token else { return }
             saveSnapshot()
-        } catch { if epoch == token { isConnected = false; GenerationToolAvailability.shared.set(modality, ready: false); errorMessage = error.localizedDescription } }
+        } catch { if epoch == token { isConnected = false; GenerationToolAvailability.shared.set(modality, ready: false); recordFailure(error) } }
     }
     func submit(_ request: [String: GenerationJSONValue], intentID: String) async throws -> GenerationJob {
         guard isConnected, let client, let storeID, let connectionID else { throw GenerationAPIError(code: "not_connected", message: "Start the server and connect to its media library first.") }
@@ -209,5 +226,46 @@ final class GenerationLibraryObserver: ObservableObject {
     private func loadSnapshot() {
         guard let snapshotURL, let data = try? Data(contentsOf: snapshotURL), let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
         jobs = snapshot.jobs.filter { $0.storeID == storeID }; sessions = snapshot.sessions.filter { $0.storeID == storeID }; assets = snapshot.assets.filter { $0.value.storeID == storeID }
+    }
+
+    /// The first unmet condition for reaching the media library, named with its next step; nil once connected with models.
+    private static func modelBytes(_ client: NativGenerationClient) async -> [String: Int64] {
+        var bytes: [String: Int64] = [:]
+        for item in (try? await client.runtimes())?["items"]?.arrayValue ?? [] {
+            guard let values = item.objectValue, let id = values["profile_id"]?.stringValue,
+                  let size = values["required_model_bytes"]?.numberValue, size > 0 else { continue }
+            bytes[id] = Int64(size)
+        }
+        return bytes
+    }
+
+    func connectionBlocker(model: NativModel) -> String? {
+        if GenerationConnectionProfiles.shared.selected.kind == .localEmbedded {
+            if !model.isRunning { return String(localized: "Amsi Nativ's server is not running. Choose Start Server at the bottom of the sidebar.") }
+            if connection == nil { return String(localized: "Restart the server to connect to the media library.") }
+        } else if connection == nil {
+            return String(localized: "This server's API key is missing. Connect the server again with its API key.")
+        }
+        if isConnected, !hasLoadedProfiles { return String(localized: "Connecting to the media library…") }
+        if isConnected { return profiles.isEmpty ? String(localized: "The server offers no models for this workspace.") : nil }
+        switch failureCode {
+        case nil: return String(localized: "Connecting to the media library…")
+        case "authentication_required": return String(localized: "The server has no API token. Set one in Dev → Developer.")
+        case "unauthorized": return String(localized: "The server rejected the API token. Check it in Dev → Developer, or connect a remote server again with its key.")
+        case "unreachable": return String(localized: "Can't reach the server at \(connection?.baseURL.absoluteString ?? ""). Amsi Nativ keeps trying.")
+        default: return String(localized: "The media library reported a problem: \(errorMessage ?? "")")
+        }
+    }
+
+    /// `connectionBlocker`, then whether the chosen model can generate.
+    func blocker(model: NativModel, profile: GenerationProfile?) -> String? {
+        if let blocker = connectionBlocker(model: model) { return blocker }
+        guard let profile else {
+            return profiles.contains { $0.readiness == "ready" }
+                ? String(localized: "Choose a ready model in the model menu.")
+                : String(localized: "No model is ready yet. Set one up to install or enable it.")
+        }
+        guard profile.readiness != "ready" else { return nil }
+        return String(localized: "\(profile.displayName) is not ready: \(profile.localizedUnavailableReason ?? profile.readinessLabel)")
     }
 }

@@ -43,6 +43,23 @@ class MusicWorkerTests(unittest.TestCase):
         self.assertEqual(command[command.index('--cfg')+1], '1.0')
         self.assertEqual(command[command.index('--dit')+1], 'sm-music')
         self.assertNotIn('--play', command)
+        dit, decoder = workers.STABLE_BUNDLES['stable-audio-3-medium-local']
+        command = workers.stable_arguments(dict(prompt='Piano', duration_seconds=300), Path('/private/candidate.wav'), dit, decoder)
+        self.assertEqual((command[command.index('--dit')+1], command[command.index('--decoder')+1]), ('medium', 'same-l'))
+
+    def test_acestep_cpp_job_lets_the_language_model_write_missing_lyrics(self):
+        self.assertIsNotNone(workers, 'Music worker implementation is required')
+        job = workers.acestep_cpp_request(dict(prompt='Nederlandse pop', lyrics='', instrumental=False, duration_seconds=240), 7)
+        self.assertEqual((job['lyrics'], job['duration'], job['seed'], job['output_format']), ('', 240.0, 7, 'wav16'))
+        self.assertEqual((job['synth_model'], job['lm_model'], job['inference_steps']), ('acestep-v15-xl-turbo-Q8_0.gguf', 'acestep-5Hz-lm-4B-Q8_0.gguf', 8))
+        self.assertEqual(workers.acestep_cpp_request(dict(prompt='ambient', instrumental=True, duration_seconds=30), 1)['lyrics'], '[Instrumental]')
+        words = '[verse]\nIk loop door de regen\nJij belt me op en ik hoor je stem\n'
+        job = workers.acestep_cpp_request(dict(prompt='pop', lyrics=words, instrumental=False, duration_seconds=30), 1)
+        self.assertEqual((job['lyrics'], job['vocal_language']), (words, 'nl'))
+        english = workers.acestep_cpp_request(dict(prompt='pop', lyrics='I walk in the rain and you call me, my love', instrumental=False, duration_seconds=30), 1)
+        self.assertEqual(english['vocal_language'], 'en')
+        self.assertEqual(workers.acestep_cpp_request(dict(prompt='Een vrolijk lied over de zee en de zon', lyrics='', instrumental=False, duration_seconds=30), 1)['vocal_language'], 'nl')
+        self.assertNotIn('vocal_language', workers.acestep_cpp_request(dict(prompt='K-pop, 120 BPM', lyrics='', instrumental=False, duration_seconds=30), 1))
 
     def test_worker_handshakes_before_request_without_model_imports(self):
         self.assertIsNotNone(workers, 'Music worker implementation is required')

@@ -8,7 +8,7 @@ enum ChatGenerationToolRegistry {
     static func modality(for name: String?) -> GenerationModality? { name == music ? .music : name == video ? .video : nil }
     static func definitions() -> [MLXChatToolDefinition] {
         GenerationModality.allCases.filter { GenerationToolAvailability.shared.contains($0) }.map { modality in
-            var properties: [String: MLXJSONValue] = ["prompt": .object(["type": .string("string"), "description": .string("The user's detailed description. Model, deployment and presets are selected explicitly by the user in Nativ.")])]
+            var properties: [String: MLXJSONValue] = ["prompt": .object(["type": .string("string"), "description": .string("The user's detailed description. Model, deployment and presets are selected explicitly by the user in Amsi Nativ.")])]
             if modality == .music {
                 properties["lyrics"] = .object(["type": .string("string"), "description": .string("Manual lyrics, preserved exactly. Do not invent lyrics unless the user requested writing them.")])
                 properties["instrumental"] = .object(["type": .string("boolean")])

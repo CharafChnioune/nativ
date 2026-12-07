@@ -552,9 +552,15 @@ private struct ImageGenerationSettingsView: View {
             }
 
             settingRow("Images") {
-                TextField("", value: $viewModel.requestSettings.count, format: .number)
+                // One clamped binding, so typed, pasted and stepped values agree with the request.
+                let count = Binding(
+                    get: { viewModel.requestSettings.clampedCount },
+                    set: { viewModel.requestSettings.count = $0; viewModel.requestSettings.count = viewModel.requestSettings.clampedCount }
+                )
+                TextField("", value: count, format: .number)
                     .frame(width: 72)
-                Stepper("", value: $viewModel.requestSettings.count, in: 1...10)
+                    .accessibilityLabel("Images")
+                Stepper("Images", value: count, in: ImageRequestSettings.countRange)
                     .labelsHidden()
             }
 
@@ -627,7 +633,7 @@ private struct ImageGenerationSettingsView: View {
     }
 
     private func settingRow<Content: View>(
-        _ title: String,
+        _ title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
     ) -> some View {
         HStack(spacing: 8) {
@@ -870,29 +876,29 @@ private struct ImageGenerationEmptyView: View {
 
     private var title: String {
         if modelLoadingProgress != nil {
-            return "Loading image model"
+            return String(localized: "Loading image model")
         }
         if !isRunning {
-            return "Server is stopped"
+            return String(localized: "Server is stopped")
         }
         if selectedModelID == nil {
-            return "No image model downloaded"
+            return String(localized: "No image model downloaded")
         }
-        return "Create with Images"
+        return String(localized: "Create with Images")
     }
 
     private var detail: String {
         if let modelLoadingProgress {
             let percentage = Int((modelLoadingProgress * 100).rounded())
-            return "\(selectedModelID ?? "Image model") · \(percentage)%"
+            return "\(selectedModelID ?? String(localized: "Image model")) · \(percentage)%"
         }
         if !isRunning {
-            return "Start the server to create images."
+            return String(localized: "Start the server to create images.")
         }
         if selectedModelID == nil {
-            return "Download an image model in Models."
+            return String(localized: "Download an image model in Models.")
         }
-        return "Describe an image below. Attach a reference to edit it, then continue iterating from any result."
+        return String(localized: "Describe an image below. Attach a reference to edit it, then continue iterating from any result.")
     }
 }
 

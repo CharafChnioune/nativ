@@ -9,13 +9,13 @@ struct GenerationServerProfile: Codable, Identifiable, Equatable, Sendable {
     let kind: Kind
     let baseURL: URL?
     let allowPrivateHTTP: Bool
-    static let embedded = Self(id: "local-embedded", name: "This Mac · Embedded Nativ server", kind: .localEmbedded, baseURL: nil, allowPrivateHTTP: false)
+    static let embedded = Self(id: "local-embedded", name: String(localized: "This Mac · Embedded Amsi Nativ server"), kind: .localEmbedded, baseURL: nil, allowPrivateHTTP: false)
     static func remote(name: String, url: String, allowPrivateHTTP: Bool) throws -> Self {
         guard let components = URLComponents(string: url), let parsed = components.url,
               let host = components.host?.lowercased(), !host.isEmpty, components.user == nil,
               components.password == nil, components.query == nil, components.fragment == nil,
               components.scheme == "https" || (allowPrivateHTTP && components.scheme == "http" && isPrivate(host)) else {
-            throw GenerationAPIError(code: "invalid_server_url", message: "Use an HTTPS Nativ server URL without credentials, query or fragment. Private HTTP requires the explicit development option.")
+            throw GenerationAPIError(code: "invalid_server_url", message: String(localized: "Use an HTTPS Amsi Nativ server URL without credentials, query or fragment. Private HTTP requires the explicit development option."))
         }
         return .init(id: UUID().uuidString, name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? host : name, kind: .remoteConfigured, baseURL: parsed, allowPrivateHTTP: allowPrivateHTTP)
     }
@@ -55,7 +55,7 @@ final class GenerationConnectionProfiles: ObservableObject {
     }
     func add(name: String, url: String, apiKey: String, allowPrivateHTTP: Bool) throws {
         let profile = try GenerationServerProfile.remote(name: name, url: url, allowPrivateHTTP: allowPrivateHTTP)
-        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw GenerationAPIError(code: "api_key_required", message: "Enter this Nativ server's API key.") }
+        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw GenerationAPIError(code: "api_key_required", message: String(localized: "Enter this Amsi Nativ server's API key.")) }
         try keychain(profile.id).save(apiKey)
         let updated = profiles + [profile]
         try GenerationPersistence.write(Saved(profiles: updated.filter { $0.kind == .remoteConfigured }, selectedID: profile.id), to: self.url)
