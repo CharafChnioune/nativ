@@ -8,7 +8,7 @@ struct ScheduledRunItem: Identifiable {
 }
 
 struct ScheduledSectionHeader: View {
-    let title: String
+    let title: LocalizedStringKey
     let count: Int
 
     var body: some View {
@@ -44,7 +44,7 @@ struct ScheduledTaskCard: View {
 
                     VStack(alignment: .leading, spacing: 9) {
                         HStack(spacing: 8) {
-                            Text(task.name.isEmpty ? "Untitled scheduled task" : task.name)
+                            Text(task.name.isEmpty ? String(localized: "Untitled scheduled task") : task.name)
                                 .legacyTextStyle(.cardTitle)
                                 .lineLimit(1)
                             if isRunning {
@@ -69,7 +69,9 @@ struct ScheduledTaskCard: View {
                             metadata(modelName, systemImage: "cube")
                             if !task.capabilities.isEmpty {
                                 metadata(
-                                    "\(task.capabilities.count) tool\(task.capabilities.count == 1 ? "" : "s")",
+                                    task.capabilities.count == 1
+                                        ? String(localized: "1 tool")
+                                        : String(localized: "\(task.capabilities.count) tools"),
                                     systemImage: "sparkles"
                                 )
                             }
@@ -165,7 +167,7 @@ struct ScheduledRunRow: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 7) {
-                        Text(item.task.name.isEmpty ? "Untitled scheduled task" : item.task.name)
+                        Text(item.task.name.isEmpty ? String(localized: "Untitled scheduled task") : item.task.name)
                             .font(.callout.weight(.medium))
                             .lineLimit(1)
                         Text(item.run.source.title)
@@ -226,9 +228,9 @@ enum ScheduledTaskFormatting {
 extension RoutineRunStatus {
     var title: String {
         switch self {
-        case .running: "Running"
-        case .succeeded: "Completed"
-        case .failed: "Failed"
+        case .running: String(localized: "Running")
+        case .succeeded: String(localized: "Completed")
+        case .failed: String(localized: "Failed")
         }
     }
 
@@ -252,8 +254,8 @@ extension RoutineRunStatus {
 extension RoutineRunSource {
     var title: String {
         switch self {
-        case .scheduled: "Scheduled"
-        case .manual: "Manual"
+        case .scheduled: String(localized: "Scheduled")
+        case .manual: String(localized: "Manual")
         case .api: "API"
         }
     }

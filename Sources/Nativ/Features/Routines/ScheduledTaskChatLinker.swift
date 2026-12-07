@@ -15,7 +15,7 @@ enum ScheduledTaskChatLinker {
     ) -> ChatSession {
         ChatSession(
             id: id,
-            title: routine.name.isEmpty ? "Scheduled" : routine.name,
+            title: routine.name.isEmpty ? String(localized: "Scheduled") : routine.name,
             customTitle: nil,
             createdAt: createdAt,
             updatedAt: createdAt,

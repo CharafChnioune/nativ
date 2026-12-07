@@ -1,3 +1,5 @@
+import Foundation
+
 extension NativNotification {
     static func scheduledTaskCompletion(
         routine: Routine,
@@ -10,9 +12,9 @@ extension NativNotification {
         return NativNotification(
             identifier: run.id,
             title: run.status == .failed
-                ? "Your scheduled task failed"
-                : "Your scheduled task completed",
-            body: routine.name.isEmpty ? "Scheduled task" : routine.name,
+                ? String(localized: "Your scheduled task failed")
+                : String(localized: "Your scheduled task completed"),
+            body: routine.name.isEmpty ? String(localized: "Scheduled task") : routine.name,
             metadata: metadata
         )
     }

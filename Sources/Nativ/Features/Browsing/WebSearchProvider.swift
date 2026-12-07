@@ -268,7 +268,7 @@ enum WebSearchCredentialError: LocalizedError {
     case emptyKey
 
     var errorDescription: String? {
-        "Enter an API key before connecting."
+        String(localized: "Enter an API key before connecting.")
     }
 }
 

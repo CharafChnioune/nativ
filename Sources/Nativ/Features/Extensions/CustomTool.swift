@@ -10,8 +10,8 @@ enum CustomToolKind: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .endpoint: "Endpoint"
-        case .script: "Script"
+        case .endpoint: String(localized: "Endpoint")
+        case .script: String(localized: "Script")
         }
     }
 }
@@ -33,9 +33,9 @@ enum CustomToolScriptLanguage: String, Codable, CaseIterable, Identifiable {
 
     var availabilityNote: String {
         switch self {
-        case .python: "Uses Amsi Nativ’s bundled Python."
-        case .javaScript: "Requires Node.js."
-        case .shell: "Runs with macOS zsh."
+        case .python: String(localized: "Uses Amsi Nativ’s bundled Python.")
+        case .javaScript: String(localized: "Requires Node.js.")
+        case .shell: String(localized: "Runs with macOS zsh.")
         }
     }
 
@@ -108,9 +108,9 @@ struct CustomTool: Codable, Equatable, Identifiable {
     var executionHint: String {
         switch kind {
         case .endpoint:
-            return "This custom tool sends model-provided JSON to \(endpoint) when it is called in chat."
+            return String(localized: "This custom tool sends model-provided JSON to \(endpoint) when it is called in chat.")
         case .script:
-            return "This custom tool runs a local \(scriptLanguage.title) script after you approve it in chat."
+            return String(localized: "This custom tool runs a local \(scriptLanguage.title) script after you approve it in chat.")
         }
     }
 

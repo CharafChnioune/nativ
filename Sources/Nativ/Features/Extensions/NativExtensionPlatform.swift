@@ -64,15 +64,15 @@ enum NativExtensionPackageError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .packageMustBeDirectory:
-            "Choose a .nativextension package."
+            String(localized: "Choose a .nativextension package.")
         case .missingManifest:
-            "The extension package does not contain Manifest.json."
+            String(localized: "The extension package does not contain Manifest.json.")
         case .duplicateIdentifier(let identifier):
-            "An extension with the identifier “\(identifier)” is already included with Amsi Nativ."
+            String(localized: "An extension with the identifier “\(identifier)” is already included with Amsi Nativ.")
         case .externalPackageClaimsIncluded:
-            "Only extensions shipped inside Amsi Nativ can declare themselves as included."
+            String(localized: "Only extensions shipped inside Amsi Nativ can declare themselves as included.")
         case .runtimeUnavailable:
-            "The extension was installed, but its ExtensionFoundation runtime is not available yet."
+            String(localized: "The extension was installed, but its ExtensionFoundation runtime is not available yet.")
         }
     }
 }
@@ -387,7 +387,7 @@ final class NativExtensionManager: ObservableObject {
         }
         switch permission {
         case .microphone, .systemAudioCapture, .accessibilityInsertText:
-            return status == .denied ? "Open Settings" : "Request"
+            return status == .denied ? String(localized: "Open Settings") : String(localized: "Request")
         case .notifications:
             return nil
         case .modelsSpeechToText, .overlay, .namespacedStorage:
@@ -576,7 +576,7 @@ final class NativExtensionManager: ObservableObject {
                 version: "1.0.0",
                 minimumNativVersion: "0.1.0",
                 displayName: identity.localizedName,
-                summary: "A system extension available to Amsi Nativ.",
+                summary: String(localized: "A system extension available to Amsi Nativ."),
                 developer: "Third-party developer",
                 systemImage: "puzzlepiece.extension",
                 included: false,
@@ -790,9 +790,9 @@ enum NativExtensionPermissionStatus: Hashable {
 
     var title: String {
         switch self {
-        case .granted: "Allowed"
-        case .denied: "Denied"
-        case .notRequested: "Not requested"
+        case .granted: String(localized: "Allowed")
+        case .denied: String(localized: "Denied")
+        case .notRequested: String(localized: "Not requested")
         }
     }
 

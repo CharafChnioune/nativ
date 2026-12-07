@@ -152,7 +152,7 @@ struct ScheduledTasksView: View {
 
                     if filteredTasks.isEmpty {
                         ContentUnavailableView(
-                            "No \(filter.rawValue.lowercased()) scheduled tasks",
+                            filter == .active ? "No active scheduled tasks" : "No paused scheduled tasks",
                             systemImage: filter == .active ? "clock" : "pause.circle"
                         )
                         .frame(maxWidth: .infinity)
@@ -201,7 +201,7 @@ struct ScheduledTasksView: View {
                         filter = option
                     }
                 } label: {
-                    Text(option.rawValue)
+                    Text(option.rawValue.uiLocalized)
                         .font(.callout.weight(.medium))
                         .foregroundStyle(filter == option ? Color.primary : Color.secondary)
                         .padding(.horizontal, 11)
@@ -317,9 +317,9 @@ struct ScheduledTasksView: View {
     }
 
     private func deletionMessage(linkedChatCount: Int) -> String {
-        let chats = linkedChatCount == 1 ? "1 linked chat" : "\(linkedChatCount) linked chats"
-        return "The task and its run history will be permanently deleted. "
-            + "Choose whether to keep its \(chats) as regular chats."
+        linkedChatCount == 1
+            ? String(localized: "The task and its run history will be permanently deleted. Choose whether to keep its 1 linked chat as regular chats.")
+            : String(localized: "The task and its run history will be permanently deleted. Choose whether to keep its \(linkedChatCount) linked chats as regular chats.")
     }
 
     private func delete(

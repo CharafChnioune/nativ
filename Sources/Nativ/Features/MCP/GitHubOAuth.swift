@@ -109,7 +109,7 @@ struct KeychainGitHubOAuthCredentialStore: GitHubOAuthCredentialStoring {
             code: Int(status),
             userInfo: [
                 NSLocalizedDescriptionKey: SecCopyErrorMessageString(status, nil)
-                    as String? ?? "Keychain error \(status)",
+                    as String? ?? String(localized: "Keychain error \(String(status))"),
             ]
         )
     }
@@ -181,7 +181,7 @@ struct GitHubOAuthTokenResponse: Equatable, Sendable {
     func credential(at date: Date) throws -> GitHubOAuthCredential {
         guard let accessToken, !accessToken.isEmpty else {
             throw GitHubOAuthError.authorizationFailed(
-                errorDescription ?? error ?? "GitHub returned no access token."
+                errorDescription ?? error ?? String(localized: "GitHub returned no access token.")
             )
         }
         return GitHubOAuthCredential(
@@ -584,17 +584,17 @@ enum GitHubOAuthError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            "The Amsi Nativ GitHub App client ID is not configured."
+            String(localized: "The Amsi Nativ GitHub App client ID is not configured.")
         case .invalidAuthorizationURL:
-            "GitHub returned an invalid authorization URL."
+            String(localized: "GitHub returned an invalid authorization URL.")
         case .invalidServerResponse:
-            "GitHub returned an invalid OAuth response."
+            String(localized: "GitHub returned an invalid OAuth response.")
         case .authorizationTimedOut:
-            "GitHub authorization timed out. Reconnect to try again."
+            String(localized: "GitHub authorization timed out. Reconnect to try again.")
         case .installationTimedOut:
-            "GitHub App installation timed out. Reconnect to try again."
+            String(localized: "GitHub App installation timed out. Reconnect to try again.")
         case .authorizationFailed(let message):
-            "GitHub authorization failed: \(message)"
+            String(localized: "GitHub authorization failed: \(message)")
         }
     }
 }

@@ -336,7 +336,7 @@ final class MCPHostManager: ObservableObject {
         for config in toConnect where connections[config.id] == nil {
             guard let executable = Self.resolveExecutable(config.command, searchPath: searchPath) else {
                 states[config.id] = .failed(
-                    MCPConnectionFailure(message: "Couldn’t find “\(config.command)”")
+                    MCPConnectionFailure(message: String(localized: "Couldn’t find “\(config.command)”"))
                 )
                 continue
             }
@@ -430,7 +430,7 @@ final class MCPHostManager: ObservableObject {
                 } else {
                     await outcome.client.disconnect()
                     states[outcome.config.id] = .failed(
-                        outcome.error ?? MCPConnectionFailure(message: "Failed to connect")
+                        outcome.error ?? MCPConnectionFailure(message: String(localized: "Failed to connect"))
                     )
                 }
             }

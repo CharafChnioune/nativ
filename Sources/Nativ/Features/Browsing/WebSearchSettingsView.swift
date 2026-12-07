@@ -127,7 +127,7 @@ final class WebBrowsingSettingsViewModel: ObservableObject {
             access = .apiKey(value)
         case .instanceURL:
             guard let endpoint = WebSearchInstanceURL.normalized(value) else {
-                status = .failure("Enter a valid HTTP or HTTPS SearXNG instance URL.")
+                status = .failure(String(localized: "Enter a valid HTTP or HTTPS SearXNG instance URL."))
                 return false
             }
             access = .instance(endpoint)
@@ -168,7 +168,7 @@ final class WebBrowsingSettingsViewModel: ObservableObject {
                     draftConfiguration = endpoint.absoluteString
                 }
                 revealsKey = false
-                status = .connected("Connected to \(provider.metadata.displayName).")
+                status = .connected(String(localized: "Connected to \(provider.metadata.displayName)."))
             }
             notifyConfigurationChanged()
             return true
@@ -188,20 +188,20 @@ final class WebBrowsingSettingsViewModel: ObservableObject {
         guard resolvedPageReaderProvider == selectedProvider else {
             switch selectedConnectionState {
             case .disconnected:
-                return "Connect \(selectedProvider.metadata.displayName) to enable page reading."
+                return String(localized: "Connect \(selectedProvider.metadata.displayName) to enable page reading.")
             case .connected:
-                return "Use \(selectedProvider.metadata.displayName) for page reading."
+                return String(localized: "Use \(selectedProvider.metadata.displayName) for page reading.")
             case .issue:
-                return "\(selectedProvider.metadata.displayName) needs attention before it can read pages."
+                return String(localized: "\(selectedProvider.metadata.displayName) needs attention before it can read pages.")
             }
         }
         switch selectedConnectionState {
         case .connected:
             return nil
         case .disconnected:
-            return "Connect \(selectedProvider.metadata.displayName) to enable page reading."
+            return String(localized: "Connect \(selectedProvider.metadata.displayName) to enable page reading.")
         case .issue:
-            return "\(selectedProvider.metadata.displayName) needs attention before it can read pages."
+            return String(localized: "\(selectedProvider.metadata.displayName) needs attention before it can read pages.")
         }
     }
 
@@ -245,7 +245,7 @@ final class WebBrowsingSettingsViewModel: ObservableObject {
                 } catch {
                     connectionStates[provider] = .disconnected
                     if provider == selectedProvider {
-                        status = .failure("Amsi Nativ could not read this provider’s API key from Keychain.")
+                        status = .failure(String(localized: "Amsi Nativ could not read this provider’s API key from Keychain."))
                     }
                 }
             case .instanceURL:
@@ -391,9 +391,9 @@ struct WebBrowsingSettingsView: View {
     private func setupLinkLabel(for provider: WebSearchProvider) -> String {
         switch provider.metadata.configurationKind {
         case .apiKey:
-            "Open \(provider.metadata.displayName) API key setup"
+            String(localized: "Open \(provider.metadata.displayName) API key setup")
         case .instanceURL:
-            "Open \(provider.metadata.displayName) setup documentation"
+            String(localized: "Open \(provider.metadata.displayName) setup documentation")
         }
     }
 
@@ -402,11 +402,11 @@ struct WebBrowsingSettingsView: View {
         switch viewModel.selectedCapability {
         case .search:
             if viewModel.searchProvider == provider {
-                routeBadge("Active")
+                routeBadge(String(localized: "Active"))
             }
         case .read:
             if viewModel.resolvedPageReaderProvider == provider {
-                routeBadge("Active")
+                routeBadge(String(localized: "Active"))
             }
         }
     }
@@ -494,9 +494,9 @@ struct WebBrowsingSettingsView: View {
     private var configurationPrivacyNote: String {
         switch viewModel.selectedProvider.metadata.configurationKind {
         case .apiKey:
-            "Browsing requests are sent to the selected third-party provider. API keys stay in Keychain."
+            String(localized: "Browsing requests are sent to the selected third-party provider. API keys stay in Keychain.")
         case .instanceURL:
-            "Search requests are sent directly to this SearXNG instance. Amsi Nativ does not host or manage it."
+            String(localized: "Search requests are sent directly to this SearXNG instance. Amsi Nativ does not host or manage it.")
         }
     }
 
@@ -558,34 +558,34 @@ struct WebBrowsingSettingsView: View {
         let provider = viewModel.selectedProvider.metadata.displayName
         switch viewModel.selectedConnectionState {
         case .disconnected:
-            return "Enter \(provider) API key"
+            return String(localized: "Enter \(provider) API key")
         case .connected:
-            return "Enter a new key to replace the saved \(provider) key"
+            return String(localized: "Enter a new key to replace the saved \(provider) key")
         case .issue:
-            return "Enter a new \(provider) API key"
+            return String(localized: "Enter a new \(provider) API key")
         }
     }
 
     private var removeActionTitle: String {
         switch viewModel.selectedProvider.metadata.configurationKind {
         case .apiKey:
-            "Remove Key"
+            String(localized: "Remove Key")
         case .instanceURL:
-            "Disconnect"
+            String(localized: "Disconnect")
         }
     }
 
     private var connectionActionTitle: String {
         if viewModel.isTesting {
-            return "Testing…"
+            return String(localized: "Testing…")
         }
         switch viewModel.selectedConnectionState {
         case .disconnected:
-            return "Test & Connect"
+            return String(localized: "Test & Connect")
         case .connected:
-            return "Test & Replace"
+            return String(localized: "Test & Replace")
         case .issue:
-            return "Test & Reconnect"
+            return String(localized: "Test & Reconnect")
         }
     }
     @ViewBuilder
@@ -658,11 +658,11 @@ private extension WebSearchCredentialIssue {
     var message: String {
         switch self {
         case .invalidAuthentication:
-            "Replace this provider’s API key."
+            String(localized: "Replace this provider’s API key.")
         case .insufficientFunds:
-            "This provider needs additional credits."
+            String(localized: "This provider needs additional credits.")
         case .planAccess:
-            "This provider’s plan does not allow API search."
+            String(localized: "This provider’s plan does not allow API search.")
         }
     }
 }

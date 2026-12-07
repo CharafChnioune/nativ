@@ -324,7 +324,7 @@ final class IntegrationsViewModel: ObservableObject {
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse else {
-                throw IntegrationServiceError.modelLoadFailed(modelID, "The server returned an invalid response.")
+                throw IntegrationServiceError.modelLoadFailed(modelID, String(localized: "The server returned an invalid response."))
             }
             if (200..<300).contains(http.statusCode) {
                 return
@@ -339,7 +339,7 @@ final class IntegrationsViewModel: ObservableObject {
 
             throw IntegrationServiceError.modelLoadFailed(
                 modelID,
-                serverErrorMessage(from: data) ?? "The server returned HTTP \(http.statusCode)."
+                serverErrorMessage(from: data) ?? String(localized: "The server returned HTTP \(String(http.statusCode)).")
             )
         } catch let error as IntegrationServiceError {
             throw error
@@ -410,7 +410,7 @@ struct IntegrationsView: View {
             Button("OK", role: .cancel) { viewModel.errorMessage = nil }
                 .keyboardShortcut(.defaultAction)
         } message: {
-            Text(viewModel.errorMessage ?? "Unknown error")
+            Text(viewModel.errorMessage ?? String(localized: "Unknown error"))
         }
     }
 }
@@ -694,16 +694,16 @@ private struct IntegrationDetailView: View {
                 if let selected = viewModel.selectedModel {
                     HStack(spacing: 8) {
                         if selected.id == viewModel.loadedModelID {
-                            IntegrationPill(title: "Loaded", systemImage: "bolt.fill", color: .green)
+                            IntegrationPill(title: String(localized: "Loaded"), systemImage: "bolt.fill", color: .green)
                         }
                         if let context = selected.contextWindow {
                             IntegrationPill(title: formatContext(context), systemImage: "text.line.first.and.arrowtriangle.forward")
                         }
                         if selected.supportsVision {
-                            IntegrationPill(title: "Vision", systemImage: "eye")
+                            IntegrationPill(title: String(localized: "Vision"), systemImage: "eye")
                         }
                         if selected.supportsReasoning {
-                            IntegrationPill(title: "Reasoning", systemImage: "brain")
+                            IntegrationPill(title: String(localized: "Reasoning"), systemImage: "brain")
                         }
                     }
                     if !selected.supportsTools {
@@ -722,7 +722,7 @@ private struct IntegrationDetailView: View {
     private var projectPanel: some View {
         IntegrationPanel(title: "Project Folder", systemImage: "folder") {
             HStack(spacing: 10) {
-                Text(workingDirectory?.path ?? "Choose a folder")
+                Text(workingDirectory?.path ?? String(localized: "Choose a folder"))
                     .font(.system(.callout, design: .monospaced))
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -741,8 +741,8 @@ private struct IntegrationDetailView: View {
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
                 IntegrationConfigurationRow(label: "Endpoint", value: viewModel.integrationEndpoint)
                 IntegrationConfigurationRow(label: "Profile", value: IntegrationProfileManager.providerID)
-                IntegrationConfigurationRow(label: "Model loading", value: "On demand · no restart")
-                IntegrationConfigurationRow(label: "Responses", value: "Streaming")
+                IntegrationConfigurationRow(label: "Model loading", value: String(localized: "On demand · no restart"))
+                IntegrationConfigurationRow(label: "Responses", value: String(localized: "Streaming"))
                 if let version = status.version {
                     IntegrationConfigurationRow(label: "Version", value: version)
                 }
@@ -844,8 +844,8 @@ private struct IntegrationDetailView: View {
 
     private func chooseFolder() {
         let panel = NSOpenPanel()
-        panel.title = "Choose a project for \(tool.displayName)"
-        panel.prompt = "Choose"
+        panel.title = String(localized: "Choose a project for \(tool.displayName)")
+        panel.prompt = String(localized: "Choose")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
@@ -856,7 +856,7 @@ private struct IntegrationDetailView: View {
     }
 
     private func formatContext(_ count: Int) -> String {
-        count >= 1_000 ? "\(count / 1_000)K context" : "\(count) context"
+        count >= 1_000 ? String(localized: "\(String(count / 1_000))K context") : String(localized: "\(count) context")
     }
 }
 
@@ -924,12 +924,12 @@ private struct IntegrationAvailabilityBadge: View {
 
     private var title: String {
         if isGuidedSetup {
-            return "Guided setup"
+            return String(localized: "Guided setup")
         }
         guard status.executableURL != nil else {
-            return "Not installed"
+            return String(localized: "Not installed")
         }
-        return status.isConfigured ? "Configured" : "Not configured"
+        return status.isConfigured ? String(localized: "Configured") : String(localized: "Not configured")
     }
 
     private var tone: NativStatusTone {
@@ -944,11 +944,11 @@ private struct IntegrationAvailabilityBadge: View {
 }
 
 private struct IntegrationPanel<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     let content: Content
 
-    init(title: String, systemImage: String, @ViewBuilder content: () -> Content) {
+    init(title: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> Content) {
         self.title = title
         self.systemImage = systemImage
         self.content = content()
@@ -971,7 +971,7 @@ private struct IntegrationPanel<Content: View>: View {
 }
 
 private struct IntegrationConfigurationRow: View {
-    let label: String
+    let label: LocalizedStringKey
     let value: String
 
     var body: some View {

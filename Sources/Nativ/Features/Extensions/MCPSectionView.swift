@@ -78,7 +78,7 @@ struct MCPSectionView: View {
                 pendingDelete = nil
             }
         } message: { server in
-            Text("“\(server.name.isEmpty ? "This server" : server.name)” and its configuration will be removed.")
+            Text("“\(server.name.isEmpty ? String(localized: "This server") : server.name)” and its configuration will be removed.")
         }
     }
 
@@ -90,7 +90,7 @@ struct MCPSectionView: View {
 
     @ViewBuilder
     private func serverGroup<Content: View>(
-        title: String,
+        title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -179,7 +179,7 @@ private struct MCPServerRow: View {
             HStack(spacing: 12) {
                 NativStatusDot(tone: statusTone, pulsing: isConnecting)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(server.name.isEmpty ? "Untitled server" : server.name)
+                    Text(server.name.isEmpty ? String(localized: "Untitled server") : server.name)
                         .legacyTextStyle(.rowTitle)
                     Text(statusText)
                         .legacyTextStyle(.supporting)
@@ -289,13 +289,13 @@ private struct MCPServerRow: View {
 
     private var statusText: String {
         switch state {
-        case .connected(let count): "\(count) tool\(count == 1 ? "" : "s")"
-        case .connecting: "Connecting\u{2026}"
-        case .authorizingGitHub: "Authorization required"
-        case .installingGitHub: "Repository access required"
-        case .failed(let failure): failure.message.isEmpty ? "Failed to connect" : failure.message
-        case .disabled: "Off"
-        case .none: server.isEnabled ? "Not connected" : "Off"
+        case .connected(let count): count == 1 ? String(localized: "1 tool") : String(localized: "\(count) tools")
+        case .connecting: String(localized: "Connecting\u{2026}")
+        case .authorizingGitHub: String(localized: "Authorization required")
+        case .installingGitHub: String(localized: "Repository access required")
+        case .failed(let failure): failure.message.isEmpty ? String(localized: "Failed to connect") : failure.message.uiLocalized
+        case .disabled: String(localized: "Off")
+        case .none: server.isEnabled ? String(localized: "Not connected") : String(localized: "Off")
         }
     }
 
@@ -333,18 +333,18 @@ private struct MCPConnectionFailureCallout: View {
 
 private struct GitHubSetupCallout<Accessory: View>: View {
     let icon: String
-    let title: String
-    let message: String
-    let actionTitle: String
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
+    let actionTitle: LocalizedStringKey
     let actionIcon: String
     let destination: URL
     @ViewBuilder let accessory: Accessory
 
     init(
         icon: String,
-        title: String,
-        message: String,
-        actionTitle: String,
+        title: LocalizedStringKey,
+        message: LocalizedStringKey,
+        actionTitle: LocalizedStringKey,
         actionIcon: String,
         destination: URL,
         @ViewBuilder accessory: () -> Accessory
@@ -399,9 +399,9 @@ private struct GitHubSetupCallout<Accessory: View>: View {
 private extension GitHubSetupCallout where Accessory == EmptyView {
     init(
         icon: String,
-        title: String,
-        message: String,
-        actionTitle: String,
+        title: LocalizedStringKey,
+        message: LocalizedStringKey,
+        actionTitle: LocalizedStringKey,
         actionIcon: String,
         destination: URL
     ) {
@@ -572,7 +572,7 @@ private struct MCPServerEditor: View {
     }
 
     @ViewBuilder
-    private func field<Content: View>(_ label: String, @ViewBuilder _ content: () -> Content) -> some View {
+    private func field<Content: View>(_ label: LocalizedStringKey, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).legacyTextStyle(.supportingEmphasized).foregroundStyle(.secondary)
             content()
@@ -627,7 +627,7 @@ private struct MCPServerEditor: View {
             launchCommandError = nil
             return true
         } catch {
-            launchCommandError = error.localizedDescription
+            launchCommandError = error.localizedDescription.uiLocalized
             return false
         }
     }
@@ -646,7 +646,7 @@ private struct MCPServerEditor: View {
 
     private func validateJSON() {
         if decodedJSONServer() == nil {
-            jsonError = "Enter a valid Amsi Nativ MCP server JSON object."
+            jsonError = String(localized: "Enter a valid Amsi Nativ MCP server JSON object.")
         } else {
             jsonError = nil
         }

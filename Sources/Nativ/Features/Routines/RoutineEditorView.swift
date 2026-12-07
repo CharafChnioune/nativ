@@ -80,10 +80,10 @@ struct RoutineEditor: View {
             ScheduledCapabilityOption(
                 capability: .kit(kit.id),
                 section: .kits,
-                title: kit.name,
+                title: kit.name.uiLocalized,
                 detail: kit.inventory.isEmpty
-                    ? kit.summary
-                    : "\(kit.summary) Selecting it enables \(kit.inventory) in Extensions.",
+                    ? kit.summary.uiLocalized
+                    : String(localized: "\(kit.summary.uiLocalized) Selecting it enables \(kit.inventory) in Extensions."),
                 systemImage: kit.symbol
             )
         }
@@ -93,8 +93,8 @@ struct RoutineEditor: View {
             ScheduledCapabilityOption(
                 capability: .mcpServer(server.id),
                 section: .mcpServers,
-                title: server.name.isEmpty ? "MCP server" : server.name,
-                detail: "All tools provided by this server",
+                title: server.name.isEmpty ? String(localized: "MCP server") : server.name,
+                detail: String(localized: "All tools provided by this server"),
                 systemImage: "server.rack"
             )
         }
@@ -113,13 +113,14 @@ struct RoutineEditor: View {
             }
             .map { descriptor in
                 let definition = descriptor.definition.function
+                let fileReadFolder = model.settings.fileReadRootPath ?? String(localized: "the configured File Read folder")
                 return ScheduledCapabilityOption(
                     capability: .tool(ScheduledTool(provider: .builtIn, name: definition.name)),
                     section: .tools,
-                    title: descriptor.configuration?.displayName ?? humanized(definition.name),
+                    title: descriptor.configuration?.displayName ?? humanized(definition.name).uiLocalized,
                     detail: ChatReadFileToolRegistry.toolNames.contains(definition.name)
-                        ? "Reads or searches only within \(model.settings.fileReadRootPath ?? "the configured File Read folder"). Runs without confirmation in scheduled tasks."
-                        : definition.description,
+                        ? String(localized: "Reads or searches only within \(fileReadFolder). Runs without confirmation in scheduled tasks.")
+                        : descriptor.displayDescription,
                     systemImage: "hammer"
                 )
             }
@@ -132,7 +133,7 @@ struct RoutineEditor: View {
                     section: .tools,
                     title: tool.name,
                     detail: tool.kind == .script
-                        ? "\(tool.displaySummary). Runs without confirmation in scheduled tasks."
+                        ? String(localized: "\(tool.displaySummary). Runs without confirmation in scheduled tasks.")
                         : tool.displaySummary,
                     systemImage: "wrench.and.screwdriver"
                 )
@@ -142,7 +143,7 @@ struct RoutineEditor: View {
             let definitions = mcpHost.toolDefinitions(forServer: server.id)
             for tool in mcpHost.tools(forServer: server.id) where !disabledNames.contains(tool.name) {
                 let detail = definitions.first(where: { $0.function.name == tool.name })?
-                    .function.description ?? "Provided by \(server.name)"
+                    .function.description ?? String(localized: "Provided by \(server.name)")
                 options.append(ScheduledCapabilityOption(
                     capability: .tool(ScheduledTool(provider: .mcp(server.id), name: tool.displayName)),
                     section: .tools,
@@ -160,7 +161,7 @@ struct RoutineEditor: View {
                 ScheduledCapabilityOption(
                     capability: .skill(skill.id),
                     section: .skills,
-                    title: skill.name,
+                    title: skill.name.uiLocalized,
                     detail: skill.instructions,
                     systemImage: "sparkles"
                 )
@@ -319,7 +320,7 @@ struct RoutineEditor: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.nativMainContentBackground)
         .overlay(alignment: .topTrailing) {
-            NativHoverCloseButton(action: onCancel, help: "Close editor")
+            NativHoverCloseButton(action: onCancel, help: String(localized: "Close editor"))
                 .padding(16)
         }
         .sheet(isPresented: $isSelectingCapabilities) {
@@ -369,11 +370,11 @@ struct RoutineEditor: View {
     private var notificationPermissionMessage: String {
         switch notifications.authorizationStatus {
         case .unknown:
-            "Checking notification access…"
+            String(localized: "Checking notification access…")
         case .notDetermined:
-            "Allow notifications to receive completion alerts."
+            String(localized: "Allow notifications to receive completion alerts.")
         case .denied:
-            "Notifications are blocked in System Settings."
+            String(localized: "Notifications are blocked in System Settings.")
         case .authorized:
             ""
         }
@@ -416,7 +417,7 @@ struct RoutineEditor: View {
 
     @ViewBuilder
     private func field<Content: View>(
-        _ title: String,
+        _ title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -539,7 +540,7 @@ private struct ScheduledCapabilityOption: Identifiable {
             systemImage = "shippingbox"
         case .mcpServer:
             section = .mcpServers
-            title = "Unavailable MCP server"
+            title = String(localized: "Unavailable MCP server")
             systemImage = "server.rack"
         case .tool(let tool):
             section = .tools
@@ -547,14 +548,14 @@ private struct ScheduledCapabilityOption: Identifiable {
             systemImage = "hammer"
         case .skill:
             section = .skills
-            title = "Unavailable skill"
+            title = String(localized: "Unavailable skill")
             systemImage = "sparkles"
         }
         return Self(
             capability: capability,
             section: section,
             title: title,
-            detail: "This capability is no longer available.",
+            detail: String(localized: "This capability is no longer available."),
             systemImage: systemImage
         )
     }
@@ -624,7 +625,7 @@ private struct ScheduledCapabilityPicker: View {
                     HStack(spacing: 9) {
                         Image(systemName: item.systemImage)
                             .frame(width: 18)
-                        Text(item.rawValue)
+                        Text(item.rawValue.uiLocalized)
                         Spacer(minLength: 4)
                         let count = count(for: item)
                         if count > 0 {
@@ -795,17 +796,17 @@ private struct ScheduledCapabilityPicker: View {
 
     private var emptyMessage: String {
         if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return "Try another name or description."
+            return String(localized: "Try another name or description.")
         }
         switch section {
         case .mcpServers:
-            return "Enable an MCP server in Extensions to use it here."
+            return String(localized: "Enable an MCP server in Extensions to use it here.")
         case .tools:
-            return "Enable a built-in, custom, or MCP tool in Extensions to use it here."
+            return String(localized: "Enable a built-in, custom, or MCP tool in Extensions to use it here.")
         case .skills:
-            return "Enable a skill in Extensions to use it here."
+            return String(localized: "Enable a skill in Extensions to use it here.")
         default:
-            return "Nothing is available in this category."
+            return String(localized: "Nothing is available in this category.")
         }
     }
 
