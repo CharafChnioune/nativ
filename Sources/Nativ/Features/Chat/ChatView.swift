@@ -2660,6 +2660,8 @@ private struct ChatThinkingShimmerText: View {
             }
         }
         .fixedSize()
+        // One element first: a label straight on a Text recurses until the stack overflows (app-wide text selection).
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
     }
 
@@ -2987,7 +2989,7 @@ private struct ChatEmptyTranscriptView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image("NativMark")
+            Image(decorative: "NativMark")
                 .resizable()
                 .renderingMode(.template)
                 .scaledToFit()

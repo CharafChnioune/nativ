@@ -237,6 +237,8 @@ struct AudioLibraryPagination: View {
         HStack(spacing: 12) {
             Text("\(page.first)–\(page.last) of \(page.total)")
                 .foregroundStyle(.secondary)
+                // One element first: a label straight on a Text recurses until the stack overflows (app-wide text selection).
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Recordings \(page.first) through \(page.last) of \(page.total)")
                 .accessibilityIdentifier("\(identifier).range")
             Spacer(minLength: 8)

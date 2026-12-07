@@ -420,7 +420,12 @@ carries its name on the icon inside its `label:` closure
 (`Image(systemName: "ellipsis").accessibilityLabel("Actions")`): a label on the `Menu`
 itself is lost as soon as an alert or sheet has opened, and the menu then reads as the name
 of its symbol. Never put an accessibility label on a `Text` or on the content of a settings
-row: with the app-wide text selection that crashes.
+row: with the app-wide text selection SwiftUI then recurses until the stack overflows, as
+soon as VoiceOver or another accessibility client reads that text. Make the text one element
+first (`.accessibilityElement(children: .ignore)`) or replace it
+(`.accessibilityRepresentation`). `scripts/tests/test_accessibility_labels.py` fails on a
+label whose modifier chain starts at a `Text`. A decorative image is `Image(decorative:)`;
+otherwise it is read by the name of its asset.
 
 ## Media generation additions
 

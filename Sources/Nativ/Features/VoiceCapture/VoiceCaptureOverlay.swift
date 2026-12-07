@@ -1053,7 +1053,7 @@ struct NativAudioCaptureMark: View {
                                 .strokeBorder(.white.opacity(0.15), lineWidth: 0.65)
                         }
 
-                    Image("NativMark")
+                    Image(decorative: "NativMark")
                         .resizable()
                         .renderingMode(.template)
                         .scaledToFit()

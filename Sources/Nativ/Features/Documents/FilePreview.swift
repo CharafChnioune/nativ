@@ -35,6 +35,8 @@ struct ChatAttachmentPreview: View {
             Text("\(currentPage) / \(pageCount)")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.white.opacity(0.8))
+                // One element first: a label straight on a Text recurses until the stack overflows (app-wide text selection).
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Page \(currentPage) of \(pageCount)")
 
             HStack {

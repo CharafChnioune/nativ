@@ -1288,6 +1288,8 @@ struct AudioView: View {
                     .font(.callout.weight(.medium).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .frame(width: 44, alignment: .trailing)
+                    // One element first: a label straight on a Text recurses until the stack overflows (app-wide text selection).
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Input volume")
                     .accessibilityValue("\(Int((inputVolume.volume * 100).rounded())) percent")
 
