@@ -117,6 +117,7 @@ struct ControlPanelRecentSessionRow: View {
                 .fixedSize()
                 .foregroundStyle(.secondary)
                 .help("Actions")
+                .accessibilityLabel("Actions")
                 .opacity(isHovering && !isSelecting ? 1 : 0)
                 .allowsHitTesting(isHovering && !isSelecting)
 

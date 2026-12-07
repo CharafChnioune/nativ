@@ -28,6 +28,7 @@ extension ControlPanelView {
                         .frame(width: 24, height: 22)
                 }
                 .help(allSelectedPinned ? "Unpin selected" : "Pin selected")
+                .accessibilityLabel(allSelectedPinned ? "Unpin selected" : "Pin selected")
                 .disabled(!hasSelectedChats)
 
                 Button {
@@ -37,6 +38,7 @@ extension ControlPanelView {
                         .frame(width: 24, height: 22)
                 }
                 .help("Export selected")
+                .accessibilityLabel("Export selected")
                 .disabled(!hasSelectedChats)
 
                 Button(role: .destructive) {
@@ -46,6 +48,7 @@ extension ControlPanelView {
                         .frame(width: 24, height: 22)
                 }
                 .help("Delete selected")
+                .accessibilityLabel("Delete selected")
                 .disabled(selectedRecentIDs.isEmpty)
                 Spacer(minLength: 0)
             }
@@ -138,6 +141,8 @@ extension ControlPanelView {
         @ViewBuilder content: () -> Content
     ) -> some View {
         content()
+            // On the control itself: from the container the name reaches a Button but not a Menu, which then reads as its icon.
+            .accessibilityLabel(tooltip)
             .frame(width: 40, height: 40)
             .background {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -152,7 +157,6 @@ extension ControlPanelView {
                 )
             }
             .contentShape(Rectangle())
-            .accessibilityLabel(tooltip)
             .animation(.easeOut(duration: 0.12), value: hoveredFooterControl == control)
     }
 

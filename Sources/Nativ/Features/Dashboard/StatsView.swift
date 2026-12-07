@@ -136,6 +136,7 @@ private struct DashboardContentView: View, @MainActor Equatable {
                 }
                 .buttonStyle(.borderless)
                 .help("Refresh analytics")
+                .accessibilityLabel("Refresh analytics")
                 .disabled(dashboard.isLoadingHistory)
             }
             .fixedSize()

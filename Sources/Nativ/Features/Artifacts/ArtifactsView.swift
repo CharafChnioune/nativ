@@ -780,6 +780,7 @@ struct ArtifactsView: View {
                 Image(systemName: "square.and.arrow.up")
             }
             .help("Share")
+            .accessibilityLabel("Share")
             .disabled(artifacts.isEmpty)
 
             Button {
@@ -788,6 +789,7 @@ struct ArtifactsView: View {
                 Image(systemName: "square.and.arrow.down")
             }
             .help("Export")
+            .accessibilityLabel("Export")
             .disabled(artifacts.isEmpty)
         }
         .padding(.horizontal, 14)
@@ -924,6 +926,7 @@ struct ArtifactsView: View {
         }
         .buttonStyle(.plain)
         .help(help)
+        .accessibilityLabel(help)
     }
 
     private var searchField: some View {
@@ -947,6 +950,7 @@ struct ArtifactsView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
             }
         }
         .padding(.horizontal, 8)
@@ -1633,6 +1637,7 @@ struct ArtifactAlbum: View {
                                     }
                                     .buttonStyle(.plain)
                                     .help("Details")
+                                    .accessibilityLabel("Details")
                                     .padding(6)
                                 }
                                 .contentShape(Rectangle())
