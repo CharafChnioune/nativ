@@ -34,11 +34,11 @@ struct ArtifactPreview: View {
                 }
 
                 HStack {
-                    navButton(systemImage: "chevron.left", action: previous)
+                    navButton("Previous", systemImage: "chevron.left", action: previous)
                         .opacity(canGoBack ? 1 : 0)
                         .keyboardShortcut(.leftArrow, modifiers: [])
                     Spacer()
-                    navButton(systemImage: "chevron.right", action: next)
+                    navButton("Next", systemImage: "chevron.right", action: next)
                         .opacity(canGoForward ? 1 : 0)
                         .keyboardShortcut(.rightArrow, modifiers: [])
                 }
@@ -80,6 +80,7 @@ struct ArtifactPreview: View {
             .buttonStyle(.bordered)
             .tint(.white)
             .keyboardShortcut(.cancelAction)
+            .accessibilityLabel("Close")
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 16)
@@ -138,7 +139,7 @@ struct ArtifactPreview: View {
         .foregroundStyle(.white.opacity(0.6))
     }
 
-    private func navButton(systemImage: String, action: @escaping () -> Void) -> some View {
+    private func navButton(_ name: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 18, weight: .semibold))
@@ -147,6 +148,7 @@ struct ArtifactPreview: View {
                 .background(.white.opacity(0.12), in: Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(name)
     }
 
     private var canGoBack: Bool {

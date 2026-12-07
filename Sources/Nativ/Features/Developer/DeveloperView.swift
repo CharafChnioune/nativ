@@ -1816,6 +1816,7 @@ private struct LogSearchField: View {
                 }
                 .buttonStyle(.plain)
                 .help("Clear search")
+                .accessibilityLabel("Clear search")
             }
         }
         .editableFieldChrome(isFocused: isFocused)

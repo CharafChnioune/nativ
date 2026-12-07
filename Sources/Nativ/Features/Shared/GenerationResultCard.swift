@@ -110,7 +110,7 @@ struct GenerationResultCard: View {
                 }
             } label: { Image(systemName: "ellipsis").accessibilityLabel("Actions") }.menuStyle(.borderlessButton).frame(width: 24)
             if job.modality == .video {
-                Button { NSApp.keyWindow?.toggleFullScreen(nil) } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.help("Toggle full screen")
+                Button { NSApp.keyWindow?.toggleFullScreen(nil) } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.help("Toggle full screen").accessibilityLabel("Toggle full screen")
             }
             Button("Export Original") { Task { await viewModel.export(job) } }.buttonStyle(.bordered)
         }

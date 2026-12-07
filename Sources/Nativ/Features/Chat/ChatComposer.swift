@@ -2833,6 +2833,7 @@ private struct ChatQueuedPromptRow: View {
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
             .help("Remove from queue")
+            .accessibilityLabel("Remove from queue")
 
             Menu {
                 Button(action: onPrioritize) {

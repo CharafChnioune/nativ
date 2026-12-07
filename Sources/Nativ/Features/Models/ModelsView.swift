@@ -3421,6 +3421,7 @@ private struct ModelsNotice: View {
                 }
                 .buttonStyle(.plain)
                 .help("Dismiss")
+                .accessibilityLabel("Dismiss")
             }
         }
         .padding(12)

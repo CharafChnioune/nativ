@@ -207,6 +207,7 @@ private struct WelcomeView: View {
                             .buttonStyle(.borderless)
                             .disabled(downloadManager.activeCount > 0)
                             .help("Refresh installed models")
+                            .accessibilityLabel("Refresh installed models")
                         }
                     }
                     .padding(16)
@@ -588,6 +589,7 @@ private struct WelcomeView: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Copy API key")
+                .accessibilityLabel("Copy API key")
             }
             .padding(.horizontal, 12)
             .frame(height: 42)
@@ -936,6 +938,7 @@ private struct WelcomeDownloadModelRow: View {
                         }
                         .buttonStyle(.borderless)
                         .help("Cancel and remove download")
+                        .accessibilityLabel("Cancel and remove download")
                     }
                     .fixedSize()
                 } else {

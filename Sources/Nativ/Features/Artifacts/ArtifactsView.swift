@@ -225,6 +225,7 @@ struct ArtifactsView: View {
             Image(systemName: "gearshape")
         }
         .help("Smart Search settings")
+        .accessibilityLabel("Smart Search settings")
         .popover(isPresented: $showsSemanticPopover, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Smart Search", systemImage: "sparkle.magnifyingglass")
@@ -750,6 +751,7 @@ struct ArtifactsView: View {
                     .animation(store.isRefreshing ? .linear(duration: 1).repeatForever(autoreverses: false) : .default, value: store.isRefreshing)
             }
             .help("Rescan chats for new artifacts")
+            .accessibilityLabel("Rescan chats for new artifacts")
 
             if let config = semanticSearch {
                 semanticSettingsButton(config)
@@ -1276,6 +1278,7 @@ struct ArtifactTile: View {
                             .foregroundStyle(.white, .black.opacity(0.45))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Details")
                     .padding(8)
                     .transition(.opacity)
                 }
@@ -1288,6 +1291,7 @@ struct ArtifactTile: View {
                             .foregroundStyle(isFavorite ? Color.yellow : Color.white, .black.opacity(0.45))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(isFavorite ? "Remove from Favorites" : "Add to Favorites")
                     .padding(8)
                     .transition(.opacity)
                 }
@@ -1433,6 +1437,7 @@ struct ArtifactInspector: View {
                         .font(.system(size: 12, weight: .semibold))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Close")
             }
             .padding()
             Divider()

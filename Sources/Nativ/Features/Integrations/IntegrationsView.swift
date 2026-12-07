@@ -557,6 +557,7 @@ private struct IntegrationDetailView: View {
                 }
                 .buttonStyle(.bordered)
                 .help("All integrations")
+                .accessibilityLabel("All integrations")
 
                 IntegrationLogo(tool: tool, size: 44)
                 VStack(alignment: .leading, spacing: 3) {

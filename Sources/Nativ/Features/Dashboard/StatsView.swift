@@ -621,6 +621,7 @@ private struct UserActivityPanel: View {
                 }
                 .buttonStyle(.borderless)
                 .help(isExpanded ? "Collapse user activity" : "Expand user activity")
+                .accessibilityLabel(isExpanded ? "Collapse user activity" : "Expand user activity")
             }
 
             activityLegend

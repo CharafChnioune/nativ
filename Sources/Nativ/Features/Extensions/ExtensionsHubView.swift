@@ -511,6 +511,7 @@ private struct SkillRow: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
+                .accessibilityLabel("Edit")
                 Menu {
                     Button(role: .destructive, action: onDelete) {
                         Label("Delete", systemImage: "trash")

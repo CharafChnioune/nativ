@@ -793,6 +793,7 @@ private struct GeneratedImageCard: View {
                 }
                 .buttonStyle(.bordered)
                 .help("Save image")
+                .accessibilityLabel("Save image")
             }
 
             if let revisedPrompt = result.revisedPrompt,

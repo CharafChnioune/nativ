@@ -241,6 +241,7 @@ struct MeetingActionListsView: View {
                 if let selected {
                     Button(role: .destructive) { store.deleteSeries(selected.id); selectedID = nil } label: { Image(systemName: "trash") }
                         .help("Delete this action list")
+                        .accessibilityLabel("Delete this action list")
                 }
             }
             if let selected {

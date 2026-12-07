@@ -419,6 +419,7 @@ private struct BrowsingToolConfigurationView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
+                .accessibilityLabel("Close")
             }
 
             WebBrowsingSettingsView(
@@ -462,6 +463,7 @@ private struct ToolInspectorView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
+                .accessibilityLabel("Close")
             }
 
             section("Input schema") {
@@ -772,6 +774,7 @@ private struct CustomToolEditorSheet: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(.secondary)
                         .help(revealsHeaderValue ? "Hide value" : "Show value")
+                        .accessibilityLabel(revealsHeaderValue ? "Hide value" : "Show value")
                     }
                 }
             }
