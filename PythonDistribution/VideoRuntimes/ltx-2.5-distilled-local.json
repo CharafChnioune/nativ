@@ -1,0 +1,215 @@
+{
+ "schema_version": 1,
+ "python_version": "3.12",
+ "platform": "darwin",
+ "architecture": "arm64",
+ "minimum_macos": "14.0",
+ "qualification": "unqualified",
+ "qualified_hardware": [],
+ "minimum_memory_bytes": null,
+ "execution_ceiling_seconds": 14400,
+ "worker": {
+  "module": "nativ_video.workers",
+  "protocol": 1,
+  "args": [
+   "--runtime-id",
+   "ltx-2-mlx-8ebae0a"
+  ]
+ },
+ "codec_runtime": "ffmpeg-9.0.2-x264-b3560",
+ "licenses": [
+  {
+   "component": "ltx-2-mlx runtime",
+   "spdx": "MIT",
+   "source": "https://github.com/xocialize/ltx-2-mlx/blob/8ebae0a7cb08312fbf884790b91b4d155e714cdc/LICENSE"
+  },
+  {
+   "component": "LTX-2.5 weights (MLX conversion, int8 DiT)",
+   "source": "https://huggingface.co/mlx-community/ltx-2.5-mlx/blob/891eef810a598b93817afd2b592501a911290e21/LICENSE.md",
+   "requires_acceptance": true,
+   "commercial_revenue_threshold_terms": true
+  },
+  {
+   "component": "Gemma 4 text encoder (LTX-tuned)",
+   "source": "https://ai.google.dev/gemma/terms",
+   "requires_acceptance": true
+  }
+ ],
+ "id": "ltx-2-mlx-8ebae0a",
+ "profile_id": "ltx-2.5-distilled-local",
+ "provider": "ltx25_mlx",
+ "source": {
+  "url": "https://codeload.github.com/xocialize/ltx-2-mlx/tar.gz/8ebae0a7cb08312fbf884790b91b4d155e714cdc",
+  "revision": "8ebae0a7cb08312fbf884790b91b4d155e714cdc",
+  "sha256": "3a537bec3b59146cb9e1c4fe81c8769bdcf7e790bd797bfd2d535c730bfea6b4",
+  "bytes": 5772288,
+  "packages": [
+   "packages/ltx-core-mlx/src/ltx_core_mlx",
+   "packages/ltx-pipelines-mlx/src/ltx_pipelines_mlx"
+  ]
+ },
+ "lock": {
+  "path": "locks/ltx-2-mlx-macos-arm64.txt",
+  "sha256": "a3fae9096d26e8ecaa5c16815614c1ac1a55956c655d2739c15486314f147c8b"
+ },
+ "models": {
+  "revision": "891eef810a598b93817afd2b592501a911290e21",
+  "files": [
+   {
+    "path": "LICENSE.md",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "LICENSE.md",
+    "bytes": 30938,
+    "sha256": "4e7dd26d9c9294e1e0549587505dcf4ba40c7c82c50850559f846f92245f6120"
+   },
+   {
+    "path": "ltx-acceptable-use-policy-snapshot-2026-08-12.pdf",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "ltx-acceptable-use-policy-snapshot-2026-08-12.pdf",
+    "bytes": 110423,
+    "sha256": "054b9e6e9d4b8632dd13abe64faded682c344cf9e514813b8d262d0ea94329f1"
+   },
+   {
+    "path": "config.json",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "config.json",
+    "bytes": 1039,
+    "sha256": "8a2b961cd343473ad73915dbca041a1257aca86807e36c4922dec97337333568"
+   },
+   {
+    "path": "embedded_config.json",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "embedded_config.json",
+    "bytes": 2529,
+    "sha256": "a59ff335d763109068ace8475d41038ef6d4d7841307dd25e9bb1dbe0d5b0757"
+   },
+   {
+    "path": "audio_vae.safetensors",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "audio_vae.safetensors",
+    "bytes": 106509020,
+    "sha256": "d5cde5980a1e27c49188c6b1a17056ec5c06d333e5ecb66ef3e09d6e9e8cc011"
+   },
+   {
+    "path": "connector.safetensors",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "connector.safetensors",
+    "bytes": 6344495770,
+    "sha256": "028792ba757f509fef60b364a72976a86990930f29757f616a29149150476243"
+   },
+   {
+    "path": "spatial_upscaler_x2_v1_1.safetensors",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "spatial_upscaler_x2_v1_1.safetensors",
+    "bytes": 995745061,
+    "sha256": "755f69dcb8a3f9589045925eb4a2237e9969f9c026a016393bc395e65ebd5788"
+   },
+   {
+    "path": "spatial_upscaler_x2_v1_1_config.json",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "spatial_upscaler_x2_v1_1_config.json",
+    "bytes": 275,
+    "sha256": "c0646d97bf1bc3fa6e66ec7d17f16ef31b717e64bf86474b7dc3993b6c42346a"
+   },
+   {
+    "path": "vae_decoder.safetensors",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "vae_decoder.safetensors",
+    "bytes": 814349515,
+    "sha256": "edcc3294126fc3ec9f11e83088cc39026b8efdce0fd17987f2c90661da2e0ddb"
+   },
+   {
+    "path": "vae_encoder.safetensors",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "vae_encoder.safetensors",
+    "bytes": 637885335,
+    "sha256": "101970a6cdc83345fa591027d0e5106ae53a1b291220f76640b58c2177e407a5"
+   },
+   {
+    "path": "vocoder.safetensors",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "vocoder.safetensors",
+    "bytes": 258314115,
+    "sha256": "7316de9d2700a91497a833cb572ded629b0d2709b964917525acc22c7439a3f8"
+   },
+   {
+    "path": "gemma4-12b-ltx-v1/chat_template.jinja",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "gemma4-12b-ltx-v1/chat_template.jinja",
+    "bytes": 18683,
+    "sha256": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4"
+   },
+   {
+    "path": "gemma4-12b-ltx-v1/config.json",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "gemma4-12b-ltx-v1/config.json",
+    "bytes": 4377,
+    "sha256": "379a888cc321a8bf7c4e7252fb725965f0ff5d34e6979fdcd54d19a3ed8c3cbc"
+   },
+   {
+    "path": "gemma4-12b-ltx-v1/generation_config.json",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "gemma4-12b-ltx-v1/generation_config.json",
+    "bytes": 255,
+    "sha256": "c70f87dc2995fc43406c0bcfb41b69c6d31c2d0c033fa09e536ffabc091ae24c"
+   },
+   {
+    "path": "gemma4-12b-ltx-v1/model.safetensors",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "gemma4-12b-ltx-v1/model.safetensors",
+    "bytes": 23814788105,
+    "sha256": "9e792735ebfb76fa2c0dc8526aa1a11485a0e340da9dd2f4d90f95af140358bb"
+   },
+   {
+    "path": "gemma4-12b-ltx-v1/processor_config.json",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "gemma4-12b-ltx-v1/processor_config.json",
+    "bytes": 1382,
+    "sha256": "6b938e76555b3e9946890770e1abcd442a4718f34041a58e8139dc8ad34545c9"
+   },
+   {
+    "path": "gemma4-12b-ltx-v1/tokenizer.json",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "gemma4-12b-ltx-v1/tokenizer.json",
+    "bytes": 32169626,
+    "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+   },
+   {
+    "path": "gemma4-12b-ltx-v1/tokenizer_config.json",
+    "repo": "mlx-community/ltx-2.5-mlx",
+    "revision": "891eef810a598b93817afd2b592501a911290e21",
+    "remote_path": "gemma4-12b-ltx-v1/tokenizer_config.json",
+    "bytes": 3736,
+    "sha256": "794a39f8330ce05020774c70c091225bc5f031b9cacf41fc20e52eb54b4b52d8"
+   },
+   {
+    "path": "transformer-distilled.safetensors",
+    "repo": "mlx-community/ltx-2.5-mlx-ditq8",
+    "revision": "5724211c8d1600f15062c9c9667440325f252220",
+    "remote_path": "transformer-distilled.safetensors",
+    "bytes": 20595218444,
+    "sha256": "3ec5ee0bdf03c00bcbd28e3770994267b028054991e015d1875a8e74cc0aea80"
+   }
+  ],
+  "bytes": 53599648628,
+  "gated": false,
+  "integrity_resolved": true
+ }
+}

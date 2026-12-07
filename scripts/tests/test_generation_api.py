@@ -24,6 +24,20 @@ class GenerationAPITests(unittest.TestCase):
         for headers,status in (({'Authorization':'Bearer test-key'},428),({**self.h,'X-Nativ-Store-ID':'wrong'},409)):
             self.assertEqual(self.c.post('/v1/music/sessions',headers=headers,json={}).status_code,status)
         self.assertEqual(self.c.get('/v1/music/info',headers=self.h).json()['store_id'],self.s.repo.store_id)
+    def test_launch_key_opens_generation_only_without_a_server_key(self):
+        import os
+        from unittest.mock import patch
+        app=FastAPI();install_routes(app,lambda:self.s)
+        with TestClient(app) as client:
+            info=lambda key:client.get('/v1/music/info',headers={'Authorization':'Bearer '+key}).status_code
+            with patch.dict('os.environ',{'NATIV_GENERATION_API_KEY':'launch-key'}):
+                os.environ.pop('MLX_VLM_SERVER_API_KEY',None)
+                self.assertEqual((info('launch-key'),info('other')),(200,401))
+            with patch.dict('os.environ',{'NATIV_GENERATION_API_KEY':'launch-key','MLX_VLM_SERVER_API_KEY':'server-key'}):
+                self.assertEqual((info('server-key'),info('launch-key')),(200,401))
+            with patch.dict('os.environ',{},clear=False):
+                os.environ.pop('MLX_VLM_SERVER_API_KEY',None);os.environ.pop('NATIV_GENERATION_API_KEY',None)
+                self.assertEqual(info('launch-key'),503)
     def test_locked_generation_store_does_not_disable_existing_server(self):
         # A complete app lifespan owns the real process-global Images executor.
         # Run it in a fresh host process: closing it here would intentionally

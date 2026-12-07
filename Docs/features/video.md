@@ -23,6 +23,8 @@ External execution requires both an enabled named account and
 | Profile | Runtime/checkpoint | Initial candidate | Audio |
 | --- | --- | --- | --- |
 | `ltx-2.3-distilled-local` | mlx-video `87db56a51758fefb748a359b90a5283bb8ba4837`; `prince-canuma/LTX-2.3-distilled` `65b104b9387fb173d8e4b92fc5effc47625baf2a` with `mlx-community/gemma-3-12b-it-bf16` text encoder `b8b9b412cb795bd6115fdce8c9a0ef0d1664db3a` | Text-to-video only; 704×448 / 448×704, 97 frames, 24 FPS, distilled pipeline | Native stereo 48 kHz |
+| `ltx-2.3-distilled-heretic-local` | The same runtime and LTX-2.3 checkpoint; text encoder `DreamFast/gemma-3-12b-it-heretic-v2` `9cc4aa14f425ab38ddd25344a11c4d8af88ac35f` (Gemma 3 12B with refusals removed, same weight layout) | As LTX-2.3: text-to-video, 704×448 / 448×704, 97 frames | Native stereo 48 kHz |
+| `ltx-2.5-distilled-local` | ltx-2-mlx `8ebae0a7cb08312fbf884790b91b4d155e714cdc`; `mlx-community/ltx-2.5-mlx` `891eef810a598b93817afd2b592501a911290e21` (LTX-tuned Gemma 4 encoder, VAEs, upscaler) with the int8 transformer from `mlx-community/ltx-2.5-mlx-ditq8` `5724211c8d1600f15062c9c9667440325f252220` | Text- and image-to-video; 1280×704 / 704×1280, 121 frames (5 s), or 768×448 / 97 frames as a draft; 24 FPS, distilled two-stage pipeline | Native stereo 48 kHz |
 | `wan2.2-ti2v-5b-q8-local` | Same mlx-video pin; `Anes1032/Wan2.2-TI2V-5B-mlx-q8` `9624723c94ddf509832555c45e223a035baa7d1c` with `google/umt5-xxl` tokenizer `66cb9e7e85526fe440a945569e42c72fb6cbc0ad` | 832×480 / 480×832, 81 frames, 24 FPS, 50 steps, shift 3 | Silent |
 | `minimax-h3-local` | Public mlx-vlm 0.7.12, source `7230940302cbe602054650f18a2f77db945bc57a` | Fixture-only advanced adapter, 124 frames / 24 FPS | Joint stereo 32 kHz |
 | `ltx-2-5-fast-cloud`, `ltx-2-5-pro-cloud` | Official LTX V2, with separate 2.3 profiles | Curated 720p landscape/portrait, 24 FPS, explicit supported durations | Native or silent |
@@ -77,6 +79,20 @@ and verifies SHA256; a file that does not match its pin fails setup. Workers run
 offline with an empty private `HF_HOME`, so library fallbacks cannot load
 unpinned cached models. The gated LTX-2.5 Q8/Q4 profiles were removed: mlx-video
 main has no LTX-2.5 pipeline.
+
+LTX-2.5 runs on its own runtime, ltx-2-mlx (MIT, parity-tested against the
+Lightricks reference), with the 36 package versions of its `uv.lock`
+(`locks/ltx-2-mlx.in`). Its weights are the ungated MLX conversions: about 53.6 GB,
+of which 20.6 GB is the int8 transformer (cosine 0.998 to bf16 by its card) and
+23.8 GB the Gemma 4 encoder that Lightricks tuned for LTX-2.5. That encoder is part
+of the model, so it is not swapped for an abliterated one; the heretic encoder is
+offered on LTX-2.3, whose Gemma 3 is stock. The heretic LTX-2.3 profile pins
+about 71.5 GB. The worker converts an image-to-video first frame to yuv420p
+before its x264 round trip, as the Lightricks reference does; the port leaves
+ffmpeg to choose 4:4:4, which the managed x264 cannot encode. Measured on the
+M3 Max (128 GB) on 2026-12-05: 1280×704, 121 frames with sound in 378 s with a
+32 GB MLX peak; an image-to-video draft of 768×448, 97 frames in 101 s. Both
+passed the app's output check.
 
 The managed codec dependency is FFmpeg 9.0.2 with the pinned x264 build, including
 source/notices. The worker environment puts that binary first on `PATH` and in

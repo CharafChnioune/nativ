@@ -14,13 +14,14 @@ import resource
 import subprocess
 import sys
 import traceback
+import types
 
-RUNTIMES={'ltx_mlx':'mlx-video-87db56a','wan_mlx':'mlx-video-87db56a','minimax_h3_mlx':'h3-mlx-vlm-0.7.12'}
+RUNTIMES={'ltx_mlx':'mlx-video-87db56a','wan_mlx':'mlx-video-87db56a','minimax_h3_mlx':'h3-mlx-vlm-0.7.12','ltx25_mlx':'ltx-2-mlx-8ebae0a'}
 
 
 def _validate(request,kind):
     w,h,f,fps=(request[x] for x in ('width','height','frame_count','fps'))
-    mod,remainder,alignment=(8,1,64) if kind=='ltx_mlx' else (4,1,32) if kind=='wan_mlx' else (17,5,32)
+    mod,remainder,alignment=(8,1,64) if kind in ('ltx_mlx','ltx25_mlx') else (4,1,32) if kind=='wan_mlx' else (17,5,32)
     if any(type(x) is not int for x in (w,h,f,fps)) or w<=0 or h<=0 or w%alignment or h%alignment or f<=0 or f%mod!=remainder or fps!=24:
         raise ValueError('Invalid frozen temporal or spatial profile')
     if kind=='minimax_h3_mlx' and not 5<=f/fps<=15: raise ValueError('H3 duration is outside the validated runtime window')
@@ -41,6 +42,28 @@ def run_ltx(request,prepared,output,emit):
         pipeline=ltx.PipelineType.DISTILLED,width=request['width'],height=request['height'],
         num_frames=request['frame_count'],fps=request['fps'],seed=request['seed'],output_path=str(output),
         image=prepared.get('inputs',{}).get('first_frame'),audio=True,verbose=True)
+    return dict(width=request['width'],height=request['height'],frame_count=request['frame_count'],fps=request['fps'],
+                seed=request['seed'],audio_mode='native_generated',audio_sample_rate=48000,
+                audio_channels=2,pipeline='distilled')
+
+
+def run_ltx25(request,prepared,output,emit):
+    _validate(request,'ltx25_mlx')
+    from ltx_pipelines_mlx import DistilledPipeline
+    from ltx_pipelines_mlx.utils import media_io
+    # The first frame is round-tripped through x264 like a video frame. The Lightricks reference converts it to
+    # yuv420p first; this port leaves ffmpeg to pick 4:4:4, which the managed x264 (4:2:0 only) cannot encode.
+    run=subprocess.run
+    def run_420(command,*args,**kwargs):
+        if 'libx264' in command and '-pix_fmt' not in command[command.index('libx264'):]:
+            at=command.index('libx264')+1; command=command[:at]+['-pix_fmt','yuv420p']+command[at:]
+        return run(command,*args,**kwargs)
+    media_io.subprocess=types.SimpleNamespace(**{**vars(subprocess),'run':run_420})
+    emit('dispatch'); emit('stage',stage='generating')
+    # The model folder holds the LTX-tuned Gemma 4 (gemma4-12b-ltx-v1/) and the int8 transformer-distilled file.
+    DistilledPipeline(model_dir=prepared['model_path'],low_memory=True).generate_and_save(prompt=request['prompt'],
+        output_path=str(output),height=request['height'],width=request['width'],num_frames=request['frame_count'],
+        frame_rate=request['fps'],seed=request['seed'],image=prepared.get('inputs',{}).get('first_frame'))
     return dict(width=request['width'],height=request['height'],frame_count=request['frame_count'],fps=request['fps'],
                 seed=request['seed'],audio_mode='native_generated',audio_sample_rate=48000,
                 audio_channels=2,pipeline='distilled')
@@ -133,7 +156,7 @@ def main():
         # Measured on M3 Max: without a limit MLX's buffer cache grew a 37 GB tiled Wan VAE decode to a 105 GB
         # footprint (swap growth stopped the job); 4 GiB keeps it at 38 GB with the same tiling and output.
         if importlib.util.find_spec('mlx'): importlib.import_module('mlx.core').set_cache_limit(4<<30)
-        effective={'ltx_mlx':run_ltx,'wan_mlx':run_wan,'minimax_h3_mlx':run_h3}[envelope['provider']](request,prepared,output,emit)
+        effective={'ltx_mlx':run_ltx,'wan_mlx':run_wan,'minimax_h3_mlx':run_h3,'ltx25_mlx':run_ltx25}[envelope['provider']](request,prepared,output,emit)
         if not output.is_file() or output.is_symlink() or output.stat().st_size==0: raise ValueError('Runtime returned no output candidate')
         mlx=sys.modules.get('mlx.core')  # never import MLX only to measure it
         # ru_maxrss is in bytes on macOS.

@@ -19,6 +19,20 @@ class VideoCatalogTests(unittest.TestCase):
                       {'operation':'image_to_video','inputs':[{'input_id':'x','role':'first_frame'}]}):
             with self.subTest(patch=patch), self.assertRaises(GenerationError): p.normalize(dict(a, **patch))
 
+    def test_ltx25_presets_image_to_video_and_heretic_sketch_profile(self):
+        p = self.provider('ltx-2.5-distilled-local')
+        a = p.normalize({'model':'ltx-2.5-distilled-local','prompt':'boat','operation':'image_to_video','output_preset':'hd-landscape',
+                         'audio_mode':'native_generated','inputs':[{'input_id':'x','role':'first_frame'}]})
+        self.assertEqual((a['width'],a['height'],a['frame_count'],a['fps']), (1280,704,121,24))
+        with self.assertRaises(GenerationError): p.normalize(dict(a, frame_count=120))
+        from nativ_video import workers
+        self.assertEqual(workers.RUNTIMES['ltx25_mlx'], p.profile['runtime'])
+        workers._validate(dict(a, audio_mode='native_generated'), 'ltx25_mlx')
+        heretic = next(x for x in profiles() if x['id'] == 'ltx-2.3-distilled-heretic-local')
+        stock = next(x for x in profiles() if x['id'] == 'ltx-2.3-distilled-local')
+        self.assertEqual((heretic['runtime'], heretic['provider']), (stock['runtime'], stock['provider']))
+        self.assertNotEqual(heretic['display_name'], stock['display_name'])
+
     def test_wan_rejects_last_frame_and_native_audio(self):
         p = self.provider('wan2.2-ti2v-5b-q8-local')
         base = {'model':p.profile['id'],'prompt':'boat','operation':'image_to_video','audio_mode':'silent','inputs':[{'input_id':'image','role':'first_frame'}]}

@@ -4,6 +4,9 @@ def build_provider(profile, services):
     if kind=='ltx_mlx':
         from .ltx_mlx import LTXMLXProvider
         return LTXMLXProvider(profile,services)
+    if kind=='ltx25_mlx':
+        from .local import LocalVideoProvider
+        return LocalVideoProvider(profile,services)
     if kind=='wan_mlx':
         from .wan_mlx import WanMLXProvider
         return WanMLXProvider(profile,services)

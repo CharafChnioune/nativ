@@ -3,6 +3,7 @@ import SwiftUI
 
 struct GenerationSetupView: View {
     @ObservedObject var library: GenerationLibraryObserver
+    @ObservedObject private var recommendations = ModelRecommendationStore.shared
     let model: NativModel
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var connections = GenerationConnectionProfiles.shared
@@ -11,7 +12,7 @@ struct GenerationSetupView: View {
     @State private var remoteKey = ""
     @State private var privateHTTP = false
     @State private var addingServer = false
-    @State private var selectedID = ""
+    @State private var selectedID: String
     @State private var enabled = false
     @State private var experimentalEnabled = false
     @State private var licenseAccepted = false
@@ -23,24 +24,30 @@ struct GenerationSetupView: View {
     @State private var secret = ""
     @State private var status: String?
     @State private var busy = false
+    @State private var checking = false
+    @State private var outcome: String?
     @State private var runtimes: [String: GenerationJSONValue] = [:]
+    /// Opens on the model the composer has selected.
+    init(library: GenerationLibraryObserver, model: NativModel, initialProfileID: String = "") {
+        self.library = library; self.model = model; _selectedID = State(initialValue: initialProfileID)
+    }
     private var profile: GenerationProfile? { library.profiles.first { $0.id == selectedID } }
     private var client: NativGenerationClient? { library.connection.map { NativGenerationClient(modality: library.modality, connection: $0) } }
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text("\(library.modality.rawValue.capitalized) providers and runtimes").font(.title2.weight(.semibold))
+                Text(library.modality == .music ? "Music providers and runtimes" : "Video providers and runtimes").font(.title2.weight(.semibold))
                 Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
-            Picker("Nativ server", selection: Binding(get: { connections.selectedID }, set: { id in
+            Picker("Amsi Nativ server", selection: Binding(get: { connections.selectedID }, set: { id in
                 do { try connections.select(id) } catch { status = error.localizedDescription }
             })) { ForEach(connections.profiles) { Text($0.name).tag($0.id) } }
-            DisclosureGroup("Connect a remote Nativ server", isExpanded: $addingServer) {
+            DisclosureGroup("Connect a remote Amsi Nativ server", isExpanded: $addingServer) {
                 VStack(alignment: .leading, spacing: 8) {
                     TextField("Name", text: $remoteName)
                     TextField("https://your-nativ-server", text: $remoteURL)
-                    SecureField("Nativ server API key", text: $remoteKey)
+                    SecureField("Amsi Nativ server API key", text: $remoteKey)
                     Toggle("Allow HTTP to a private development address", isOn: $privateHTTP).font(.caption)
                     Button("Save and connect") {
                         do { try connections.add(name: remoteName, url: remoteURL, apiKey: remoteKey, allowPrivateHTTP: privateHTTP); remoteKey = ""; addingServer = false }
@@ -48,17 +55,26 @@ struct GenerationSetupView: View {
                     }
                 }.padding(.top, 8)
             }
-            if library.connection == nil {
-                Text("Start Nativ's server and configure its API key in Developer settings. Generation endpoints require authentication.")
+            .textSelection(.disabled) // names the disclosure triangle for VoiceOver
+            let blocker = library.connectionBlocker(model: model)
+            Label { Text(blocker ?? readySummary) } icon: {
+                Image(systemName: blocker == nil ? "checkmark.circle" : "exclamationmark.circle").accessibilityHidden(true)
             }
+            .fixedSize(horizontal: false, vertical: true)
             Picker("Profile", selection: $selectedID) {
                 Text("Choose a profile").tag("")
-                ForEach(library.profiles) { profile in Text("\(profile.displayName) · \(profile.deploymentLabel)").tag(profile.id) }
+                ForEach(library.profiles) { profile in Text("\(profile.displayName) · \(profile.deploymentLabel)" + recommendationNote(profile)).tag(profile.id) }
+            }
+            .disabled(library.profiles.isEmpty)
+            if library.modality == .video, let attribution = recommendations.attribution {
+                Link(attribution, destination: ArenaLeaderboard.datasetURL).font(.caption)
+            } else if library.modality == .music, let attribution = recommendations.musicAttribution {
+                Link(attribution, destination: MusicArenaLeaderboard.pageURL).font(.caption)
             }
             if let profile {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("\(profile.readinessLabel) · \(profile.qualification)").font(.headline)
-                    if let reason = profile.unavailableReason { Text(reason).foregroundStyle(.secondary) }
+                    if let reason = profile.localizedUnavailableReason { Text(reason).foregroundStyle(.secondary) }
                     Text("Model: \(profile.model)\nProfile revision: \(profile.profileRevision)").font(.caption).textSelection(.enabled)
                     if let attribution = profile.attribution { Text(attribution).font(.caption) }
                     Toggle("Enable this profile", isOn: $enabled)
@@ -82,12 +98,12 @@ struct GenerationSetupView: View {
                         if let retention = profile.capabilities["provider_storage"]?.stringValue {
                             Text(retention).font(.caption).foregroundStyle(.secondary)
                         }
-                        Text("Anyone with your Nativ server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks.")
+                        Text("Anyone with your Amsi Nativ server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks.")
                             .font(.caption).foregroundStyle(.secondary)
                         TextField("Account identity (required for safe recovery)", text: $accountID)
                         if profile.deployment == "remote_gpu" { TextField("HTTPS endpoint", text: $endpoint) }
                         if connections.selected.kind == .localEmbedded { SecureField("Provider API key · saved in this Mac's Keychain", text: $secret) }
-                        Text("Saving a key requires restarting the embedded server before use. For a remote canonical Nativ server, configure the provider key on that server.").font(.caption).foregroundStyle(.secondary)
+                        Text("Saving a key requires restarting the embedded server before use. For a remote canonical Amsi Nativ server, configure the provider key on that server.").font(.caption).foregroundStyle(.secondary)
                     }
                     HStack {
                         Button("Save configuration") { Task { await save() } }.disabled(busy || client == nil)
@@ -114,11 +130,16 @@ struct GenerationSetupView: View {
                 }
             }
             HStack {
-                Button("Reconnect") { library.reconnect() }
-                Button("Refresh readiness") { Task { await library.refresh(); await load() } }
+                // Disabled while nothing can be reached; the status above names what is missing.
+                Button("Reconnect") { Task { await check { library.reconnect() } } }
+                    .disabled(checking || library.connection == nil).help(blocker ?? "")
+                Button("Refresh readiness") { Task { await check { await library.refresh(); await load() } } }
+                    .disabled(checking || !library.isConnected).help(blocker ?? "")
+                if checking { ProgressView().controlSize(.small) }
                 Spacer()
                 Text("Discovery never loads models or starts paid work.").font(.caption).foregroundStyle(.secondary)
             }
+            if let outcome { Text(outcome).font(.callout).textSelection(.enabled) }
         }
         .textFieldStyle(.roundedBorder).padding(24)
         }
@@ -131,6 +152,39 @@ struct GenerationSetupView: View {
         }
         .onChange(of: library.storeID) { _, _ in selectedID = "" }
         .task(id: selectedID) { await loadConfiguration() }
+    }
+    /// " · Large · Uncensored" for the video profiles the Arena ranking recommends on this Mac, and
+    /// " · Recommended for songs" or "for instrumentals" for music ranked by Music Arena.
+    private func recommendationNote(_ profile: GenerationProfile) -> String {
+        if library.modality == .music {
+            let picks = GenerationWorkspaceModel.recommendedMusicProfiles(
+                library.profiles, modelBytes: library.modelBytes, ratings: recommendations.snapshot?.music
+            )
+            if profile.id == picks.songs { return " · " + String(localized: "Recommended for songs") }
+            if profile.id == picks.instrumental { return " · " + String(localized: "Recommended for instrumentals") }
+            return ""
+        }
+        guard let ratings = recommendations.snapshot?.videoRatings else { return "" }
+        let picks = GenerationWorkspaceModel.recommendedProfiles(library.profiles, modelBytes: library.modelBytes, ratings: ratings)
+        let size = profile.id == picks.large ? String(localized: "Large") : profile.id == picks.small ? String(localized: "Small") : nil
+        guard let size else { return "" }
+        let kind = ModelRecommendationRanking.isUncensored(profile.id + " " + profile.displayName)
+            ? String(localized: "Uncensored") : String(localized: "Original")
+        return " · \(size) · \(kind)"
+    }
+    private var readySummary: String {
+        String(localized: "Connected. Ready models: \(library.profiles.filter { $0.readiness == "ready" }.count) of \(library.profiles.count).")
+    }
+    /// Runs a connection action and reports where it ended, waiting briefly for a reconnect to settle.
+    private func check(_ action: () async -> Void) async {
+        checking = true; outcome = nil
+        defer { checking = false }
+        await action()
+        for _ in 0..<20 where !library.isConnected && library.failureCode == nil {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        let time = Date().formatted(date: .omitted, time: .standard)
+        outcome = String(localized: "Checked at \(time): \(library.connectionBlocker(model: model) ?? readySummary)")
     }
     private func load() async {
         do { runtimes = try await client?.runtimes() ?? [:] } catch { status = error.localizedDescription }
@@ -217,7 +271,7 @@ private struct GenerationRuntimeStatusRow: View {
                         else if let license = license.objectValue { Text(license["name"]?.stringValue ?? license["id"]?.stringValue ?? "Review the pinned component license") }
                     }
                 }.font(.caption).padding(.top, 5)
-            }.font(.caption)
+            }.font(.caption).textSelection(.disabled)
         }
         .padding(12).background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
     }

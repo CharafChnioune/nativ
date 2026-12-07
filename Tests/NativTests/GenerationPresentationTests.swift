@@ -29,6 +29,82 @@ private final class GenerationFixtureProtocol: URLProtocol, @unchecked Sendable 
     override func stopLoading() {}
 }
 
+private final class ConnectionFailureProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var response: (status: Int, code: String)?
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        guard let response = Self.response else {
+            client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost)); return
+        }
+        let body = #"{"error":{"code":"\#(response.code)","message":"Rejected by the fixture.","retryable":false}}"#
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: response.status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8)); client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+private final class DefaultProfileFixtureProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let path = request.url!.path
+        func profile(_ id: String, _ deployment: String, _ readiness: String) -> String {
+            #"{"id":"\#(id)","modality":"music","provider":"p","deployment":"\#(deployment)","profile_revision":"1","display_name":"\#(id)","model":"m","qualification":"experimental","readiness":"\#(readiness)","capabilities":{},"defaults":{}}"#
+        }
+        let body = path.hasSuffix("/info") ? #"{"store_id":"default-store","contract_version":1,"modality":"music","limits":{}}"#
+            : path.hasSuffix("/models") ? #"{"items":["# + [profile("hosted", "hosted", "ready"), profile("heavy-local", "local", "unavailable"), profile("acestep-v15-xl-turbo-local", "local", "unavailable")].joined(separator: ",") + #"],"next_cursor":null}"#
+            : #"{"items":[],"next_cursor":null}"#
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8)); client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+@MainActor
+final class GenerationDefaultProfileTests: XCTestCase {
+    func testALocalModelIsAlwaysPreselectedAndAChoiceIsRemembered() async throws {
+        let key = "nativ.generation.music.profile"
+        UserDefaults.standard.removeObject(forKey: key)
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+        let configuration = URLSessionConfiguration.ephemeral; configuration.protocolClasses = [DefaultProfileFixtureProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = GenerationLibraryObserver(modality: .music, journal: .init(url: directory.appendingPathComponent("intents.json")), outbox: .init(url: directory.appendingPathComponent("outbox.json")), makeClient: { NativGenerationClient(modality: $0, connection: $1, session: session) })
+        library.connect(.init(baseURL: URL(string: "https://defaults.invalid")!, apiKey: "fixture"))
+        defer { library.connect(nil) }
+        for _ in 0..<1_000 { if !library.profiles.isEmpty { break }; try await Task.sleep(for: .milliseconds(2)) }
+        let first = MusicGenerationViewModel(library: library, playback: .init(audio: .init()))
+        first.applyInitialProfile()
+        XCTAssertEqual(first.profile?.id, "acestep-v15-xl-turbo-local", "A ready hosted model is never chosen for the user")
+        first.selectProfile("heavy-local")
+        let second = MusicGenerationViewModel(library: library, playback: .init(audio: .init()))
+        second.applyInitialProfile()
+        XCTAssertEqual(second.profile?.id, "heavy-local")
+    }
+}
+
+@MainActor
+final class GenerationConnectionFailureTests: XCTestCase {
+    func testFailuresKeepWhyTheLibraryIsNotConnected() async throws {
+        let configuration = URLSessionConfiguration.ephemeral; configuration.protocolClasses = [ConnectionFailureProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory); ConnectionFailureProtocol.response = nil }
+        for (response, expected) in [((401, "unauthorized"), "unauthorized"), ((503, "authentication_required"), "authentication_required"), (nil, "unreachable")] as [((Int, String)?, String)] {
+            ConnectionFailureProtocol.response = response.map { (status: $0.0, code: $0.1) }
+            let library = GenerationLibraryObserver(modality: .music, journal: .init(url: directory.appendingPathComponent("intents.json")), outbox: .init(url: directory.appendingPathComponent("outbox.json")), makeClient: { NativGenerationClient(modality: $0, connection: $1, session: session) })
+            library.connect(.init(baseURL: URL(string: "https://failure.invalid")!, apiKey: "fixture"))
+            for _ in 0..<500 where library.failureCode == nil { try await Task.sleep(for: .milliseconds(2)) }
+            XCTAssertEqual(library.failureCode, expected)
+            XCTAssertFalse(library.isConnected)
+            library.connect(nil)
+            XCTAssertNil(library.failureCode, "A new connection starts without the old failure")
+        }
+    }
+}
+
 @MainActor
 final class MusicPresentationStateTests: XCTestCase {
     private final class HintFixtureProtocol: URLProtocol, @unchecked Sendable {

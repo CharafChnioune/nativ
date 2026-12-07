@@ -4,6 +4,8 @@ import SwiftUI
 
 struct GenerationComposer: View {
     @ObservedObject var viewModel: GenerationWorkspaceModel
+    /// Why Generate is unavailable, named with its next step.
+    let blocker: String?
     let onSetup: () -> Void
     @State private var advanced = false
     var body: some View {
@@ -18,7 +20,7 @@ struct GenerationComposer: View {
                     Divider()
                     Button("Manage providers and runtimes…", action: onSetup)
                 } label: {
-                    Text(viewModel.profile?.displayName ?? "Choose a model").lineLimit(1)
+                    Text(viewModel.profile?.displayName ?? String(localized: "Choose a model")).lineLimit(1)
                 }
                 Spacer()
                 if let profile = viewModel.profile { Text(profile.deploymentLabel).font(.caption).foregroundStyle(.secondary) }
@@ -31,10 +33,15 @@ struct GenerationComposer: View {
                 Toggle("Send this request\(viewModel.firstFrame == nil ? "" : " and reference images") to \(profile.deploymentLabel). Account charges may apply.", isOn: $viewModel.allowRemote)
                     .font(.caption)
             }
-            DisclosureGroup("Advanced", isExpanded: $advanced) { advancedControls.padding(.top, 8) }.font(.caption)
+            // Selectable label text leaves the disclosure triangle without a name for VoiceOver.
+            DisclosureGroup("Advanced", isExpanded: $advanced) { advancedControls.padding(.top, 8) }
+                .font(.caption).textSelection(.disabled)
             HStack {
-                if let profile = viewModel.profile, profile.readiness != "ready" {
-                    Button(profile.readinessLabel, action: onSetup).font(.caption)
+                // The composer stays on screen, so the reason Generate is unavailable is always findable.
+                if let blocker {
+                    Label { Text(blocker) } icon: { Image(systemName: "exclamationmark.circle").accessibilityHidden(true) }
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Button("Set up models and providers…", action: onSetup).font(.caption)
                 }
                 Spacer()
                 Button { Task { await viewModel.submit() } } label: {
@@ -88,14 +95,14 @@ struct GenerationComposer: View {
             }
             if viewModel.operation == "image_to_video" {
                 HStack(spacing: 10) {
-                    reference(viewModel.firstFrame, label: "First frame", last: false)
-                    if viewModel.profile?.stringList("input_roles").contains("last_frame") == true { reference(viewModel.lastFrame, label: "Last frame", last: true) }
+                    reference(viewModel.firstFrame, label: String(localized: "First frame"), last: false)
+                    if viewModel.profile?.stringList("input_roles").contains("last_frame") == true { reference(viewModel.lastFrame, label: String(localized: "Last frame"), last: true) }
                     Picker("Image fit", selection: $viewModel.fitPolicy) {
                         Text("Contain · black background").tag("contain")
                         Text("Crop · centered fill").tag("crop")
                     }.font(.caption)
                 }
-                Text("Prepare References uploads a private snapshot to your Nativ server and shows its exact provider-bound preview. Contain preserves the full image with black padding; Crop fills the frame with a centered crop. Neither stretches the image.")
+                Text("Prepare References uploads a private snapshot to your Amsi Nativ server and shows its exact provider-bound preview. Contain preserves the full image with black padding; Crop fills the frame with a centered crop. Neither stretches the image.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button(viewModel.isPreparingReferences ? "Preparing…" : viewModel.referencesArePrepared ? "Prepare References Again" : "Prepare References") {
@@ -118,16 +125,23 @@ struct GenerationComposer: View {
                 if let url {
                     GenerationInputPreview(url: viewModel.preparedReferences[last ? "last_frame" : "first_frame"]?.previewURL ?? url, aspect: previewAspect)
                 } else { Image(systemName: "photo.badge.plus").frame(width: 80, height: 60) }
-                Text(viewModel.preparedReferences[last ? "last_frame" : "first_frame"] == nil ? label : label + " · Canonical").font(.caption)
+                Text(viewModel.preparedReferences[last ? "last_frame" : "first_frame"] == nil ? label : String(localized: "\(label) · Canonical")).font(.caption)
             }
         }.buttonStyle(.bordered)
     }
     @ViewBuilder private var advancedControls: some View {
+        if viewModel.profile == nil {
+            Text(viewModel.modality == .music
+                 ? "Choose a model in the menu above to see the options it supports, such as duration, seed or tempo."
+                 : "Choose a model in the menu above to see the options it supports, such as duration or seed.")
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
         if let profile = viewModel.profile {
             if viewModel.modality == .music, let duration = profile.capabilities["duration"]?.objectValue, duration["semantics"]?.stringValue != "prompt_only" {
                 HStack {
-                    Text("Duration \(duration["semantics"]?.stringValue ?? "target")")
+                    Text(duration["semantics"]?.stringValue == "exact" ? "Exact duration" : duration["semantics"]?.stringValue == "ceiling" ? "Maximum duration" : "Target duration")
                     TextField("Seconds", value: $viewModel.duration, format: .number).frame(width: 72)
+                        .accessibilityLabel("Duration in seconds")
                     Text("seconds")
                 }
             } else if viewModel.modality == .video, profile.defaults["duration"] != nil {
@@ -136,19 +150,19 @@ struct GenerationComposer: View {
                         ForEach(viewModel.availableDurations, id: \.self) { seconds in Text("\(seconds) seconds").tag(seconds) }
                     }
                 } else {
-                    HStack { Text("Duration"); TextField("Seconds", value: $viewModel.duration, format: .number).frame(width: 72); Text("seconds") }
+                    HStack { Text("Duration"); TextField("Seconds", value: $viewModel.duration, format: .number).frame(width: 72).accessibilityLabel("Duration in seconds"); Text("seconds") }
                 }
             }
             if profile.capabilities["seed"]?.boolValue == true {
-                HStack { Text("Seed"); TextField("Random", text: $viewModel.seedText).frame(width: 140) }
+                HStack { Text("Seed"); TextField("Random", text: $viewModel.seedText).frame(width: 140).accessibilityLabel("Seed") }
             }
             if viewModel.modality == .music {
                 let options = profile.stringList("options")
                 if options.contains("bpm") {
-                    HStack { Text("Tempo hint"); TextField("Automatic", text: $viewModel.bpmText).frame(width: 90); Text("BPM · 30–300") }
+                    HStack { Text("Tempo hint"); TextField("Automatic", text: $viewModel.bpmText).frame(width: 90).accessibilityLabel("Tempo hint in BPM"); Text("BPM · 30–300") }
                 }
                 if options.contains("key") {
-                    HStack { Text("Key hint"); TextField("Automatic · e.g. C major", text: $viewModel.musicalKey) }
+                    HStack { Text("Key hint"); TextField("Automatic · e.g. C major", text: $viewModel.musicalKey).accessibilityLabel("Key hint") }
                 }
                 if options.contains("time_signature") {
                     Picker("Time signature hint", selection: $viewModel.timeSignature) {

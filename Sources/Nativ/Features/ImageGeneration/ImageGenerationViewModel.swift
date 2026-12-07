@@ -23,6 +23,7 @@ enum SessionModelKind: String, Codable, Equatable, Sendable {
 }
 
 struct ImageRequestSettings: Equatable, Codable, Sendable {
+    static let countRange = 1...10
     var count = 1
     var width = 512
     var height = 512
@@ -30,6 +31,7 @@ struct ImageRequestSettings: Equatable, Codable, Sendable {
     var steps: Int?
     var guidance: Double?
     var seedText = ""
+    var clampedCount: Int { min(max(count, Self.countRange.lowerBound), Self.countRange.upperBound) }
 }
 
 struct ImageGenerationExecutor {
@@ -409,7 +411,7 @@ final class ImageGenerationViewModel: ObservableObject {
         appModel.clearModelLoadFailure(for: requestModelID)
 
         var settings = requestSettings
-        settings.count = min(max(settings.count, 1), 10)
+        settings.count = settings.clampedCount
         settings.width = boundedRoundedDimension(settings.width, upperLimit: maxRequestDimension)
         settings.height = boundedRoundedDimension(settings.height, upperLimit: maxRequestDimension)
         settings.steps = settings.steps.map { min(max($0, 1), 1_000) }

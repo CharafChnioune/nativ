@@ -29,19 +29,22 @@ struct GenerationWorkspaceView: View {
                 .frame(maxWidth: 860).padding(.horizontal, 32).padding(.vertical, 24)
                 .frame(maxWidth: .infinity)
             }
-            if let error = viewModel.errorMessage ?? library.errorMessage {
+            // Connection failures are named by the composer's blocker instead.
+            if let error = viewModel.errorMessage ?? (library.isConnected ? library.errorMessage : nil) {
                 Label(error, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
                     .textSelection(.enabled).padding(.horizontal, 32).padding(.bottom, 10)
             }
-            GenerationComposer(viewModel: viewModel, onSetup: { showsSetup = true })
+            GenerationComposer(viewModel: viewModel, blocker: library.blocker(model: model, profile: viewModel.profile), onSetup: { showsSetup = true })
                 .frame(maxWidth: 680).padding(.horizontal, 32).padding(.bottom, 18)
                 .frame(maxWidth: .infinity)
             GenerationCompactPlayer(playback: viewModel.playback)
         }
         .background(Color.nativMainContentBackground)
         .task(id: connections.connection(using: model)) { if connectsOnAppear { library.connect(connections.connection(using: model), profileID: connections.selectedID) } }
-        .onChange(of: library.profiles.map(\.id)) { _, _ in viewModel.applyInitialProfile() }
-        .sheet(isPresented: $showsSetup) { GenerationSetupView(library: library, model: model) }
+        // Video and music profiles are ranked by Arena and Music Arena; the saved ranking is refreshed at most daily.
+        .task { await ModelRecommendationStore.shared.refreshIfNeeded(token: model.effectiveHuggingFaceToken) }
+        .onChange(of: library.profiles.map(\.id), initial: true) { _, _ in viewModel.applyInitialProfile() }
+        .sheet(isPresented: $showsSetup) { GenerationSetupView(library: library, model: model, initialProfileID: viewModel.profile?.id ?? "") }
         .alert("Rename session", isPresented: $renamingSession) {
             TextField("Title", text: $sessionTitle)
             Button("Save") {
@@ -76,16 +79,19 @@ struct GenerationWorkspaceView: View {
             Button { showsSetup = true } label: { Image(systemName: "slider.horizontal.3") }.help("Providers and runtimes")
         }
         .buttonStyle(.plain).padding(.horizontal, 32).frame(height: 54)
+        // Keeps the controls below the window drag strip, which takes clicks in the top 30 points.
+        // 16 = ControlPanelLayout.detailHeaderTopInset; that helper is not in the test target, which compiles this file.
+        .padding(.top, 16)
     }
     private var emptyState: some View {
         VStack(spacing: 14) {
             Image(systemName: viewModel.modality == .music ? "waveform" : "film")
                 .font(.system(size: 44, weight: .light)).foregroundStyle(.secondary)
             Text(viewModel.modality == .music ? "Create with Music" : "Create with Video").font(.headline)
-            Text(library.storeID == nil ? "Start the server and configure its API key to connect to your media library." : "Choose a model and describe what you want to create. Generation continues while the server remains running.")
-                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
-            if library.profiles.allSatisfy({ $0.readiness != "ready" }) {
-                Button("Set up models and providers…") { showsSetup = true }.buttonStyle(.bordered)
+            // While something blocks generation, the composer names it with its next step.
+            if library.blocker(model: model, profile: viewModel.profile) == nil {
+                Text("Choose a model and describe what you want to create. Generation continues while the server remains running.")
+                    .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
             }
         }
     }
