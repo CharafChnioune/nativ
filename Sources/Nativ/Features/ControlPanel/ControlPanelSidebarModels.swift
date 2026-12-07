@@ -160,7 +160,8 @@ struct ControlPanelRecentSession: Identifiable, Equatable {
 
     init(chat session: ChatSessionSummary) {
         id = .chat(session.id)
-        title = session.title
+        // The stored title of an untouched chat stays English; only that default is translated, never a real title.
+        title = session.title == ChatSession.newChatTitle ? String(localized: "New chat") : session.title
         createdAt = session.createdAt
         updatedAt = session.updatedAt
         pinned = session.isPinned

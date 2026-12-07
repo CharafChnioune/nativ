@@ -219,17 +219,17 @@ private enum LaunchSplashFeature: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .tabs: "Open a tab beside the chat"
-        case .annotate: "Point at what you mean"
-        case .worktrees: "Give each chat its own branch"
+        case .tabs: String(localized: "Open a tab beside the chat")
+        case .annotate: String(localized: "Point at what you mean")
+        case .worktrees: String(localized: "Give each chat its own branch")
         }
     }
 
     var detail: String {
         switch self {
-        case .tabs: "Browse a site, edit a doc or code, or run commands. Tabs are saved with the chat and survive restarts."
-        case .annotate: "Click Annotate, then any element on the page. It’s attached to your message, with the details the model needs."
-        case .worktrees: "Pick Worktree for a project chat. Close it and the work stays; delete it and a snapshot is kept for recovery."
+        case .tabs: String(localized: "Browse a site, edit a doc or code, or run commands. Tabs are saved with the chat and survive restarts.")
+        case .annotate: String(localized: "Click Annotate, then any element on the page. It’s attached to your message, with the details the model needs.")
+        case .worktrees: String(localized: "Pick Worktree for a project chat. Close it and the work stays; delete it and a snapshot is kept for recovery.")
         }
     }
 

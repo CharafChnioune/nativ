@@ -43,15 +43,15 @@ final class SoftwareUpdater: NSObject, ObservableObject, SPUUpdaterDelegate {
 
     var channelDescription: String {
         guard isConfigured else {
-            return "Fork updates are unavailable until this build has its own update feeds and signing key."
+            return String(localized: "Fork updates are unavailable until this build has its own update feeds and signing key.")
         }
         if !canChangeChannel {
-            return "Finish checking for updates before changing this setting."
+            return String(localized: "Finish checking for updates before changing this setting.")
         }
         if ReleaseVersion(installedVersion)?.candidate != nil && channel == .stable {
-            return "You’ll stay on this beta update until a new update is available."
+            return String(localized: "You’ll stay on this beta update until a new update is available.")
         }
-        return "Try new features early to provide feedback. Beta updates may have known issues."
+        return String(localized: "Try new features early to provide feedback. Beta updates may have known issues.")
     }
 
     var updater: SPUUpdater {

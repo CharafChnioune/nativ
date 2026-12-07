@@ -466,8 +466,8 @@ final class NativModel: ChatModelSwitchingSurface {
                 ?? languageModelID
             setModelLoadFailure(
                 modelID: languageModelID,
-                message: "The model is not supported and is not loaded.",
-                title: "Could not load \(modelName)",
+                message: String(localized: "The model is not supported and is not loaded."),
+                title: String(localized: "Could not load \(modelName)"),
                 logMessage: "\(languageModelID) is not a text-generation model — "
                     + "starting the server without pre-loading it. "
                     + "Choose a language model to load one."
@@ -547,7 +547,7 @@ final class NativModel: ChatModelSwitchingSurface {
         explicitServerStopTask = Task { [weak self] in
             guard let self else { return }
             defer { explicitServerStopTask = nil }
-            guard await generationStopPreflight("Stop Server"), self.generationConnection() == connection else { return }
+            guard await generationStopPreflight(String(localized: "Stop Server")), self.generationConnection() == connection else { return }
             self.stopServer(preserveSessionStats: preserveSessionStats, reason: .stopRequest)
         }
     }
@@ -606,7 +606,7 @@ final class NativModel: ChatModelSwitchingSurface {
             explicitServerStopTask = Task { [weak self] in
                 guard let self else { return }
                 defer { explicitServerStopTask = nil }
-                guard await generationStopPreflight("Restart Server"), self.generationConnection() == connection else { return }
+                guard await generationStopPreflight(String(localized: "Restart Server")), self.generationConnection() == connection else { return }
                 self.stopServer(preserveSessionStats: false, reason: .configurationRestart)
                 guard !server.isRunning else { return }
                 startServer()
@@ -781,7 +781,7 @@ final class NativModel: ChatModelSwitchingSurface {
             }
 
             if self.server.isRunning {
-                if let preflight = self.generationStopPreflight, !(await preflight("Switch Model")) {
+                if let preflight = self.generationStopPreflight, !(await preflight(String(localized: "Switch Model"))) {
                     self.modelSwitchInProgress = false; self.modelSwitchTargetID = nil
                     self.modelSwitchWatchdog?.cancel(); self.modelSwitchWatchdog = nil
                     self.notifyMenuStateChanged()

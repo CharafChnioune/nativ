@@ -36,7 +36,7 @@ private final class ModelMenuIconView: NSView {
             let configuration = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
             imageView.image = NSImage(
                 systemSymbolName: "cube.transparent.fill",
-                accessibilityDescription: "Unknown model provider"
+                accessibilityDescription: String(localized: "Unknown model provider")
             )?.withSymbolConfiguration(configuration)
         }
         imageView.imageScaling = .scaleProportionallyDown
@@ -207,7 +207,7 @@ private final class ModelMenuRowView: NSView {
         let selectedImage = NSImageView()
         selectedImage.image =
             isSelected
-            ? NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: "Loaded")
+            ? NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: String(localized: "Loaded"))
             : nil
         selectedImage.contentTintColor = .controlAccentColor
         selectedImage.imageScaling = .scaleProportionallyDown
@@ -746,7 +746,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             let message =
                 modelScanInProgress
                 ? String(localized: "Scanning for local models…")
-                : modelScanError
+                : modelScanError?.uiLocalized
                     ?? (localModels.isEmpty
                         ? String(localized: "No local models found")
                         : String(localized: "No language models found"))
@@ -1019,7 +1019,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private func makeAlignedStatsItem(label: String, value: String, tooltip: String?) -> NSMenuItem
     {
         // The issue report reads the same labels in English, so they are translated here, where they are shown.
-        let label = label.uiLocalized, tooltip = tooltip?.uiLocalized
+        let label = label.uiLocalized, value = value.uiLocalized, tooltip = tooltip?.uiLocalized
         let item = NSMenuItem(title: "\(label): \(value)", action: nil, keyEquivalent: "")
         item.isEnabled = false
         item.toolTip = tooltip

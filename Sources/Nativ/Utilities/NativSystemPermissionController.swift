@@ -129,22 +129,22 @@ enum NativPermission: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .microphone:
-            "Microphone"
+            String(localized: "Microphone")
         case .accessibility:
-            "Accessibility"
+            String(localized: "Accessibility")
         case .screenRecording:
-            "Screen Recording"
+            String(localized: "Screen Recording")
         }
     }
 
     var summary: String {
         switch self {
         case .microphone:
-            "Record your voice for dictation, voice notes, and meeting capture."
+            String(localized: "Record your voice for dictation, voice notes, and meeting capture.")
         case .accessibility:
-            "Trigger the global dictation shortcut, insert transcripts at your cursor, and, if enabled, read participant names from your meeting window."
+            String(localized: "Trigger the global dictation shortcut, insert transcripts at your cursor, and, if enabled, read participant names from your meeting window.")
         case .screenRecording:
-            "Capture system audio, attach screenshots to a chat, and, if enabled, read participant names from the meeting window on screen."
+            String(localized: "Capture system audio, attach screenshots to a chat, and, if enabled, read participant names from the meeting window on screen.")
         }
     }
 
@@ -193,11 +193,11 @@ final class NativPermissionStore: ObservableObject {
     func actionTitle(for permission: NativPermission) -> String {
         switch status(for: permission) {
         case .granted:
-            "Granted"
+            String(localized: "Granted")
         case .notRequested:
-            pendingPermission == permission ? "Requesting…" : "Allow"
+            pendingPermission == permission ? String(localized: "Requesting…") : String(localized: "Allow")
         case .needsAttention:
-            "Open Settings"
+            String(localized: "Open Settings")
         }
     }
 

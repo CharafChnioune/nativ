@@ -199,15 +199,15 @@ enum ModelPreloadSlot: String, CaseIterable, Identifiable, Sendable {
     var displayName: String {
         switch self {
         case .language:
-            "Language"
+            String(localized: "Language")
         case .imageGeneration:
-            "Image Generation"
+            String(localized: "Image Generation")
         case .textToSpeech:
-            "Text-to-Speech"
+            String(localized: "Text-to-Speech")
         case .speechToText:
-            "Speech-to-Text"
+            String(localized: "Speech-to-Text")
         case .embeddings:
-            "Embeddings"
+            String(localized: "Embeddings")
         }
     }
 
@@ -246,18 +246,12 @@ struct ModelPreloadMemoryWarning: Equatable, Identifiable, Sendable {
         let estimated = Self.byteCount(estimatedWorkingSetBytes)
         let budget = Self.byteCount(memoryBudgetBytes)
         let total = Self.byteCount(totalMemoryBytes)
-        let existingKinds = Self.joinedList(existingSlots.map(\.displayName))
-        let existingDescription =
-            existingSlots.count == 1
-            ? "the selected \(existingKinds) model"
-            : "the selected \(existingKinds) models"
-
+        let existingKinds = existingSlots.map(\.displayName).formatted(.list(type: .and))
         let selectionDescription =
-            "Loading \(candidateName) for \(candidateSlot.displayName) alongside "
-            + "\(existingDescription) is estimated to require \(estimated)."
-        let budgetDescription =
-            "That exceeds this Mac’s \(budget) usable unified-memory budget "
-            + "(\(total) total), which reserves memory for KV cache and runtime headroom."
+            existingSlots.count == 1
+            ? String(localized: "Loading \(candidateName) for \(candidateSlot.displayName) alongside the selected \(existingKinds) model is estimated to require \(estimated).")
+            : String(localized: "Loading \(candidateName) for \(candidateSlot.displayName) alongside the selected \(existingKinds) models is estimated to require \(estimated).")
+        let budgetDescription = String(localized: "That exceeds this Mac’s \(budget) usable unified-memory budget (\(total) total), which reserves memory for KV cache and runtime headroom.")
         return "\(selectionDescription) \(budgetDescription)"
     }
 
@@ -314,19 +308,6 @@ struct ModelPreloadMemoryWarning: Equatable, Identifiable, Sendable {
             fromByteCount: Int64(clamping: bytes),
             countStyle: .memory
         )
-    }
-
-    private static func joinedList(_ values: [String]) -> String {
-        switch values.count {
-        case 0:
-            ""
-        case 1:
-            values[0]
-        case 2:
-            values.joined(separator: " and ")
-        default:
-            values.dropLast().joined(separator: ", ") + ", and " + (values.last ?? "")
-        }
     }
 }
 
@@ -392,16 +373,16 @@ struct NativPersonalization: Codable, Equatable {
 
         var description: String {
             switch self {
-            case .default: "Natural and balanced"
-            case .concise: "Short and direct"
-            case .friendly: "Warm and conversational"
-            case .professional: "Polished and precise"
-            case .detailed: "Thorough explanations"
+            case .default: String(localized: "Natural and balanced")
+            case .concise: String(localized: "Short and direct")
+            case .friendly: String(localized: "Warm and conversational")
+            case .professional: String(localized: "Polished and precise")
+            case .detailed: String(localized: "Thorough explanations")
             }
         }
 
         var pickerLabel: String {
-            self == .default ? title : description
+            self == .default ? title.uiLocalized : description
         }
 
         var systemPrompt: String {
@@ -452,14 +433,14 @@ struct NativPersonalization: Codable, Equatable {
 
         var description: String {
             switch self {
-            case .none: "No added emojis"
-            case .default: "Model default"
-            case .more: "More expressive"
+            case .none: String(localized: "No added emojis")
+            case .default: String(localized: "Model default")
+            case .more: String(localized: "More expressive")
             }
         }
 
         var pickerLabel: String {
-            self == .default ? title : description
+            self == .default ? title.uiLocalized : description
         }
 
         var systemPrompt: String {
@@ -491,14 +472,14 @@ struct NativPersonalization: Codable, Equatable {
 
         var description: String {
             switch self {
-            case .minimal: "Mostly plain text"
-            case .default: "Model default"
-            case .structured: "More headings and lists"
+            case .minimal: String(localized: "Mostly plain text")
+            case .default: String(localized: "Model default")
+            case .structured: String(localized: "More headings and lists")
             }
         }
 
         var pickerLabel: String {
-            self == .default ? title : description
+            self == .default ? title.uiLocalized : description
         }
 
         var systemPrompt: String {
@@ -1657,16 +1638,16 @@ struct NativSettings: Codable, Equatable {
             return nil
         }
         guard let data = structuredOutputSchema.data(using: .utf8) else {
-            return "Schema must be valid UTF-8 JSON."
+            return String(localized: "Schema must be valid UTF-8 JSON.")
         }
         do {
             let value = try JSONSerialization.jsonObject(with: data)
             guard value is [String: Any] else {
-                return "Schema must be a JSON object."
+                return String(localized: "Schema must be a JSON object.")
             }
             return nil
         } catch {
-            return "Schema is not valid JSON."
+            return String(localized: "Schema is not valid JSON.")
         }
     }
 

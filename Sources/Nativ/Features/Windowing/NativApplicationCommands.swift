@@ -11,12 +11,12 @@ struct NativApplicationCommands: Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About Amsi Nativ") {
                 let info = Bundle.main.infoDictionary ?? [:]
-                let upstream = info["NativUpstreamSHA"] as? String ?? "Unavailable"
+                let upstream = info["NativUpstreamSHA"] as? String ?? String(localized: "Unavailable")
                 let revision = info["NativForkRevision"] as? String ?? "development"
                 NSApplication.shared.orderFrontStandardAboutPanel(options: [
                     .applicationName: "Amsi Nativ",
                     .credits: NSAttributedString(string:
-                        "\(NativBuildIdentity.repository)\nBased on Neywa-Labs/nativ. This is an independent fork.\nUpstream: \(upstream)\nFork revision: \(revision)\nMIT notices and model/component licenses are retained in this build.")
+                        String(localized: "\(NativBuildIdentity.repository)\nBased on Neywa-Labs/nativ. This is an independent fork.\nUpstream: \(upstream)\nFork revision: \(revision)\nMIT notices and model/component licenses are retained in this build."))
                 ])
             }
         }
