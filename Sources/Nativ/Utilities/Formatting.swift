@@ -515,3 +515,8 @@ struct NativAllTimeStats: Codable, Sendable {
             .appendingPathComponent("NativStats.plist")
     }
 }
+
+extension String {
+    /// Catalog translation of text that reaches the UI as data (enum raw value, manifest title, server status).
+    var uiLocalized: String { Bundle.main.localizedString(forKey: self, value: self, table: nil) }
+}

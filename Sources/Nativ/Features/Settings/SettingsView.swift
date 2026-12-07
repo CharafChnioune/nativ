@@ -439,7 +439,7 @@ struct SettingsView: View {
                 
                 if !description.isEmpty {
                     // Descriptions arrive as plain strings; known ones are translated in the String Catalog.
-                    Text(verbatim: Bundle.main.localizedString(forKey: description, value: description, table: nil))
+                    Text(verbatim: description.uiLocalized)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }

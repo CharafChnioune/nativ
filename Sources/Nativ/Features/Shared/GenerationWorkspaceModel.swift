@@ -336,5 +336,5 @@ extension GenerationProfile {
         }
     }
     /// The server words its reasons in English; known ones are translated in the String Catalog.
-    var localizedUnavailableReason: String? { unavailableReason.map { Bundle.main.localizedString(forKey: $0, value: $0, table: nil) } }
+    var localizedUnavailableReason: String? { unavailableReason.map(\.uiLocalized) }
 }

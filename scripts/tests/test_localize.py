@@ -38,6 +38,32 @@ class LocalizeTests(unittest.TestCase):
         data = catalog(Save={})
         self.assertEqual(localize.apply(data, {"Save": "  "}, "nl"), ["Save"])
 
+    def test_apply_writes_plural_forms_that_keep_the_number(self):
+        data = catalog(**{"%lld models": {}, "%lld tools": {}, "%lld chats": {}})
+        rejected = localize.apply(data, {
+            "%lld models": {"one": "%lld model", "other": "%lld modellen"},
+            "%lld tools": {"one": "één tool", "other": "%lld tools"},   # a form without the number would crash
+            "%lld chats": {"one": "%lld chat"},                         # every language needs "other"
+        }, "nl")
+        self.assertEqual(sorted(rejected), ["%lld chats", "%lld tools"])
+        plural = data["strings"]["%lld models"]["localizations"]["nl"]["variations"]["plural"]
+        self.assertEqual(plural["one"]["stringUnit"], {"state": "translated", "value": "%lld model"})
+        self.assertEqual(plural["other"]["stringUnit"]["value"], "%lld modellen")
+        self.assertTrue(localize.is_translated(data["strings"]["%lld models"], "nl"))
+
+    def test_add_creates_manual_keys_and_never_changes_an_existing_key(self):
+        done = {"localizations": {"nl": {"stringUnit": {"state": "translated", "value": "Openen"}}}}
+        data = catalog(Open=dict(done))
+        rejected, present = localize.add(data, {"Open": "Open", "Chats": "Chats", "Used %@": "Gebruikt"}, "nl")
+        self.assertEqual((rejected, present), (["Used %@"], ["Open"]))
+        self.assertEqual(data["strings"]["Open"], done)
+        self.assertEqual(data["strings"]["Chats"]["extractionState"], "manual")
+        self.assertTrue(localize.is_translated(data["strings"]["Chats"], "nl"))
+        self.assertNotIn("Used %@", data["strings"], "a rejected key is not left behind untranslated")
+
+    def test_the_catalog_has_no_untranslated_text(self):
+        self.assertEqual(localize.missing(localize.load(), "nl"), {})
+
 
 if __name__ == "__main__":
     unittest.main()
