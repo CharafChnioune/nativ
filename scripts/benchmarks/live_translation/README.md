@@ -59,8 +59,8 @@ unqualified provider as default from this matrix.
 
 ## Production prompt and guard contract
 
-New managed-cascade measurements call the actual Swift implementation, rather than
-copying its instructions into Python. Build this small driver after the Kit tests:
+Measurements call the actual Swift implementation, rather than copying its
+instructions into Python. Build this small driver after the Kit tests:
 
 ```sh
 swift test --jobs 2
@@ -68,16 +68,15 @@ swiftc -I .build/out/Products/Debug -L .build/out/Products/Debug \
   -lNativTranslationKit -framework NaturalLanguage \
   scripts/benchmarks/live_translation/translation_contract.swift \
   -o build/translation-contract
-python3 scripts/benchmarks/live_translation/managed_cascade_probe.py \
-  --contract build/translation-contract --output build/translation-cascade/managed-recheck
 ```
 
 The `.build/out` location above is the Xcode-backed SwiftPM layout used on the
 reference Mac; use your SwiftPM products directory if different. The report records
-the driver hash and actual prompt. A production content-guard rejection stops
-before TTS and is a failed turn, never a corrected or qualified translation. The
-original stored evidence predates this contract-driver option and retains its
-original instructions and result. Run model probes serially, without Xcode builds.
+the driver hash and actual prompt. A production content-guard rejection is a failed
+turn, never a corrected or qualified translation. The stored cascade evidence
+(`cascade-evidence.json`, `managed-cascade-evidence.json`) dates from the cascade
+route, which the app no longer has; its probe script was removed with it. Run model
+probes serially, without Xcode builds.
 
 For an updated Omni comparison with the same production prompt and the completed
 text language check used before two-pass TTS, pass `--contract build/translation-contract`

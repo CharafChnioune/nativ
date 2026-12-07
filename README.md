@@ -38,7 +38,11 @@
 
 Full feature and contributor documentation lives in **[`Docs/`](Docs/README.md)** — start there for
 [Chat](Docs/features/chat.md), [Models](Docs/features/models.md), [Voice](Docs/features/voice.md),
-[Scheduled tasks](Docs/features/routines.md), [Integrations](Docs/features/integrations.md), and the
+[Scheduled tasks](Docs/features/routines.md), [Integrations](Docs/features/integrations.md),
+[Knowledge](Docs/features/knowledge.md), [Live Translate](Docs/features/live-translation.md),
+[Music](Docs/features/music.md), [Video](Docs/features/video.md),
+[speaker names](Docs/features/meeting-speaker-names.md), [meeting actions](Docs/features/meeting-actions.md),
+[Cluster](Docs/features/cluster.md), [system history](Docs/features/system-history.md), and the
 [Developer](Docs/features/developer.md) reference, plus guides for
 [extensions](Docs/extending/extensions.md), [kits](Docs/extending/kits.md), and the
 [MCP catalog](Docs/extending/mcp-catalog.md).

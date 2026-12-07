@@ -17,6 +17,14 @@ For running Nativ, building from source, and the project layout, see the
 | [Scheduled](features/routines.md) | Saved prompts that run on a schedule with task-specific capabilities. |
 | [Integrations](features/integrations.md) | Serving local models over OpenAI- and Anthropic-compatible APIs, MCP host usage, and per-tool coding-agent and editor setup. |
 | [Developer](features/developer.md) | Server host and port, local API endpoints, logs, performance analytics, and the system monitor. |
+| [Knowledge](features/knowledge.md) | Search in your own files from a chat: large attachments, scanned PDFs, audio and video, and libraries of files, folders, web pages and recordings. |
+| [Live Translate](features/live-translation.md) | Interpreting a conversation between two people with an omni model: speech in, speech and captions out. |
+| [Music](features/music.md) | Music generation: the provider catalog, runtimes, jobs and playback. |
+| [Video](features/video.md) | Video generation on the same generation service: providers, inputs, jobs and validation. |
+| [Automatic speaker names](features/meeting-speaker-names.md) | Where meeting recordings get the names of their speakers from, and how voices are remembered. |
+| [Meeting actions](features/meeting-actions.md) | The action and decision list that follows a series of meetings. |
+| [Cluster](features/cluster.md) | One chat model split across several Macs over Tailscale. |
+| [System history](features/system-history.md) | The local, bounded history of hardware readings for troubleshooting. |
 
 ## Extending Nativ
 

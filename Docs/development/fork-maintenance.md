@@ -47,37 +47,11 @@ GitHub disables workflows on forks and schedules after long inactivity.
 contains the current main base, runs all Python tests, all TranslationKit SwiftPM
 tests, the native app build and all configured XCTest classes. The aggregate gate
 runs with `always()` and rejects missing, skipped, cancelled, failed or stale
-jobs. Native test results must actually contain successful test cases in:
-
-- `TranslationModelStoreTests`
-- `TranslationRuntimeTests`
-- `TranslationAudioTests`
-- `AudioSessionCoordinatorTests`
-- `LiveTranslationIntegrationTests`
-- `SoftwareUpdaterTests`
-- `TranslationLocalTransportTests`
-- `TranslationWhisperPreparationTests`
-- `TranslationResourceAssessmentTests`
-- `TranslationHostOperationGateTests`
-- `TranslationDownloadReservationsTests`
-- `CascadedTranslationBackendTests`
-- `TranslationContentGuardTests`
-- `TranslationAutomaticDirectionTests`
-- `TranslationCascadeRuntimeTests`
-- `ManagedTranslationCascadeResourcesTests`
-- `TranslationStageCatalogTests`
-- `TranslationStockVoicePreparationTests`
-- `MeetingContextTests`, `MeetingSpeakerFusionTests`, `MeetingSpeakerNamingTests`,
-  `MeetingProviderParserTests`, `MeetingEvidenceBuilderTests`, `MeetingLocatorTests`,
-  `MeetingOCRDetectorTests`, `MeetingNameInferenceTests` (automatic speaker names; the
-  naming tests run against the real upstream voice matcher, so they fail loudly when an
-  upstream change breaks the assumptions in `MeetingSpeakerNaming.swift`)
-- `KnowledgeChunkerTests`, `KnowledgeSearchMathTests`, `KnowledgeStoreTests`,
-  `KnowledgeEngineTests`, `ChatKnowledgeTests` (Knowledge: how files are cut into passages,
-  the search arithmetic, the index on disk, reading, indexing and searching with stand-in
-  models, and what a chat pastes, searches and offers as tools)
-- `KnowledgeLibraryTests` (libraries: what a linked folder contributes, how its changes are
-  followed, web pages and recordings)
+jobs. Native test results must actually contain successful test cases in every
+class of `REQUIRED` in `scripts/verify_translation_test_results.py`: Translate, music and
+video generation, automatic speaker names and Knowledge. That set is the list; it is not
+copied here. The speaker naming tests run against the real upstream voice matcher, so they
+fail loudly when an upstream change breaks the assumptions in `MeetingSpeakerNaming.swift`.
 
 The result bundle is retained. A green unrelated run or an empty test plan is
 insufficient. Main changes require a new candidate and new validation. Repository
@@ -254,14 +228,11 @@ separate step before signing credentials enter the environment, verifying SHA256
 from the [official package manifest](https://github.com/sparkle-project/Sparkle/blob/2.9.4/Package.swift).
 The privileged publisher never evaluates Swift package manifests or builds code.
 
-The native-test gate requires all eighteen classes above and twelve individually
-named critical cases in `scripts/verify_translation_test_results.py`, including
-supervisor cleanup, fragmented readiness and Whisper vocabulary regressions.
-Only four explicitly named qualification tests may be skipped: real Omni runtime,
-pinned Whisper artifacts, pinned stock voice artifacts and real owned host
-cascade inference. Each is printed as **unrun qualification** and cannot stand
-in for deterministic coverage. Missing or skipped required cases fail even when
-their class has another passing test.
+The native-test gate requires every class in `REQUIRED` and every case in
+`REQUIRED_CASES` of `scripts/verify_translation_test_results.py`. Only the case in
+`OPTIONAL_QUALIFICATION` (inference with a real model) may be skipped. It is printed as
+**unrun qualification** and cannot stand in for deterministic coverage. Missing or
+skipped required cases fail even when their class has another passing test.
 
 Without these resources only local development builds are deliverable. Signed
 notarization, real feed publication and an actual older-fork→newer-fork Sparkle
@@ -391,8 +362,35 @@ Native CI-artifacts gebruiken de bron-SHA én `github.run_attempt` in hun naam. 
 The fork ships a Dutch interface next to English; macOS picks the one matching the
 system language. All translations live in the fork-owned String Catalog
 `Sources/Nativ/Resources/Localizable.xcstrings` (permission prompts in
-`InfoPlist.xcstrings`); upstream source files are not edited for translation. The Swift
-compiler lists every localizable string of the app target (`SWIFT_EMIT_LOC_STRINGS`).
+`InfoPlist.xcstrings`). The English source text is the key.
+
+The Swift compiler lists every string of the app target that it can see as localizable
+(`SWIFT_EMIT_LOC_STRINGS`): a literal given straight to a SwiftUI view or modifier, a
+`LocalizedStringKey` parameter, or `String(localized:)`. Text that travels as a plain
+`String` is never looked up and stays English, so the fork edits upstream sources where
+that happens. Three rules, by how a text reaches the screen:
+
+| The text | What to do |
+|---|---|
+| goes through a building block that only shows it, and every caller passes a literal | Type the parameter `LocalizedStringKey`. Never keep a `String` overload next to it: the compiler picks that one and the text stays English. |
+| is needed as a `String` (AppKit menus, alerts and panels, a computed property, a fallback after `??`, a sentence with values) | Keep `String` and wrap each literal in `String(localized:)`. Write a sentence as one interpolated literal, not as parts joined with `+`. |
+| is data with other readers (an enum raw value, a manifest title, a server status, a label the issue report also prints) | Leave the source English. Show it as `text.uiLocalized` (`Utilities/Formatting.swift`) and give the catalog a manual key with `scripts/localize.py add`. |
+
+English on purpose: everything sent to the language model (prompts, tool names,
+descriptions, results and errors, skill instructions), log lines, exported files, the
+issue report, product and model names.
+
+Mistakes that give no error:
+
+- An interpolated `Int` is printed with grouping separators. Ports, years and ids go in
+  as `\(String(n))`.
+- `LocalizedStringKey` renders Markdown. A literal with `*`, `_` or backticks changes its
+  look when its parameter is retyped.
+- Wrap a text where it is shown, not where it is made, when the same text is also
+  compared, stored, exported or sent to the model.
+- The same English text is the same key everywhere, with one translation.
+- The test bundle has no catalog. `String(localized:)` and `uiLocalized` return English
+  there, so the tests keep asserting English text.
 
 After an upstream merge that adds or rewords interface text:
 
@@ -401,11 +399,20 @@ make xcode-build                              # the compiler writes .stringsdata
 make localize                                 # merge new keys into the catalog
 python3 scripts/localize.py missing > /tmp/missing.json   # translate the values
 python3 scripts/localize.py apply /tmp/missing.json       # rejects changed format arguments
+python3 scripts/localize.py stats
 ```
 
-Untranslated text simply appears in English. Text that upstream passes around as a
-plain `String` (some menu items, status lines and error messages) is not reachable this
-way and stays English.
+`scripts/tests/test_localize.py` fails while a key is untranslated. It cannot see new
+upstream text that travels as a `String`: that stays English until someone reads the page.
+
+### Names for VoiceOver
+
+An icon-only `Button` carries `.help("X").accessibilityLabel("X")`. An icon-only `Menu`
+carries its name on the icon inside its `label:` closure
+(`Image(systemName: "ellipsis").accessibilityLabel("Actions")`): a label on the `Menu`
+itself is lost as soon as an alert or sheet has opened, and the menu then reads as the name
+of its symbol. Never put an accessibility label on a `Text` or on the content of a settings
+row: with the app-wide text selection that crashes.
 
 ## Media generation additions
 
