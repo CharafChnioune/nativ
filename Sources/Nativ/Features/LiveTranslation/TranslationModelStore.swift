@@ -242,7 +242,18 @@ final class TranslationModelStore: ObservableObject {
         var missing: [(URL, TranslationModelArtifact)] = []
         for pair in files where try !verifyInstalled(file: pair.0, artifact: pair.1) { missing.append(pair) }
         guard !missing.isEmpty else { return installation }
-        guard download else { throw TranslationModelStoreError.missingInstallation }
+        guard download else {
+            // A file of the full size that fails its hash still counts as downloaded (`isDownloaded`), so Start
+            // would fail forever with no Download button. Removing it brings that button back.
+            let corrupt = missing.filter { url, artifact in
+                ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value == artifact.size
+            }
+            for (url, _) in corrupt {
+                try? FileManager.default.removeItem(at: url)
+                try? FileManager.default.removeItem(at: stampURL(for: url))
+            }
+            throw corrupt.isEmpty ? TranslationModelStoreError.missingInstallation : .integrityFailure
+        }
         let directory = installation.modelURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let total = missing.reduce(Int64(0)) { $0 + $1.1.size }
