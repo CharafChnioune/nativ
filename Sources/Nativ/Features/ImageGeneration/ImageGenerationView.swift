@@ -854,7 +854,7 @@ private struct ImageGenerationEmptyView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image("NativMark")
+            Image(decorative: "NativMark")
                 .resizable()
                 .renderingMode(.template)
                 .scaledToFit()

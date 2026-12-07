@@ -591,6 +591,8 @@ struct PersonalizationView: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .frame(maxWidth: .infinity, alignment: .trailing)
+                // One element first: a label straight on a Text recurses until the stack overflows (app-wide text selection).
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(text.wrappedValue.count) of \(NativPersonalization.Profile.maximumFieldLength) characters")
         }
         .padding(.vertical, 4)

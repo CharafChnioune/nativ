@@ -71,6 +71,8 @@ struct NativPermissionRow: View {
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.green)
                     .fixedSize()
+                    // One element first: a label straight on a Text recurses until the stack overflows (app-wide text selection).
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(permission.title) granted")
             } else {
                 Button(actionTitle, action: action)

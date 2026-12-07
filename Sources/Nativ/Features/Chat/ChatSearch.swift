@@ -562,6 +562,8 @@ struct ChatSearchBar: View {
                 Text(search.countLabel)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                    // One element first: a label straight on a Text recurses until the stack overflows (app-wide text selection).
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Search results: \(search.countLabel)")
                 Button("Previous match", systemImage: "chevron.up") { search.move(-1) }
                     .keyboardShortcut("g", modifiers: [.command, .shift])

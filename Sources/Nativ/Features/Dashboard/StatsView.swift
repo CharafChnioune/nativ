@@ -1203,6 +1203,8 @@ private struct TokenUsageModelLegend: View {
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                         .fixedSize()
+                        // One element first: a label straight on a Text recurses until the stack overflows (app-wide text selection).
+                        .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Models \(page.rangeLabel)")
 
                     Button("Previous models", systemImage: "chevron.left", action: previousPage)

@@ -114,7 +114,8 @@ private struct TranslationOverlayLanguagePair: View {
         let direction = "\(Locale.current.localizedString(forLanguageCode: source) ?? source) → \(Locale.current.localizedString(forLanguageCode: target) ?? target)"
         Text("\(source.uppercased()) → \(target.uppercased())")
             .legacyTextStyle(.metadata).foregroundStyle(.secondary).lineLimit(1)
-            .help(direction).accessibilityLabel(direction)
+            // One element first: a label straight on a Text recurses until the stack overflows (app-wide text selection).
+            .help(direction).accessibilityElement(children: .ignore).accessibilityLabel(direction)
     }
 }
 
