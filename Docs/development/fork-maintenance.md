@@ -389,6 +389,11 @@ Mistakes that give no error:
 - Wrap a text where it is shown, not where it is made, when the same text is also
   compared, stored, exported or sent to the model.
 - The same English text is the same key everywhere, with one translation.
+- `uiLocalized` translates every text that equals a key, also one a person typed. For the
+  name of a speaker or the title of a chat or tab, compare with the stored default and
+  translate only that (`AudioDiarization.displaySpeakerName`, the sidebar's "New chat").
+- A default that is stored (the title of a new recording, a list, a recovered chat) is
+  written in the interface language of that moment and does not follow a later switch.
 - The test bundle has no catalog. `String(localized:)` and `uiLocalized` return English
   there, so the tests keep asserting English text.
 
@@ -401,6 +406,9 @@ python3 scripts/localize.py missing > /tmp/missing.json   # translate the values
 python3 scripts/localize.py apply /tmp/missing.json       # rejects changed format arguments
 python3 scripts/localize.py stats
 ```
+
+`make localize` marks a key the code stopped using as `stale`; `stats` and `missing` skip
+it. Delete it from the catalog once no source text equals it.
 
 `scripts/tests/test_localize.py` fails while a key is untranslated. It cannot see new
 upstream text that travels as a `String`: that stays English until someone reads the page.
