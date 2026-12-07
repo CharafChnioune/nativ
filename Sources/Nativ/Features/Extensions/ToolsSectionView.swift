@@ -24,10 +24,10 @@ struct ToolsSectionView: View {
             .buttonStyle(.borderedProminent)
         } content: {
             VStack(alignment: .leading, spacing: 22) {
-                toolGroup(title: "Built-in", tools: nativeTools)
+                toolGroup(title: String(localized: "Built-in"), tools: nativeTools)
 
                 if !customTools.isEmpty {
-                    toolGroup(title: "Custom", tools: customTools)
+                    toolGroup(title: String(localized: "Custom"), tools: customTools)
                 }
 
                 ForEach(configuredServers) { server in
@@ -96,7 +96,7 @@ struct ToolsSectionView: View {
             CustomToolEditorSheet(model: model, tool: tool)
         }
         .alert(
-            "Remove \(toolPendingRemoval?.name ?? "tool")?",
+            "Remove \(toolPendingRemoval?.name ?? String(localized: "tool"))?",
             isPresented: Binding(
                 get: { toolPendingRemoval != nil },
                 set: { if !$0 { toolPendingRemoval = nil } }
@@ -128,7 +128,7 @@ struct ToolsSectionView: View {
             }
             .keyboardShortcut(.defaultAction)
         } message: {
-            Text(toolManagementError ?? "An unexpected error occurred.")
+            Text(toolManagementError ?? String(localized: "An unexpected error occurred."))
         }
     }
 
@@ -238,7 +238,7 @@ struct ToolsSectionView: View {
             return ToolItem(
                 name: name,
                 toolNames: configuration?.toolNames ?? [name],
-                title: configuration?.displayName ?? humanized(name),
+                title: configuration?.displayName ?? humanized(name).uiLocalized,
                 detail: descriptor.displayDescription,
                 parameters: descriptor.definition.function.parameters,
                 isRunnable: false,
@@ -298,7 +298,7 @@ struct ToolsSectionView: View {
             toolPendingRemoval = nil
         } catch {
             toolPendingRemoval = nil
-            toolManagementError = "The saved request credential could not be removed from Keychain."
+            toolManagementError = String(localized: "The saved request credential could not be removed from Keychain.")
         }
     }
 
@@ -517,7 +517,7 @@ private struct ToolInspectorView: View {
             } else {
                 Text(
                     tool.executionHint
-                        ?? "Built-in tools run inside a chat when a tool-capable model calls them."
+                        ?? String(localized: "Built-in tools run inside a chat when a tool-capable model calls them.")
                 )
                 .legacyTextStyle(.supporting)
                 .foregroundStyle(.secondary)
@@ -528,7 +528,7 @@ private struct ToolInspectorView: View {
     }
 
     @ViewBuilder
-    private func section<Content: View>(_ label: String, @ViewBuilder _ content: () -> Content)
+    private func section<Content: View>(_ label: LocalizedStringKey, @ViewBuilder _ content: () -> Content)
         -> some View
     {
         VStack(alignment: .leading, spacing: 6) {
@@ -538,13 +538,13 @@ private struct ToolInspectorView: View {
     }
 
     private var schemaText: String {
-        guard let parameters = tool.parameters else { return "No schema provided." }
+        guard let parameters = tool.parameters else { return String(localized: "No schema provided.") }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let data = try? encoder.encode(parameters),
             let text = String(data: data, encoding: .utf8)
         else {
-            return "No schema provided."
+            return String(localized: "No schema provided.")
         }
         return text
     }
@@ -649,7 +649,7 @@ private struct CustomToolEditorSheet: View {
                         .legacyTextStyle(.actionLabel)
                         .foregroundStyle(.green)
                 }
-                Button(testing ? "Testing…" : testButtonTitle, action: test)
+                Button(testing ? String(localized: "Testing…") : testButtonTitle, action: test)
                     .disabled(!canTest)
                 Button(tool == nil ? "Add Tool" : "Save", action: save)
                     .buttonStyle(.borderedProminent)
@@ -754,7 +754,8 @@ private struct CustomToolEditorSheet: View {
     private var credentialFields: some View {
         VStack(alignment: .leading, spacing: 12) {
             field("Header name") {
-                TextField("Authorization", text: $headerName)
+                // The name of an HTTP header, not a word to translate.
+                TextField(String("Authorization"), text: $headerName)
             }
             if !headerName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 field("Header value") {
@@ -816,7 +817,7 @@ private struct CustomToolEditorSheet: View {
     }
 
     private var testButtonTitle: String {
-        kind == .endpoint ? "Test request" : "Test script"
+        kind == .endpoint ? String(localized: "Test request") : String(localized: "Test script")
     }
 
     private var hasName: Bool {
@@ -845,7 +846,7 @@ private struct CustomToolEditorSheet: View {
     }
 
     @ViewBuilder
-    private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content)
+    private func field<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content)
         -> some View
     {
         VStack(alignment: .leading, spacing: 5) {
@@ -858,7 +859,7 @@ private struct CustomToolEditorSheet: View {
     private func save() {
         do {
             guard kind == .endpoint || isScriptVerified else {
-                validationError = "Test the current script before adding it."
+                validationError = String(localized: "Test the current script before adding it.")
                 return
             }
             let savedTool = try makeTool()
@@ -867,7 +868,7 @@ private struct CustomToolEditorSheet: View {
                     $0.id != savedTool.id && $0.toolName == savedTool.toolName
                 })
             else {
-                validationError = "A tool with that name already exists."
+                validationError = String(localized: "A tool with that name already exists.")
                 return
             }
             try CustomToolKeychain().save(
@@ -879,7 +880,7 @@ private struct CustomToolEditorSheet: View {
             }
             dismiss()
         } catch {
-            validationError = error.localizedDescription
+            validationError = error.localizedDescription.uiLocalized
         }
     }
 
@@ -905,21 +906,21 @@ private struct CustomToolEditorSheet: View {
                     await MainActor.run {
                         if draft.kind == .script {
                             verifiedScriptSignature = testedScriptSignature
-                            testResult = "Script compiled and ran successfully."
+                            testResult = String(localized: "Script compiled and ran successfully.")
                         } else {
-                            testResult = "Request succeeded."
+                            testResult = String(localized: "Request succeeded.")
                         }
                         testing = false
                     }
                 } catch {
                     await MainActor.run {
-                        validationError = error.localizedDescription
+                        validationError = error.localizedDescription.uiLocalized
                         testing = false
                     }
                 }
             }
         } catch {
-            validationError = error.localizedDescription
+            validationError = error.localizedDescription.uiLocalized
         }
     }
 
@@ -942,7 +943,7 @@ private struct CustomToolEditorSheet: View {
         do {
             headerValue = try CustomToolKeychain().load(for: tool.id) ?? ""
         } catch {
-            validationError = "Couldn’t load the saved header value."
+            validationError = String(localized: "Couldn’t load the saved header value.")
         }
     }
 

@@ -15,9 +15,9 @@ private struct KitStateIcon: View {
 
     private var title: String {
         switch state {
-        case .off: "Not enabled"
-        case .partial: "Partially enabled"
-        case .enabled: "Enabled"
+        case .off: String(localized: "Not enabled")
+        case .partial: String(localized: "Partially enabled")
+        case .enabled: String(localized: "Enabled")
         }
     }
 
@@ -100,7 +100,7 @@ struct KitsSectionView: View {
         .alert("Couldn’t Update Kits", isPresented: errorIsPresented) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Unknown error")
+            Text(errorMessage ?? String(localized: "Unknown error"))
         }
     }
 
@@ -169,7 +169,7 @@ struct KitsSectionView: View {
     }
 
     private func extensionName(_ id: String) -> String {
-        manager.records.first { $0.id == id }?.manifest.displayName ?? id
+        manager.records.first { $0.id == id }?.manifest.displayName.uiLocalized ?? id
     }
 }
 
@@ -188,7 +188,7 @@ private struct KitCard: View {
                 NativTintedIconTile(symbol: kit.symbol, tint: .nativTint(kit.tintName))
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
-                NativStatusBadge(text: isBuiltIn ? "Built-in" : "Custom")
+                NativStatusBadge(text: isBuiltIn ? String(localized: "Built-in") : String(localized: "Custom"))
                     .help(isBuiltIn ? "Ships with Amsi Nativ" : "Created by you")
                 KitStateIcon(state: snapshot.state)
                 if !isBuiltIn {
@@ -204,10 +204,10 @@ private struct KitCard: View {
                 }
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(kit.name)
+                Text(kit.name.uiLocalized)
                     .legacyTextStyle(.cardTitle)
                 if !kit.summary.isEmpty {
-                    Text(kit.summary)
+                    Text(kit.summary.uiLocalized)
                         .legacyTextStyle(.supporting)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -240,9 +240,9 @@ private struct KitCard: View {
 
     private var capabilitiesText: String {
         if snapshot.state == .partial {
-            "Needs: \(snapshot.inactivePartNames.joined(separator: " · "))"
+            String(localized: "Needs: \(snapshot.inactivePartNames.joined(separator: " · "))")
         } else {
-            "Includes: \(kit.inventory)"
+            String(localized: "Includes: \(kit.inventory)")
         }
     }
 
@@ -295,7 +295,7 @@ private struct KitDetailView: View {
                     ForEach(KitComponentSection.allCases) { section in
                         let components = descriptors.filter { $0.section == section }
                         if !components.isEmpty {
-                            KitGroup(title: section.rawValue, caption: caption(for: section)) {
+                            KitGroup(title: section.rawValue.uiLocalized, caption: caption(for: section)) {
                                 ForEach(components) { descriptor in
                                     KitPartRow(
                                         descriptor: descriptor,
@@ -334,12 +334,12 @@ private struct KitDetailView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text(kit.name)
+                    Text(kit.name.uiLocalized)
                         .legacyTextStyle(.detailTitle)
                     KitStateIcon(state: snapshot.state)
                 }
                 if !kit.summary.isEmpty {
-                    Text(kit.summary)
+                    Text(kit.summary.uiLocalized)
                         .legacyTextStyle(.supporting)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -372,9 +372,9 @@ private struct KitDetailView: View {
 
     private func caption(for section: KitComponentSection) -> String? {
         switch section {
-        case .mcp: "All tools from these servers become available."
-        case .tools: "Built-in and custom tools included directly."
-        case .skills: "Guidance added to the model when tools are available."
+        case .mcp: String(localized: "All tools from these servers become available.")
+        case .tools: String(localized: "Built-in and custom tools included directly.")
+        case .skills: String(localized: "Guidance added to the model when tools are available.")
         case .extensions: nil
         }
     }
@@ -422,7 +422,7 @@ private struct KitDetailView: View {
     }
 
     private func extensionName(_ id: String) -> String {
-        manager.records.first { $0.id == id }?.manifest.displayName ?? id
+        manager.records.first { $0.id == id }?.manifest.displayName.uiLocalized ?? id
     }
 }
 
@@ -489,7 +489,7 @@ private struct NativKitEditorSheet: View {
                     } else {
                         ForEach(choiceGroups) { group in
                             KitEditorCapabilityGroup(
-                                title: group.section.rawValue,
+                                title: group.section.rawValue.uiLocalized,
                                 choices: group.choices,
                                 selectedComponents: $selectedComponents
                             )
@@ -528,14 +528,14 @@ private struct NativKitEditorSheet: View {
         .alert("Couldn’t Save Kit", isPresented: errorIsPresented) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Unknown error")
+            Text(errorMessage ?? String(localized: "Unknown error"))
         }
     }
 
     private var editorTitle: String {
         let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !name.isEmpty { return name }
-        return "Make Kit"
+        return String(localized: "Make Kit")
     }
 
     private var canSave: Bool {
@@ -701,12 +701,12 @@ private struct KitMembershipRow: View {
     }
 
     private var accessibilityLabel: String {
-        descriptor.isAvailable ? descriptor.title : "\(descriptor.title), unavailable"
+        descriptor.isAvailable ? descriptor.title : String(localized: "\(descriptor.title), unavailable")
     }
 
     private var accessibilityHint: String {
         if !descriptor.isAvailable {
-            return "Deselect this capability to remove its unavailable reference."
+            return String(localized: "Deselect this capability to remove its unavailable reference.")
         }
         return descriptor.subtitle ?? ""
     }
@@ -848,7 +848,7 @@ private enum KitComponentInventory {
                 component: component,
                 section: .mcp,
                 title: entry.name,
-                subtitle: entry.summary,
+                subtitle: entry.summary.uiLocalized,
                 symbol: entry.symbol,
                 tint: .nativTint(entry.tintName),
                 logoAssetName: entry.logoAssetName,
@@ -857,12 +857,12 @@ private enum KitComponentInventory {
             )
         case .mcpServer(.configured(let id)):
             guard let server = settings.mcpServers.first(where: { $0.id == id }) else {
-                return unavailable(component, section: .mcp, title: "MCP Server")
+                return unavailable(component, section: .mcp, title: String(localized: "MCP Server"))
             }
             return KitComponentDescriptor(
                 component: component,
                 section: .mcp,
-                title: server.name.isEmpty ? "MCP Server" : server.name,
+                title: server.name.isEmpty ? String(localized: "MCP Server") : server.name,
                 subtitle: server.command,
                 symbol: "server.rack",
                 tint: .accentColor,
@@ -874,12 +874,12 @@ private enum KitComponentInventory {
             let descriptor = ChatToolRegistry.descriptors(canEditImage: false)
                 .first { $0.definition.function.name == name }
             guard let descriptor else {
-                return unavailable(component, section: .tools, title: humanized(name))
+                return unavailable(component, section: .tools, title: humanized(name).uiLocalized)
             }
             return KitComponentDescriptor(
                 component: component,
                 section: .tools,
-                title: descriptor.configuration?.displayName ?? humanized(name),
+                title: descriptor.configuration?.displayName ?? humanized(name).uiLocalized,
                 subtitle: descriptor.displayDescription,
                 symbol: "hammer",
                 tint: .accentColor,
@@ -889,7 +889,7 @@ private enum KitComponentInventory {
             )
         case .customTool(let id):
             guard let tool = settings.customTools.first(where: { $0.id == id }) else {
-                return unavailable(component, section: .tools, title: "Custom Tool")
+                return unavailable(component, section: .tools, title: String(localized: "Custom Tool"))
             }
             return KitComponentDescriptor(
                 component: component,
@@ -905,12 +905,12 @@ private enum KitComponentInventory {
         case .skill(let id):
             let skill = settings.skills.first(where: { $0.id == id }) ?? catalog.skillDefinition(id: id)
             guard let skill else {
-                return unavailable(component, section: .skills, title: "Skill")
+                return unavailable(component, section: .skills, title: String(localized: "Skill"))
             }
             return KitComponentDescriptor(
                 component: component,
                 section: .skills,
-                title: skill.name,
+                title: skill.name.uiLocalized,
                 subtitle: skillSummary(skill.instructions),
                 symbol: "sparkles",
                 tint: .purple,
@@ -925,8 +925,8 @@ private enum KitComponentInventory {
             return KitComponentDescriptor(
                 component: component,
                 section: .extensions,
-                title: record.manifest.displayName,
-                subtitle: record.manifest.summary,
+                title: record.manifest.displayName.uiLocalized,
+                subtitle: record.manifest.summary.uiLocalized,
                 symbol: record.manifest.systemImage,
                 tint: .accentColor,
                 logoAssetName: nil,
@@ -945,7 +945,7 @@ private enum KitComponentInventory {
             component: component,
             section: section,
             title: title,
-            subtitle: "Unavailable — remove this reference or restore its capability.",
+            subtitle: String(localized: "Unavailable — remove this reference or restore its capability."),
             symbol: "exclamationmark.triangle",
             tint: .orange,
             logoAssetName: nil,

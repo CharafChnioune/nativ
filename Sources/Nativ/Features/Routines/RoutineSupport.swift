@@ -13,17 +13,17 @@ enum RoutineFormatting {
 
     static func summary(_ routine: Routine) -> String {
         guard routine.runsOnSchedule else {
-            return "Automation configured"
+            return String(localized: "Automation configured")
         }
         let time = timeString(routine.schedule)
         if routine.schedule.runsEveryDay {
-            return "Every day at \(time)"
+            return String(localized: "Every day at \(time)")
         }
         let symbols = Calendar.current.shortWeekdaySymbols
         let days = routine.schedule.weekdays.sorted()
             .compactMap { symbols.indices.contains($0 - 1) ? symbols[$0 - 1] : nil }
             .joined(separator: ", ")
-        return days.isEmpty ? "Not scheduled" : "\(days) at \(time)"
+        return days.isEmpty ? String(localized: "Not scheduled") : String(localized: "\(days) at \(time)")
     }
 }
 

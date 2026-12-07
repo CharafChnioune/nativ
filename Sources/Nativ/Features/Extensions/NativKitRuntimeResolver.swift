@@ -27,7 +27,7 @@ enum NativKitRuntimeResolver {
 
         func appendServer(_ server: MCPServerConfig, kitName: String) {
             guard server.isEnabled else {
-                unavailable.insert("\(kitName): \(server.name.isEmpty ? "MCP server" : server.name) (disabled)")
+                unavailable.insert(String(localized: "\(kitName): \(server.name.isEmpty ? String(localized: "MCP server") : server.name) (disabled)"))
                 return
             }
             guard serverIDs.insert(server.id).inserted else { return }
@@ -36,36 +36,37 @@ enum NativKitRuntimeResolver {
 
         for kitID in kitIDs {
             guard let kit = kitCatalog.kit(id: kitID) else {
-                unavailable.insert("Kit \(kitID) (unavailable)")
+                unavailable.insert(String(localized: "Kit \(kitID) (unavailable)"))
                 continue
             }
+            let kitName = kit.name.uiLocalized
 
             for component in kit.components {
                 switch component {
                 case .mcpServer(.catalog(let catalogID)):
                     guard let entry = mcpCatalog.entry(id: catalogID) else {
-                        unavailable.insert("\(kit.name): \(catalogID) (unavailable)")
+                        unavailable.insert(String(localized: "\(kitName): \(catalogID) (unavailable)"))
                         continue
                     }
                     guard let server = mcpCatalog.configuredServer(
                         for: entry,
                         in: settings.mcpServers
                     ) else {
-                        unavailable.insert("\(kit.name): \(entry.name) (not configured)")
+                        unavailable.insert(String(localized: "\(kitName): \(entry.name) (not configured)"))
                         continue
                     }
-                    appendServer(server, kitName: kit.name)
+                    appendServer(server, kitName: kitName)
 
                 case .mcpServer(.configured(let id)):
                     guard let server = settings.mcpServers.first(where: { $0.id == id }) else {
-                        unavailable.insert("\(kit.name): MCP server \(id.uuidString) (not configured)")
+                        unavailable.insert(String(localized: "\(kitName): MCP server \(id.uuidString) (not configured)"))
                         continue
                     }
-                    appendServer(server, kitName: kit.name)
+                    appendServer(server, kitName: kitName)
 
                 case .nativeTool(let name):
                     guard settings.isToolEnabled(name) else {
-                        unavailable.insert("\(kit.name): \(name) (disabled)")
+                        unavailable.insert(String(localized: "\(kitName): \(name) (disabled)"))
                         continue
                     }
                     guard toolIDs.insert(component.id).inserted else { continue }
@@ -73,11 +74,11 @@ enum NativKitRuntimeResolver {
 
                 case .customTool(let id):
                     guard let tool = settings.customTools.first(where: { $0.id == id }) else {
-                        unavailable.insert("\(kit.name): Custom tool \(id.uuidString) (not configured)")
+                        unavailable.insert(String(localized: "\(kitName): Custom tool \(id.uuidString) (not configured)"))
                         continue
                     }
                     guard settings.isToolEnabled(tool.toolName) else {
-                        unavailable.insert("\(kit.name): \(tool.name) (disabled)")
+                        unavailable.insert(String(localized: "\(kitName): \(tool.name) (disabled)"))
                         continue
                     }
                     guard toolIDs.insert(component.id).inserted else { continue }
@@ -86,13 +87,13 @@ enum NativKitRuntimeResolver {
                 case .skill(let id):
                     let definition = kitCatalog.skillDefinition(id: id)
                     guard let skill = settings.skills.first(where: { $0.id == id }) else {
-                        let name = definition?.name ?? "Skill \(id.uuidString)"
-                        unavailable.insert("\(kit.name): \(name) (not configured)")
+                        let name = definition?.name.uiLocalized ?? String(localized: "Skill \(id.uuidString)")
+                        unavailable.insert(String(localized: "\(kitName): \(name) (not configured)"))
                         continue
                     }
                     guard skill.isEnabled else {
-                        let name = skill.name.isEmpty ? definition?.name ?? "Skill \(id.uuidString)" : skill.name
-                        unavailable.insert("\(kit.name): \(name) (disabled)")
+                        let name = skill.name.isEmpty ? definition?.name.uiLocalized ?? String(localized: "Skill \(id.uuidString)") : skill.name.uiLocalized
+                        unavailable.insert(String(localized: "\(kitName): \(name) (disabled)"))
                         continue
                     }
                     guard skillIDs.insert(skill.id).inserted else { continue }

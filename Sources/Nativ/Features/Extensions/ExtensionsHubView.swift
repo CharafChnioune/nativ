@@ -57,7 +57,7 @@ struct ExtensionsHubView: View {
                     HStack(spacing: 10) {
                         Image(systemName: item.systemImage)
                             .frame(width: 18)
-                        Text(item.rawValue)
+                        Text(item.rawValue.uiLocalized)
                             .legacyTextStyle(.sidebarItem)
                         Spacer(minLength: 0)
                     }
@@ -115,8 +115,8 @@ extension EnvironmentValues {
 // MARK: - Shared flat primitives
 
 struct HubSectionScaffold<Content: View, Action: View>: View {
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     @ViewBuilder var action: () -> Action
     @ViewBuilder var content: () -> Content
 
@@ -148,7 +148,7 @@ struct HubSectionScaffold<Content: View, Action: View>: View {
 
 struct HubEmptyHint: View {
     let icon: String
-    let text: String
+    let text: LocalizedStringKey
 
     var body: some View {
         VStack(spacing: 10) {
@@ -207,11 +207,11 @@ private struct ExtensionRow: View {
                 NativTintedIconTile(symbol: record.manifest.systemImage, size: 44)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Text(record.manifest.displayName)
+                        Text(record.manifest.displayName.uiLocalized)
                             .legacyTextStyle(.compactCardTitle)
                         if record.isIncluded { includedBadge }
                     }
-                    Text(record.manifest.summary)
+                    Text(record.manifest.summary.uiLocalized)
                         .legacyTextStyle(.supporting)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -222,7 +222,7 @@ private struct ExtensionRow: View {
                 }
                 Spacer(minLength: 12)
                 Toggle(
-                    "Enable \(record.manifest.displayName)",
+                    "Enable \(record.manifest.displayName.uiLocalized)",
                     isOn: Binding(
                         get: { record.isEnabled },
                         set: { manager.setEnabled($0, extensionID: record.id) }
@@ -250,7 +250,7 @@ private struct ExtensionRow: View {
     }
 
     private var includedBadge: some View {
-        NativStatusBadge(text: "Included", tone: .active)
+        NativStatusBadge(text: String(localized: "Included"), tone: .active)
     }
 
     private var permissions: some View {
@@ -285,7 +285,7 @@ private struct ExtensionRow: View {
                 )
             }
             .buttonStyle(.plain)
-            .help("\(actionTitle) \(permission.displayName) permission")
+            .help("\(actionTitle) \(permission.displayName.uiLocalized) permission")
         } else {
             permissionBadgeLabel(
                 permission: permission,
@@ -302,7 +302,7 @@ private struct ExtensionRow: View {
     ) -> some View {
         HStack(spacing: 6) {
             NativStatusDot(tone: status.nativTone)
-            Text(permission.displayName)
+            Text(permission.displayName.uiLocalized)
             Text("· \(status.title)")
                 .foregroundStyle(.secondary)
             if let actionTitle {
@@ -458,7 +458,7 @@ private struct SkillsSectionView: View {
                 pendingDelete = nil
             }
         } message: { skill in
-            Text("“\(skill.name.isEmpty ? "This skill" : skill.name)” will be permanently deleted.")
+            Text("“\(skill.name.isEmpty ? String(localized: "This skill") : skill.name.uiLocalized)” will be permanently deleted.")
         }
     }
 
@@ -490,7 +490,7 @@ private struct SkillRow: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(skill.name.isEmpty ? "Untitled skill" : skill.name)
+                Text(skill.name.isEmpty ? String(localized: "Untitled skill") : skill.name.uiLocalized)
                     .legacyTextStyle(.rowTitle)
                 Text(skill.instructions)
                     .legacyTextStyle(.supporting)
@@ -526,7 +526,7 @@ private struct SkillRow: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
-                    .accessibilityLabel("Enable \(skill.name)")
+                    .accessibilityLabel("Enable \(skill.name.uiLocalized)")
             }
         }
         .padding(.vertical, 11)

@@ -14,11 +14,11 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .system:
-            "System"
+            String(localized: "System")
         case .light:
-            "Light"
+            String(localized: "Light")
         case .dark:
-            "Dark"
+            String(localized: "Dark")
         }
     }
 
@@ -286,7 +286,7 @@ struct SettingsView: View {
         @Bindable var model = model
         return Picker("Chat Response Timeout", selection: $model.settings.chatResponseTimeout) {
             ForEach(NativChatTimeout.allCases) { timeout in
-                Text(timeout.displayName).tag(timeout)
+                Text(timeout.displayName.uiLocalized).tag(timeout)
             }
         }
         .labelsHidden()
@@ -468,9 +468,9 @@ struct SettingsView: View {
         let version = ReleaseVersion.displayString(in: info)
         let build = info?["CFBundleVersion"] as? String
         if let build, !build.isEmpty {
-            return "Version \(version) (\(build))"
+            return String(localized: "Version \(version) (\(build))")
         }
-        return "Version \(version)"
+        return String(localized: "Version \(version)")
     }
 }
 
@@ -512,7 +512,7 @@ struct PersonalizationView: View {
                 Section {
                     Picker("Style", selection: $profile.conversationStyle) {
                         ForEach(NativPersonalization.ConversationStyle.allCases) { style in
-                            Text(style.pickerLabel).tag(style)
+                            Text(style.pickerLabel.uiLocalized).tag(style)
                         }
                     }
                     .pickerStyle(.menu)
@@ -526,13 +526,13 @@ struct PersonalizationView: View {
                 Section {
                     Picker("Emoji usage", selection: $profile.emojiUsage) {
                         ForEach(NativPersonalization.EmojiUsage.allCases) { usage in
-                            Text(usage.pickerLabel).tag(usage)
+                            Text(usage.pickerLabel.uiLocalized).tag(usage)
                         }
                     }
                     .pickerStyle(.menu)
                     Picker("Markdown usage", selection: $profile.markdownUsage) {
                         ForEach(NativPersonalization.MarkdownUsage.allCases) { usage in
-                            Text(usage.pickerLabel).tag(usage)
+                            Text(usage.pickerLabel.uiLocalized).tag(usage)
                         }
                     }
                     .pickerStyle(.menu)
@@ -560,7 +560,7 @@ struct PersonalizationView: View {
         .interactiveDismissDisabled()
     }
 
-    private func profileField(_ title: String, placeholder: String, text: Binding<String>) -> some View {
+    private func profileField(_ title: LocalizedStringKey, placeholder: LocalizedStringKey, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.headline)

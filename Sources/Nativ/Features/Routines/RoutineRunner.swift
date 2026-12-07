@@ -106,7 +106,7 @@ final class RoutineRunner {
         guard shouldContinue(routine) else { return }
 
         guard let baseURL = model.activeServerBaseURL else {
-            let message = "The Amsi Nativ server isn’t running."
+            let message = String(localized: "The Amsi Nativ server isn’t running.")
             saveRunChat(
                 routine: routine,
                 sessionID: sessionID,
@@ -534,7 +534,7 @@ final class RoutineRunner {
             if let existing = toolsByName[name], existing.provider != provider {
                 toolsByName[name] = nil
                 conflictingToolNames.insert(name)
-                unavailable.append("Conflicting tools named \(name)")
+                unavailable.append(String(localized: "Conflicting tools named \(name)"))
                 return
             }
             toolsByName[name] = ResolvedTool(definition: definition, provider: provider)
@@ -554,10 +554,10 @@ final class RoutineRunner {
                         skillsByID[id] = skill
                     } else {
                         unavailable.append(
-                            skill.name.isEmpty ? "Skill \(id.uuidString)" : skill.name)
+                            skill.name.isEmpty ? String(localized: "Skill \(id.uuidString)") : skill.name)
                     }
                 } else {
-                    unavailable.append("Skill \(id.uuidString)")
+                    unavailable.append(String(localized: "Skill \(id.uuidString)"))
                 }
             }
         }
@@ -569,7 +569,7 @@ final class RoutineRunner {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 let name =
                     configuredName.flatMap { $0.isEmpty ? nil : $0 }
-                    ?? "MCP server \(serverID.uuidString)"
+                    ?? String(localized: "MCP server \(serverID.uuidString)")
                 unavailable.append(name)
             }
             for definition in definitions {
@@ -602,7 +602,7 @@ final class RoutineRunner {
                     registerTool(definition, provider: .builtIn)
                 } else {
                     unavailable.append(
-                        tool.name.isEmpty ? "Built-in tool" : tool.name
+                        tool.name.isEmpty ? String(localized: "Built-in tool") : tool.name
                     )
                 }
             case .custom(let id):
@@ -613,7 +613,7 @@ final class RoutineRunner {
                     registerTool(definition, provider: .custom(id))
                 } else {
                     unavailable.append(
-                        tool.name.isEmpty ? "Custom tool \(id.uuidString)" : tool.name
+                        tool.name.isEmpty ? String(localized: "Custom tool \(id.uuidString)") : tool.name
                     )
                 }
             case .mcp(let serverID):
@@ -625,7 +625,7 @@ final class RoutineRunner {
                         .first(where: { $0.function.name == exposedName })
                 else {
                     unavailable.append(
-                        tool.name.isEmpty ? "MCP tool on \(serverID.uuidString)" : tool.name
+                        tool.name.isEmpty ? String(localized: "MCP tool on \(serverID.uuidString)") : tool.name
                     )
                     continue
                 }
@@ -652,7 +652,7 @@ final class RoutineRunner {
         startedAt: Date,
         initialTranscript: [ChatTranscriptMessage]
     ) {
-        let message = "Unavailable capabilities: \(unavailable.joined(separator: ", "))."
+        let message = String(localized: "Unavailable capabilities: \(unavailable.joined(separator: ", ")).")
         saveRunChat(
             routine: routine,
             sessionID: sessionID,

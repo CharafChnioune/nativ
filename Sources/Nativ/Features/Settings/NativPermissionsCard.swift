@@ -87,7 +87,7 @@ struct NativPermissionRow: View {
         case .granted, .notRequested:
             permission.summary
         case .needsAttention:
-            "\(permission.summary) Turn it on for Amsi Nativ in System Settings."
+            String(localized: "\(permission.summary) Turn it on for Amsi Nativ in System Settings.")
         }
     }
 
@@ -107,11 +107,11 @@ struct NativPermissionsSummary: View {
         let outstanding = store.outstandingPermissions.count
         switch outstanding {
         case 0:
-            return "All voice permissions are on."
+            return String(localized: "All voice permissions are on.")
         case 1:
-            return "1 optional permission is off."
+            return String(localized: "1 optional permission is off.")
         default:
-            return "\(outstanding) optional permissions are off."
+            return String(localized: "\(outstanding) optional permissions are off.")
         }
     }
 

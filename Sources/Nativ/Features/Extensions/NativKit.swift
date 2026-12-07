@@ -141,16 +141,16 @@ struct NativKit: Codable, Equatable, Hashable, Identifiable, Sendable {
     var inventory: String {
         var parts: [String] = []
         if !mcpReferences.isEmpty {
-            parts.append("\(mcpReferences.count) MCP server\(mcpReferences.count == 1 ? "" : "s")")
+            parts.append(mcpReferences.count == 1 ? String(localized: "1 MCP server") : String(localized: "\(mcpReferences.count) MCP servers"))
         }
         if toolCount > 0 {
-            parts.append("\(toolCount) tool\(toolCount == 1 ? "" : "s")")
+            parts.append(toolCount == 1 ? String(localized: "1 tool") : String(localized: "\(toolCount) tools"))
         }
         if !skillIDs.isEmpty {
-            parts.append("\(skillIDs.count) skill\(skillIDs.count == 1 ? "" : "s")")
+            parts.append(skillIDs.count == 1 ? String(localized: "1 skill") : String(localized: "\(skillIDs.count) skills"))
         }
         if !extensionIDs.isEmpty {
-            parts.append("\(extensionIDs.count) extension\(extensionIDs.count == 1 ? "" : "s")")
+            parts.append(extensionIDs.count == 1 ? String(localized: "1 extension") : String(localized: "\(extensionIDs.count) extensions"))
         }
         return parts.joined(separator: " · ")
     }
@@ -510,19 +510,19 @@ enum NativKitActivation {
                 return mcpCatalog.isEnabled(entry, in: settings.mcpServers) ? nil : entry.name
             case .mcpServer(.configured(let id)):
                 guard let server = settings.mcpServers.first(where: { $0.id == id }) else {
-                    return "MCP server \(id.uuidString)"
+                    return String(localized: "MCP server \(id.uuidString)")
                 }
-                return server.isEnabled ? nil : (server.name.isEmpty ? "MCP server" : server.name)
+                return server.isEnabled ? nil : (server.name.isEmpty ? String(localized: "MCP server") : server.name)
             case .nativeTool(let name):
-                return settings.isToolEnabled(name) ? nil : humanized(name)
+                return settings.isToolEnabled(name) ? nil : humanized(name).uiLocalized
             case .customTool(let id):
                 guard let tool = settings.customTools.first(where: { $0.id == id }) else {
-                    return "Custom tool \(id.uuidString)"
+                    return String(localized: "Custom tool \(id.uuidString)")
                 }
                 return settings.isToolEnabled(tool.toolName) ? nil : tool.name
             case .skill(let id):
                 let skill = settings.skills.first(where: { $0.id == id })
-                let name = skill?.name ?? kitCatalog.skillDefinition(id: id)?.name ?? "Skill \(id.uuidString)"
+                let name = (skill?.name ?? kitCatalog.skillDefinition(id: id)?.name)?.uiLocalized ?? String(localized: "Skill \(id.uuidString)")
                 return skill?.isEnabled == true ? nil : name
             case .extensionPackage(let id):
                 return isExtensionEnabled(id) ? nil : extensionName(id)

@@ -12,17 +12,17 @@ enum NativKitLibraryError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unsupportedVersion(let version):
-            "This Kits file uses unsupported format version \(version)."
+            String(localized: "This Kits file uses unsupported format version \(String(version)).")
         case .invalidIdentifier:
-            "The Kit has an invalid identifier."
+            String(localized: "The Kit has an invalid identifier.")
         case .invalidName:
-            "Enter a name for this Kit."
+            String(localized: "Enter a name for this Kit.")
         case .emptyKit:
-            "Select at least one capability for this Kit."
+            String(localized: "Select at least one capability for this Kit.")
         case .bundledKitCannotBeChanged:
-            "Built-in Kits cannot be edited or deleted."
+            String(localized: "Built-in Kits cannot be edited or deleted.")
         case .unresolvedLoadError:
-            "Custom Kits can’t be changed until their saved file loads successfully."
+            String(localized: "Custom Kits can’t be changed until their saved file loads successfully.")
         }
     }
 }
@@ -97,7 +97,7 @@ final class NativKitLibrary {
             lastErrorMessage = nil
             permitsWrites = true
         } catch {
-            lastErrorMessage = "Couldn’t load custom Kits: \(error.localizedDescription)"
+            lastErrorMessage = String(localized: "Couldn’t load custom Kits: \(error.localizedDescription)")
             permitsWrites = false
         }
     }

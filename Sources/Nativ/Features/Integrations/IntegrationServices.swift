@@ -198,7 +198,7 @@ struct IntegrationProfileManager {
             throw IntegrationServiceError.terminalLaunchFailed(error.localizedDescription)
         }
         guard process.terminationStatus == 0 else {
-            throw IntegrationServiceError.terminalLaunchFailed("open exited with status \(process.terminationStatus)")
+            throw IntegrationServiceError.terminalLaunchFailed(String(localized: "open exited with status \(String(process.terminationStatus))"))
         }
     }
 
