@@ -89,7 +89,7 @@ final class NativRuntimeSettingsController {
                     if !response.rejected.isEmpty || !unapplied.isEmpty {
                         let details = response.rejected.map { "\($0.name): \($0.reason)" }
                         self.errorMessage = details.isEmpty
-                            ? "The server did not apply: \(unapplied.keys.sorted().joined(separator: ", "))."
+                            ? String(localized: "The server did not apply: \(unapplied.keys.sorted().joined(separator: ", ")).")
                             : details.joined(separator: "; ")
                         return
                     }

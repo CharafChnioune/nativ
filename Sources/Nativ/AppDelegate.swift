@@ -130,7 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
         if downloadShutdownTask == nil {
             downloadShutdownTask = Task { [weak self, weak sender] in
                 guard let self, let sender else { return }
-                guard await generationShutdown.confirmAndPrepareStop(connection: model.generationConnection(), reason: "Quit Amsi Nativ") else {
+                guard await generationShutdown.confirmAndPrepareStop(connection: model.generationConnection(), reason: String(localized: "Quit Amsi Nativ")) else {
                     downloadShutdownTask = nil
                     sender.reply(toApplicationShouldTerminate: false)
                     return
@@ -319,14 +319,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
                     percent: percent
                 )
             case .graph:
-                description = "\(item.metric.title) \(percent)% usage graph"
+                description = String(localized: "\(item.metric.title) \(percent)% usage graph")
                 image = menuBarGraphImage(
                     values: menuBarHistory(for: item.metric),
-                    accessibilityDescription: "\(item.metric.title) usage graph"
+                    accessibilityDescription: String(localized: "\(item.metric.title) usage graph")
                 )
             case .gigabytes:
                 let value = menuBarMemoryUsedText()
-                description = "Memory \(value)"
+                description = String(localized: "Memory \(value)")
                 image = menuBarGigabytesImage(value: value)
             }
             return (image: image, description: description)
@@ -438,7 +438,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "\(metricTitle) \(percent) percent"
+        image.accessibilityDescription = String(localized: "\(metricTitle) \(percent) percent")
         return image
     }
 
@@ -504,7 +504,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Memory \(value)"
+        image.accessibilityDescription = String(localized: "Memory \(value)")
         return image
     }
 

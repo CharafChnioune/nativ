@@ -218,7 +218,7 @@ extension ControlPanelView {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Export"
+        panel.prompt = String(localized: "Export")
         guard panel.runModal() == .OK, let directory = panel.url else {
             return
         }

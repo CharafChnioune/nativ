@@ -87,7 +87,7 @@ extension ControlPanelView {
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.prompt = "Import"
+        panel.prompt = String(localized: "Import")
         guard panel.runModal() == .OK, let url = panel.url else {
             return
         }

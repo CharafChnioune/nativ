@@ -172,11 +172,11 @@ private struct WelcomeView: View {
     private var stepSubtitle: String {
         switch step {
         case .model:
-            "Choose how your local server should start."
+            String(localized: "Choose how your local server should start.")
         case .apiKey:
-            "Optionally protect the server’s management endpoints."
+            String(localized: "Optionally protect the server’s management endpoints.")
         case .permissions:
-            "Optional access for voice features — Amsi Nativ works fine without it."
+            String(localized: "Optional access for voice features — Amsi Nativ works fine without it.")
         }
     }
 
@@ -217,8 +217,8 @@ private struct WelcomeView: View {
                     ScrollView {
                         LazyVStack(spacing: 8) {
                             WelcomeModelPickerRow(
-                                title: "Load on Demand",
-                                detail: "Start without preloading a model",
+                                title: String(localized: "Load on Demand"),
+                                detail: String(localized: "Start without preloading a model"),
                                 systemImage: "bolt.badge.clock",
                                 isSelected: selectedModelID == nil
                             ) {
@@ -623,7 +623,7 @@ private struct WelcomeView: View {
             fromByteCount: Int64(ProcessInfo.processInfo.physicalMemory),
             countStyle: .memory
         )
-        return "\(gb) unified memory"
+        return String(localized: "\(gb) unified memory")
     }
 
     private func isInstalled(_ repoID: String) -> Bool {
@@ -646,11 +646,11 @@ private struct WelcomeView: View {
 
     private var modelScanMessage: (text: String, systemImage: String, isError: Bool)? {
         if let error = modelLibrary.error, !missingDefaultModelCache {
-            return (error, "exclamationmark.triangle.fill", true)
+            return (error.uiLocalized, "exclamationmark.triangle.fill", true)
         }
         if !modelLibrary.isScanning, pickerModels.isEmpty {
             return (
-                "No compatible language models are installed. Download one above or continue with load on demand.",
+                String(localized: "No compatible language models are installed. Download one above or continue with load on demand."),
                 "info.circle",
                 false
             )
@@ -705,7 +705,7 @@ private struct WelcomeCard<Content: View>: View {
 
 private struct WelcomeStepIndicator: View {
     let number: Int
-    let title: String
+    let title: LocalizedStringKey
     let isActive: Bool
 
     var body: some View {
@@ -836,7 +836,7 @@ private struct WelcomeModelPickerRow: View {
             details.append(ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file))
         }
         if let contextSize = model.contextSize {
-            details.append("\(compactContextSize(contextSize)) context")
+            details.append(String(localized: "\(compactContextSize(contextSize)) context"))
         }
         return details.isEmpty ? model.repoID : details.joined(separator: " · ")
     }
@@ -852,7 +852,7 @@ private struct WelcomeModelPickerRow: View {
     }
 
     private var accessibilityLabel: String {
-        let selection = isSelected ? "selected" : "not selected"
+        let selection = isSelected ? String(localized: "selected") : String(localized: "not selected")
         guard let memoryEstimate else {
             return "\(title), \(selection)"
         }
@@ -946,7 +946,7 @@ private struct WelcomeDownloadModelRow: View {
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                         .disabled(downloadBlockedReason != nil)
-                        .help(downloadBlockedReason ?? "Download \(model.id) to the configured cache")
+                        .help(downloadBlockedReason ?? String(localized: "Download \(model.id) to the configured cache"))
                 }
             }
 
@@ -997,7 +997,7 @@ private struct WelcomeDownloadModelRow: View {
                 ByteCountFormatter.string(fromByteCount: downloadSizeBytes, countStyle: .file)
             )
         }
-        details.append("\(NativFormatting.compactCount(model.downloads).display) downloads")
+        details.append(String(localized: "\(NativFormatting.compactCount(model.downloads).display) downloads"))
         return details.joined(separator: " · ")
     }
 }

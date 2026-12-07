@@ -12,9 +12,9 @@ final class GenerationComputeLease: @unchecked Sendable {
         case busy, unavailable, preparationFailed
         var errorDescription: String? {
             switch self {
-            case .busy: "Local compute is in use. Wait for generation or explicitly stop it before starting Translate."
-            case .unavailable: "The shared compute lock could not be opened. Check the application data directory."
-            case .preparationFailed: "The active server could not release its idle models. Stop its active work, then retry Translate."
+            case .busy: String(localized: "Local compute is in use. Wait for generation or explicitly stop it before starting Translate.")
+            case .unavailable: String(localized: "The shared compute lock could not be opened. Check the application data directory.")
+            case .preparationFailed: String(localized: "The active server could not release its idle models. Stop its active work, then retry Translate.")
             }
         }
     }

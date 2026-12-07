@@ -158,9 +158,9 @@ final class PersistentMenuActionView: NSView {
 
     private func updateSelection() {
         selectionImage.image = isSelected
-            ? NSImage(systemSymbolName: "checkmark", accessibilityDescription: "Selected")
+            ? NSImage(systemSymbolName: "checkmark", accessibilityDescription: String(localized: "Selected"))
             : nil
-        actionButton.setAccessibilityValue(isSelected ? "Selected" : "Not selected")
+        actionButton.setAccessibilityValue(isSelected ? String(localized: "Selected") : String(localized: "Not selected"))
     }
 
     private func updateAppearance() {

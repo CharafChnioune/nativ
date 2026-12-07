@@ -48,7 +48,7 @@ enum SoftwareUpdateChannel: String, CaseIterable, Identifiable {
 
     static let storageKey = "softwareUpdateChannel"
     var id: Self { self }
-    var title: String { self == .stable ? "Stable" : "Release Candidates" }
+    var title: String { self == .stable ? String(localized: "Stable") : String(localized: "Release Candidates") }
     var allowedChannels: Set<String> { self == .stable ? [] : ["rc"] }
 
     /// Fail closed if either the release version or channel metadata is malformed.
