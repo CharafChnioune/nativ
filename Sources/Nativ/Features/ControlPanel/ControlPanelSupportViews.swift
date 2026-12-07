@@ -233,6 +233,8 @@ struct ModelsDownloadArrow: View {
             }
         }
         .help(helpText)
+        // One element: the name otherwise lands on the arrow and on the count, and the Models row reads it twice.
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(helpText)
     }
 
