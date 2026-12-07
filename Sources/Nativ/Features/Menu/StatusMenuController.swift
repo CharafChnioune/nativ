@@ -634,7 +634,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
 
     private func makeSessionStatsMenuItems() -> [NSMenuItem] {
-        let headerItem = NSMenuItem(title: "Session Status", action: nil, keyEquivalent: "")
+        let headerItem = NSMenuItem(title: String(localized: "Session Status"), action: nil, keyEquivalent: "")
         let headerView = NSHostingView(
             rootView: SessionStatsContainerView(
                 model: model,
@@ -645,7 +645,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         headerItem.view = headerView
         headerItem.isEnabled = false
 
-        let bodyItem = NSMenuItem(title: "Session Stats", action: nil, keyEquivalent: "")
+        let bodyItem = NSMenuItem(title: String(localized: "Session Stats"), action: nil, keyEquivalent: "")
         let highlightState = SessionStatsHighlightState()
         let bodyView = SessionStatsHostingView(
             rootView: SessionStatsContainerView(
@@ -782,7 +782,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
 
     private func installedModelsHeaderMenuItem() -> NSMenuItem {
-        let item = NSMenuItem(title: "Installed Models", action: nil, keyEquivalent: "")
+        let item = NSMenuItem(title: String(localized: "Installed Models"), action: nil, keyEquivalent: "")
         item.view = ModelMenuSectionHeaderView()
         return item
     }

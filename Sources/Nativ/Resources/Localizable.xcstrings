@@ -4784,6 +4784,28 @@
         }
       }
     },
+    "App UI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interface van de app"
+          }
+        }
+      }
+    },
+    "App interaction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interactie met de app"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "nl" : {
@@ -16296,6 +16318,16 @@
         }
       }
     },
+    "Installed Models" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geïnstalleerde modellen"
+          }
+        }
+      }
+    },
     "Installing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19213,6 +19245,17 @@
         }
       }
     },
+    "Model download" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modeldownload"
+          }
+        }
+      }
+    },
     "Model fit and latency depend on this Mac and current workloads. The planning budget reserves 20% of physical memory; it is an estimate, not a measured fit or qualification." : {
       "localizations" : {
         "nl" : {
@@ -19229,6 +19272,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modelaanduiding"
+          }
+        }
+      }
+    },
+    "Model inference" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelinferentie"
           }
         }
       }
@@ -29502,6 +29556,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sessie"
+          }
+        }
+      }
+    },
+    "Session Stats" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiestatistieken"
+          }
+        }
+      }
+    },
+    "Session Status" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiestatus"
           }
         }
       }
