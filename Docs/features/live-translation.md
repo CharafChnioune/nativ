@@ -21,51 +21,79 @@ model that hears speech and answers in speech, with captions. Source lives in
 
 | Route | How it speaks | Voice |
 |---|---|---|
-| **Fast** (default) | The model answers in interleaved text and speech on the helper's `/v1/realtime` socket. | Named in the instructions ("…, using a male voice") with a fixed seed. |
-| **Fixed voice** | The model writes the translation first, then speaks it through `/tts`. | The `voice` and a fixed `seed` are sent with `/tts`. |
+| **Fixed voice** (default) | The model writes the translation first, then speaks it through `/tts`. | The `voice` and a fixed `seed` are sent with `/tts`. |
+| **Fast** | The model answers in interleaved text and speech on the helper's `/v1/realtime` socket. | Named in the instructions ("…, using a male voice") with a fixed seed. On MLX a man's voice is not held when the translation is English. |
 
 The text pass and captions-only sessions use the model card's prompt, `Please translate the following spoken
 <source> into <target> text.` In tests on 6 December 2026 it kept "half vier" and "donderdag" where the longer
 interpreter instructions changed them. Spoken output keeps the interpreter instructions with the voice named.
 
-Measured on an M3 Max on 6 December 2026, with synthetic sentences (macOS voices) and LFM3-Omni-2B Q8_0:
+Measured on an M3 Max on 8 December 2026, with a synthetic sentence (macOS voice) and the 8-bit MLX model,
+through the app's own backend, in three runs:
 
 | | First audio after the sentence ends |
 |---|---|
-| Fast | 0.24 s |
-| Fixed voice | 0.28 s (1.37 s before; `/tts` waited about a second for the only server slot) |
+| Fixed voice | 0.23–0.25 s |
+| Fast | 0.18–0.24 s |
 
 These times exclude the 0.4 s of silence the voice activity detector waits for before a sentence counts as
-finished, and playback. Without a voice in the instructions the voice changed between sentences (pitch from
-about 100 to 238 Hz); with it, Dutch ↔ Spanish held the chosen voice in every sentence, and a male voice in
-English held less reliably than a female one. Dutch ↔ Spanish translations mixed up days and times more often
-than Dutch ↔ English. The owner listened to all samples and judged the result good.
+finished, and playback. The helper was ready 2.4–2.7 s after it started. In 150 turns that alternated both
+routes (under three minutes, bare client, three recordings) none failed, the first audio of a request came
+after 0.12 s (the median of every block of twenty turns; worst 0.20 s) and the helper's memory went from 3.08
+to 3.09 GB. With a bare client the fast route's first audio came after 0.17–0.18 s, against 0.23–0.28 s for the
+llama.cpp helper the app had before on the same recordings, and the text translations were word for word the same.
+
+Voices, as the median pitch of the answer on three recordings (Dutch → English twice, English → Dutch once):
+
+| | Woman | Man |
+|---|---|---|
+| Fixed voice | 178–229 Hz | 128–161 Hz |
+| Fast | 185–209 Hz | 147 Hz into Dutch, 180 and 186 Hz into English |
+
+In the fast route a man's voice into English came out high in 21 of 26 answers over 13 seeds; into Dutch and
+Spanish it stayed low. Five other wordings of the instruction and speech temperatures from 0 to 0.7 did not
+change that, and the llama.cpp helper gave 131 and 138 Hz for the same two sentences; the cause was not found.
+Fixed voice is therefore the default: it holds the voice, its text pass uses the prompt that keeps times and
+days, and its first audio came at most 0.07 s later. A saved Fast choice from the GGUF builds becomes Fixed
+voice once; a route chosen afterwards is kept.
+
+The observations below were made on 6 December 2026 with the earlier helper. Without a voice in the
+instructions the voice changed between sentences (pitch from about 100 to 238 Hz).
+Dutch ↔ Spanish translations mixed up days and times more often than Dutch ↔ English. The owner listened to all
+samples of that version and judged the result good.
 
 ## Models
 
-The bundled helper is a pinned llama.cpp ([`ThirdParty/LFMRealtime`](../../ThirdParty/LFMRealtime/)). It
-speaks only through LFM3's audio projector (`lfm3a`), so only LFM3-based omni and audio models can answer in
-speech. Qwen-Omni, MiniCPM-o and similar models only listen there.
+Translate runs on MLX only: no GGUF and no llama.cpp. The speech helper is a module of the app's own Python
+runtime, [`nativ_speech_helper.py`](../../PythonDistribution/Overlay/nativ_speech_helper.py), on `mlx-vlm`'s
+`lfm3_omni`. It speaks through LFM3's speech codec, so only LFM3-Omni builds can answer in speech.
 
 - **List.** [`TranslationOmniCatalog`](../../Sources/Nativ/Features/LiveTranslation/TranslationOmniCatalog.swift)
-  searches Hugging Face for GGUF repositories with architecture `lfm3`, an omni or audio name, an `mmproj`
-  file, a task that can speak (not `image-text-to-text` or `audio-text-to-text`) and open access.
-  Uncensored builds (abliterated, heretic, uncensored) come first, then the rest by downloads, labelled
-  "original". The list is refreshed at most daily, about 15 requests (three searches and one file list per
-  candidate, at most 12), and kept in `TranslationOmniModels.json` in Application Support. A failed scan keeps
-  the previous list.
-- **Default.** The model in `ThirdParty/LFMRealtime/runtime-manifest.json` ships with the app and is used until
-  another one is chosen, also offline. At the owner's request it is uncensored: `abliter8-ai/lfm3-2b-omni-abliter8-gguf`
-  (LFM3-Omni-2B with refusal removal, Q8_0 plus a BF16 projector). On 7 December 2026 it was compared with two other
-  uncensored LFM3-Omni builds and the official one on the same sentences: none refused rude speech, and Abliter8 held
-  the requested voice best (female 178–231 Hz, male 108–168 Hz) and made no garbled sentences.
-- **Download and checks.** Files come from the Hub at the listed revision and must match the Hub's sha256 and
-  size. They are stored in `<model folder>/nativ-translation/<org>--<name>/<revision>/`, outside the MLX model
-  scan. A verified file gets a stamp (`.<file>.verified`); later starts trust it while the file's size,
-  modification date and file number are unchanged, instead of hashing 2–3 GB again.
-- **Helper settings.** `--parallel 2` (speech starts while the previous socket is released), `--temp 0` (greedy
-  text, as the model card recommends) and `--seed 42`. After loading, a short `/tts` request warms the GPU
-  kernels so the first sentence is not slower.
+  searches Hugging Face for MLX repositories with `LFM3` and `omni` in the name, the speech codec's weights
+  (`audio_tokenizer` or `audio_detokenizer`) and open access. A repository holds one model, or one folder per
+  precision (8-bit, 6-bit, 4-bit). Uncensored builds (abliterated, heretic, uncensored) come first, then the
+  rest by downloads, labelled "original". The list is refreshed at most daily, about 14 requests (two searches
+  and one file list per candidate, at most 12), and kept in `TranslationOmniModels.json` in Application Support.
+  A failed scan keeps the previous list. LFM3-Audio builds are not offered: the helper was measured with
+  LFM3-Omni only.
+- **Default.** The model in [`TranslationSpeechModel.json`](../../Sources/Nativ/Resources/TranslationSpeechModel.json)
+  ships with the app (the list of files, not the weights) and is used until another one is chosen, also
+  offline. At the owner's request it is uncensored: `abliter8-ai/lfm3-2b-omni-abliter8-mlx` (LFM3-Omni-2B with
+  refusal removal), 8-bit by default. On 7 December 2026 its GGUF build was compared with two other uncensored
+  LFM3-Omni builds and the official one on the same sentences: none refused rude speech, and Abliter8 held the
+  requested voice best (female 178–231 Hz, male 108–168 Hz) and made no garbled sentences.
+- **Download and checks.** Files come from the Hub at the pinned revision and must match the Hub's size and
+  digest: sha256 for the weights, the git blob id for small files. They are stored in
+  `<model folder>/nativ-translation/<org>--<name>/<revision>/`, outside the MLX model scan, so the speech model
+  is not listed on the Models page. A verified file gets a stamp (`.<file>.verified`); later starts trust it
+  while the file's size, modification date and file number are unchanged, instead of hashing gigabytes again.
+- **Helper.** The app starts `python3 -I -B -m nativ_speech_helper --model <folder>` with a fresh key in
+  `NATIV_SPEECH_KEY` and stops it after the session. It listens on a loopback port the system chooses, answers
+  only requests with that key and without an `Origin` header, and leaves when the app dies. Text is greedy
+  (temperature 0) and every turn uses seed 42, which keeps a voice the same between sentences. Speech is decoded
+  while it is generated, three frames (0.24 s) at a time; measured bit-identical to decoding the sentence at
+  once. Loading runs one short turn and one short `/tts` so the first sentence does not pay for compiling the
+  GPU kernels. A turn is cancelled by closing its socket.
 - **Licenses.** LFM3 models use the LFM Open License v1.0, which limits commercial use. Each model page is linked
   from the Model section.
 
@@ -84,5 +112,7 @@ on request. The UI keeps the last 200 turns, and one recording is kept for 30 se
 
 Until December 2026 Translate also had a cascade (Whisper → Gemma → speech) and required an explicit
 experimental opt-in. The cascade was removed; saved preferences that used it become the Fast route and keep
-their languages, devices and shortcut. The documents in `Docs/development/` about the cascade, the stage catalog
-and earlier endurance runs describe those versions and are kept as history.
+their languages, devices and shortcut. Until 8 December 2026 the speech model was a GGUF file run by a bundled
+llama.cpp helper; at the owner's request (MLX only, no GGUF) the MLX helper above replaced it, and a saved GGUF
+model or precision becomes the bundled MLX model. The documents in `Docs/development/` about the cascade, the
+stage catalog, the llama.cpp runtime and earlier endurance runs describe those versions and are kept as history.

@@ -129,7 +129,7 @@ final class LiveTranslationCoordinator: ObservableObject {
     func selectModel(_ model: TranslationModelManifest.Model?) {
         var value = settings.value
         value.model = model == bundledModel ? nil : model
-        let available = Set((model ?? bundledModel)?.artifacts.keys.filter { $0 != "projector" } ?? [])
+        let available = Set(((model ?? bundledModel)?.artifacts ?? [:]).keys)
         if !available.contains(value.quantization) {
             value.quantization = TranslationOmniCatalog.quantizationOrder.first(where: available.contains) ?? value.quantization
         }
@@ -212,7 +212,7 @@ final class LiveTranslationCoordinator: ObservableObject {
         try check(id)
         status = String(localized: "Loading the translation model…")
         let endpoint = try await runtime.start(executable: TranslationRuntimeController.bundledExecutable(),
-            model: installation.modelURL, projector: installation.projectorURL, contextSize: 4096)
+                                               model: installation.directory)
         try check(id)
         await LFM3SpeechSynthesizer(endpoint: endpoint).warmUp(language: values.targetLanguage)
         try check(id)
@@ -472,11 +472,7 @@ final class LiveTranslationCoordinator: ObservableObject {
         URL(fileURLWithPath: configurationProvider?()?.modelSearchPath ?? NativSettings.defaultModelSearchPath, isDirectory: true)
     }
     func refreshResourceAssessment() {
-        var weightBytes: UInt64?
-        if let manifest = try? selectedManifest(), let model = manifest.model.artifacts[settings.value.quantization],
-           let projector = manifest.model.artifacts["projector"] {
-            weightBytes = UInt64(model.size) + UInt64(projector.size)
-        }
+        let weightBytes = (try? selectedManifest())?.model.bytes(settings.value.quantization).map(UInt64.init)
         resourceAssessment = .init(hardware: .current(), selectedWeightBytes: weightBytes)
     }
     private func check(_ id: UUID) throws { guard runID == id, enabled, !Task.isCancelled else { throw CancellationError() } }

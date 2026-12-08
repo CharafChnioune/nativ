@@ -11294,6 +11294,16 @@
         }
       }
     },
+    "Download the selected model first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download eerst het gekozen model."
+          }
+        }
+      }
+    },
     "Download to the configured cache" : {
       "localizations" : {
         "nl" : {
@@ -24053,16 +24063,6 @@
         }
       }
     },
-    "Prepare the selected model and its matching audio projector first." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download eerst het gekozen model met de bijbehorende audioprojector."
-          }
-        }
-      }
-    },
     "Prepared" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -35224,12 +35224,12 @@
         }
       }
     },
-    "The selected model or projector is missing. Prepare and verify the model first." : {
+    "The selected model is missing. Download it first." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het gekozen model of de projector ontbreekt. Download en controleer het model eerst."
+            "value" : "Het gekozen model ontbreekt. Download het eerst."
           }
         }
       }
@@ -35534,16 +35534,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De samplefrequentie van het geluidsspoor wijkt af van wat de aanbieder opgeeft."
-          }
-        }
-      }
-    },
-    "The speech helper context size is outside its configured bounds." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De contextgrootte van de spraakhulp valt buiten de ingestelde grenzen."
           }
         }
       }

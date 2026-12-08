@@ -1,34 +1,30 @@
 import Combine
 import Foundation
 
-/// An omni model for Translate: a GGUF build that hears and speaks, found on Hugging Face.
+/// An omni model for Translate: an MLX build that hears and speaks, found on Hugging Face.
 struct TranslationOmniModel: Codable, Equatable, Identifiable, Sendable {
     let repository: String
     let revision: String
     let downloads: Int
     let license: String?
-    /// Model files by precision, plus "projector" (the audio projector the model speaks through).
-    let artifacts: [String: TranslationModelArtifact]
+    /// Per precision, the files of one MLX model folder.
+    let artifacts: [String: [TranslationModelArtifact]]
 
     var id: String { repository }
     var isUncensored: Bool { TranslationOmniCatalog.isUncensored(repository) }
     var quantizations: [String] { TranslationOmniCatalog.quantizationOrder.filter { artifacts[$0] != nil } }
     var model: TranslationModelManifest.Model { .init(repository: repository, revision: revision, artifacts: artifacts) }
-    func bytes(_ quantization: String) -> Int64? {
-        guard let model = artifacts[quantization], let projector = artifacts["projector"] else { return nil }
-        return model.size + projector.size
-    }
 }
 
-/// Finds omni models the bundled llama.cpp can run with speech out. Only LFM3 builds qualify: the helper
-/// speaks through LFM3's audio projector and no other (Qwen-Omni and others only listen there).
+/// Finds omni models the bundled MLX runtime can run with speech out. Only LFM3-Omni builds qualify: the
+/// speech helper speaks through LFM3's speech codec and was measured with LFM3-Omni's prompts and no other.
 /// Uncensored builds (abliterated, heretic, uncensored) come first, as for the app's language models.
 struct TranslationOmniCatalog: Sendable {
-    static let quantizationOrder = ["Q8_0", "Q6_K", "Q5_K_M", "Q4_K_M", "Q4_0", "F16", "BF16"]
-    static let projectorOrder = ["Q8_0", "F16", "BF16", "Q6_K", "Q4_K_M"]
-    static let searchTerms = ["LFM3", "omni", "audio"]
-    /// Tasks that mean the model cannot speak back, such as LFM3-VL or the d1 decision models.
-    static let silentTasks: Set<String> = ["image-text-to-text", "audio-text-to-text", "text-generation", "image-to-text"]
+    /// MLX precisions, the default first. A repository holds one folder per precision, or names its own.
+    static let quantizationOrder = ["8bit", "6bit", "5bit", "4bit", "bf16"]
+    static let searchTerms = ["LFM3", "omni"]
+    /// Where a model keeps its speech codec. Without one it only listens, like LFM3-VL.
+    static let codecFolders = ["audio_tokenizer", "audio_detokenizer"]
 
     var fetch: @Sendable (URL) async throws -> Data = TranslationOmniCatalog.download
 
@@ -40,16 +36,13 @@ struct TranslationOmniCatalog: Sendable {
         let id: String
         let sha: String?
         let downloads: Int
-        let pipelineTag: String?
         let isPrivate: Bool
         let isGated: Bool
-        let architecture: String?
         let files: [String]
         let license: String?
 
-        private enum Keys: String, CodingKey { case id, sha, downloads, pipeline_tag, `private`, gated, gguf, siblings, cardData }
+        private enum Keys: String, CodingKey { case id, sha, downloads, `private`, gated, siblings, cardData }
         private enum CardKeys: String, CodingKey { case license, license_name }
-        private struct GGUF: Decodable { let architecture: String? }
         private struct Sibling: Decodable { let rfilename: String }
 
         init(from decoder: any Decoder) throws {
@@ -57,11 +50,9 @@ struct TranslationOmniCatalog: Sendable {
             id = try values.decode(String.self, forKey: .id)
             sha = try? values.decode(String.self, forKey: .sha)
             downloads = (try? values.decode(Int.self, forKey: .downloads)) ?? 0
-            pipelineTag = try? values.decode(String.self, forKey: .pipeline_tag)
             isPrivate = (try? values.decode(Bool.self, forKey: .private)) ?? false
             // "gated" is false, or a string such as "auto" or "manual".
             isGated = (try? values.decode(Bool.self, forKey: .gated)) ?? ((try? values.decode(String.self, forKey: .gated)) != nil)
-            architecture = (try? values.decode(GGUF.self, forKey: .gguf))?.architecture
             files = ((try? values.decode([Sibling].self, forKey: .siblings)) ?? []).map(\.rfilename)
             let card = try? values.nestedContainer(keyedBy: CardKeys.self, forKey: .cardData)
             license = (try? card?.decode(String.self, forKey: .license_name)) ?? (try? card?.decode(String.self, forKey: .license))
@@ -73,6 +64,7 @@ struct TranslationOmniCatalog: Sendable {
             struct LFS: Decodable { let sha256: String?; let size: Int64? }
             let rfilename: String
             let size: Int64?
+            let blobId: String?
             let lfs: LFS?
         }
         let sha: String
@@ -81,40 +73,47 @@ struct TranslationOmniCatalog: Sendable {
 
     static func isCandidate(_ listing: Listing) -> Bool {
         let name = listing.id.lowercased()
-        guard !listing.isPrivate, !listing.isGated, listing.sha?.count == 40, listing.architecture == "lfm3",
-              name.contains("omni") || name.contains("audio"), !name.contains("d1-omni"),
-              !silentTasks.contains(listing.pipelineTag ?? "") else { return false }
-        let ggufs = listing.files.map { $0.lowercased() }.filter { $0.hasSuffix(".gguf") }
-        return ggufs.contains { $0.contains("mmproj") } && ggufs.contains { !$0.contains("mmproj") }
+        return !listing.isPrivate && !listing.isGated && listing.sha?.count == 40 && name.contains("lfm3")
+            && name.contains("omni") && !name.contains("d1-omni")
+            && listing.files.contains { file in codecFolders.contains { file.hasSuffix($0 + "/model.safetensors") } }
     }
 
-    /// Precision names as separate tokens, so "F16" does not match "BF16".
-    static func names(_ quantization: String, in filename: String) -> Bool {
-        filename.range(of: "(?<![A-Za-z0-9])" + NSRegularExpression.escapedPattern(for: quantization) + "(?![A-Za-z0-9])",
-                       options: [.regularExpression, .caseInsensitive]) != nil
+    /// Precision names as separate tokens, so "4bit" does not match "24bit".
+    static func names(_ quantization: String, in name: String) -> Bool {
+        name.range(of: "(?<![A-Za-z0-9])" + NSRegularExpression.escapedPattern(for: quantization) + "(?![A-Za-z0-9])",
+                   options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// What the helper loads from a model folder: its JSON, chat template and weights, and those of the
+    /// speech codec. Scripts and notes in the repository are never fetched. nil when the folder is no whole model.
+    static func files(in folder: String, of blobs: Blobs) -> [TranslationModelArtifact]? {
+        let prefix = folder.isEmpty ? "" : folder + "/"
+        var found: [TranslationModelArtifact] = []
+        for file in blobs.siblings where file.rfilename.hasPrefix(prefix) {
+            let parts = file.rfilename.dropFirst(prefix.count).split(separator: "/", omittingEmptySubsequences: false)
+            let kind = parts.last?.split(separator: ".").last.map(String.init) ?? ""
+            guard parts.count == 1 && ["json", "jinja", "safetensors"].contains(kind)
+                    || parts.count == 2 && codecFolders.contains(String(parts[0])) && ["json", "safetensors"].contains(kind)
+            else { continue }
+            guard let digest = file.lfs?.sha256 ?? file.blobId, let size = file.lfs?.size ?? file.size else { return nil }
+            let artifact = TranslationModelArtifact(filename: file.rfilename, size: size, digest: digest)
+            guard (try? artifact.validate()) != nil else { return nil }
+            found.append(artifact)
+        }
+        let names = Set(found.map { String($0.filename.dropFirst(prefix.count)) })
+        let whole = names.contains("config.json") && names.contains("tokenizer.json")
+            && names.contains { !$0.contains("/") && $0.hasSuffix(".safetensors") }
+            && codecFolders.contains { names.contains($0 + "/config.json") && names.contains($0 + "/model.safetensors") }
+        return whole ? found : nil
     }
 
     static func model(listing: Listing, blobs: Blobs) -> TranslationOmniModel? {
-        let ggufs = blobs.siblings.filter { $0.rfilename.lowercased().hasSuffix(".gguf") && !$0.rfilename.contains("/") }
-        let weights = ggufs.filter { !$0.rfilename.lowercased().contains("mmproj") }
-        let projectors = ggufs.filter { $0.rfilename.lowercased().contains("mmproj") }
-        // Two files with one precision means two different models in one repository: skip that precision.
-        func unique(_ files: [Blobs.File], _ quantization: String) -> Blobs.File? {
-            let matches = files.filter { names(quantization, in: $0.rfilename) }
-            return matches.count == 1 ? matches[0] : nil
+        var artifacts: [String: [TranslationModelArtifact]] = [:]
+        // One folder per precision, or else the whole repository at the precision its name gives.
+        for quantization in quantizationOrder { artifacts[quantization] = files(in: quantization, of: blobs) }
+        if artifacts.isEmpty, let quantization = quantizationOrder.first(where: { names($0, in: listing.id) }) {
+            artifacts[quantization] = files(in: "", of: blobs)
         }
-        func artifact(_ file: Blobs.File) -> TranslationModelArtifact? {
-            guard let sha256 = file.lfs?.sha256, let size = file.lfs?.size ?? file.size else { return nil }
-            let artifact = TranslationModelArtifact(filename: file.rfilename, size: size, sha256: sha256)
-            return (try? artifact.validate()) == nil ? nil : artifact
-        }
-        var artifacts: [String: TranslationModelArtifact] = [:]
-        for quantization in quantizationOrder {
-            if let file = unique(weights, quantization), let found = artifact(file) { artifacts[quantization] = found }
-        }
-        let projector = projectorOrder.lazy.compactMap { unique(projectors, $0) }.first ?? (projectors.count == 1 ? projectors[0] : nil)
-        guard !artifacts.isEmpty, let projector, let projectorArtifact = artifact(projector) else { return nil }
-        artifacts["projector"] = projectorArtifact
         let found = TranslationOmniModel(repository: listing.id, revision: blobs.sha, downloads: listing.downloads,
                                          license: listing.license, artifacts: artifacts)
         return (try? found.model.validate()) == nil ? nil : found
@@ -124,7 +123,7 @@ struct TranslationOmniCatalog: Sendable {
         models.sorted { ($0.isUncensored ? 0 : 1, -$0.downloads, $0.repository) < ($1.isUncensored ? 0 : 1, -$1.downloads, $1.repository) }
     }
 
-    /// Three searches plus one file list per candidate (at most `limit`), about 15 requests.
+    /// Two searches plus one file list per candidate (at most `limit`), about 14 requests.
     func scan(limit: Int = 12) async throws -> [TranslationOmniModel] {
         var listings: [String: Listing] = [:]
         for term in Self.searchTerms {
@@ -153,10 +152,10 @@ struct TranslationOmniCatalog: Sendable {
 
     static func listingURL(_ term: String) -> URL {
         var components = URLComponents(string: "https://huggingface.co/api/models")!
-        components.queryItems = [.init(name: "search", value: term), .init(name: "filter", value: "gguf"),
+        components.queryItems = [.init(name: "search", value: term), .init(name: "filter", value: "mlx"),
                                  .init(name: "sort", value: "downloads"), .init(name: "direction", value: "-1"),
                                  .init(name: "limit", value: "100")]
-            + ["gguf", "siblings", "pipeline_tag", "gated", "private", "downloads", "sha", "cardData"]
+            + ["siblings", "gated", "private", "downloads", "sha", "cardData"]
                 .map { .init(name: "expand[]", value: $0) }
         return components.url!
     }

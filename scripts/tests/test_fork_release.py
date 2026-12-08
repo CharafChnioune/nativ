@@ -159,7 +159,7 @@ class GenerationReleaseResourceTests(unittest.TestCase):
         for name in ("nativ_generation", "nativ_music", "nativ_video"):
             shutil.copytree(source / "Overlay" / name, self.site / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        for name in ("nativ_server.py", "nativ_cluster.py"):
+        for name in ("nativ_server.py", "nativ_cluster.py", "nativ_speech_helper.py"):
             shutil.copy2(source / "Overlay" / name, self.site / name)
         for name in ("MusicRuntimes", "VideoRuntimes", "CodecRuntime", "Patches"):
             shutil.copytree(source / name, self.runtime / name,
@@ -196,8 +196,8 @@ class GenerationReleaseResourceTests(unittest.TestCase):
             resources.mkdir(parents=True, exist_ok=True)
             (resources / "Info.plist").write_bytes(plistlib.dumps({
                 "CFBundleIdentifier": self.module.NAMESPACE + "." + name}))
-        helper = contents / "Resources/LFMRealtime/bin/llama-server"
-        helper.parent.mkdir(parents=True); helper.write_bytes(b"fixture")
+        (contents / "Resources").mkdir(parents=True)
+        (contents / "Resources/TranslationSpeechModel.json").write_bytes(b"{}")
         for name in ("VoiceDictationExtensionRuntime", "LiveTranslationExtensionRuntime"):
             extension = contents / "Extensions" / (name + ".appex") / "Contents"
             extension.mkdir(parents=True)

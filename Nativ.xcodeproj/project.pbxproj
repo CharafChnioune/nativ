@@ -472,6 +472,7 @@
 		7CB1962717373DB9E3EC58A2 /* WebReadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C695753548A6C1F2F37C602 /* WebReadService.swift */; };
 		7CBAB6DA0F1FB81208ED41FD /* ChatProjectStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11A25CB7C798C39A206FACC /* ChatProjectStore.swift */; };
 		7CD7E1292B8061E1FEE34376 /* TranslationContentGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38E9D74B11AAD8031A654A7 /* TranslationContentGuardTests.swift */; };
+		7D7FA31991F50B58C2AC85B0 /* TranslationSpeechModel.json in Resources */ = {isa = PBXBuildFile; fileRef = 7D3BC1D86B3FE32FBE6C2E66 /* TranslationSpeechModel.json */; };
 		7E97FB0705D3B540A9251865 /* FileWriteAccessPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 833184CF67354776A01A808B /* FileWriteAccessPolicy.swift */; };
 		7EAC32AA1C065561AFC00A09 /* ChatAnnotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC755271A2C8F057EB1D5995 /* ChatAnnotation.swift */; };
 		7EF918943A178F8EAA851DFD /* ParakeetDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44FA4936799D7BAA164B2391 /* ParakeetDecoder.swift */; };
@@ -486,6 +487,7 @@
 		823D9E08D7818B714E75C7D3 /* ControlPanelSidebarModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76F460CC6B734041A8C60AAE /* ControlPanelSidebarModels.swift */; };
 		828C68B2F6BC8AE5019D2D4D /* MarkdownLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC4975A173CF8A58FC745811 /* MarkdownLayout.swift */; };
 		83251E5DB5F26DBD993B5D35 /* MeetingSpeakerFusion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01EBF91CFF303E436F487684 /* MeetingSpeakerFusion.swift */; };
+		83A791816EDF96AEA58FD1B3 /* TranslationSpeechModel.json in Resources */ = {isa = PBXBuildFile; fileRef = 7D3BC1D86B3FE32FBE6C2E66 /* TranslationSpeechModel.json */; };
 		83E74199C4F9A50350E3E354 /* NativComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20EE1CE9AAE5A3B9A2D4669C /* NativComponents.swift */; };
 		85964D86CBE7F3D9965E1E00 /* ChatAnnotationActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64368AEE6D3F7CC3AB10D8C5 /* ChatAnnotationActions.swift */; };
 		859706E482A5B1BF77CFBECA /* LogTextStorageMutation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54B0E640985EEB0E4E0AEE79 /* LogTextStorageMutation.swift */; };
@@ -1352,6 +1354,7 @@
 		7BD28C5E1607C8E6025B7240 /* NativExtensionPlatform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativExtensionPlatform.swift; sourceTree = "<group>"; };
 		7C85BEEDE73BA13311CC3E08 /* ChatWorkState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatWorkState.swift; sourceTree = "<group>"; };
 		7CE1E26171E964D9769E65CB /* SystemMenuBarPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemMenuBarPreferences.swift; sourceTree = "<group>"; };
+		7D3BC1D86B3FE32FBE6C2E66 /* TranslationSpeechModel.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = TranslationSpeechModel.json; sourceTree = "<group>"; };
 		7D5339FA572796FC1E328494 /* ControlPanelSidebarToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanelSidebarToolbar.swift; sourceTree = "<group>"; };
 		7D5BCE1A4769FE7823B5C79D /* ExtensionsHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionsHubView.swift; sourceTree = "<group>"; };
 		7E012B6E98DF6B992CDA591F /* AudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioView.swift; sourceTree = "<group>"; };
@@ -2527,6 +2530,7 @@
 				ABEC78A43E37C438A5F80B6E /* InfoPlist.xcstrings */,
 				613CA18F1EBE02C52787D987 /* Localizable.xcstrings */,
 				9C57E985705899CDD8DB5996 /* MCPCatalog.json */,
+				7D3BC1D86B3FE32FBE6C2E66 /* TranslationSpeechModel.json */,
 				77A07388D57B3CE845A0773B /* AudioCues */,
 				4E16AB8790E5F75C078C45F8 /* Browsing */,
 			);
@@ -2889,7 +2893,6 @@
 				4F34357D7EA36E3D6AA05210 /* Frameworks */,
 				B04ED7EA3ABDAD9AD3FF3CD1 /* Embed ExtensionKit Extensions */,
 				701689C4416CD1373701CBFD /* Embed Frameworks */,
-				846D01356E5B13AB049F256A /* Install LFM3 realtime runtime */,
 				7C3F7A4B0E9CC2F906BE7FB1 /* Install GitHub OAuth MCP server */,
 			);
 			buildRules = (
@@ -3148,6 +3151,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B46A9BF79148F60ACFF0B261 /* MCPCatalog.json in Resources */,
+				7D7FA31991F50B58C2AC85B0 /* TranslationSpeechModel.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3177,6 +3181,7 @@
 				65D6016C8BB7D8445C4627E3 /* SearXNG.png in Resources */,
 				C7697F50D8F4E4628DFEE397 /* Tavily.png in Resources */,
 				4EE9E18D71B10377F47507B6 /* Tools in Resources */,
+				83A791816EDF96AEA58FD1B3 /* TranslationSpeechModel.json in Resources */,
 				4B25C497C3E90EE13474F839 /* UISFXMinimalPlay.mp3 in Resources */,
 				6CFBB2F5B3720F1334BF3D47 /* UISFXMinimalStop.mp3 in Resources */,
 			);
@@ -3211,25 +3216,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "set -euo pipefail\n\"$SRCROOT/scripts/install_github_mcp_server.sh\" \\\n  \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/MCPServers\"\n";
-		};
-		846D01356E5B13AB049F256A /* Install LFM3 realtime runtime */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Install LFM3 realtime runtime";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "set -euo pipefail\npython3 \"$SRCROOT/scripts/install_lfm_realtime_runtime.py\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
 		};
 		BC98F98E8CD1AED8D10BB71C /* Build mlx-vlm-server resource */ = {
 			isa = PBXShellScriptBuildPhase;

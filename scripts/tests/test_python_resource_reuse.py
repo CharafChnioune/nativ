@@ -15,12 +15,12 @@ sys.path.pop(0)
 
 
 class OverlayPackagingTests(unittest.TestCase):
-    def test_runtime_packages_both_overlays(self):
+    def test_runtime_packages_every_overlay_module(self):
         with tempfile.TemporaryDirectory() as directory:
             destination = Path(directory)
             with patch.object(builder, "site_packages_dir", return_value=destination):
                 builder.install_overlay(destination)
-            for source in (builder.OVERLAY_SERVER, builder.OVERLAY_CLUSTER):
+            for source in (builder.OVERLAY_SERVER, builder.OVERLAY_CLUSTER, builder.OVERLAY_SPEECH):
                 self.assertEqual((destination / source.name).read_bytes(), source.read_bytes())
 
     def test_overlay_change_invalidates_cached_runtime(self):

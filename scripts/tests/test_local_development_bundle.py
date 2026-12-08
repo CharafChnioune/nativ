@@ -31,21 +31,3 @@ class LocalDevelopmentBundleTests(unittest.TestCase):
                 keychain.write_bytes(b'')
                 self.assertEqual(module.identity(), ['--keychain', str(keychain), '--sign', module.SIGNING_NAME])
                 self.assertEqual(run.call_args.args[0][:2], ['/usr/bin/security', 'unlock-keychain'])
-
-    def test_modified_helper_cannot_reuse_cached_build_evidence(self):
-        import hashlib
-        import json
-        spec = importlib.util.spec_from_file_location('install_lfm', ROOT / 'scripts/install_lfm_realtime_runtime.py')
-        install = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(install)
-        with tempfile.TemporaryDirectory() as temporary:
-            runtime = Path(temporary)
-            (runtime / 'bin').mkdir()
-            helper = runtime / 'bin/llama-server'
-            helper.write_bytes(b'original helper')
-            manifest = {'runtime': {'commit': 'a' * 40, 'patches': []}}
-            (runtime / 'runtime-manifest.json').write_text(json.dumps(manifest))
-            (runtime / 'build-evidence.json').write_text(json.dumps({'runtimeCommit': 'a' * 40, 'patches': [], 'sha256': hashlib.sha256(helper.read_bytes()).hexdigest()}))
-            self.assertTrue(install.valid_runtime(runtime, manifest))
-            helper.write_bytes(b'changed helper')
-            self.assertFalse(install.valid_runtime(runtime, manifest))
