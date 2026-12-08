@@ -107,7 +107,8 @@ continue while speech plays. Playback holds up to 45 seconds of speech, enough f
 
 A turn ends after 0.4 seconds of silence. Someone who speaks for longer than 12 seconds without a pause is
 translated in turns of at most 12 seconds, and the session keeps listening (fork: before 8 December 2026 the
-session paused there with "Input paused").
+session paused there with "Input paused"). Other voices in the room count as speech: with a television or a
+video on, a turn ends when that sound pauses too, and the translation comes later.
 
 Audio stays in memory. Nothing is recorded or saved automatically; Copy and Export save only completed text
 on request. The UI keeps the last 200 turns, and one recording is kept for 30 seconds for a retry.

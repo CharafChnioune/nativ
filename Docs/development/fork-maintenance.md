@@ -458,6 +458,12 @@ There is no GGUF model and no llama.cpp in the app (owner decision, 8 December 2
   `TranslationRuntimeTests.testExplicitLocalRuntimeIntegration` and prints the time to the first audio.
 - A newer `mlx-vlm` can change the voices: measure both routes again before raising its pin
   (see [Live Translate](../features/live-translation.md#routes)).
+- The helper sends speech at the tempo it is heard, half a second ahead (`LEAD`). The model makes speech about
+  six times faster than real time, and the app keeps at most two seconds of speech in transit
+  (`TranslationAudioTransportBudget`). Sent at full speed, a turn failed with "audio transport exceeded two
+  seconds" as soon as the app did not read for a third of a second: one of two turns in the installed app on
+  8 December 2026. At this tempo the app may pause for more than a second.
+  `test_speech_is_sent_at_the_tempo_it_is_heard` holds it.
 - Real audio devices: `TranslationAudioTests.testRealRouteMonitorStaysQuietWhileTheOutputDeviceStaysTheSame` and
   `testRealPlaybackPlaysAChunkToItsEndOnTheOutputDevice` use the Mac's own output device (the chunk is silence)
   and are skipped on a Mac without one. The other audio tests use stand-ins for the devices. Those hid three
