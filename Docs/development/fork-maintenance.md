@@ -467,6 +467,29 @@ models run on MLX only, on the MLX libraries of Nativ's founder (`mlx-vlm`, `mlx
 ignores `AGENTS.md`; the fork tracks it anyway (added once with `git add -f`), so the ignore
 line can stay as upstream has it.
 
+## Chat prompt cache
+
+Upstream sends the chat's id as prompt-cache tenant (`X-APC-Tenant`). The server then keeps the
+cache of every chat apart, and a new chat prefills the whole system prompt and tool list again:
+about 7,200 tokens, 35 seconds before the first word with a 27B 8-bit model. The fork changes
+three lines; keep them on a merge conflict:
+
+- `ChatViewModel.swift`: the tenant is the constant `"chat"` for every chat.
+- `NativSettings.launchEnvironment`: `APC_CHECKPOINT_ENTRIES=3`. With the library's default of 2
+  a hybrid model (its cache cannot be cut back to a shorter prefix) keeps two checkpoints per
+  request: the end of the saved conversation and the end of the prompt. The third one lands on
+  the point where the prompt leaves an earlier one, which for a new chat is the end of the
+  system prompt (`checkpoint_lengths` in `mlx_vlm/apc_coordinator.py`).
+- `ChatCompactionState`: format version 3. A compaction capsule is sealed for its tenant; a
+  version 2 capsule belongs to a chat's own tenant and is rebuilt once from the transcript.
+
+How to check: send the first message of three new chats and read `ttft_ms` of the newest rows in
+`request_events` (`Analytics.sqlite3`). The first one after a change of the system prompt, the
+tool list or the model pays the full prefill; the next ones start within a second or two.
+`GET /v1/settings` shows `apc_checkpoint_entries`, and the snapshot files under
+`~/.cache/mlx-vlm/apc/<model>` carry `extra_hash` (the tenant) and the token count in their
+safetensors header.
+
 ## Media generation additions
 
 The fork adds profiles to upstream's music and video catalogs. On a merge conflict in these

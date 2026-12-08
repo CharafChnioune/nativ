@@ -60,6 +60,15 @@ rebuilds the request from the transcript. Failed or cancelled requests do not re
 saved compaction state. **Prefix Caching** is enabled by default in Model Configuration to reuse
 the new compacted prefix. Compaction also works with caching disabled.
 
+All chats share one prompt-cache tenant (fork), so a new chat reuses the system prompt and tool
+list that an earlier chat already processed. See
+[Chat prompt cache](../development/fork-maintenance.md#chat-prompt-cache).
+
+A model with reasoning switched off can still write a thought and a closing think tag. The
+server recognizes that only at the tag, after the thought and the tag were streamed as the
+answer. When the response completes, the chat takes the server's final answer and moves the
+thought to the reasoning block (fork, `ChatViewModel.reconciledContent`).
+
 Chat Work is the primary browsing path. Agents search with `chat_work`
 (`action: search`, `query: ...`), open or navigate to source pages, and inspect or
 interact with them in the shared browser the user sees. Browser search requires no
