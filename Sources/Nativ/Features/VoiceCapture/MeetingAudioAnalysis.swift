@@ -6,6 +6,13 @@ enum MeetingDiarizer {
     static let defaultModelID = "nativ-community/Nemotron-3-Diarization"
     static let defaultTranscriptionModelID = "mlx-community/parakeet-tdt-0.6b-v3"
 
+    /// Fork: the default models a meeting needs that are not in the server's cache yet.
+    /// A model the user picked comes from the list of installed models and is not checked.
+    static func missingModels(transcriptionModelID: String, cachePath: String) -> [String] {
+        ([defaultModelID] + (transcriptionModelID == defaultTranscriptionModelID ? [defaultTranscriptionModelID] : []))
+            .filter { !AudioSpeakerEmbeddingModel.isInstalled(repoID: $0, cachePath: cachePath) }
+    }
+
     @MainActor
     static func transcribe(
         _ recordingURL: URL, client: NativAudioClient, model: String,
@@ -222,7 +229,8 @@ enum AudioSpeakerEmbeddingModel {
     // Use the server's shared Hugging Face cache.
     static var cachePath: String { HuggingFaceCache.defaultHubPath() }
 
-    static func weightsURL(cachePath: String) -> URL? {
+    /// The diarization and transcription defaults keep their weights under the same file name.
+    static func weightsURL(repoID: String = AudioSpeakerEmbeddingModel.repoID, cachePath: String) -> URL? {
         let repository = URL(fileURLWithPath: (cachePath as NSString).expandingTildeInPath, isDirectory: true)
             .appendingPathComponent("models--" + repoID.replacingOccurrences(of: "/", with: "--"))
         guard let reference = try? String(contentsOf: repository.appendingPathComponent("refs/main"), encoding: .utf8) else { return nil }
@@ -234,9 +242,9 @@ enum AudioSpeakerEmbeddingModel {
             .appendingPathComponent("model.safetensors")
     }
 
-    static func isInstalled(cachePath: String) -> Bool {
+    static func isInstalled(repoID: String = AudioSpeakerEmbeddingModel.repoID, cachePath: String) -> Bool {
         do {
-            guard let url = weightsURL(cachePath: cachePath)?.resolvingSymlinksInPath() else { return false }
+            guard let url = weightsURL(repoID: repoID, cachePath: cachePath)?.resolvingSymlinksInPath() else { return false }
             let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
             return values.isRegularFile == true && (values.fileSize ?? 0) > 0
         } catch {

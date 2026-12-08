@@ -11404,6 +11404,26 @@
         }
       }
     },
+    "Downloading speech models for first use…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraakmodellen downloaden voor het eerste gebruik…"
+          }
+        }
+      }
+    },
+    "Downloading speech model… %lld%%" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraakmodel downloaden… %lld%%"
+          }
+        }
+      }
+    },
     "Downloading voice…" : {
       "localizations" : {
         "nl" : {
