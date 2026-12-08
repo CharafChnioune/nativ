@@ -15,6 +15,12 @@ final class NativWindowRegistry {
     private var entries: [NativWindowState.ID: Entry] = [:]
     private var pendingIntent: NativWindowIntent?
     private var openWindow: (() -> Void)?
+    /// Asks the system to reopen the app: the way to a first window while none has appeared yet.
+    var reopenApplication: () -> Void = { NSWorkspace.shared.open(Bundle.main.bundleURL) }
+
+    /// False until a window has appeared. A start in the background (`open -g`) creates no window,
+    /// and only a window registers the opener.
+    var canOpenWindow: Bool { openWindow != nil }
 
     func registerWindowOpener(_ opener: @escaping () -> Void) {
         openWindow = opener
@@ -51,7 +57,9 @@ final class NativWindowRegistry {
         }
 
         pendingIntent = intent
-        openWindow?()
+        // Without an opener SwiftUI has to make the first window: it does on the system's reopen request,
+        // which `applicationShouldHandleReopen` leaves to it in that state.
+        (openWindow ?? reopenApplication)()
         NSApplication.shared.activate()
     }
 
