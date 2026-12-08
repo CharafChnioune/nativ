@@ -1716,7 +1716,9 @@ struct AudioView: View {
         case .recording:
             String(localized: "Recording")
         case .processing:
-            String(localized: "Saving and transcribing…")
+            captureLibrary.downloadingModelByRecordID.isEmpty
+                ? String(localized: "Saving and transcribing…")
+                : String(localized: "Downloading speech models for first use…")
         }
     }
 

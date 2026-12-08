@@ -68,6 +68,31 @@ final class AudioDiarizationTests: XCTestCase {
         XCTAssertThrowsError(try original.mergingSpeakers([0, 1], into: 0))
     }
 
+    /// The first meeting recording waited twenty minutes on a hidden model download inside the server, which then failed.
+    func testMeetingAsksOnlyForDefaultModelsThatAreNotInTheCache() throws {
+        let cache = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: cache) }
+        func install(_ repoID: String, weights: Data) throws {
+            let revision = String(repeating: "a", count: 40)
+            let repository = cache.appendingPathComponent("models--" + repoID.replacingOccurrences(of: "/", with: "--"))
+            let snapshot = repository.appendingPathComponent("snapshots/\(revision)")
+            try FileManager.default.createDirectory(at: snapshot, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: repository.appendingPathComponent("refs"), withIntermediateDirectories: true)
+            try revision.write(to: repository.appendingPathComponent("refs/main"), atomically: true, encoding: .utf8)
+            try weights.write(to: snapshot.appendingPathComponent("model.safetensors"))
+        }
+        let diarization = MeetingDiarizer.defaultModelID, transcription = MeetingDiarizer.defaultTranscriptionModelID
+        XCTAssertEqual(MeetingDiarizer.missingModels(transcriptionModelID: transcription, cachePath: cache.path), [diarization, transcription])
+        // A model the user picked comes from the installed models and is never fetched here.
+        XCTAssertEqual(MeetingDiarizer.missingModels(transcriptionModelID: "someone/other-asr", cachePath: cache.path), [diarization])
+        try install(diarization, weights: Data([1]))
+        // An empty weights file is a download that broke off.
+        try install(transcription, weights: Data())
+        XCTAssertEqual(MeetingDiarizer.missingModels(transcriptionModelID: transcription, cachePath: cache.path), [transcription])
+        try install(transcription, weights: Data([1]))
+        XCTAssertEqual(MeetingDiarizer.missingModels(transcriptionModelID: transcription, cachePath: cache.path), [])
+    }
+
     func testServerWithRealModel() async throws {
         guard let path = ProcessInfo.processInfo.environment["NATIV_DIARIZATION_TEST_AUDIO"] else {
             throw XCTSkip("Set NATIV_DIARIZATION_TEST_AUDIO to NVIDIA's eight-voice sample WAV.")

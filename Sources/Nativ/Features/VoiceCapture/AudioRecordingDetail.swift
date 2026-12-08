@@ -396,12 +396,17 @@ private struct AudioRecordingTransport: View {
 struct AudioRecordingProgress: View {
     let recordID: String
     @ObservedObject var library: AudioCaptureLibrary
+    @ObservedObject private var downloads = HuggingFaceDownloadManager.shared
 
     var body: some View {
         HStack(spacing: 7) {
             ProgressView().controlSize(.small)
-            Text(library.diarizingRecordIDs.contains(recordID) ? "Identifying speakers"
-                 : library.transcribingRecordIDs.contains(recordID) ? "Transcribing" : "Creating summary")
+            if let repoID = library.downloadingModelByRecordID[recordID] {
+                Text("Downloading speech model… \(Int(downloads.progress(for: repoID) * 100))%")
+            } else {
+                Text(library.diarizingRecordIDs.contains(recordID) ? "Identifying speakers"
+                     : library.transcribingRecordIDs.contains(recordID) ? "Transcribing" : "Creating summary")
+            }
         }
         .font(.caption).foregroundStyle(.secondary)
     }

@@ -185,6 +185,8 @@ final class AudioCaptureLibrary: ObservableObject {
     @Published private(set) var processingRecordIDs = Set<String>()
     @Published private(set) var transcribingRecordIDs = Set<String>()
     @Published private(set) var diarizingRecordIDs = Set<String>()
+    /// Fork: the model being downloaded for a recording, by record.
+    @Published private(set) var downloadingModelByRecordID: [String: String] = [:]
     @Published var lastErrorMessage: String?
     @Published private(set) var permissionRequiringSettings: NativPermission?
     @Published private(set) var playingRecordID: String?
@@ -1100,6 +1102,14 @@ final class AudioCaptureLibrary: ObservableObject {
                 modelID = MeetingDiarizer.defaultTranscriptionModelID
             } else {
                 modelID = selected!
+            }
+            // Fork: the server fetched a missing model inside this request, without progress and with a raw
+            // network error when it broke off. The app's downloader shows progress and resumes.
+            for repoID in MeetingDiarizer.missingModels(transcriptionModelID: modelID, cachePath: configuration.modelSearchPath) {
+                downloadingModelByRecordID[recordID] = repoID
+                defer { downloadingModelByRecordID[recordID] = nil }
+                try await HuggingFaceDownloadManager.shared.downloadIfNeeded(
+                    repoID: repoID, sizeBytes: nil, cachePath: configuration.modelSearchPath, volumeIdentifier: nil, token: nil)
             }
             diarizingRecordIDs.insert(recordID)
             speakerRecognition.reportMeetingProgress(recordID: recordID, status: String(localized: "Diarizing meeting…"))
