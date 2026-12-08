@@ -41,7 +41,13 @@ final class AudioSessionCoordinator {
 
     /// Media is interruptible; recording/translation leases retain their existing strict ownership.
     func acquireInterruptiblePlayback(owner: AudioSessionOwner, pause: @escaping @MainActor () async -> Void) async throws -> AudioSessionLease {
-        let lease = try await acquire(owner: owner, resources: [.playback])
+        try await acquireInterruptible(owner: owner, resources: [.playback], pause: pause)
+    }
+
+    /// Fork: the input test is a level meter. It gives way like media does, so it never blocks a recording.
+    func acquireInterruptible(owner: AudioSessionOwner, resources: Set<AudioSessionResource>,
+                              pause: @escaping @MainActor () async -> Void) async throws -> AudioSessionLease {
+        let lease = try await acquire(owner: owner, resources: resources)
         mediaPauses[lease.id] = pause
         return lease
     }

@@ -237,6 +237,10 @@ struct AudioView: View {
                 inputLevelMonitor.stop()
             }
         }
+        // Fork: dictation or Translate may have taken the microphone from the input test; show the level again on return.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            startInputMonitoringIfNeeded()
+        }
         .onChange(of: destination) { _, destination in
             handleDestinationChange(destination)
         }
