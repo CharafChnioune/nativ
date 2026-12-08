@@ -28,6 +28,8 @@ final class NativSettingsTests: XCTestCase {
             XCTAssertTrue(settings.prefixCachingEnabled)
             XCTAssertTrue(settings.compactionEnabled)
             XCTAssertEqual(settings.launchEnvironment["APC_ENABLED"], "1")
+            // A new chat reuses the system prompt of the one before only with a third checkpoint.
+            XCTAssertEqual(settings.launchEnvironment["APC_CHECKPOINT_ENTRIES"], "3")
         }
         let optedOut = NativSettings(compactionEnabled: false, prefixCachingEnabled: false)
         let restored = try PropertyListDecoder().decode(NativSettings.self, from: PropertyListEncoder().encode(optedOut))
