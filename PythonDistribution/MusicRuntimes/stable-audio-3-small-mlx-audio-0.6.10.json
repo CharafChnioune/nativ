@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "id": "stable-audio-3-mlx-audio-0.6.10",
+  "profile_id": "stable-audio-3-small-local",
+  "provider": "stable_audio_mlx",
+  "python_version": "3.12",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "lock": {
+    "path": "locks/stable-audio-macos-arm64.txt",
+    "sha256": "f00eeab78e83a7a12460acdba49e3ba2a2b659ea7208de01fe2be662b931b35d"
+  },
+  "worker": {
+    "module": "nativ_music.workers",
+    "args": [
+      "--runtime-id",
+      "stable-audio-3-mlx-audio-0.6.10"
+    ],
+    "protocol": 1
+  },
+  "models": {
+    "revision": "48bf34ca57d6f5a2e37282602066210dc6ff3eac",
+    "files": [
+      {
+        "path": "config.json",
+        "repo": "mlx-community/stable-audio-3-small-music",
+        "revision": "48bf34ca57d6f5a2e37282602066210dc6ff3eac",
+        "remote_path": "config.json",
+        "bytes": 10333,
+        "sha256": "affcfb7f7308cea461b074fbcabfef5bc8f1e7f04a7a9df9b58fbcf371e249d8"
+      },
+      {
+        "path": "model.safetensors",
+        "repo": "mlx-community/stable-audio-3-small-music",
+        "revision": "48bf34ca57d6f5a2e37282602066210dc6ff3eac",
+        "remote_path": "model.safetensors",
+        "bytes": 2270379240,
+        "sha256": "9e8ea45f722a0d3beee00feaee95151acac12f5af66a22348e92e89a0017b652"
+      },
+      {
+        "path": "t5gemma-b-b-ul2/model.safetensors",
+        "repo": "mlx-community/stable-audio-3-small-music",
+        "revision": "48bf34ca57d6f5a2e37282602066210dc6ff3eac",
+        "remote_path": "t5gemma-b-b-ul2/model.safetensors",
+        "bytes": 1183022944,
+        "sha256": "9b05ea5a4f211d023832f706fb2c0e83e4fc721b6da35ab69ceb0b55eb7800d3"
+      },
+      {
+        "path": "t5gemma-b-b-ul2/tokenizer.model",
+        "repo": "mlx-community/stable-audio-3-small-music",
+        "revision": "48bf34ca57d6f5a2e37282602066210dc6ff3eac",
+        "remote_path": "t5gemma-b-b-ul2/tokenizer.model",
+        "bytes": 4241003,
+        "sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+      },
+      {
+        "path": "LICENSE.md",
+        "repo": "stabilityai/stable-audio-3-optimized",
+        "revision": "30cb2644da54bfa63275d1bc7f1fa67fc718680f",
+        "remote_path": "LICENSE.md",
+        "bytes": 11852,
+        "sha256": "d6f6b1a4dce5c852bd6d7d9482d002baf0ccdb71e662250b73be9eec8764ee8d"
+      },
+      {
+        "path": "LICENSE_GEMMA.md",
+        "repo": "stabilityai/stable-audio-3-optimized",
+        "revision": "30cb2644da54bfa63275d1bc7f1fa67fc718680f",
+        "remote_path": "LICENSE_GEMMA.md",
+        "bytes": 10541,
+        "sha256": "e77acc0d3163bb7534675045c584b4d04b387b529239fc4b3647da0a01ba4745"
+      }
+    ],
+    "bytes": 3457675913
+  },
+  "licenses": [
+    "MIT",
+    "Stability-AI-Community",
+    "Gemma"
+  ],
+  "qualification": "unqualified",
+  "qualified_hardware": [],
+  "minimum_memory_bytes": 17179869184,
+  "execution_ceiling_seconds": 7200,
+  "model_identity": {
+    "repo": "stabilityai/stable-audio-3-small-music",
+    "revision": "8bdfb53c6b0fbc62113cd571fd37373efe15fa14"
+  },
+  "sampling": {
+    "steps": 8,
+    "cfg_scale": 1
+  }
+}

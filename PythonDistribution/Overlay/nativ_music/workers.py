@@ -4,6 +4,7 @@ The supervisor owns process groups, parent-death protection, cancellation and th
 compute lease. Every engine is forced offline; installation is a separate action.
 """
 from __future__ import annotations
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import hashlib
 import importlib.metadata
@@ -13,19 +14,21 @@ import math
 import os
 from pathlib import Path
 import resource
-import runpy
 import secrets
 import shutil
 import sys
 import traceback
+import wave
 
 ACE_MODEL_REVISION = '19671f406d603126926c1b7e2adc169acbcade22'
 MINIMAX_MODEL_REVISION = 'd00a12c3c7f80eb66379dd02dd0f30ed0ce2d96e'
-STABLE_MODEL_REVISION = '30cb2644da54bfa63275d1bc7f1fa67fc718680f'
+ACE_MLX_MODEL_REVISION = 'd4a0b288b83ebb7e25a8c0b32c573c22e134e8ee'
 RUNTIMES = {'acestep': 'acestep-1.5-ca1e85f', 'minimax_mlx': 'minimax-music3-mlx-0.6.4',
-            'stable_audio_mlx': 'stable-audio-3-mlx-790793b'}
-# Stable Audio 3 profiles share one runtime: the profile picks the DiT and its codec.
-STABLE_BUNDLES = {'stable-audio-3-small-local': ('sm-music', 'same-s'), 'stable-audio-3-medium-local': ('medium', 'same-l')}
+            'stable_audio_mlx': 'stable-audio-3-mlx-audio-0.6.10', 'acestep_mlx': 'acestep-xl-turbo-mlx-1e8264a'}
+ACE_MLX = dict(profile='acestep-v15-xl-turbo-local', steps=8, shift=3.0)
+# Stable Audio 3 profiles share one runtime: the profile picks the weights, pinned by their repository revision.
+STABLE_MODELS = {'stable-audio-3-small-local': '48bf34ca57d6f5a2e37282602066210dc6ff3eac',
+                 'stable-audio-3-medium-local': '834efd1f09288051f1b58e05de705ca298863da8'}
 
 
 def digest(path):
@@ -40,10 +43,11 @@ def verify_receipt(directory, profile, revision):
     receipt = json.loads((directory / 'nativ-model.json').read_text())
     if receipt.get('profile') != profile or receipt.get('revision') != revision or not receipt.get('files'):
         raise ValueError('Model receipt does not match the pinned profile')
-    for name, expected in receipt['files'].items():
-        path = (directory / name).resolve(strict=True)
-        if not path.is_relative_to(directory) or not path.is_file() or digest(path) != expected:
-            raise ValueError('Model inventory integrity check failed')
+    paths = [(directory / name).resolve(strict=True) for name in receipt['files']]
+    if any(not path.is_relative_to(directory) or not path.is_file() for path in paths):
+        raise ValueError('Model inventory integrity check failed')
+    with ThreadPoolExecutor(8) as pool:  # hashing releases the GIL: 23 GB in 2 s instead of 9
+        if list(pool.map(digest, paths)) != list(receipt['files'].values()): raise ValueError('Model inventory integrity check failed')
     return directory
 
 
@@ -60,24 +64,17 @@ def ace_parameters(request):
     return params, config
 
 
-def validate_minimax_results(results):
-    if len(results) != 1: raise ValueError('MiniMax must return one completed result')
+def validate_results(results):
+    """The one result an mlx_audio.music model returns: MiniMax-Music3 and Stable Audio 3 share this contract."""
+    if len(results) != 1: raise ValueError('The model must return one completed result')
     result = results[0]
     audio = result.audio
     if result.sample_rate != 44100 or len(audio.shape) != 2 or audio.shape[1] != 2 or not audio.shape[0]:
-        raise ValueError('MiniMax output must be 44.1 kHz stereo')
+        raise ValueError('The output must be 44.1 kHz stereo')
     # Conversion occurs in the worker only; parent never imports numpy/MLX.
     import numpy as np
-    if not np.isfinite(np.asarray(audio)).all(): raise ValueError('MiniMax output contains non-finite samples')
+    if not np.isfinite(np.asarray(audio)).all(): raise ValueError('The output contains non-finite samples')
     return audio, result.sample_rate
-
-
-def stable_arguments(request, output, dit='sm-music', decoder='same-s'):
-    args = ['--prompt', request['prompt'], '--dit', dit, '--decoder', decoder,
-        '--seconds', str(request['duration_seconds']), '--steps', '8', '--cfg', '1.0',
-        '--dit-dtype', 'fp16', '--free-models', '--out', str(output)]
-    if 'seed' in request: args += ['--seed', str(request['seed'])]
-    return args
 
 
 def run_minimax(request, prepared, output, emit):
@@ -96,7 +93,7 @@ def run_minimax(request, prepared, output, emit):
     emit('dispatch'); emit('stage', stage='generating')
     results = list(model.generate(text=request['prompt'], lyrics=request['lyrics'],
         duration=request['duration_seconds'], steps=30, seed=seed))
-    audio, rate = validate_minimax_results(results)
+    audio, rate = validate_results(results)
     emit('stage', stage='writing_audio')
     write(output, audio, rate)
     return dict(seed=seed, steps=30, duration_semantics='ceiling', sample_rate=rate, channels=2)
@@ -147,31 +144,99 @@ def run_ace(request, prepared, output, emit):
 
 
 def run_stable(request, prepared, output, emit):
-    profile = prepared.get('profile_id') or 'stable-audio-3-small-local'
-    if profile not in STABLE_BUNDLES: raise ValueError('Unknown Stable Audio profile')
-    dit, decoder = STABLE_BUNDLES[profile]
-    source = Path(prepared['source_path']).resolve(strict=True)
-    model_root = verify_receipt(prepared['model_path'], profile, STABLE_MODEL_REVISION)
-    script = source / 'optimized/mlx/scripts/sa3_mlx.py'
-    if not script.is_file(): raise ValueError('Pinned Stable Audio MLX source is missing')
-    sys.path.insert(0, str(script.parent))
-    # Replace upstream's mutable auto-downloader before importing the pipeline.
-    import weights
-    def local_only(name, verbose=True):
-        relative = weights.FLAT_MANIFEST.get(name)
-        if not relative: raise ValueError('Unexpected Stable Audio model component')
-        path = model_root / relative
-        if not path.is_file(): raise ValueError('Prepared Stable Audio component is missing')
-        return path
-    weights.ensure_local = local_only
-    weights.is_present = lambda name: name in weights.FLAT_MANIFEST and (model_root / weights.FLAT_MANIFEST[name]).is_file()
-    # Upstream preflight includes the editing-only encoder: omit it for text-to-music.
-    weights.DIT_BUNDLES[dit] = [x for x in weights.DIT_BUNDLES[dit] if 'encoder' not in x[0]]
-    sys.argv = [str(script)] + stable_arguments(request, output, dit, decoder)
+    """Stable Audio 3 on mlx-audio's own implementation: the fixed post-trained profile, 8 steps without guidance."""
+    profile = prepared.get('profile_id')
+    if profile not in STABLE_MODELS: raise ValueError('Unknown Stable Audio profile')
+    if importlib.metadata.version('mlx-audio') != '0.6.10': raise ValueError('Stable Audio runtime lock mismatch')
+    model_path = verify_receipt(prepared['model_path'], profile, STABLE_MODELS[profile])
+    from mlx_audio.music.utils import load_model
+    from mlx_audio.audio_io import write
+    emit('stage', stage='preparing')
+    model = load_model(str(model_path))
+    seed = request.get('seed', secrets.randbelow(2**31))
     emit('dispatch'); emit('stage', stage='generating')
-    runpy.run_path(str(script), run_name='__main__')
-    return dict(steps=8, cfg_scale=1.0, free_models=True, sample_rate=44100, channels=2,
-                **({'seed': request['seed']} if 'seed' in request else {}))
+    results = list(model.generate(text=request['prompt'], duration=request['duration_seconds'], steps=8, seed=seed, cfg_scale=1.0))
+    audio, rate = validate_results(results)
+    emit('stage', stage='writing_audio')
+    write(output, audio, rate)
+    return dict(seed=seed, steps=8, cfg_scale=1.0, sample_rate=rate, channels=2)
+
+
+def ace_mlx_sizes(config):
+    """(decoder, encoders): XL's decoder is wider than its encoders; the pinned MLX code builds every part at one size."""
+    narrow = {key[len('encoder_'):]: config[key] for key in (
+        'encoder_hidden_size', 'encoder_intermediate_size', 'encoder_num_attention_heads', 'encoder_num_key_value_heads')}
+    return config, {**config, **narrow}
+
+
+def decode_windows(frames, window=250, overlap=16):
+    """(low, high, skip, keep) per window: decode latents[low:high] and keep `keep` frames after the first `skip`.
+
+    16 frames of context on each side give the same samples as one pass, which needs 57 GB for three minutes."""
+    return [(max(0, start - overlap), min(frames, start + window + overlap), min(start, overlap), min(window, frames - start))
+            for start in range(0, frames, window)]
+
+
+def run_ace_mlx(request, prepared, output, emit):
+    """ACE-Step 1.5 XL Turbo on MLX, without its planner: measured, XL sings the given lyrics on its own."""
+    source = Path(prepared['source_path']).resolve(strict=True)
+    root = verify_receipt(prepared['model_path'], ACE_MLX['profile'], ACE_MLX_MODEL_REVISION)
+    if not (source / 'mlx_audio/tts/models/ace_step/ace_step.py').is_file(): raise ValueError('Pinned ACE-Step MLX source is missing')
+    sys.path.insert(0, str(source))
+    import mlx.core as mx
+    import mlx.nn as nn
+    import numpy as np
+    from mlx_audio.tts.models.ace_step import Model
+    from mlx_audio.tts.models.ace_step.config import ModelConfig
+    from mlx_audio.tts.models.ace_step.dit import DiTModel
+    emit('stage', stage='preparing')
+    wide, narrow = ace_mlx_sizes(json.loads((root / 'config.json').read_text()))
+    model = Model(ModelConfig.from_dict(narrow))
+    model.decoder = DiTModel(ModelConfig.from_dict(wide))
+    model.decoder.condition_embedder = nn.Linear(narrow['hidden_size'], wide['hidden_size'])
+    weights = {}
+    for shard in sorted(root.glob('model-*.safetensors')): weights.update(mx.load(str(shard)))
+    missing, unexpected = model.load_weights(weights, strict=False)
+    del weights
+    if missing or unexpected: raise ValueError('ACE-Step weights do not fit the pinned model code')
+    model.decoder.set_dtype(mx.bfloat16)  # the original's precision: the same songs as float32 in 8 GB less
+    # XL reads the voice colour from a token placed before the reference frames; the pinned code reads the first frame.
+    # Replaced after loading: MLX drops a replaced layer from the weights it loads into.
+    timbre = model.encoder.timbre_encoder
+    embed, token = timbre.embed_tokens, timbre.special_token
+    timbre.embed_tokens = lambda frames: mx.concatenate(
+        [mx.broadcast_to(token, (frames.shape[0], 1, token.shape[-1])).astype(frames.dtype), embed(frames)], axis=1)
+    Model.post_load_hook(model, root)
+    # The pinned loader goes on without a part it cannot read, and would then sing noise.
+    if model.vae is None or model.text_encoder is None or not (root / 'silence_latent.npy').is_file():
+        raise ValueError('An ACE-Step model part did not load')
+    mx.eval(model.parameters())
+    decode = model.vae.decode
+    def windowed(latents):
+        pieces = []
+        for low, high, skip, keep in decode_windows(latents.shape[1]):
+            audio = decode(latents[:, low:high])
+            scale = audio.shape[-1] // (high - low)
+            pieces.append(audio[..., skip * scale:(skip + keep) * scale]); mx.eval(pieces[-1])
+        audio = mx.concatenate(pieces, axis=-1)
+        # Upstream's loudness: the peak at -1 dBFS, where the pinned code would clip.
+        return audio * (10 ** (-1 / 20) / max(mx.abs(audio).max().item(), 1e-6))
+    model.vae.decode = windowed
+    seed = request.get('seed', secrets.randbelow(2**31))
+    emit('dispatch'); emit('stage', stage='generating')
+    results = list(model.generate(text=request['prompt'], lyrics='[Instrumental]' if request['instrumental'] else request['lyrics'],
+        duration=float(request['duration_seconds']), seed=seed, num_steps=ACE_MLX['steps'], shift=ACE_MLX['shift'],
+        use_lm=False, verbose=False))
+    if len(results) != 1 or results[0].sample_rate != 48000: raise ValueError('ACE-Step must return one 48 kHz result')
+    audio = np.asarray(results[0].audio.astype(mx.float32))
+    if audio.ndim != 2 or audio.shape[1] != 2 or not audio.shape[0] or not np.isfinite(audio).all():
+        raise ValueError('ACE-Step output must be finite stereo audio')
+    emit('stage', stage='writing_audio')
+    with wave.open(str(output), 'wb') as sink:
+        sink.setnchannels(2); sink.setsampwidth(2); sink.setframerate(48000)
+        sink.writeframes((audio * 32767).astype('<i2').tobytes())
+    return dict(seed=seed, steps=ACE_MLX['steps'], shift=ACE_MLX['shift'], planner=False, duration_semantics='target',
+                sample_rate=48000, channels=2)
 
 
 def main():
@@ -198,8 +263,8 @@ def main():
         if provider != 'acestep' and importlib.util.find_spec('mlx'):  # bound MLX's buffer cache (see nativ_video.workers)
             importlib.import_module('mlx.core').set_cache_limit(4 << 30)
         with contextlib.redirect_stdout(sys.stderr):
-            effective = dict(acestep=run_ace, minimax_mlx=run_minimax, stable_audio_mlx=run_stable)[provider](
-                envelope['request'], prepared, output, emit)
+            effective = dict(acestep=run_ace, minimax_mlx=run_minimax, stable_audio_mlx=run_stable,
+                             acestep_mlx=run_ace_mlx)[provider](envelope['request'], prepared, output, emit)
         if not output.is_file(): raise ValueError('Worker returned no audio')
         mx = sys.modules.get('mlx.core')  # measured, never imported just for metrics
         emit('result', path=str(output), effective_parameters=effective,

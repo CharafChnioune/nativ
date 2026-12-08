@@ -11,7 +11,7 @@ except ImportError:
 
 
 class MusicWorkerTests(unittest.TestCase):
-    def test_minimax_requires_one_finite_stereo_44100_result(self):
+    def test_a_music_model_must_return_one_finite_stereo_44100_result(self):
         self.assertIsNotNone(workers, 'Music worker implementation is required')
         from types import SimpleNamespace
         from unittest.mock import patch
@@ -22,10 +22,10 @@ class MusicWorkerTests(unittest.TestCase):
             isfinite=lambda rows: SimpleNamespace(all=lambda: all(math.isfinite(x) for row in rows for x in row)))
         good = SimpleNamespace(audio=Audio([[0, 0]] * 441), sample_rate=44100)
         with patch.dict(sys.modules, numpy=numerical):
-            self.assertEqual(workers.validate_minimax_results([good])[1], 44100)
+            self.assertEqual(workers.validate_results([good])[1], 44100)
             for results in ([], [good, good], [SimpleNamespace(audio=Audio([[float('nan'), 0]]), sample_rate=44100)],
                             [SimpleNamespace(audio=Audio([[0, 0]] * 441), sample_rate=32000)]):
-                with self.assertRaises(ValueError): workers.validate_minimax_results(results)
+                with self.assertRaises(ValueError): workers.validate_results(results)
 
     def test_ace_fixed_seed_and_manual_lyrics_disable_rewrite(self):
         self.assertIsNotNone(workers, 'Music worker implementation is required')
@@ -36,16 +36,74 @@ class MusicWorkerTests(unittest.TestCase):
         self.assertEqual(config['batch_size'], 1); self.assertEqual(config['audio_format'], 'wav')
         self.assertEqual(params['inference_steps'], 8); self.assertEqual(params['shift'], 1)
 
-    def test_stable_cli_keeps_free_models_and_posttrained_cfg_fixed(self):
+    def test_stable_audio_runs_the_fixed_posttrained_profile_on_mlx_audio(self):
         self.assertIsNotNone(workers, 'Music worker implementation is required')
-        command = workers.stable_arguments(dict(prompt='Piano', duration_seconds=30, seed=7), Path('/private/candidate.wav'))
-        self.assertIn('--free-models', command)
-        self.assertEqual(command[command.index('--cfg')+1], '1.0')
-        self.assertEqual(command[command.index('--dit')+1], 'sm-music')
-        self.assertNotIn('--play', command)
-        dit, decoder = workers.STABLE_BUNDLES['stable-audio-3-medium-local']
-        command = workers.stable_arguments(dict(prompt='Piano', duration_seconds=300), Path('/private/candidate.wav'), dit, decoder)
-        self.assertEqual((command[command.index('--dit')+1], command[command.index('--decoder')+1]), ('medium', 'same-l'))
+        from types import ModuleType
+        from unittest.mock import patch
+        calls = []
+        class Model:
+            def generate(self, **arguments): calls.append(arguments); return iter(['result'])
+        utils = ModuleType('mlx_audio.music.utils'); utils.load_model = lambda path: calls.append(path) or Model()
+        audio_io = ModuleType('mlx_audio.audio_io'); audio_io.write = lambda *arguments: calls.append(arguments)
+        library = {'mlx_audio': ModuleType('mlx_audio'), 'mlx_audio.music': ModuleType('mlx_audio.music'),
+                   'mlx_audio.music.utils': utils, 'mlx_audio.audio_io': audio_io}
+        request = dict(prompt='Piano', duration_seconds=300, seed=7)
+        prepared = dict(model_path='/models/medium', profile_id='stable-audio-3-medium-local')
+        output, emit = Path('/private/candidate.wav'), lambda *arguments, **details: None
+        receipt = lambda path, profile, revision: calls.append((profile, revision)) or Path(path)
+        with patch.dict(sys.modules, library), patch.object(workers, 'verify_receipt', side_effect=receipt), \
+             patch.object(workers, 'validate_results', return_value=('audio', 44100)):
+            with patch.object(workers.importlib.metadata, 'version', return_value='0.6.10'):
+                effective = workers.run_stable(request, prepared, output, emit)
+                with self.assertRaises(ValueError): workers.run_stable(request, dict(prepared, profile_id='other'), output, emit)
+            self.assertEqual(calls, [('stable-audio-3-medium-local', workers.STABLE_MODELS['stable-audio-3-medium-local']), '/models/medium',
+                                     dict(text='Piano', duration=300, steps=8, seed=7, cfg_scale=1.0), (output, 'audio', 44100)])
+            self.assertEqual(effective, dict(seed=7, steps=8, cfg_scale=1.0, sample_rate=44100, channels=2))
+            # Another library version than the measured one is refused before any model is read.
+            with patch.object(workers.importlib.metadata, 'version', return_value='0.6.4'), self.assertRaises(ValueError):
+                workers.run_stable(request, prepared, output, emit)
+            self.assertEqual(len(calls), 4)
+
+    def test_ace_mlx_decodes_every_frame_once_with_context_around_it(self):
+        self.assertIsNotNone(workers, 'Music worker implementation is required')
+        for frames in (1, 250, 251, 1000, 4500, 15000):
+            windows = workers.decode_windows(frames)
+            kept = [(low + skip, low + skip + keep) for low, high, skip, keep in windows]
+            self.assertEqual((kept[0][0], kept[-1][1]), (0, frames))
+            self.assertTrue(all(left[1] == right[0] for left, right in zip(kept, kept[1:])), 'every frame once, in order')
+            for (low, high, skip, keep), (start, stop) in zip(windows, kept):
+                self.assertEqual((start - low, high - stop), (min(start, 16), min(frames - stop, 16)))
+
+    def test_ace_mlx_builds_the_xl_encoders_at_their_own_size(self):
+        self.assertIsNotNone(workers, 'Music worker implementation is required')
+        config = dict(hidden_size=2560, intermediate_size=9728, num_attention_heads=32, num_key_value_heads=8, num_hidden_layers=32,
+                      encoder_hidden_size=2048, encoder_intermediate_size=6144, encoder_num_attention_heads=16, encoder_num_key_value_heads=8)
+        wide, narrow = workers.ace_mlx_sizes(config)
+        self.assertEqual((wide['hidden_size'], wide['intermediate_size'], wide['num_attention_heads']), (2560, 9728, 32))
+        self.assertEqual([narrow[key] for key in ('hidden_size', 'intermediate_size', 'num_attention_heads', 'num_key_value_heads', 'num_hidden_layers')],
+                         [2048, 6144, 16, 8, 32])
+
+    def test_mlx_manifests_worker_and_catalog_name_the_same_runtime_and_weights(self):
+        self.assertIsNotNone(workers, 'Music worker implementation is required')
+        import hashlib, json
+        from nativ_music.catalog import profiles
+        folder = Path(__file__).resolve().parents[2] / 'PythonDistribution/MusicRuntimes'
+        manifests = {manifest['profile_id']: manifest for manifest in map(json.loads, (path.read_text() for path in folder.glob('*.json')))}
+        catalog = {profile['id']: profile for profile in profiles() if profile['deployment'] == 'local'}
+        self.assertEqual(set(manifests), set(catalog))
+        revisions = {workers.ACE_MLX['profile']: workers.ACE_MLX_MODEL_REVISION, **workers.STABLE_MODELS}
+        for identifier, revision in revisions.items():
+            manifest, profile, lock = manifests[identifier], catalog[identifier], folder / manifests[identifier]['lock']['path']
+            self.assertEqual({manifest['id'], profile['runtime'], workers.RUNTIMES[manifest['provider']], manifest['worker']['args'][1]}, {manifest['id']})
+            self.assertEqual((manifest['provider'], manifest['models']['revision']), (profile['provider'], revision))
+            self.assertEqual(hashlib.sha256(lock.read_bytes()).hexdigest(), manifest['lock']['sha256'])
+            self.assertEqual(manifest['models']['bytes'], sum(item['bytes'] for item in manifest['models']['files']))
+            self.assertEqual(manifest['sampling']['steps'], profile['defaults']['steps'])
+            # The model code is the MLX library of Nativ's founder: a release, or a pinned source archive of a branch.
+            self.assertNotEqual('mlx-audio==0.6.10' in lock.read_text(), '/Neywa-Labs/mlx-audio/' in manifest.get('source', {}).get('url', ''))
+        ace = manifests[workers.ACE_MLX['profile']]
+        self.assertEqual((ace['sampling']['steps'], ace['sampling']['shift'], catalog[ace['profile_id']]['defaults']['shift']),
+                         (workers.ACE_MLX['steps'], workers.ACE_MLX['shift'], workers.ACE_MLX['shift']))
 
     def test_worker_handshakes_before_request_without_model_imports(self):
         self.assertIsNotNone(workers, 'Music worker implementation is required')

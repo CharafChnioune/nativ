@@ -40,7 +40,7 @@ def _profile_requests(schemas):
             required=['model','prompt']+([] if local else ['allow_remote'])
             if modality=='music':
                 provider=profile['provider']
-                properties.update(prompt=text(minLength=1,pattern=r'\S',maxLength=512 if provider=='acestep' else 2000 if provider=='minimax_cloud' else 10000),
+                properties.update(prompt=text(minLength=1,pattern=r'\S',maxLength=512 if provider in ('acestep','acestep_mlx') else 2000 if provider=='minimax_cloud' else 10000),
                     instrumental=boolean(default=defaults['instrumental']),
                     lyrics=text(maxLength=3500 if provider=='minimax_cloud' else 4096) if cap['lyrics'] else text(const=''),
                     title=text(description='Optional title hint; session titles use the sessions API.'),

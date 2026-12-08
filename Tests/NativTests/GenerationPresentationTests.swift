@@ -94,6 +94,15 @@ final class GenerationDefaultProfileTests: XCTestCase {
         XCTAssertEqual(model.profile?.id, "stable-audio-3-medium-local", "MiniMax-Music3 comes first in the list but needs minutes for a song")
     }
 
+    func testTheFastSingingModelComesFirstOnceItIsInstalled() async throws {
+        DefaultProfileFixtureProtocol.local = [("minimax-music3-mxfp8-local", "ready"), ("stable-audio-3-medium-local", "ready"), ("acestep-v15-xl-turbo-local", "ready")]
+        let library = try await connectedLibrary()
+        defer { library.connect(nil) }
+        let model = MusicGenerationViewModel(library: library, playback: .init(audio: .init()))
+        model.applyInitialProfile()
+        XCTAssertEqual(model.profile?.id, "acestep-v15-xl-turbo-local", "ACE-Step XL Turbo sings and plays in seconds")
+    }
+
     func testAReadyModelIsPreselectedBeforeAFastOneThatIsNotInstalled() async throws {
         DefaultProfileFixtureProtocol.local = [("minimax-music3-mxfp8-local", "ready"), ("stable-audio-3-medium-local", "unavailable")]
         let library = try await connectedLibrary()
