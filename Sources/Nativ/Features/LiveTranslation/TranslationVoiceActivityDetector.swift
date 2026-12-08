@@ -81,6 +81,12 @@ actor TranslationSpeechSegmenter {
                                       turnID: frame.turnID, generation: frame.generation)
             let speech = try detect(piece)
             let duration = try piece.format.duration(byteCount: piece.bytes.count)
+            // Fork: capture buffers do not end on a 20 ms boundary, so the piece that reaches 12 seconds usually
+            // passes them. The session refuses a longer turn and pauses; close the turn before that piece.
+            if let full = turn, turnSeconds + duration > 12 + 0.000001 {
+                events.append(.commit(turnID: full, continuation: true))
+                turn = nil; turnSeconds = 0; silenceSeconds = 0
+            }
             if turn == nil {
                 guard speech else { rememberPreRoll(piece, seconds: duration); continue }
                 turn = .init(); turnSeconds = 0; silenceSeconds = 0

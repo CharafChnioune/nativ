@@ -49,6 +49,22 @@ final class TranslationAudioTests: XCTestCase {
         playback.stop()
     }
 
+    /// The engine, the output device and the route monitor are the real ones here; the chunk is silence.
+    @MainActor
+    func testRealPlaybackPlaysAChunkToItsEndOnTheOutputDevice() async throws {
+        let playback = TranslationAudioPlayback(audioSessions: AudioSessionCoordinator())
+        var failures = 0
+        playback.onFailure = { _ in failures += 1 }
+        do { try await playback.start() } catch { throw XCTSkip("This Mac has no audio output device.") }
+        defer { playback.stop() }
+        let format = TranslationPCMFormat(sampleRate: 24000, channels: 1, encoding: .signedInt16LittleEndian)
+        try await playback.enqueue(.init(bytes: Data(count: 12000), format: format, sequence: 0)) // a quarter of a second
+        XCTAssertTrue(playback.isPlaying)
+        for _ in 0..<150 where playback.isPlaying { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertFalse(playback.isPlaying)
+        XCTAssertEqual(failures, 0)
+    }
+
     func testCaptureCopiesReusedCallbackStorageBeforeReturning() throws {
         let bridge = try TranslationPCMBridge(format: .init(sampleRate: 16000, channels: 1, encoding: .signedInt16LittleEndian), context: .init())
         let buffer = try pcm(frames: 320, rate: 16000, channels: 1, amplitude: 0.25)
@@ -151,6 +167,31 @@ final class TranslationAudioTests: XCTestCase {
         XCTAssertEqual(continuations.first, true)
         XCTAssertEqual(commits.count, 1, "Silence after a forced complete turn is not an extra empty turn")
         XCTAssertEqual(audioTurns.count, 1)
+    }
+
+    /// A real microphone delivers buffers of about 85 ms, which do not add up to exactly 12 seconds. The turn
+    /// then passed the limit by a few milliseconds, the session refused it and paused in the middle of a long sentence.
+    func testLongSpeechInUnevenBuffersNeverMakesATurnLongerThanTheSessionAccepts() async throws {
+        let segmenter = TranslationSpeechSegmenter(detector: DeterministicTranslationVAD())
+        let format = TranslationPCMFormat(sampleRate: 16000, channels: 1, encoding: .signedInt16LittleEndian)
+        let session = TranslationSessionID()
+        var seconds: [TranslationTurnID: Double] = [:]
+        var forced = 0
+        for index in 0..<300 { // 25.6 seconds of speech in buffers of 1365 samples
+            let frame = OwnedPCMFrame(bytes: Data(repeating: 1, count: 1365 * 2), format: format,
+                                      captureTimestampNanoseconds: UInt64(index) * 85_312_500, sequence: UInt64(index),
+                                      sourceID: "microphone", sessionID: session, turnID: .init(), generation: .init())
+            for event in try await segmenter.consume(frame) {
+                switch event {
+                case .audio(let audio): seconds[audio.turnID, default: 0] += try audio.format.duration(byteCount: audio.bytes.count)
+                case .commit(_, let continuation): forced += continuation ? 1 : 0
+                }
+            }
+        }
+        XCTAssertEqual(forced, 2)
+        XCTAssertEqual(seconds.count, 3)
+        // `TranslationSegment.append` refuses audio beyond 12.000001 seconds.
+        XCTAssertLessThanOrEqual(seconds.values.max() ?? 0, 12.000001)
     }
 
     func testSegmenterKeepsTimeMonotonicWhenACaptureBufferArrivesEarly() async throws {
