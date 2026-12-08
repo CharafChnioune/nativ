@@ -45,12 +45,12 @@ final class LiveTranslationIntegrationTests: XCTestCase {
         _ = try await consumer.value
     }
 
-    func testDefaultsAreTheFixedVoiceRouteWithAVoicePerSpeaker() throws {
+    func testDefaultsAreTheFastOmniRouteWithAVoicePerSpeaker() throws {
         let suite = "nativ.translation.integration." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = LiveTranslationSettings(defaults: defaults)
-        XCTAssertEqual(settings.value.provider, .lfm3OmniTwoPass, "on MLX the fast route does not hold a man's voice in English")
+        XCTAssertEqual(settings.value.provider, .lfm3OmniDirect)
         XCTAssertEqual(settings.value.source, .microphone)
         XCTAssertEqual(settings.value.output, .speechAndCaptions)
         XCTAssertNil(settings.value.model, "The bundled model is used until another one is chosen")
@@ -70,7 +70,7 @@ final class LiveTranslationIntegrationTests: XCTestCase {
     func testOlderCascadePreferencesBecomeOmniAndKeepTheRest() throws {
         let data = Data(#"{"sourceLanguage":"fr","targetLanguage":"de","provider":"localCascade","speechProvider":"apple","appleVoiceID":"chosen","cascadeMemoryStrategy":"resident","directionMode":"automatic","headphones":true,"experimentalAccepted":true,"inputDeviceID":"usb-mic"}"#.utf8)
         let value = try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: data)
-        XCTAssertEqual(value.provider, .lfm3OmniTwoPass)
+        XCTAssertEqual(value.provider, .lfm3OmniDirect)
         XCTAssertEqual(value.sourceLanguage, "fr")
         XCTAssertEqual(value.targetLanguage, "de")
         XCTAssertTrue(value.headphones)
@@ -78,24 +78,22 @@ final class LiveTranslationIntegrationTests: XCTestCase {
         XCTAssertEqual(value.sourceVoice, .female)
         XCTAssertNil(value.model)
         XCTAssertEqual(try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: JSONEncoder().encode(value)), value)
-        let fast = try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: Data(#"{"provider":"lfm3OmniDirect"}"#.utf8))
-        XCTAssertEqual(fast.provider, .lfm3OmniDirect, "a chosen route is kept")
+        let twoPass = try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: Data(#"{"provider":"lfm3OmniTwoPass"}"#.utf8))
+        XCTAssertEqual(twoPass.provider, .lfm3OmniTwoPass)
     }
 
-    /// The app ran GGUF builds before it ran MLX ones: such a choice becomes the bundled MLX model, and the
-    /// route saved with it becomes the one measured best on MLX.
+    /// The app ran GGUF builds before it ran MLX ones: such a choice becomes the bundled MLX model.
     func testASavedGGUFModelAndPrecisionBecomeTheBundledMLXModel() throws {
         let hash = String(repeating: "b", count: 64)
-        let saved = #"{"targetLanguage":"es","sourceVoice":"male","provider":"lfm3OmniDirect","quantization":"Q8_0","model":{"repository":"someone/LFM3-Omni-2B-abliterated-GGUF","revision":"\#(String(repeating: "a", count: 40))","artifacts":{"Q8_0":{"filename":"m.gguf","size":1,"sha256":"\#(hash)"},"projector":{"filename":"p.gguf","size":1,"sha256":"\#(hash)"}}}}"#
+        let saved = #"{"targetLanguage":"es","sourceVoice":"male","provider":"lfm3OmniTwoPass","quantization":"Q8_0","model":{"repository":"someone/LFM3-Omni-2B-abliterated-GGUF","revision":"\#(String(repeating: "a", count: 40))","artifacts":{"Q8_0":{"filename":"m.gguf","size":1,"sha256":"\#(hash)"},"projector":{"filename":"p.gguf","size":1,"sha256":"\#(hash)"}}}}"#
         let value = try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: Data(saved.utf8))
         XCTAssertNil(value.model)
         XCTAssertEqual(value.quantization, "8bit")
-        XCTAssertEqual(value.provider, .lfm3OmniTwoPass)
+        XCTAssertEqual(value.provider, .lfm3OmniTwoPass, "the route and the other choices are kept")
         XCTAssertEqual(value.targetLanguage, "es")
-        XCTAssertEqual(value.sourceVoice, .male, "the other choices are kept")
-        let kept = try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: Data(#"{"quantization":"4bit","provider":"lfm3OmniDirect"}"#.utf8))
+        XCTAssertEqual(value.sourceVoice, .male)
+        let kept = try JSONDecoder().decode(LiveTranslationSettings.Value.self, from: Data(#"{"quantization":"4bit"}"#.utf8))
         XCTAssertEqual(kept.quantization, "4bit")
-        XCTAssertEqual(kept.provider, .lfm3OmniDirect, "a route chosen on MLX is kept")
     }
 
     func testSwappingSpeakersSwapsLanguagesAndVoicesTogether() {
