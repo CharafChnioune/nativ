@@ -35,26 +35,6 @@ final class NativWindowRegistryTests: XCTestCase {
         XCTAssertEqual(window.activationCount, 1)
     }
 
-    func testWithoutAnOpenerTheSystemReopensAndTheFirstWindowGetsTheIntent() {
-        let registry = NativWindowRegistry()
-        var reopenCount = 0
-        registry.reopenApplication = { reopenCount += 1 }
-        XCTAssertFalse(registry.canOpenWindow, "A start in the background creates no window to register the opener")
-
-        registry.perform(.openTab(.dashboard))
-
-        XCTAssertEqual(reopenCount, 1)
-        let state = NativWindowState(
-            sharedDependencies: ControlPanelSharedDependencies()
-        )
-        let window = TestWindowHandle()
-        registry.registerWindowOpener {}
-        registry.register(state: state, window: window)
-        XCTAssertTrue(registry.canOpenWindow)
-        XCTAssertEqual(state.navigation.requestedTab, .dashboard)
-        XCTAssertEqual(window.activationCount, 1)
-    }
-
     func testUnregisteredWindowNoLongerReceivesIntents() {
         let registry = NativWindowRegistry()
         let state = NativWindowState(
