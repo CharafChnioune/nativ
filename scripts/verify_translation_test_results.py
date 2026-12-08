@@ -22,8 +22,8 @@ REQUIRED = {"LFM3BackendTests", "TranslationContentGuardTests", "TranslationMode
             "ChatKnowledgeTests", "KnowledgeLibraryTests"}
 # Omni-only Translate (2026-12-06): voice per speaker, the Hugging Face model list, no cut-off speech, no rehashing.
 REQUIRED_CASES = {("LiveTranslationIntegrationTests", "testOlderCascadePreferencesBecomeOmniAndKeepTheRest"),
-                  ("TranslationOmniCatalogTests", "testOnlySpeakingLFM3BuildsWithAProjectorAreOffered"),
-                  ("TranslationOmniCatalogTests", "testManifestUsesTheHubHashesAtTheListedRevision"),
+                  ("TranslationOmniCatalogTests", "testOnlyLFM3OmniBuildsWithASpeechCodecAreOffered"),
+                  ("TranslationOmniCatalogTests", "testManifestHoldsEachPrecisionFolderWithTheHubDigestsAndNoScripts"),
                   ("TranslationModelStoreTests", "testVerifiedStampSkipsHashingUntilTheFileChanges"),
                   ("TranslationAudioTests", "testPlaybackQueueHoldsALongAnswerButNotAnEndlessOne"),
                   ("LFM3BackendTests", "testSpeakerVoiceReachesTheInstructionsAndTheSpeechRequest")}

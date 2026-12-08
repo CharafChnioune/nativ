@@ -4,16 +4,16 @@ import XCTest
 @testable import NativTranslationKit
 
 final class TranslationRuntimeTests: XCTestCase, @unchecked Sendable {
-  func testInheritedRuntimeSettingsCannotEnableAgentOrRemoteBinding() throws {
+  func testInheritedSettingsAndSecretsDoNotReachTheHelper() throws {
     let environment = TranslationRuntimeController.sanitizedEnvironment(
       [
-        "PATH": "/usr/bin", "LLAMA_HOST": "0.0.0.0", "LLAMA_API_KEY": "inherited",
-        "LLAMA_MCP_SERVERS": "bad", "HF_TOKEN": "private", "OPENAI_API_KEY": "private",
+        "PATH": "/usr/bin", "PYTHONPATH": "/tmp/other", "NATIV_SPEECH_KEY": "inherited",
+        "HF_ENDPOINT": "https://example.test", "HF_TOKEN": "private", "OPENAI_API_KEY": "private",
       ], bearerToken: "fresh")
     XCTAssertEqual(environment["PATH"], "/usr/bin")
-    XCTAssertEqual(environment["LLAMA_API_KEY"], "fresh")
-    XCTAssertNil(environment["LLAMA_HOST"])
-    XCTAssertNil(environment["LLAMA_MCP_SERVERS"])
+    XCTAssertEqual(environment["NATIV_SPEECH_KEY"], "fresh")
+    XCTAssertNil(environment["PYTHONPATH"])
+    XCTAssertNil(environment["HF_ENDPOINT"])
     XCTAssertNil(environment["HF_TOKEN"])
     XCTAssertNil(environment["OPENAI_API_KEY"])
   }
@@ -27,36 +27,43 @@ final class TranslationRuntimeTests: XCTestCase, @unchecked Sendable {
     XCTAssertNil(
       TranslationRuntimeController.listenerPort(in: "listening on http://127.0.0.1:70000"))
   }
-  func testArgumentsKeepTwoSlotsGreedyTextAFixedSeedAndNoAgent() throws {
-    let args = try TranslationRuntimeController.arguments(
-      model: URL(fileURLWithPath: "/tmp/model name.gguf"),
-      projector: URL(fileURLWithPath: "/tmp/projector.gguf"), contextSize: 4096)
-    XCTAssertTrue(args.contains("/tmp/model name.gguf"))
+  func testArgumentsRunTheHelperModuleIsolatedOnTheModelFolder() {
     XCTAssertEqual(
-      Array(args[args.firstIndex(of: "--host")!...].prefix(2)), ["--host", "127.0.0.1"])
-    XCTAssertEqual(
-      Array(args[args.firstIndex(of: "--parallel")!...].prefix(2)), ["--parallel", "2"])
-    XCTAssertEqual(Array(args[args.firstIndex(of: "--temp")!...].prefix(2)), ["--temp", "0"])
-    XCTAssertEqual(Array(args[args.firstIndex(of: "--seed")!...].prefix(2)), ["--seed", "42"])
-    XCTAssertTrue(args.contains("--no-agent"))
-    XCTAssertTrue(args.contains("--no-webui"))
-    XCTAssertThrowsError(
-      try TranslationRuntimeController.arguments(
-        model: URL(fileURLWithPath: "/tmp/m"), projector: URL(fileURLWithPath: "/tmp/p"),
-        contextSize: 0))
+      TranslationRuntimeController.arguments(model: URL(fileURLWithPath: "/tmp/model folder/8bit")),
+      ["-I", "-B", "-m", "nativ_speech_helper", "--model", "/tmp/model folder/8bit"])
   }
   func testEarlyCrashFailsAndLeavesNoOwnedProcess() async throws {
+    let model = try Self.modelFolder()
+    defer { try? FileManager.default.removeItem(at: model) }
     let controller = TranslationRuntimeController(readinessTimeout: 1)
     do {
-      _ = try await controller.start(
-        executable: URL(fileURLWithPath: "/usr/bin/false"),
-        model: URL(fileURLWithPath: "/usr/bin/false"),
-        projector: URL(fileURLWithPath: "/usr/bin/false"))
+      _ = try await controller.start(executable: URL(fileURLWithPath: "/usr/bin/false"), model: model)
       XCTFail("Expected runtime failure")
-    } catch {}
+    } catch TranslationRuntimeController.RuntimeError.exited {}
     let running = await controller.isRunning
     XCTAssertFalse(running)
     await controller.stop()
+  }
+  func testAModelThatIsNoRealFolderIsRefusedBeforeLaunch() async throws {
+    let model = try Self.modelFolder()
+    defer { try? FileManager.default.removeItem(at: model) }
+    let link = model.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createSymbolicLink(at: link, withDestinationURL: model)
+    defer { try? FileManager.default.removeItem(at: link) }
+    let controller = TranslationRuntimeController(readinessTimeout: 1)
+    for candidate in [link, model.appendingPathComponent("config.json"), model.appendingPathComponent("missing")] {
+      do {
+        _ = try await controller.start(executable: URL(fileURLWithPath: "/usr/bin/true"), model: candidate)
+        XCTFail("Expected a refused model")
+      } catch TranslationRuntimeController.RuntimeError.missingArtifact {}
+    }
+  }
+  /// The smallest folder the controller accepts as a model: a real directory with a config.json.
+  static func modelFolder() throws -> URL {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try Data("{}".utf8).write(to: folder.appendingPathComponent("config.json"))
+    return folder
   }
 }
 
@@ -65,23 +72,18 @@ extension TranslationRuntimeTests {
   func testExplicitLocalRuntimeIntegration() async throws {
     guard let path = ProcessInfo.processInfo.environment["NATIV_LFM_TEST_ROOT"] else {
       throw XCTSkip(
-        "Set NATIV_LFM_TEST_ROOT to the verified runtime/model probe directory to run real inference."
+        "Set NATIV_LFM_TEST_ROOT to a folder with model (an MLX LFM3 speech model) and probe.wav (16 kHz mono speech) to run real inference."
       )
     }
     let root = URL(fileURLWithPath: path)
     let controller = TranslationRuntimeController()
     do {
-      let endpoint = try await controller.start(
-        executable: root.appendingPathComponent("runtime/bin/llama-server"),
-        model: root.appendingPathComponent("models/LFM3-Omni-2B-Q8_0.gguf"),
-        projector: root.appendingPathComponent("models/mmproj-LFM3-Omni-2B-Q8_0.gguf"))
-      let again = try await controller.start(
-        executable: root.appendingPathComponent("runtime/bin/llama-server"),
-        model: root.appendingPathComponent("models/LFM3-Omni-2B-Q8_0.gguf"),
-        projector: root.appendingPathComponent("models/mmproj-LFM3-Omni-2B-Q8_0.gguf"))
+      let executable = try TranslationRuntimeController.bundledExecutable()
+      let model = root.appendingPathComponent("model")
+      let endpoint = try await controller.start(executable: executable, model: model)
+      let again = try await controller.start(executable: executable, model: model)
       XCTAssertEqual(endpoint.baseURL, again.baseURL)
-      let bytes = try Self.fixturePCM(
-        root.appendingPathComponent("probes/q8-fixed/synthetic-nl.wav"))
+      let bytes = try Self.fixturePCM(root.appendingPathComponent("probe.wav"))
       for mode in [LFM3RealtimeBackend.Mode.direct, .twoPass] {
         let backend = LFM3RealtimeBackend(endpoint: endpoint, mode: mode)
         let caps = try await backend.prepare(
@@ -181,9 +183,10 @@ extension TranslationRuntimeTests {
     unrelated.arguments = ["30"]
     try unrelated.run()
     defer { if unrelated.isRunning { unrelated.terminate() } }
+    try Data("{}".utf8).write(to: directory.appendingPathComponent("config.json"))
     let controller = TranslationRuntimeController(readinessTimeout: 0.1)
     do {
-      _ = try await controller.start(executable: fixture, model: fixture, projector: fixture)
+      _ = try await controller.start(executable: fixture, model: directory)
       XCTFail("Expected readiness timeout")
     } catch TranslationRuntimeController.RuntimeError.readinessTimeout {}
     let running = await controller.isRunning
@@ -197,9 +200,10 @@ extension TranslationRuntimeTests {
     let fixture = directory.appendingPathComponent("helper")
     try Data("#!/bin/sh\nexec /bin/sleep 30\n".utf8).write(to: fixture)
     try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fixture.path)
+    try Data("{}".utf8).write(to: directory.appendingPathComponent("config.json"))
     let controller = TranslationRuntimeController(readinessTimeout: 2)
     let pending = Task {
-      try await controller.start(executable: fixture, model: fixture, projector: fixture)
+      try await controller.start(executable: fixture, model: directory)
     }
     for _ in 0..<100 where await !controller.isRunning {
       try await Task.sleep(for: .milliseconds(2))

@@ -3,35 +3,42 @@ import CryptoKit
 import Foundation
 
 struct TranslationModelArtifact: Codable, Equatable, Sendable {
+    /// Path inside the repository, such as "8bit/audio_tokenizer/model.safetensors".
     let filename: String
     let size: Int64
-    let sha256: String
+    /// As the Hub lists the file: SHA-256 for a large file, the git blob id for a small one.
+    let digest: String
 
     func validate() throws {
-        guard !filename.isEmpty, filename == URL(fileURLWithPath: filename).lastPathComponent,
-              !filename.contains(".."), !filename.contains("\\"), size > 0,
-              sha256.count == 64, sha256.allSatisfy({ $0.isHexDigit }) else {
+        // No hidden or parent components: stamps and partial downloads beside a file start with a dot.
+        guard filename.split(separator: "/", omittingEmptySubsequences: false).allSatisfy({ !$0.isEmpty && !$0.hasPrefix(".") }),
+              filename.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "/-_.".contains($0)) }), size > 0,
+              [40, 64].contains(digest.count), digest.allSatisfy({ $0.isHexDigit }) else {
             throw TranslationModelStoreError.invalidManifest
         }
     }
 }
 
 struct TranslationModelInstallation: Sendable {
-    let modelURL: URL
-    let projectorURL: URL
+    /// The folder the speech helper loads: the one that holds the model's config.json.
+    let directory: URL
+    let files: [(url: URL, artifact: TranslationModelArtifact)]
 }
 
 struct TranslationModelManifest: Decodable, Sendable {
     struct Model: Codable, Equatable, Sendable {
         let repository: String
         let revision: String
-        let artifacts: [String: TranslationModelArtifact]
+        /// Per precision, the files of one MLX model folder.
+        let artifacts: [String: [TranslationModelArtifact]]
+
+        /// The download size of one precision.
+        func bytes(_ quantization: String) -> Int64? { artifacts[quantization].map { $0.reduce(0) { $0 + $1.size } } }
 
         /// Files are on disk at the expected sizes. Start still verifies them before loading.
         func isDownloaded(in cache: URL, quantization: String) -> Bool {
-            guard let installation = try? installation(in: cache, quantization: quantization),
-                  let model = artifacts[quantization], let projector = artifacts["projector"] else { return false }
-            return [(installation.modelURL, model), (installation.projectorURL, projector)].allSatisfy { url, artifact in
+            guard let installation = try? installation(in: cache, quantization: quantization) else { return false }
+            return installation.files.allSatisfy { url, artifact in
                 ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value == artifact.size
             }
         }
@@ -40,23 +47,28 @@ struct TranslationModelManifest: Decodable, Sendable {
             guard repository.split(separator: "/").count == 2,
                   repository.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "/-_.".contains($0)) }),
                   !repository.contains(".."), revision.count == 40,
-                  revision.allSatisfy({ $0.isHexDigit }), artifacts["projector"] != nil else {
+                  revision.allSatisfy({ $0.isHexDigit }), !artifacts.isEmpty else {
                 throw TranslationModelStoreError.invalidManifest
             }
-            for artifact in artifacts.values { try artifact.validate() }
+            for files in artifacts.values {
+                guard Set(files.map(\.filename)).count == files.count else { throw TranslationModelStoreError.invalidManifest }
+                for artifact in files { try artifact.validate() }
+            }
         }
 
         func installation(in cache: URL, quantization: String) throws -> TranslationModelInstallation {
             try validate()
-            guard quantization != "projector", let model = artifacts[quantization],
-                  let projector = artifacts["projector"], model.filename != projector.filename else {
+            // The model folder is where the shallowest config.json sits; the speech codec has its own one level down.
+            guard let files = artifacts[quantization],
+                  let config = files.map(\.filename).filter({ $0 == "config.json" || $0.hasSuffix("/config.json") })
+                      .min(by: { $0.count < $1.count }) else {
                 throw TranslationModelStoreError.invalidManifest
             }
-            let directory = cache.appendingPathComponent("nativ-translation", isDirectory: true)
+            let root = cache.appendingPathComponent("nativ-translation", isDirectory: true)
                 .appendingPathComponent(repository.replacingOccurrences(of: "/", with: "--"), isDirectory: true)
                 .appendingPathComponent(revision, isDirectory: true)
-            return .init(modelURL: directory.appendingPathComponent(model.filename),
-                         projectorURL: directory.appendingPathComponent(projector.filename))
+            return .init(directory: root.appendingPathComponent(config).deletingLastPathComponent(),
+                         files: files.map { (url: root.appendingPathComponent($0.filename), artifact: $0) })
         }
     }
     let model: Model
@@ -71,7 +83,7 @@ enum TranslationModelStoreError: LocalizedError {
         case .missingManifest: String(localized: "The bundled translation model manifest is missing. Rebuild this fork.")
         case .downloadFailed: String(localized: "The model download failed. Check the connection and retry.")
         case .integrityFailure: String(localized: "Model verification failed. The incomplete download was removed; retry preparation.")
-        case .missingInstallation: String(localized: "Prepare the selected model and its matching audio projector first.")
+        case .missingInstallation: String(localized: "Download the selected model first.")
         }
     }
 }
@@ -99,7 +111,7 @@ struct TranslationDownloadReservations: Sendable {
 }
 
 /// Uses the same cache volume and admission-control service as normal Nativ downloads.
-/// The dedicated directory keeps optional GGUF artifacts out of MLX loader discovery.
+/// The dedicated directory keeps the speech model apart from the models of the Models page.
 @MainActor
 final class TranslationModelStore: ObservableObject {
     @Published private(set) var completedBytes: Int64 = 0
@@ -120,8 +132,9 @@ final class TranslationModelStore: ObservableObject {
     }
 
     static func bundledManifest(bundle: Bundle = .main) throws -> TranslationModelManifest {
-        guard let url = bundle.resourceURL?.appendingPathComponent("LFMRealtime/runtime-manifest.json"),
-              FileManager.default.fileExists(atPath: url.path) else { throw TranslationModelStoreError.missingManifest }
+        guard let url = bundle.url(forResource: "TranslationSpeechModel", withExtension: "json") else {
+            throw TranslationModelStoreError.missingManifest
+        }
         let manifest = try JSONDecoder().decode(TranslationModelManifest.self, from: Data(contentsOf: url))
         try manifest.model.validate()
         return manifest
@@ -192,19 +205,28 @@ final class TranslationModelStore: ObservableObject {
               Int64(values.fileSize ?? -1) == artifact.size else { return false }
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
-        var digest = SHA256()
+        // A git blob id is the SHA-1 of a short header followed by the content.
+        let found = artifact.digest.count == 40
+            ? try digest(Insecure.SHA1(), header: Data("blob \(artifact.size)\u{0}".utf8), of: handle)
+            : try digest(SHA256(), of: handle)
+        return found == artifact.digest.lowercased()
+    }
+
+    private nonisolated static func digest<Hash: HashFunction>(_ hash: Hash, header: Data = Data(), of handle: FileHandle) throws -> String {
+        var hash = hash
+        hash.update(data: header)
         while true {
             // FileHandle returns autoreleased storage on macOS. Drain each
             // chunk so a multi-gigabyte model never accumulates in a caller's pool.
             let hasChunk = try autoreleasepool { () throws -> Bool in
                 try Task.checkCancellation()
                 guard let data = try handle.read(upToCount: 1_048_576), !data.isEmpty else { return false }
-                digest.update(data: data)
+                hash.update(data: data)
                 return true
             }
             if !hasChunk { break }
         }
-        return digest.finalize().map { String(format: "%02x", $0) }.joined() == artifact.sha256.lowercased()
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     /// Hashing 2–3 GB took a few seconds at every Start. An installed file is hashed once; afterwards a
@@ -212,7 +234,7 @@ final class TranslationModelStore: ObservableObject {
     nonisolated static func verifyInstalled(file: URL, artifact: TranslationModelArtifact) throws -> Bool {
         if let stamp = try? Data(contentsOf: stampURL(for: file)),
            let saved = try? JSONDecoder().decode(TranslationVerifiedStamp.self, from: stamp),
-           let current = TranslationVerifiedStamp(file: file, sha256: artifact.sha256), saved == current,
+           let current = TranslationVerifiedStamp(file: file, digest: artifact.digest), saved == current,
            current.size == artifact.size {
             return true
         }
@@ -222,7 +244,7 @@ final class TranslationModelStore: ObservableObject {
     }
 
     nonisolated static func recordVerified(file: URL, artifact: TranslationModelArtifact) {
-        guard let stamp = TranslationVerifiedStamp(file: file, sha256: artifact.sha256),
+        guard let stamp = TranslationVerifiedStamp(file: file, digest: artifact.digest),
               let data = try? JSONEncoder().encode(stamp) else { return }
         try? data.write(to: stampURL(for: file), options: .atomic)
     }
@@ -237,10 +259,8 @@ final class TranslationModelStore: ObservableObject {
         progress: @escaping @Sendable (Int64, Int64) -> Void
     ) async throws -> TranslationModelInstallation {
         let installation = try manifest.model.installation(in: cache, quantization: quantization)
-        let files = [(installation.modelURL, manifest.model.artifacts[quantization]!),
-                     (installation.projectorURL, manifest.model.artifacts["projector"]!)]
         var missing: [(URL, TranslationModelArtifact)] = []
-        for pair in files where try !verifyInstalled(file: pair.0, artifact: pair.1) { missing.append(pair) }
+        for pair in installation.files where try !verifyInstalled(file: pair.url, artifact: pair.artifact) { missing.append(pair) }
         guard !missing.isEmpty else { return installation }
         guard download else {
             // A file of the full size that fails its hash still counts as downloaded (`isDownloaded`), so Start
@@ -254,7 +274,7 @@ final class TranslationModelStore: ObservableObject {
             }
             throw corrupt.isEmpty ? TranslationModelStoreError.missingInstallation : .integrityFailure
         }
-        let directory = installation.modelURL.deletingLastPathComponent()
+        let directory = installation.directory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let total = missing.reduce(Int64(0)) { $0 + $1.1.size }
         let reservations = try TranslationDownloadReservations(
@@ -282,7 +302,9 @@ final class TranslationModelStore: ObservableObject {
             try Task.checkCancellation()
             // Stage on the destination volume before the atomic rename, including
             // when the model cache is on an external drive.
-            let staged = directory.appendingPathComponent(".\(UUID().uuidString).partial")
+            let folder = destination.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let staged = folder.appendingPathComponent(".\(UUID().uuidString).partial")
             defer { try? FileManager.default.removeItem(at: staged) }
             try FileManager.default.copyItem(at: temporary, to: staged)
             try Task.checkCancellation()
@@ -302,18 +324,18 @@ final class TranslationModelStore: ObservableObject {
 
 /// What a verified file looked like; any change to it means hashing again.
 private struct TranslationVerifiedStamp: Codable, Equatable {
-    let sha256: String
+    let digest: String
     let size: Int64
     let modified: Double
     let fileNumber: UInt64
 
-    init?(file: URL, sha256: String) {
+    init?(file: URL, digest: String) {
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
               attributes[.type] as? FileAttributeType == .typeRegular,
               let size = (attributes[.size] as? NSNumber)?.int64Value,
               let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970,
               let fileNumber = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value else { return nil }
-        self.sha256 = sha256.lowercased(); self.size = size; self.modified = modified; self.fileNumber = fileNumber
+        self.digest = digest.lowercased(); self.size = size; self.modified = modified; self.fileNumber = fileNumber
     }
 }
 

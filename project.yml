@@ -186,11 +186,6 @@ targets:
       - package: swift-xet
         product: Xet
     postBuildScripts:
-      - name: Install LFM3 realtime runtime
-        basedOnDependencyAnalysis: false
-        script: |
-          set -euo pipefail
-          python3 "$SRCROOT/scripts/install_lfm_realtime_runtime.py" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
       - name: Install GitHub OAuth MCP server
         basedOnDependencyAnalysis: false
         script: |
@@ -364,6 +359,8 @@ targets:
       - path: Sources/Nativ/Features/MCP/MCPServerCatalog.swift
       - path: Sources/Nativ/Features/MCP/GitHubOAuth.swift
       - path: Sources/Nativ/Resources/MCPCatalog.json
+        buildPhase: resources
+      - path: Sources/Nativ/Resources/TranslationSpeechModel.json
         buildPhase: resources
       - path: Sources/Nativ/Utilities/ShellEnvironment.swift
       - path: Sources/Nativ/Features/Chat/ChatToolRegistry.swift

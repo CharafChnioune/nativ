@@ -1,0 +1,179 @@
+{
+  "model": {
+    "repository": "abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+    "revision": "35e58f1b0c968d715bf67d9a13a81319e24b68d9",
+    "artifacts": {
+      "8bit": [
+        {
+          "filename": "8bit/audio_tokenizer/config.json",
+          "size": 512,
+          "digest": "c3134fe42e33dc0d1131636ad0055c610da45bf7"
+        },
+        {
+          "filename": "8bit/audio_tokenizer/model.safetensors",
+          "size": 147143540,
+          "digest": "45984a872fdcf0b94cd0ec68822bbf26f0c6fcb580cfaba0f7fa3ee60355137f"
+        },
+        {
+          "filename": "8bit/chat_template.jinja",
+          "size": 13513,
+          "digest": "7601ed47a78ddfe45ff300688cf9d0a1b1e60b2c"
+        },
+        {
+          "filename": "8bit/config.json",
+          "size": 7966,
+          "digest": "7ea8ae3cf245bf630261845ebdabbd6b7ccb400d"
+        },
+        {
+          "filename": "8bit/generation_config.json",
+          "size": 392,
+          "digest": "9db0b0d371c3a95aa5d3479e9fffeea4b866abdd"
+        },
+        {
+          "filename": "8bit/model.safetensors",
+          "size": 2713590678,
+          "digest": "5fbd08ec1760adf6a29439fa9b85dc17370f3b784833d20840123e32151605d8"
+        },
+        {
+          "filename": "8bit/model.safetensors.index.json",
+          "size": 80412,
+          "digest": "0b20498a031d0a5b3e1ca0764900372be8472179"
+        },
+        {
+          "filename": "8bit/processor_config.json",
+          "size": 2089,
+          "digest": "5d21a7d127e968053274bf688ff9b65717a02811"
+        },
+        {
+          "filename": "8bit/tokenizer.json",
+          "size": 17908634,
+          "digest": "41927bd314d17d7d7fadb44e10cd0919f7b71528d7741596d8cbd15c6945ec44"
+        },
+        {
+          "filename": "8bit/tokenizer_config.json",
+          "size": 674,
+          "digest": "a6b5b1dcf6e0ee72487429905d6dad3862874f67"
+        },
+        {
+          "filename": "8bit/video_preprocessor_config.json",
+          "size": 706,
+          "digest": "3d2d909747cc2fb1e001375870af962c86ff94b7"
+        }
+      ],
+      "6bit": [
+        {
+          "filename": "6bit/audio_tokenizer/config.json",
+          "size": 512,
+          "digest": "c3134fe42e33dc0d1131636ad0055c610da45bf7"
+        },
+        {
+          "filename": "6bit/audio_tokenizer/model.safetensors",
+          "size": 147143540,
+          "digest": "45984a872fdcf0b94cd0ec68822bbf26f0c6fcb580cfaba0f7fa3ee60355137f"
+        },
+        {
+          "filename": "6bit/chat_template.jinja",
+          "size": 13513,
+          "digest": "7601ed47a78ddfe45ff300688cf9d0a1b1e60b2c"
+        },
+        {
+          "filename": "6bit/config.json",
+          "size": 7966,
+          "digest": "42db817e2eed11b8ddd3c2517428fbcbfd2fc7d2"
+        },
+        {
+          "filename": "6bit/generation_config.json",
+          "size": 392,
+          "digest": "9db0b0d371c3a95aa5d3479e9fffeea4b866abdd"
+        },
+        {
+          "filename": "6bit/model.safetensors",
+          "size": 2281487186,
+          "digest": "7de1430eb0d8f473ee5f87afa658ad98b846644ac94987e60d447ee27e2222ec"
+        },
+        {
+          "filename": "6bit/model.safetensors.index.json",
+          "size": 80412,
+          "digest": "c1c1cbea5d828cb182efaf2de0ec9fd18e5a3173"
+        },
+        {
+          "filename": "6bit/processor_config.json",
+          "size": 2089,
+          "digest": "5d21a7d127e968053274bf688ff9b65717a02811"
+        },
+        {
+          "filename": "6bit/tokenizer.json",
+          "size": 17908634,
+          "digest": "41927bd314d17d7d7fadb44e10cd0919f7b71528d7741596d8cbd15c6945ec44"
+        },
+        {
+          "filename": "6bit/tokenizer_config.json",
+          "size": 674,
+          "digest": "a6b5b1dcf6e0ee72487429905d6dad3862874f67"
+        },
+        {
+          "filename": "6bit/video_preprocessor_config.json",
+          "size": 706,
+          "digest": "3d2d909747cc2fb1e001375870af962c86ff94b7"
+        }
+      ],
+      "4bit": [
+        {
+          "filename": "4bit/audio_tokenizer/config.json",
+          "size": 512,
+          "digest": "c3134fe42e33dc0d1131636ad0055c610da45bf7"
+        },
+        {
+          "filename": "4bit/audio_tokenizer/model.safetensors",
+          "size": 147143540,
+          "digest": "45984a872fdcf0b94cd0ec68822bbf26f0c6fcb580cfaba0f7fa3ee60355137f"
+        },
+        {
+          "filename": "4bit/chat_template.jinja",
+          "size": 13513,
+          "digest": "7601ed47a78ddfe45ff300688cf9d0a1b1e60b2c"
+        },
+        {
+          "filename": "4bit/config.json",
+          "size": 7966,
+          "digest": "3a15beb7b0e416789cdded02c76867c93b2f4961"
+        },
+        {
+          "filename": "4bit/generation_config.json",
+          "size": 392,
+          "digest": "9db0b0d371c3a95aa5d3479e9fffeea4b866abdd"
+        },
+        {
+          "filename": "4bit/model.safetensors",
+          "size": 1849383592,
+          "digest": "5f6898562ef27812f786918717e34c5669e7d8741ad2cb8b0c6a62cf5ee15406"
+        },
+        {
+          "filename": "4bit/model.safetensors.index.json",
+          "size": 80412,
+          "digest": "b1e06e6eadb0e8c99cc5cdc47d397ed97cd5523d"
+        },
+        {
+          "filename": "4bit/processor_config.json",
+          "size": 2089,
+          "digest": "5d21a7d127e968053274bf688ff9b65717a02811"
+        },
+        {
+          "filename": "4bit/tokenizer.json",
+          "size": 17908634,
+          "digest": "41927bd314d17d7d7fadb44e10cd0919f7b71528d7741596d8cbd15c6945ec44"
+        },
+        {
+          "filename": "4bit/tokenizer_config.json",
+          "size": 674,
+          "digest": "a6b5b1dcf6e0ee72487429905d6dad3862874f67"
+        },
+        {
+          "filename": "4bit/video_preprocessor_config.json",
+          "size": 706,
+          "digest": "3d2d909747cc2fb1e001375870af962c86ff94b7"
+        }
+      ]
+    }
+  }
+}

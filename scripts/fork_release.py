@@ -192,7 +192,7 @@ def validate_bundle_resources(app, *, verify_imports=False):
             if not re.fullmatch(r"[0-9a-f]{64}", receipt.get("build_files", receipt["files"]).get(relative, "")):
                 raise ValueError("Managed codec build provenance is missing")
         # Check source files omitted by the package-tree verifier as well.
-        for name in ("nativ_server.py", "nativ_cluster.py"):
+        for name in ("nativ_server.py", "nativ_cluster.py", "nativ_speech_helper.py"):
             if digest(inside(site / name)) != digest(source / "Overlay" / name):
                 raise ValueError("Packaged server overlay differs from validated source")
     except (SystemExit, OSError, KeyError, TypeError, ValueError) as error:
@@ -226,9 +226,9 @@ def validate_bundle(app, sha, *, verify_imports=False):
     framework = app / "Contents/Frameworks/NativTranslationKit.framework"
     if not framework.exists():
         raise ValueError("Archive is missing NativTranslationKit")
-    helper = app / "Contents/Resources/LFMRealtime/bin/llama-server"
-    if not helper.is_file() or helper.is_symlink():
-        raise ValueError("Archive is missing its managed LFM3 helper")
+    # Translate's speech helper is a module of the bundled MLX runtime; the app itself carries the model list.
+    if not (app / "Contents/Resources/TranslationSpeechModel.json").is_file():
+        raise ValueError("Archive is missing its Translate model manifest")
     bundles = list((app / "Contents/Extensions").glob("*.appex"))
     if not bundles:
         bundles = list((app / "Contents/PlugIns").glob("*.appex"))

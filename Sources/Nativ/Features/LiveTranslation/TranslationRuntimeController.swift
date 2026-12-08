@@ -1,20 +1,19 @@
 import Darwin
 import Foundation
+import NativServerKit
 import NativTranslationKit
 import Security
 
 /// Owns only the child it launched. A backend/socket reset does not unload this model process.
 actor TranslationRuntimeController {
   enum RuntimeError: LocalizedError, Sendable {
-    case missingHelper, missingArtifact, invalidContext, launchFailed, readinessTimeout, exited,
-      randomness
+    case missingHelper, missingArtifact, launchFailed, readinessTimeout, exited, randomness
     var errorDescription: String? {
       switch self {
       case .missingHelper:
         String(localized: "The bundled LFM3 speech helper is missing or not executable. Rebuild the runtime.")
       case .missingArtifact:
-        String(localized: "The selected model or projector is missing. Prepare and verify the model first.")
-      case .invalidContext: String(localized: "The speech helper context size is outside its configured bounds.")
+        String(localized: "The selected model is missing. Download it first.")
       case .launchFailed: String(localized: "The local speech helper could not start.")
       case .readinessTimeout: String(localized: "The local speech helper did not become ready in time.")
       case .exited: String(localized: "The local speech helper stopped unexpectedly. Restart the translation session.")
@@ -23,8 +22,7 @@ actor TranslationRuntimeController {
     }
   }
   private struct Configuration: Equatable, Sendable {
-    let executable: URL, model: URL, projector: URL
-    let contextSize: Int
+    let executable: URL, model: URL
   }
   private var process: Process?
     private var computeLease: GenerationComputeLease?
@@ -51,21 +49,18 @@ actor TranslationRuntimeController {
 
   var isRunning: Bool { process?.isRunning == true }
 
-  static func bundledExecutable(in bundle: Bundle = .main) throws -> URL {
-    guard let resources = bundle.resourceURL else { throw RuntimeError.missingHelper }
-    let url = resources.appendingPathComponent("LFMRealtime/bin/llama-server")
-    guard FileManager.default.isExecutableFile(atPath: url.path) else {
-      throw RuntimeError.missingHelper
-    }
+  /// The Python of the bundled MLX runtime; the speech helper is one of its modules.
+  static func bundledExecutable() throws -> URL {
+    guard let url = try? Nativ.distributionURL().appendingPathComponent("python/bin/python3"),
+      FileManager.default.isExecutableFile(atPath: url.path)
+    else { throw RuntimeError.missingHelper }
     return url
   }
 
-  func start(executable: URL, model: URL, projector: URL, contextSize: Int = 4096) async throws
-    -> LFMRuntimeEndpoint
-  {
+  /// `model` is the folder of an MLX model with its speech codec.
+  func start(executable: URL, model: URL) async throws -> LFMRuntimeEndpoint {
     let desired = Configuration(
-      executable: executable.standardizedFileURL, model: model.standardizedFileURL,
-      projector: projector.standardizedFileURL, contextSize: contextSize)
+      executable: executable.standardizedFileURL, model: model.standardizedFileURL)
     if configuration == desired {
       if let endpoint, process?.isRunning == true { return endpoint }
       if let preparation { return try await preparation.value }
@@ -145,14 +140,11 @@ actor TranslationRuntimeController {
     guard FileManager.default.isExecutableFile(atPath: desired.executable.path) else {
       throw RuntimeError.missingHelper
     }
-    for url in [desired.model, desired.projector] {
-      let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-      guard values?.isRegularFile == true, values?.isSymbolicLink != true,
-        FileManager.default.isReadableFile(atPath: url.path)
-      else { throw RuntimeError.missingArtifact }
-    }
-    let args = try Self.arguments(
-      model: desired.model, projector: desired.projector, contextSize: desired.contextSize)
+    let values = try? desired.model.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+    guard values?.isDirectory == true, values?.isSymbolicLink != true,
+      FileManager.default.isReadableFile(atPath: desired.model.appendingPathComponent("config.json").path)
+    else { throw RuntimeError.missingArtifact }
+    let args = Self.arguments(model: desired.model)
     var random = [UInt8](repeating: 0, count: 32)
     guard SecRandomCopyBytes(kSecRandomDefault, random.count, &random) == errSecSuccess else {
       throw RuntimeError.randomness
@@ -233,18 +225,13 @@ actor TranslationRuntimeController {
   {
     let allowed: Set<String> = ["PATH", "HOME", "TMPDIR", "USER", "LOGNAME", "LANG", "LC_ALL"]
     var clean = inherited.filter { allowed.contains($0.key) }
-    clean["LLAMA_API_KEY"] = bearerToken
+    clean["NATIV_SPEECH_KEY"] = bearerToken
     return clean
   }
-  static func arguments(model: URL, projector: URL, contextSize: Int) throws -> [String] {
-    guard (1024...8192).contains(contextSize) else { throw RuntimeError.invalidContext }
-    // Two slots: speech (/tts) starts while the previous turn's socket is still being released, which
-    // took about a second with one slot. Greedy text and a fixed seed keep wording and voice steady.
-    return [
-      "--model", model.path, "--mmproj", projector.path, "--host", "127.0.0.1", "--port", "0",
-      "--parallel", "2", "--ctx-size", String(contextSize), "--reasoning", "off", "--temp", "0",
-      "--seed", "42", "--no-webui", "--no-agent", "--cors-origins", "localhost", "--no-cors-credentials",
-    ]
+  static func arguments(model: URL) -> [String] {
+    // Isolated and without bytecode files: Python imports nothing from outside the signed runtime and
+    // writes nothing into it. The helper itself picks a free loopback port, greedy text and a fixed seed.
+    ["-I", "-B", "-m", "nativ_speech_helper", "--model", model.path]
   }
   static func listenerPort(in text: String) -> Int? {
     guard let range = text.range(of: "listening on http://127.0.0.1:", options: .backwards) else {

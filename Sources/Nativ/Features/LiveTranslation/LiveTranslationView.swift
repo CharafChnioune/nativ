@@ -200,8 +200,8 @@ struct LiveTranslationView: View {
         return parts.joined(separator: " · ")
     }
     private func precisionLabel(_ quantization: String) -> String {
-        guard let model = currentModel?.artifacts[quantization], let projector = currentModel?.artifacts["projector"] else { return quantization }
-        return quantization + " · " + ByteCountFormatter.string(fromByteCount: model.size + projector.size, countStyle: .file)
+        guard let bytes = currentModel?.bytes(quantization) else { return quantization }
+        return quantization + " · " + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 
     private var modelPanel: some View {
