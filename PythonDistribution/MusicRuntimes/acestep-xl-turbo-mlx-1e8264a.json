@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "id": "acestep-xl-turbo-mlx-1e8264a",
+  "profile_id": "acestep-v15-xl-turbo-local",
+  "provider": "acestep_mlx",
+  "python_version": "3.12",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "source": {
+    "url": "https://codeload.github.com/Neywa-Labs/mlx-audio/tar.gz/1e8264a487dd74d4ea327a8250c071558a7cd8f4",
+    "revision": "1e8264a487dd74d4ea327a8250c071558a7cd8f4",
+    "sha256": "d552ecfbcf038e85580f12ad0f844f9d699ad24e7611149e7fa62a01e238c778",
+    "bytes": 4654055
+  },
+  "lock": {
+    "path": "locks/acestep-mlx-macos-arm64.txt",
+    "sha256": "529f8f3273932c7613b3571e0843c90f85ac595be046524197016b3326eb7c10"
+  },
+  "worker": {
+    "module": "nativ_music.workers",
+    "args": [
+      "--runtime-id",
+      "acestep-xl-turbo-mlx-1e8264a"
+    ],
+    "protocol": 1
+  },
+  "models": {
+    "revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee",
+    "files": [
+      {
+        "path": "config.json",
+        "repo": "ACE-Music/acestep-v15-xl-turbo",
+        "revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee",
+        "remote_path": "config.json",
+        "bytes": 2407,
+        "sha256": "e3665376d46477cbd3e76203cd4e241f11a6a6bb5f88464c49f3c6aae51a918b"
+      },
+      {
+        "path": "model-00001-of-00004.safetensors",
+        "repo": "ACE-Music/acestep-v15-xl-turbo",
+        "revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee",
+        "remote_path": "model-00001-of-00004.safetensors",
+        "bytes": 4986971456,
+        "sha256": "e54a8413c981797312f53d512dec9944023d03f42f0740cbe86f62582cc27bdc"
+      },
+      {
+        "path": "model-00002-of-00004.safetensors",
+        "repo": "ACE-Music/acestep-v15-xl-turbo",
+        "revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee",
+        "remote_path": "model-00002-of-00004.safetensors",
+        "bytes": 4986942776,
+        "sha256": "b45f788b6dc9f15957cfa3d9b403f25f3f64c5211ecaf18dda45b67ea6470664"
+      },
+      {
+        "path": "model-00003-of-00004.safetensors",
+        "repo": "ACE-Music/acestep-v15-xl-turbo",
+        "revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee",
+        "remote_path": "model-00003-of-00004.safetensors",
+        "bytes": 4986942808,
+        "sha256": "a4f6bd572eab79cf5f3e4678796f904c6d6c33680a3e6ed09034d6de7cabea4d"
+      },
+      {
+        "path": "model-00004-of-00004.safetensors",
+        "repo": "ACE-Music/acestep-v15-xl-turbo",
+        "revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee",
+        "remote_path": "model-00004-of-00004.safetensors",
+        "bytes": 4988483464,
+        "sha256": "a868b05493c73808408f58b33a903371bb2846b53c8b19bd7476991bc8837259"
+      },
+      {
+        "path": "silence_latent.npy",
+        "repo": "mlx-community/ACE-Step1.5-MLX",
+        "revision": "bf26dd73880c74f0708847e94b865d450af307c9",
+        "remote_path": "silence_latent.npy",
+        "bytes": 3840128,
+        "sha256": "9db4567c16ea0f603d0cd03ce8a4a89d22de914adeeefad0f3cf99a01083ef8f"
+      },
+      {
+        "path": "vae/config.json",
+        "repo": "mlx-community/ACE-Step1.5-MLX",
+        "revision": "bf26dd73880c74f0708847e94b865d450af307c9",
+        "remote_path": "vae/config.json",
+        "bytes": 425,
+        "sha256": "14e019904df567f26df750317a70e2bd08f9f8f3c40ff4a24c97d1cd3f20ccd2"
+      },
+      {
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "repo": "mlx-community/ACE-Step1.5-MLX",
+        "revision": "bf26dd73880c74f0708847e94b865d450af307c9",
+        "remote_path": "vae/diffusion_pytorch_model.safetensors",
+        "bytes": 674821537,
+        "sha256": "c84ac17576b1c5b0a4da2af9ee165401cd1e9e76cbc7d85cf606a3bb0f4bbbf1"
+      },
+      {
+        "path": "Qwen3-Embedding-0.6B/config.json",
+        "repo": "mlx-community/ACE-Step1.5-MLX",
+        "revision": "bf26dd73880c74f0708847e94b865d450af307c9",
+        "remote_path": "Qwen3-Embedding-0.6B/config.json",
+        "bytes": 1359,
+        "sha256": "bb23c1607cfe059a58d8f0196cf1cebb52082b1056b8e358a579da80a5759420"
+      },
+      {
+        "path": "Qwen3-Embedding-0.6B/merges.txt",
+        "repo": "mlx-community/ACE-Step1.5-MLX",
+        "revision": "bf26dd73880c74f0708847e94b865d450af307c9",
+        "remote_path": "Qwen3-Embedding-0.6B/merges.txt",
+        "bytes": 1671853,
+        "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+      },
+      {
+        "path": "Qwen3-Embedding-0.6B/model.safetensors",
+        "repo": "mlx-community/ACE-Step1.5-MLX",
+        "revision": "bf26dd73880c74f0708847e94b865d450af307c9",
+        "remote_path": "Qwen3-Embedding-0.6B/model.safetensors",
+        "bytes": 2383139199,
+        "sha256": "cb6278953d320cdb12decef38ea11995e09a012240875135f25fedd8492ea914"
+      },
+      {
+        "path": "Qwen3-Embedding-0.6B/tokenizer.json",
+        "repo": "mlx-community/ACE-Step1.5-MLX",
+        "revision": "bf26dd73880c74f0708847e94b865d450af307c9",
+        "remote_path": "Qwen3-Embedding-0.6B/tokenizer.json",
+        "bytes": 11423705,
+        "sha256": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a"
+      },
+      {
+        "path": "Qwen3-Embedding-0.6B/tokenizer_config.json",
+        "repo": "mlx-community/ACE-Step1.5-MLX",
+        "revision": "bf26dd73880c74f0708847e94b865d450af307c9",
+        "remote_path": "Qwen3-Embedding-0.6B/tokenizer_config.json",
+        "bytes": 5404,
+        "sha256": "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0"
+      },
+      {
+        "path": "Qwen3-Embedding-0.6B/vocab.json",
+        "repo": "mlx-community/ACE-Step1.5-MLX",
+        "revision": "bf26dd73880c74f0708847e94b865d450af307c9",
+        "remote_path": "Qwen3-Embedding-0.6B/vocab.json",
+        "bytes": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      }
+    ],
+    "bytes": 23027023354
+  },
+  "licenses": [
+    "MIT",
+    "Apache-2.0"
+  ],
+  "qualification": "unqualified",
+  "qualified_hardware": [],
+  "minimum_memory_bytes": 34359738368,
+  "execution_ceiling_seconds": 7200,
+  "model_identity": {
+    "repo": "ACE-Music/acestep-v15-xl-turbo",
+    "revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee"
+  },
+  "sampling": {
+    "steps": 8,
+    "shift": 3.0,
+    "planner": false,
+    "decoder_dtype": "bfloat16"
+  }
+}

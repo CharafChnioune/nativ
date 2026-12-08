@@ -214,11 +214,19 @@ class MusicProviderTests(unittest.TestCase):
         provider, profile = self.provider('stable-audio-3-medium-local')
         self.assertEqual(provider.normalize(dict(model=profile['id'], prompt='piano', duration_seconds=380))['duration_seconds'], 380)
         with self.assertRaises(GenerationError): provider.normalize(dict(model=profile['id'], prompt='piano', instrumental=False))
+        provider, profile = self.provider('acestep-v15-xl-turbo-local')
+        song = provider.normalize(dict(model=profile['id'], prompt='Nederlandse pop', lyrics='la la', duration_seconds=600))
+        self.assertEqual((song['instrumental'], song['duration_seconds'], song['steps'], song['shift']), (False, 600, 8, 3.0))
+        self.assertEqual(provider.normalize(dict(model=profile['id'], prompt='ambient'))['lyrics'], '')
+        # Without its planner the model sings only words it is given, and its text encoder reads a short description.
+        for extra in ({'duration_seconds': 601}, {'instrumental': False}, {'shift': 1.0}, {'prompt': 'x' * 513}):
+            with self.assertRaises(GenerationError): provider.normalize({**dict(model=profile['id'], prompt='pop'), **extra})
 
     def test_every_local_profile_that_can_be_installed_runs_on_mlx(self):
-        # Owner decision: local music is MLX-only. ACE-Step stays listed, and its install is refused elsewhere.
+        # Owner decision: local music is MLX-only. Upstream's ACE-Step runtime stays listed, and its install is refused elsewhere;
+        # ACE-Step XL Turbo runs on mlx-audio's model code instead.
         local = {profile['provider'] for profile in profiles() if profile['deployment'] == 'local'}
-        self.assertEqual(local, {'acestep', 'minimax_mlx', 'stable_audio_mlx'})
+        self.assertEqual(local, {'acestep', 'acestep_mlx', 'minimax_mlx', 'stable_audio_mlx'})
         self.assertFalse([profile['id'] for profile in profiles() if 'gguf' in profile['model'].lower()])
 
 

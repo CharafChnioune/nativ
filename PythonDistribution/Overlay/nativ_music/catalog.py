@@ -3,7 +3,6 @@ from copy import deepcopy
 
 ACE_REV = 'ca1e85fe9430179831e6bc6be790c332190a3866'
 MINIMAX_REV = 'ecd43b9f5af55982f4e1bd810d7b60cbc3dfae23'
-STABLE_REV = '790793b89ddceea612be9ce42ff6830d18f6fa57'
 
 
 def _profile(identifier, provider, deployment, name, model, runtime, *, duration=None,
@@ -37,12 +36,16 @@ def profiles():
             duration={'semantics': 'ceiling', 'minimum': 1, 'maximum': 300}, seed=True,
             qualification='experimental', defaults={'duration_seconds': 30, 'steps': 30},
             attribution='MiniMax-Music3'),
+        _profile('acestep-v15-xl-turbo-local', 'acestep_mlx', 'local', 'ACE-Step 1.5 XL Turbo',
+            'ACE-Music/acestep-v15-xl-turbo', 'acestep-xl-turbo-mlx-1e8264a',
+            duration={'semantics': 'target', 'minimum': 10, 'maximum': 600}, seed=True, rate=48000,
+            defaults={'duration_seconds': 60, 'steps': 8, 'shift': 3.0}),
         _profile('stable-audio-3-small-local', 'stable_audio_mlx', 'local', 'Stable Audio 3 Small Music',
-            'stabilityai/stable-audio-3-small-music', 'stable-audio-3-mlx-790793b', vocals=False, lyrics=False,
+            'stabilityai/stable-audio-3-small-music', 'stable-audio-3-mlx-audio-0.6.10', vocals=False, lyrics=False,
             duration={'semantics': 'exact', 'minimum': 1, 'maximum': 120}, seed=True,
             defaults={'duration_seconds': 30, 'steps': 8}, attribution='Powered by Stability AI'),
         _profile('stable-audio-3-medium-local', 'stable_audio_mlx', 'local', 'Stable Audio 3 Medium',
-            'stabilityai/stable-audio-3-medium', 'stable-audio-3-mlx-790793b', vocals=False, lyrics=False,
+            'stabilityai/stable-audio-3-medium', 'stable-audio-3-mlx-audio-0.6.10', vocals=False, lyrics=False,
             duration={'semantics': 'exact', 'minimum': 1, 'maximum': 380}, seed=True,
             defaults={'duration_seconds': 30, 'steps': 8}, attribution='Powered by Stability AI'),
         _profile('minimax-music3-remote-gpu', 'minimax_remote', 'remote_gpu', 'MiniMax-Music3 · Remote GPU',

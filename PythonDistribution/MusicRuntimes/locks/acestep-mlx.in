@@ -1,0 +1,13 @@
+# ACE-Step on MLX: the model code comes from the pinned mlx-audio source in the manifest, not from a package.
+# The pins are the versions the songs were measured with (the app's own, plus mlx-lm for the text encoder).
+# MLX wheels need macOS 14, so compile with MACOSX_DEPLOYMENT_TARGET=14.0:
+#   uv pip compile PythonDistribution/MusicRuntimes/locks/acestep-mlx.in --python-platform aarch64-apple-darwin \
+#     --python-version 3.12 --generate-hashes --output-file PythonDistribution/MusicRuntimes/locks/acestep-mlx-macos-arm64.txt
+mlx==0.32.4
+mlx-lm==0.32.2
+numpy==2.4.4
+transformers==5.15.1
+huggingface-hub==1.33.0
+tokenizers==0.22.2
+safetensors==0.8.0
+sentencepiece==0.2.1

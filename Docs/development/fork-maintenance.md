@@ -464,11 +464,26 @@ There is no GGUF model and no llama.cpp in the app (owner decision, 8 December 2
 The fork adds profiles to upstream's music and video catalogs. On a merge conflict in these
 files keep both sides; the fork's lines only add entries.
 
-- Music: `nativ_music/catalog.py` and `workers.py`. They add Stable Audio 3 Medium on the
-  existing Stable runtime and a 300-second MiniMax ceiling. Manifest:
-  `stable-audio-3-medium-mlx-790793b.json`. Local music is MLX only (owner decision): ACE-Step
-  through acestep.cpp with GGUF weights was added on 7 December 2026 and removed a day later,
-  with its CMake step in `MusicRuntimes/manage.py`.
+- Music: `nativ_music/catalog.py` and `workers.py`. They add Stable Audio 3 Medium and a
+  300-second MiniMax ceiling. Local music is MLX only (owner decision): ACE-Step through
+  acestep.cpp with GGUF weights was added on 7 December 2026 and removed a day later, with its
+  CMake step in `MusicRuntimes/manage.py`.
+- Stable Audio 3 runs on mlx-audio 0.6.10 since 8 December 2026 (before: Stability AI's own MLX
+  code): `run_stable` in `workers.py`, manifests `stable-audio-3-small-mlx-audio-0.6.10.json`
+  and `stable-audio-3-medium-mlx-audio-0.6.10.json`, `locks/stable-audio.in` and its compiled
+  lock. The worker refuses another mlx-audio version than the one in the lock; move both
+  together.
+- ACE-Step 1.5 XL Turbo on MLX: provider `acestep_mlx`, `run_ace_mlx` in `workers.py`, manifest
+  `acestep-xl-turbo-mlx-1e8264a.json`, `locks/acestep-mlx.in` and its compiled lock. The model
+  code is a pinned source archive of mlx-audio's `pc/add-ace` branch; the runtime installs no
+  mlx-audio package. When the `.in` changes, compile the lock with the command in its header
+  and put the new SHA-256 in the manifest (a test compares them). When mlx-audio releases
+  ACE-Step, pin that release instead and check which of the worker's additions it still needs:
+  the XL encoder sizes, the voice-colour token, decoding in windows, the peak at -1 dBFS.
+  - The pinned code calls ACE-Step's planner model in a format the model was not trained on and
+    cannot hold a length (a 180-second request gave 130 seconds), so the worker does not use
+    it. XL sings supplied lyrics without a planner; the smaller Turbo model does not (word
+    error rate 0.24–0.91), which is why only XL has a profile.
 - Video: `nativ_video/catalog.py`, `workers.py` and `providers/__init__.py`, and
   `VideoRuntimes/manage.py` (a manifest can name the packages to copy from its source
   archive). They add LTX-2.5 on ltx-2-mlx and LTX-2.3 with the heretic Gemma 3 encoder.

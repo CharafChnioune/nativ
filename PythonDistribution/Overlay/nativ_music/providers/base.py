@@ -57,7 +57,7 @@ class MusicProvider:
         prompt = out.get('prompt')
         if not isinstance(prompt, str) or not prompt.strip():
             raise error('invalid_prompt', 'A music description is required.', 'prompt')
-        limit = 512 if self.profile['provider'] == 'acestep' else 2000 if self.profile['provider'] == 'minimax_cloud' else 10000
+        limit = 512 if self.profile['provider'] in ('acestep', 'acestep_mlx') else 2000 if self.profile['provider'] == 'minimax_cloud' else 10000
         if len(prompt) > limit: raise error('text_too_long', f'The description is limited to {limit} characters.', 'prompt')
         if not isinstance(out['instrumental'], bool): raise error('invalid_control', 'Instrumental must be a boolean.', 'instrumental')
         if self.profile['deployment'] != 'local' and out.get('allow_remote') is not True:
