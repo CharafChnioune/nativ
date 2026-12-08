@@ -21,8 +21,8 @@ model that hears speech and answers in speech, with captions. Source lives in
 
 | Route | How it speaks | Voice |
 |---|---|---|
-| **Fixed voice** (default) | The model writes the translation first, then speaks it through `/tts`. | The `voice` and a fixed `seed` are sent with `/tts`. |
-| **Fast** | The model answers in interleaved text and speech on the helper's `/v1/realtime` socket. | Named in the instructions ("…, using a male voice") with a fixed seed. On MLX a man's voice is not held when the translation is English. |
+| **Fast** (default) | The model answers in interleaved text and speech on the helper's `/v1/realtime` socket. | Named in the instructions ("…, using a male voice") with a fixed seed. On MLX a man's voice is not held when the translation is English. |
+| **Fixed voice** | The model writes the translation first, then speaks it through `/tts`. | The `voice` and a fixed `seed` are sent with `/tts`. |
 
 The text pass and captions-only sessions use the model card's prompt, `Please translate the following spoken
 <source> into <target> text.` In tests on 6 December 2026 it kept "half vier" and "donderdag" where the longer
@@ -33,8 +33,8 @@ through the app's own backend, in three runs:
 
 | | First audio after the sentence ends |
 |---|---|
-| Fixed voice | 0.23–0.25 s |
 | Fast | 0.18–0.24 s |
+| Fixed voice | 0.23–0.25 s |
 
 These times exclude the 0.4 s of silence the voice activity detector waits for before a sentence counts as
 finished, and playback. The helper was ready 2.4–2.7 s after it started. In 150 turns that alternated both
@@ -53,9 +53,9 @@ Voices, as the median pitch of the answer on three recordings (Dutch → English
 In the fast route a man's voice into English came out high in 21 of 26 answers over 13 seeds; into Dutch and
 Spanish it stayed low. Five other wordings of the instruction and speech temperatures from 0 to 0.7 did not
 change that, and the llama.cpp helper gave 131 and 138 Hz for the same two sentences; the cause was not found.
-Fixed voice is therefore the default: it holds the voice, its text pass uses the prompt that keeps times and
-days, and its first audio came at most 0.07 s later. A saved Fast choice from the GGUF builds becomes Fixed
-voice once; a route chosen afterwards is kept.
+The fast route stays the default, as the owner chose after listening on 6 December 2026. Choose Fixed voice
+when a man's voice has to speak English: it holds the voice, its text pass uses the prompt that keeps times and
+days, and its first audio came at most 0.07 s later.
 
 The observations below were made on 6 December 2026 with the earlier helper. Without a voice in the
 instructions the voice changed between sentences (pitch from about 100 to 238 Hz).

@@ -8,8 +8,9 @@ final class LiveTranslationSettings: ObservableObject {
     struct Value: Codable, Equatable {
         var sourceLanguage = "nl"
         var targetLanguage = "en"
-        /// Fixed voice: measured on MLX on 8 December 2026, the fast route did not hold a man's voice in English.
-        var provider: TranslationProviderID = .lfm3OmniTwoPass
+        /// The fast route: the owner's choice after listening. On MLX it does not hold a man's voice in English
+        /// (measured 8 December 2026); the fixed-voice route does.
+        var provider: TranslationProviderID = .lfm3OmniDirect
         var source: TranslationSource = .microphone
         var output: TranslationOutputMode = .speechAndCaptions
         var quantization = "8bit"
@@ -35,16 +36,12 @@ final class LiveTranslationSettings: ObservableObject {
             let values = try decoder.container(keyedBy: CodingKeys.self)
             sourceLanguage = try values.decodeIfPresent(String.self, forKey: .sourceLanguage) ?? sourceLanguage
             targetLanguage = try values.decodeIfPresent(String.self, forKey: .targetLanguage) ?? targetLanguage
-            // A precision saved for the earlier GGUF builds ("Q8_0") does not exist for MLX, and the route saved
-            // with it was chosen for that engine: both take this build's defaults.
-            let precision = try? values.decodeIfPresent(String.self, forKey: .quantization)
-            let isFromGGUF = precision.map { !TranslationOmniCatalog.quantizationOrder.contains($0) } ?? false
-            if !isFromGGUF {
-                provider = (try? values.decodeIfPresent(String.self, forKey: .provider)).flatMap(TranslationProviderID.init(rawValue:)) ?? provider
-            }
+            provider = (try? values.decodeIfPresent(String.self, forKey: .provider)).flatMap(TranslationProviderID.init(rawValue:)) ?? provider
             source = try values.decodeIfPresent(TranslationSource.self, forKey: .source) ?? source
             output = try values.decodeIfPresent(TranslationOutputMode.self, forKey: .output) ?? output
-            quantization = isFromGGUF ? quantization : precision ?? quantization
+            // A precision saved for the earlier GGUF builds ("Q8_0") does not exist for MLX.
+            quantization = (try? values.decodeIfPresent(String.self, forKey: .quantization))
+                .flatMap { TranslationOmniCatalog.quantizationOrder.contains($0) ? $0 : nil } ?? quantization
             inputDeviceID = try values.decodeIfPresent(String.self, forKey: .inputDeviceID) ?? inputDeviceID
             outputDeviceID = try values.decodeIfPresent(UInt32.self, forKey: .outputDeviceID) ?? outputDeviceID
             headphones = try values.decodeIfPresent(Bool.self, forKey: .headphones) ?? headphones
