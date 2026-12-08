@@ -43,6 +43,7 @@ final class AudioInputLevelMonitor: ObservableObject {
 
         do {
             let realtimeMeter = RealtimeAudioMeter(profile: .inputMonitor)
+            inputSession.onInterruption = { [weak self] in self?.stop() }
             try await inputSession.start(
                 deviceUniqueID: deviceUniqueID,
                 tap: Self.makeTap(realtimeMeter: realtimeMeter)
@@ -167,6 +168,8 @@ final class AudioInputCaptureSession {
     private let owner: AudioSessionOwner
     private let passiveListener: Bool
     private var lease: AudioSessionLease?
+    /// Fork: set by a listener that gives way to recordings (the input test). Called when another activity takes the microphone.
+    var onInterruption: (@MainActor () -> Void)?
 
     init(passive: Bool = false, owner: AudioSessionOwner = .init(name: String(localized: "Microphone recording")),
          passiveListener: Bool = false, audioSessions: AudioSessionCoordinator = .shared,
@@ -186,7 +189,16 @@ final class AudioInputCaptureSession {
         let id = generation
         await operation?.value
         guard generation == id else { throw CancellationError() }
-        let lease = try await audioSessions.acquire(owner: owner, resources: [.microphone], passive: passiveListener)
+        let lease: AudioSessionLease
+        if let onInterruption {
+            // The coordinator waits for this teardown before it grants the microphone to the other activity.
+            lease = try await audioSessions.acquireInterruptible(owner: owner, resources: [.microphone]) { [weak self] in
+                onInterruption()
+                await self?.stopAndWait()
+            }
+        } else {
+            lease = try await audioSessions.acquire(owner: owner, resources: [.microphone], passive: passiveListener)
+        }
         guard generation == id, !Task.isCancelled else {
             audioSessions.release(lease)
             throw CancellationError()

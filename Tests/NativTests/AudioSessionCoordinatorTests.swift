@@ -83,6 +83,36 @@ final class AudioSessionCoordinatorTests: XCTestCase {
 }
 
 @MainActor
+final class InputTestCoordinationTests: XCTestCase {
+    /// Start Recording on the Record tab failed with "Audio is in use by Input test" while the level meter ran.
+    func testRecordingTakesTheMicrophoneFromTheInputTestAfterItsTeardown() async throws {
+        let coordinator = AudioSessionCoordinator()
+        var teardown: CheckedContinuation<Void, Never>?
+        let meter = try await coordinator.acquireInterruptible(owner: .init(name: "Input test"), resources: [.microphone]) {
+            await withCheckedContinuation { teardown = $0 }
+        }
+        var granted = false
+        let recording = Task {
+            let lease = try await coordinator.acquire(owner: .init(name: "Meeting recording"), resources: [.microphone, .systemAudio])
+            granted = true
+            return lease
+        }
+        for _ in 0..<1_000 { if teardown != nil { break }; await Task.yield() }
+        XCTAssertNotNil(teardown)
+        XCTAssertFalse(granted, "The recording must wait until the meter has let go of the device")
+        XCTAssertFalse(coordinator.isActive(meter))
+        teardown?.resume()
+        let lease = try await recording.value
+        XCTAssertTrue(coordinator.isActive(lease))
+        do {
+            _ = try await coordinator.acquireInterruptible(owner: .init(name: "Input test"), resources: [.microphone], pause: {})
+            XCTFail("The meter cannot start during a recording")
+        } catch is AudioSessionConflict {}
+        coordinator.release(lease)
+    }
+}
+
+@MainActor
 final class GenerationAudioCoordinationTests: XCTestCase {
     func testCaptureWaitsForInterruptibleMediaPause() async throws {
         let coordinator = AudioSessionCoordinator()
