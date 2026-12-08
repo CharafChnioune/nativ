@@ -405,22 +405,27 @@ final class ModelRecommendationTests: XCTestCase {
         let profiles = [
             try profile("acestep-v15-turbo-local", provider: "acestep", vocals: true),
             try profile("minimax-music3-mxfp8-local", provider: "minimax_mlx", vocals: true),
-            try profile("acestep-v15-xl-turbo-local", provider: "acestep_cpp", vocals: true),
             try profile("stable-audio-3-small-local", provider: "stable_audio_mlx", vocals: false),
             try profile("stable-audio-3-medium-local", provider: "stable_audio_mlx", vocals: false),
         ]
         let bytes: [String: Int64] = [
-            "acestep-v15-turbo-local": 6 * gb, "minimax-music3-mxfp8-local": 14 * gb, "acestep-v15-xl-turbo-local": 10_900_000_000,
+            "acestep-v15-turbo-local": 6 * gb, "minimax-music3-mxfp8-local": 14 * gb,
             "stable-audio-3-small-local": 1_700_000_000, "stable-audio-3-medium-local": 5_200_000_000,
         ]
         let ratings = MusicRatings(date: "2026-07-31", vocal: ["ace-step-15-turbo": 1, "ace-step": 0],
                                    instrumental: ["stable-audio-3": 1, "ace-step-15-turbo": 0.3])
         let big = GenerationWorkspaceModel.recommendedMusicProfiles(profiles, modelBytes: bytes, ratings: ratings, totalMemoryBytes: mac128)
-        XCTAssertEqual(big.songs, "acestep-v15-xl-turbo-local")
+        XCTAssertNil(big.songs, "MiniMax-Music3 is not on the board and ACE-Step's own runtime is not MLX")
         XCTAssertEqual(big.instrumental, "stable-audio-3-medium-local")
         let small = GenerationWorkspaceModel.recommendedMusicProfiles(profiles, modelBytes: bytes, ratings: ratings, totalMemoryBytes: mac16)
-        XCTAssertNil(small.songs, "10.9 GB is over the large share of a 16 GB Mac")
         XCTAssertEqual(small.instrumental, "stable-audio-3-medium-local")
+        // A singing model that is ranked is recommended for songs within the memory share.
+        let ranked = ["stable-audio-3-medium-local": "stable-audio-3", "minimax-music3-mxfp8-local": "ace-step-15-turbo"]
+        let singing = profiles.filter { $0.capabilities["vocals"]?.boolValue == true }
+        XCTAssertEqual(GenerationWorkspaceModel.recommendedProfiles(singing, modelBytes: bytes, ratings: ratings.vocal, families: ranked, totalMemoryBytes: mac128).large,
+                       "minimax-music3-mxfp8-local")
+        XCTAssertNil(GenerationWorkspaceModel.recommendedProfiles(singing, modelBytes: bytes, ratings: ratings.vocal, families: ranked, totalMemoryBytes: mac16).large,
+                     "14 GB is over the large share of a 16 GB Mac")
     }
 
     func testOnlyImagePicksSayOriginal() throws {

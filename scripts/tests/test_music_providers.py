@@ -207,17 +207,19 @@ class MusicProviderTests(unittest.TestCase):
         for extra in ({'instrumental': False}, {'duration_seconds': 121}, {'lyrics': 'words'}, {'cfg_scale': 3}):
             with self.assertRaises(GenerationError): provider.normalize(dict(model=profile['id'], prompt='piano', **extra))
 
-    def test_longer_profiles_and_acestep_xl_without_lyrics(self):
+    def test_longer_profiles_keep_their_own_limits(self):
         provider, profile = self.provider('minimax-music3-mxfp8-local')
         self.assertEqual(provider.normalize(dict(model=profile['id'], prompt='pop', lyrics='la la', duration_seconds=300))['duration_seconds'], 300)
         with self.assertRaises(GenerationError): provider.normalize(dict(model=profile['id'], prompt='pop', lyrics='la la', duration_seconds=301))
         provider, profile = self.provider('stable-audio-3-medium-local')
         self.assertEqual(provider.normalize(dict(model=profile['id'], prompt='piano', duration_seconds=380))['duration_seconds'], 380)
         with self.assertRaises(GenerationError): provider.normalize(dict(model=profile['id'], prompt='piano', instrumental=False))
-        provider, profile = self.provider('acestep-v15-xl-turbo-local')
-        song = provider.normalize(dict(model=profile['id'], prompt='Nederlandse pop', instrumental=False, duration_seconds=600))
-        self.assertEqual((song['lyrics'], song['duration_seconds']), ('', 600))
-        with self.assertRaises(GenerationError): provider.normalize(dict(model=profile['id'], prompt='pop', duration_seconds=601))
+
+    def test_every_local_profile_that_can_be_installed_runs_on_mlx(self):
+        # Owner decision: local music is MLX-only. ACE-Step stays listed, and its install is refused elsewhere.
+        local = {profile['provider'] for profile in profiles() if profile['deployment'] == 'local'}
+        self.assertEqual(local, {'acestep', 'minimax_mlx', 'stable_audio_mlx'})
+        self.assertFalse([profile['id'] for profile in profiles() if 'gguf' in profile['model'].lower()])
 
 
 if __name__ == '__main__': unittest.main()
