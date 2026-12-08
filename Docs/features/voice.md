@@ -93,6 +93,17 @@ pointer-following waveform or a camera-cutout pill with a reactive orb and timer
 shortcuts. When no speech-to-text model is installed, it links directly to filtered speech-model
 discovery in [Models](models.md).
 
+Fork additions on this page:
+
+- **Record › input test.** The level meter gives the microphone away: a recording, dictation,
+  Translate or playback asks it to stop, waits for the device teardown and then starts. Before,
+  **Start Recording** failed on the first press with "Audio is in use by Input test".
+- **First meeting recording.** A meeting transcript needs the speaker model
+  (`nativ-community/Nemotron-3-Diarization`) and, when no speech model is chosen,
+  `mlx-community/parakeet-tdt-0.6b-v3`. The app downloads the ones that are missing with its own
+  downloader before it asks the server, and shows the progress with the recording
+  (`MeetingDiarizer.missingModels`). A speech model the user picked is not checked.
+
 ## Permissions
 
 - **Microphone** — requested on first capture; required to record.
