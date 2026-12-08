@@ -9,6 +9,7 @@ import base64
 import json
 import sys
 import threading
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -41,6 +42,8 @@ class FakeEngine:
         self.calls.append(("respond", instructions, len(clip), speak, limit))
         if instructions == "fail":
             raise RuntimeError("private detail")
+        if instructions == "long":  # two seconds of speech at once, as the model makes them
+            yield from (("audio", np.zeros(6000, np.float32)) for _ in range(8))
         yield "text", "Good "
         if speak:
             yield "audio", np.full(4800, 0.5, np.float32)
@@ -49,6 +52,8 @@ class FakeEngine:
 
     def speak(self, text, language, voice, limit, seed, stop):
         self.calls.append(("speak", text, language, voice, limit, seed))
+        if text == "long":
+            yield from (np.zeros(6000, np.float32) for _ in range(5))
         yield np.full(2400, 0.25, np.float32)
         yield np.full(1200, -0.25, np.float32)
 
@@ -99,9 +104,10 @@ class SpeechHelperProtocolTests(unittest.TestCase):
         socket.send_json({"type": "input_audio_buffer.commit"})
         self.assertEqual(socket.receive_json(), {"type": "input_audio_buffer.committed"})
         socket.send_json({"type": "response.create"})
-        events = []
+        events, self.arrivals = [], []
         while not events or events[-1]["type"] not in ("response.done", "error"):
             events.append(socket.receive_json())
+            self.arrivals.append(time.monotonic())
         return events
 
     def test_only_the_app_with_the_key_is_served(self):
@@ -172,6 +178,23 @@ class SpeechHelperProtocolTests(unittest.TestCase):
         self.assertEqual(events[2]["response_id"], events[0]["response"]["id"])
         self.assertEqual(events[-1]["response"]["status"], "completed")
         self.assertTrue(self.engine.calls[0][3])
+
+    def test_speech_is_sent_at_the_tempo_it_is_heard(self):
+        """The app keeps at most two seconds of speech in transit, so the helper stays half a second ahead."""
+        with self.connect() as socket:
+            socket.receive_json()
+            events = self.turn(socket, instructions="long", output_modalities=["text", "audio"])
+        heard = [at for event, at in zip(events, self.arrivals) if event["type"] == "response.output_audio.delta"]
+        self.assertEqual(len(heard), 9)
+        # Pieces of a quarter second: three are within the lead, the eighth is due 1.25 seconds after the first.
+        self.assertLess(heard[2] - heard[0], 0.2)
+        self.assertGreater(heard[7] - heard[0], 1.2)
+        self.assertLess(heard[7] - heard[0], 1.75)
+        self.assertEqual(events[-1]["response"]["status"], "completed")
+        started = time.monotonic()
+        answer = self.client.post("/tts", json={**SPEECH, "input": "long"}, headers=self.headers)
+        self.assertEqual((answer.status_code, len(answer.content)), (200, (5 * 6000 + 3600) * 4))
+        self.assertGreater(time.monotonic() - started, 0.7)
 
     def test_an_answer_cut_off_by_the_limit_is_reported_incomplete(self):
         with self.connect() as socket:
