@@ -2909,7 +2909,9 @@ final class ChatViewModel: ObservableObject {
         let responsesClient = NativResponsesClient(
             baseURL: queuedRequest.settings.serverBaseURL,
             apiKey: queuedRequest.settings.serverAPIKey,
-            tenant: queuedRequest.sessionID.uuidString,
+            // Fork: one prompt-cache tenant for all chats. A tenant per chat hid the cached system prompt and
+            // tool list from the next chat, which then waited through a full prefill before its first word.
+            tenant: "chat",
             idleTimeout: queuedRequest.settings.chatResponseTimeout.idleTimeout,
             resourceTimeout: queuedRequest.settings.chatResponseTimeout.resourceTimeout
         )

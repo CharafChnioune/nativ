@@ -1446,6 +1446,9 @@ struct NativSettings: Codable, Equatable {
         if prefixCaching {
             environment["APC_NUM_BLOCKS"] = "\(settings.prefixCacheBlocks)"
             environment["APC_BLOCK_SIZE"] = "\(settings.prefixCacheBlockSize)"
+            // Fork: with the default of 2 a hybrid model keeps no checkpoint on the system prompt and tool list,
+            // so every new chat prefilled all of it again (`checkpoint_lengths` in mlx_vlm/apc_coordinator.py).
+            environment["APC_CHECKPOINT_ENTRIES"] = "3"
         }
         if let modelConfigsJSON = encodedModelConfigs {
             environment["NATIV_MODEL_CONFIGS"] = modelConfigsJSON

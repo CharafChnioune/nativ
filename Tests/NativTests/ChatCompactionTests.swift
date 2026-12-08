@@ -468,12 +468,15 @@ final class ChatCompactionTests: XCTestCase {
         let chat = request([.init(role: "system", content: "Current tools"), .init(role: "user", content: "Continue")])
         let state = try ChatCompactionState(item: capsule, request: chat, serverURL: server)
         var encoded = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(state)) as? [String: Any])
-        encoded["formatVersion"] = 1
-        let legacy = try JSONDecoder().decode(ChatCompactionState.self, from: JSONSerialization.data(withJSONObject: encoded))
-        let input = try legacy.input(for: chat, serverURL: server)
-        XCTAssertEqual(input, try NativResponsesClient.inputItems(chat.messages))
-        XCTAssertEqual(input.count, 1)
-        XCTAssertEqual(input.first?["role"], .string("user"))
+        // Version 2 was sealed for a tenant per chat; the shared tenant cannot open it.
+        for version in [1, 2] {
+            encoded["formatVersion"] = version
+            let legacy = try JSONDecoder().decode(ChatCompactionState.self, from: JSONSerialization.data(withJSONObject: encoded))
+            let input = try legacy.input(for: chat, serverURL: server)
+            XCTAssertEqual(input, try NativResponsesClient.inputItems(chat.messages))
+            XCTAssertEqual(input.count, 1)
+            XCTAssertEqual(input.first?["role"], .string("user"))
+        }
     }
 
     func testSessionPersistsCapsuleWithoutReplacingTranscriptAndLoadsLegacyJSON() throws {
