@@ -85,16 +85,19 @@ class GenerationWorkspaceModel: ObservableObject {
             Self.recommendedMusicProfiles(local, modelBytes: library.modelBytes, ratings: snapshot?.music).songs
                 ?? Self.recommendedMusicProfiles(local, modelBytes: library.modelBytes, ratings: snapshot?.music).instrumental
         }
-        let candidate = local.first { $0.id == remembered } ?? local.first { $0.readiness == "ready" }
+        // Among ready models a fast one comes first: MiniMax-Music3 needs minutes for one song.
+        let ready = local.filter { $0.readiness == "ready" }
+        let candidate = local.first { $0.id == remembered }
+            ?? Self.defaultProfileIDs.lazy.compactMap { id in ready.first { $0.id == id } }.first ?? ready.first
             ?? local.first { $0.id == recommended }
             ?? Self.defaultProfileIDs.lazy.compactMap { id in local.first { $0.id == id } }.first ?? local.first
         if let candidate { selectProfile(candidate.id) }
     }
     /// Video families by provider.
     static let videoFamilies = ["ltx_mlx": "ltx-2", "ltx25_mlx": "ltx-2", "wan_mlx": "wan-22", "minimax_h3_mlx": "minimax-h3"]
-    /// Music families by profile: both Stable Audio 3 sizes share a provider and only Medium is ranked;
-    /// the XL build is scored with ACE-Step 1.5 Turbo. MiniMax and the disabled ACE-Step Turbo are not ranked.
-    static let musicFamilies = ["stable-audio-3-medium-local": "stable-audio-3", "acestep-v15-xl-turbo-local": "ace-step-15-turbo"]
+    /// Music families by profile: both Stable Audio 3 sizes share a provider and only Medium is ranked.
+    /// MiniMax and the disabled ACE-Step Turbo are not ranked, so no local model is recommended for songs yet.
+    static let musicFamilies = ["stable-audio-3-medium-local": "stable-audio-3"]
 
     /// Ranks local profiles by their model family's score (uncensored first on a tie): "large" is the
     /// best within the large memory share, "small" the best other one within the small share.
@@ -139,7 +142,7 @@ class GenerationWorkspaceModel: ObservableObject {
         )
     }
     /// Fast local models that make good first choices; any other local model is the fallback.
-    private static let defaultProfileIDs = ["acestep-v15-xl-turbo-local", "stable-audio-3-medium-local", "ltx-2.5-distilled-local", "wan2.2-ti2v-5b-q8-local"]
+    private static let defaultProfileIDs = ["stable-audio-3-medium-local", "ltx-2.5-distilled-local", "wan2.2-ti2v-5b-q8-local"]
     private var lastProfileKey: String { "nativ.generation.\(modality.rawValue).profile" }
     func newDraft() { selectedSessionID = nil; prompt = ""; lyrics = ""; firstFrame = nil; lastFrame = nil; errorMessage = nil }
     func animate(image: Data, filename: String) {

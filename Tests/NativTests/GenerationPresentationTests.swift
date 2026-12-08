@@ -47,13 +47,15 @@ private final class ConnectionFailureProtocol: URLProtocol, @unchecked Sendable 
 private final class DefaultProfileFixtureProtocol: URLProtocol, @unchecked Sendable {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    /// The local profiles the fake server lists after one ready hosted profile: id and readiness.
+    nonisolated(unsafe) static var local = [("heavy-local", "unavailable"), ("stable-audio-3-medium-local", "unavailable")]
     override func startLoading() {
         let path = request.url!.path
         func profile(_ id: String, _ deployment: String, _ readiness: String) -> String {
             #"{"id":"\#(id)","modality":"music","provider":"p","deployment":"\#(deployment)","profile_revision":"1","display_name":"\#(id)","model":"m","qualification":"experimental","readiness":"\#(readiness)","capabilities":{},"defaults":{}}"#
         }
         let body = path.hasSuffix("/info") ? #"{"store_id":"default-store","contract_version":1,"modality":"music","limits":{}}"#
-            : path.hasSuffix("/models") ? #"{"items":["# + [profile("hosted", "hosted", "ready"), profile("heavy-local", "local", "unavailable"), profile("acestep-v15-xl-turbo-local", "local", "unavailable")].joined(separator: ",") + #"],"next_cursor":null}"#
+            : path.hasSuffix("/models") ? #"{"items":["# + ([profile("hosted", "hosted", "ready")] + Self.local.map { profile($0.0, "local", $0.1) }).joined(separator: ",") + #"],"next_cursor":null}"#
             : #"{"items":[],"next_cursor":null}"#
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8)); client?.urlProtocolDidFinishLoading(self)
@@ -63,21 +65,50 @@ private final class DefaultProfileFixtureProtocol: URLProtocol, @unchecked Senda
 
 @MainActor
 final class GenerationDefaultProfileTests: XCTestCase {
-    func testALocalModelIsAlwaysPreselectedAndAChoiceIsRemembered() async throws {
-        let key = "nativ.generation.music.profile"
+    private let key = "nativ.generation.music.profile"
+    private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    private let unavailable = DefaultProfileFixtureProtocol.local
+    override func setUp() async throws { UserDefaults.standard.removeObject(forKey: key) }
+    override func tearDown() async throws {
         UserDefaults.standard.removeObject(forKey: key)
-        defer { UserDefaults.standard.removeObject(forKey: key) }
+        try? FileManager.default.removeItem(at: directory)
+        DefaultProfileFixtureProtocol.local = unavailable
+    }
+
+    /// A library connected to the fake server, with its profiles loaded.
+    private func connectedLibrary() async throws -> GenerationLibraryObserver {
         let configuration = URLSessionConfiguration.ephemeral; configuration.protocolClasses = [DefaultProfileFixtureProtocol.self]
         let session = URLSession(configuration: configuration)
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
         let library = GenerationLibraryObserver(modality: .music, journal: .init(url: directory.appendingPathComponent("intents.json")), outbox: .init(url: directory.appendingPathComponent("outbox.json")), makeClient: { NativGenerationClient(modality: $0, connection: $1, session: session) })
         library.connect(.init(baseURL: URL(string: "https://defaults.invalid")!, apiKey: "fixture"))
-        defer { library.connect(nil) }
         for _ in 0..<1_000 { if !library.profiles.isEmpty { break }; try await Task.sleep(for: .milliseconds(2)) }
+        return library
+    }
+
+    func testAmongReadyModelsAFastOneIsPreselected() async throws {
+        DefaultProfileFixtureProtocol.local = [("minimax-music3-mxfp8-local", "ready"), ("stable-audio-3-medium-local", "ready")]
+        let library = try await connectedLibrary()
+        defer { library.connect(nil) }
+        let model = MusicGenerationViewModel(library: library, playback: .init(audio: .init()))
+        model.applyInitialProfile()
+        XCTAssertEqual(model.profile?.id, "stable-audio-3-medium-local", "MiniMax-Music3 comes first in the list but needs minutes for a song")
+    }
+
+    func testAReadyModelIsPreselectedBeforeAFastOneThatIsNotInstalled() async throws {
+        DefaultProfileFixtureProtocol.local = [("minimax-music3-mxfp8-local", "ready"), ("stable-audio-3-medium-local", "unavailable")]
+        let library = try await connectedLibrary()
+        defer { library.connect(nil) }
+        let model = MusicGenerationViewModel(library: library, playback: .init(audio: .init()))
+        model.applyInitialProfile()
+        XCTAssertEqual(model.profile?.id, "minimax-music3-mxfp8-local")
+    }
+
+    func testALocalModelIsAlwaysPreselectedAndAChoiceIsRemembered() async throws {
+        let library = try await connectedLibrary()
+        defer { library.connect(nil) }
         let first = MusicGenerationViewModel(library: library, playback: .init(audio: .init()))
         first.applyInitialProfile()
-        XCTAssertEqual(first.profile?.id, "acestep-v15-xl-turbo-local", "A ready hosted model is never chosen for the user")
+        XCTAssertEqual(first.profile?.id, "stable-audio-3-medium-local", "A ready hosted model is never chosen for the user")
         first.selectProfile("heavy-local")
         let second = MusicGenerationViewModel(library: library, playback: .init(audio: .init()))
         second.applyInitialProfile()
