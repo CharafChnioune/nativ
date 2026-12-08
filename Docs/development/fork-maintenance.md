@@ -459,6 +459,14 @@ There is no GGUF model and no llama.cpp in the app (owner decision, 8 December 2
 - A newer `mlx-vlm` can change the voices: measure both routes again before raising its pin
   (see [Live Translate](../features/live-translation.md#routes)).
 
+## Owner rules for agents
+
+`AGENTS.md` at the repository root holds the owner's rules for anyone who changes the fork: local
+models run on MLX only, on the MLX libraries of Nativ's founder (`mlx-vlm`, `mlx-audio`,
+`mlx-video`), with a table of the exceptions. `CLAUDE.md` imports it. Upstream's `.gitignore`
+ignores `AGENTS.md`; the fork tracks it anyway (added once with `git add -f`), so the ignore
+line can stay as upstream has it.
+
 ## Media generation additions
 
 The fork adds profiles to upstream's music and video catalogs. On a merge conflict in these

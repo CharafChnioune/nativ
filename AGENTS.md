@@ -1,0 +1,49 @@
+# Agent instructions
+
+Owner rules for this fork (Amsi Nativ). They hold for every change, by a person or by a coding agent.
+How to build, test, sign and release is in [Docs/development/fork-maintenance.md](Docs/development/fork-maintenance.md).
+
+## Local models: MLX only, on the libraries of Nativ's founder
+
+1. **MLX only.** No GGUF and no llama.cpp, PyTorch or other engine for a local model, whatever it
+   does: chat, vision, speech, translation, music, video, images or embeddings.
+2. **Use the MLX libraries of Nativ's founder (Prince Canuma, GitHub `Blaizzy` and `Neywa-Labs`)
+   for everything they cover.** Look there first when you add or replace a model.
+
+   | Work | Library | Source |
+   | --- | --- | --- |
+   | Chat, vision, tool calling, omni models, images, embeddings, reranking | `mlx-vlm` | <https://github.com/Neywa-Labs/mlx-vlm> |
+   | Speech to text, text to speech, speech to speech, music | `mlx-audio` | <https://github.com/Neywa-Labs/mlx-audio> |
+   | Video | `mlx-video` | <https://github.com/Blaizzy/mlx-video> |
+   | Embeddings that mlx-vlm does not load | `mlx-embeddings` | <https://github.com/Blaizzy/mlx-embeddings> |
+   | Swift | `mlx-audio-swift`, `nativ-sdk-swift` | <https://github.com/Neywa-Labs> |
+
+3. **Where to look, in this order:** the released package, then `main`, then the founder's own
+   branches. Code that is not released yet is used from a pinned source archive, with the full
+   commit and the sha256 in the runtime manifest. ACE-Step does this: see
+   `PythonDistribution/MusicRuntimes/acestep-xl-turbo-mlx-1e8264a.json`.
+4. **A model these libraries do not have:** do not bring other model code on your own. Tell the
+   owner what is missing and what the choices are.
+5. **Keep your own code on top small.** What a model needs beyond the library goes in the worker
+   (`PythonDistribution/Overlay/nativ_music/workers.py`, `nativ_video/workers.py`), with one line
+   that says why and with a test.
+
+### Where the app stands
+
+| Part | Runs on |
+| --- | --- |
+| Chat, vision, tools, images, embeddings, Translate | `mlx-vlm` (the app's own Python) |
+| Speech to text, text to speech | `mlx-audio` (the app's own Python) |
+| Music: MiniMax-Music3 | `mlx-audio` |
+| Music: Stable Audio 3 Small and Medium | `mlx-audio` 0.6.10, its own runtime |
+| Music: ACE-Step 1.5 XL Turbo | `mlx-audio`, branch `pc/add-ace`, pinned source |
+| Video: LTX-2.3, Wan 2.2 | `mlx-video`, pinned source |
+| Video: MiniMax H3 | `mlx-vlm` |
+
+One exception today, older than this rule:
+
+| Model | Runs on | Why |
+| --- | --- | --- |
+| LTX 2.5 Distilled | `xocialize/ltx-2-mlx` | `mlx-video` has LTX-2 and LTX-2.3 only; LTX 2.5 is an open pull request there by someone else |
+
+Move an exception to the founder's library when that library can run the model, and take its row out of this table.
