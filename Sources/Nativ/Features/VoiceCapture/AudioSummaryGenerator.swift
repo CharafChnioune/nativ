@@ -13,7 +13,7 @@ enum AudioSummaryGenerator {
         A description of a system workflow is not an outstanding task. Do not infer job titles or roles from the topics a person discusses.
         Omit uncertain specifics instead of filling gaps. Do not add generic recommendations or conclusions.
         Write the notes in natural Markdown, keeping useful context and detail. Do not force a fixed number of sections or bullets.
-        Use one descriptive # title and ## topic headings. Consolidate repeated topics. Do not repeat the participant roster or incidental personal interruptions. Put explicit follow-ups under a final ## Next steps section when there are any.
+        Use one descriptive # title and ## topic headings. Consolidate repeated topics. Do not repeat the participant roster or incidental personal interruptions. Put explicit follow-ups under a final next-steps section when there are any, with its ## heading in the language of the notes.
         Source references are added separately afterward. Do not include passage numbers, timestamps or source links in the notes.
         """
 
