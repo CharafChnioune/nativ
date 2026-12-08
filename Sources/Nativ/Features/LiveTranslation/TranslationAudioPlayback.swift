@@ -79,7 +79,9 @@ final class TranslationOutputRouteMonitor: TranslationOutputRouteWatching {
         observations.removeAll()
     }
     isolated deinit { stop() }
-    private static func read<T>(object: AudioObjectID, selector: AudioObjectPropertySelector) throws -> T {
+    // Fork: `Numeric` keeps `T` from being inferred as an optional. `let x: UInt32? = try? read(…)` read five
+    // bytes for `UInt32?`, failed its size check, and every start reported a changed output device.
+    private static func read<T: Numeric>(object: AudioObjectID, selector: AudioObjectPropertySelector) throws -> T {
         var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         var size = UInt32(MemoryLayout<T>.size)
         let pointer = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: MemoryLayout<T>.alignment)

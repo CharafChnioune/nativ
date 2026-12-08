@@ -16,6 +16,16 @@ final class TranslationAudioTests: XCTestCase {
         XCTAssertTrue(selected.changed(defaultID: 99, alive: true, sampleRate: 44_100))
     }
 
+    /// The real monitor could not read the device again right after it started, so Translate stopped at every start.
+    @MainActor
+    func testRealRouteMonitorStaysQuietWhileTheOutputDeviceStaysTheSame() throws {
+        let monitor = TranslationOutputRouteMonitor()
+        var changes = 0
+        do { try monitor.start(deviceID: nil) { _ in changes += 1 } } catch { throw XCTSkip("This Mac has no audio output device.") }
+        defer { monitor.stop() }
+        XCTAssertEqual(changes, 0)
+    }
+
     @MainActor
     func testOutputRouteFailureReleasesPlaybackAndStaleNotificationsCannotStopNextSession() async throws {
         let sessions = AudioSessionCoordinator()
