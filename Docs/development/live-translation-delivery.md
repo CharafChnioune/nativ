@@ -98,7 +98,7 @@ en geen echte oud-naar-nieuw-installatie getest. De concrete stappen staan in
 | Gemma 4 E4B 4bit | `475b9088d29754a3379866cf5aeb6b41acd313c2` |
 
 Zie de [volledige acceptatiematrix](live-translation-acceptance.md),
-[catalogus](translation-stage-catalog.md), [modelmanifest](../../ThirdParty/LFMRealtime/runtime-manifest.json),
+[catalogus](translation-stage-catalog.md), [modelmanifest](https://github.com/CharafChnioune/nativ/blob/b735bea2/ThirdParty/LFMRealtime/runtime-manifest.json),
 [cascade-inhoud](translation-host-cascade-content-evidence.json),
 [duurproef](translation-production-endurance.md) en
 [Sparkle-bewijs](sparkle-signature-evidence.json) voor hashes, tests en grenzen.

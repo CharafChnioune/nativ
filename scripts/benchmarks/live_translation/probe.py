@@ -66,9 +66,9 @@ def read_pcm(path, rate):
             raise ValueError('Fixture exceeds 12 second turn bound')
         return wav.readframes(wav.getnframes())
 
-async def websocket_probe(args, text_only=False, cancel=False, reset=False):
+async def websocket_probe(args, text_only=False, reset=False):
     from websockets.asyncio.client import connect
-    result = {'mode': 'reset' if reset else 'cancel' if cancel else 'text' if text_only else 'direct', 'events': [], 'errors': [], 'measurement': 'offline PCM commit to received network events; excludes endpointing and playback'}
+    result = {'mode': 'reset' if reset else 'text' if text_only else 'direct', 'events': [], 'errors': [], 'measurement': 'offline PCM commit to received network events; excludes endpointing and playback'}
     args._partial = result
     key = args.key_file.read_text().strip()
     headers = {'Authorization': 'Bearer ' + key}
@@ -111,7 +111,6 @@ async def websocket_probe(args, text_only=False, cancel=False, reset=False):
         await ws.send(json.dumps({'type': 'input_audio_buffer.commit'}))
         await ws.send(json.dumps({'type': 'response.create'}))
         chunks, texts = [], []
-        cancelled = False
         while time.monotonic() - commit < args.timeout:
             event = json.loads(await asyncio.wait_for(ws.recv(), min(20, args.timeout - (time.monotonic()-commit))))
             elapsed = time.monotonic() - commit
@@ -133,10 +132,6 @@ async def websocket_probe(args, text_only=False, cancel=False, reset=False):
                 result['errors'].append(event)
                 result['events'].append(record)
                 break
-            if cancel and typ == 'response.output_audio.delta' and not cancelled:
-                await ws.send(json.dumps({'type': 'response.cancel'}))
-                result['cancel_sent_seconds'] = elapsed
-                cancelled = True
             result['events'].append(record)
             if typ == 'response.done':
                 result['response_done'] = done_diagnostics(event, args.retain_content)
@@ -204,7 +199,7 @@ def main():
     parser.add_argument('--url', default='http://127.0.0.1:8097')
     parser.add_argument('--key-file', required=True, type=pathlib.Path)
     parser.add_argument('--wav', type=pathlib.Path)
-    parser.add_argument('--mode', choices=['direct', 'text', 'two-pass', 'tts', 'cancel', 'reset'], default='direct')
+    parser.add_argument('--mode', choices=['direct', 'text', 'two-pass', 'tts', 'reset'], default='direct')
     parser.add_argument('--source-language', choices=['nl', 'en'], help='Fixed direction; omitted means automatic pair direction')
     parser.add_argument('--contract', type=pathlib.Path, help='Use the compiled production prompt/guard driver for a fixed direction')
     parser.add_argument('--lang', choices=['nl', 'en'], help='TTS language; fixed two-pass derives its target from --source-language')
@@ -231,7 +226,7 @@ def main():
         if args.mode == 'tts':
             result = tts_probe(args)
         else:
-            result = asyncio.run(websocket_probe(args, text_only=args.mode in ('text','two-pass'), cancel=args.mode == 'cancel', reset=args.mode == 'reset'))
+            result = asyncio.run(websocket_probe(args, text_only=args.mode in ('text','two-pass'), reset=args.mode == 'reset'))
             if args.mode == 'two-pass':
                 # The WebSocket is closed before /tts: a single slot is not retained.
                 if not args.retain_content or not result.get('text'):

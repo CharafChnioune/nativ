@@ -1,5 +1,9 @@
 # Technische duurproef van Live Translate
 
+> Geschiedenis. Deze proef mat de llama.cpp-helper met GGUF-gewichten die Vertalen tot 8 december 2026 gebruikte.
+> Die helper en de harness (`endurance.py`) zijn uit de repository verwijderd; de app draait het spraakmodel nu op
+> MLX, zie [Live Translate](../features/live-translation.md#models). Op de MLX-route is deze duurproef niet herhaald.
+
 Deze proef meet de lokale LFM3-runtime en het loopbacktransport met twee bestaande, originele synthetische opnames. Zij kwalificeert geen taalrichting, stem of hoorbare latency. Een technisch voltooide turn kan een inhoudelijk verkeerde vertaling bevatten. De kwaliteitsvolgorde blijft LFM3 direct, dezelfde Omni in twee passes, vervolgens een expliciet gekozen alternatief; geen van deze metingen maakt Apple de hoofdroute.
 
 ## Reproduceren
@@ -62,7 +66,7 @@ De tien proceskoude ready-tijden lagen tussen 0,842 en 2,388 seconden, mediaan 1
 
 ### Machine en afbreekreden
 
-De gemeten machine was een Apple M5, `Mac17,3`, 17.179.869.184 bytes RAM (16 GiB), macOS 26.6 / 25G72. Python was 3.9.6; WebSocket-client 15.0.1. De helper-SHA was `360abd72ac928837ec91216a66d919e36abef8e2f38304c9f438f529ceeb6c80`. De exacte model- en projectorhashes staan in het bewijs en [`runtime-manifest.json`](../../ThirdParty/LFMRealtime/runtime-manifest.json).
+De gemeten machine was een Apple M5, `Mac17,3`, 17.179.869.184 bytes RAM (16 GiB), macOS 26.6 / 25G72. Python was 3.9.6; WebSocket-client 15.0.1. De helper-SHA was `360abd72ac928837ec91216a66d919e36abef8e2f38304c9f438f529ceeb6c80`. De exacte model- en projectorhashes staan in het bewijs en [`runtime-manifest.json`](https://github.com/CharafChnioune/nativ/blob/b735bea2/ThirdParty/LFMRealtime/runtime-manifest.json).
 
 Er liepen Nativ-build/tests en onafhankelijk daarvan Xcode-/Swift-compilers uit een andere workspace, naast andere apps. Die externe processen zijn niet gewijzigd. De baseline had al 18.990,62 MiB systeembrede swap. De hoogste gemeten waarde werd 21.202,56 MiB: +2.211,94 MiB, boven de onveranderde limiet van +2.048 MiB. Daarom stopte de guard de eigen helper. De hoogste bemonsterde OS-pressurewaarde was **2 (warning), niet 4 (critical)**. De hoogste helper-RSS was 2.595.225.600 bytes, circa 2,60 GB / 2,42 GiB. Dit is geen totale unified-memorymeting. De gegevens wijzen niet uit welk deel van de extra systeemswap door de helper versus de concurrerende workloads ontstond; zij rechtvaardigen geen algemeen oordeel over alle 16 GB-Macs. Een 128 GB-Mac is niet gemeten.
 
@@ -80,7 +84,7 @@ Na afronding van de native build/tests en het stoppen van de previewserver is op
 
 De vooraf vastgelegde startcriteria waren: minstens zestig seconden meten; iedere sample OS-pressure 1; swaprange maximaal 128 MiB; absolute nettoverandering maximaal 64 MiB; geen sample boven de oorspronkelijke 18.990,62 MiB-baseline. De read-only observatie duurde 60,075 seconden en leverde 56 samples. **Alle 56 hadden OS-pressure 2 (warning)**. Swap daalde van 18.262,94 naar 18.158,94 MiB, een nettoverandering van −104 MiB. De swaprange en oorspronkelijke bovengrens voldeden, maar normale druk en nettostabiliteit niet. Er waren tijdens deze uitgangsmeting geen xcodebuild-, Swift- of clang-processen zichtbaar. Andere apps bleven ongemoeid.
 
-Het afzonderlijke bewijs staat in [`endurance-retry-preflight.json`](../../scripts/benchmarks/live_translation/endurance-retry-preflight.json), inclusief de volledige uitgangsreeks, criteria, observerhash en hash van het ongewijzigde eerste bewijs. De exact gebruikte read-only observer staat in [`observe_baseline.py`](../../scripts/benchmarks/live_translation/observe_baseline.py). Deze start nooit een model. Herhalen kan met een nieuwe uitvoerbestandsnaam en dezelfde expliciete referentie; voor deze oplevering is geen nieuwe uitgangsmeting of modelrun uitgevoerd.
+Het afzonderlijke bewijs staat in [`endurance-retry-preflight.json`](../../scripts/benchmarks/live_translation/endurance-retry-preflight.json), inclusief de volledige uitgangsreeks, criteria, observerhash en hash van het ongewijzigde eerste bewijs. De exact gebruikte read-only observer staat in [`observe_baseline.py`](https://github.com/CharafChnioune/nativ/blob/b735bea2/scripts/benchmarks/live_translation/observe_baseline.py). Deze start nooit een model. Herhalen kan met een nieuwe uitvoerbestandsnaam en dezelfde expliciete referentie; voor deze oplevering is geen nieuwe uitgangsmeting of modelrun uitgevoerd.
 
 Het behaalde resultaat blijft dus tien koude processtarts, 38 warme transportturns en een na circa zeven minuten afgebroken run. Honderd warme observaties per mode, dertig minuten duurproef, menselijke kwalificatie en akoestische acceptatie blijven open. Er is nog steeds geen echte 128 GB-meting.
 

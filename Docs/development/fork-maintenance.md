@@ -443,17 +443,32 @@ too. `.accessibilityValue`, `.accessibilityHint` and `.help` do not have this pr
 them: a text inside a view of your own it cannot see. A decorative image is
 `Image(decorative:)`; otherwise it is read by the name of its asset.
 
+## Translate speech helper
+
+Translate runs its speech model on MLX through the fork's own helper,
+`PythonDistribution/Overlay/nativ_speech_helper.py` (packaged by `build_mlx_vlm_server.py`, checked by
+`fork_release.py`); the bundled model is listed in `Sources/Nativ/Resources/TranslationSpeechModel.json`.
+There is no GGUF model and no llama.cpp in the app (owner decision, 8 December 2026).
+
+- Protocol tests without a model: run `scripts/tests/test_speech_helper.py` with the built runtime's Python
+  (`…/mlx-vlm-server/python/bin/python3 -I -B -m unittest discover -s scripts/tests -p test_speech_helper.py`);
+  the system Python skips them.
+- Real model through the app's own controller: `TEST_RUNNER_NATIV_LFM_TEST_ROOT=<folder>` with `model/` (the
+  downloaded MLX model folder) and `probe.wav` (16 kHz mono PCM16) runs
+  `TranslationRuntimeTests.testExplicitLocalRuntimeIntegration` and prints the time to the first audio.
+- A newer `mlx-vlm` can change the voices: measure both routes again before raising its pin
+  (see [Live Translate](../features/live-translation.md#routes)).
+
 ## Media generation additions
 
 The fork adds profiles to upstream's music and video catalogs. On a merge conflict in these
 files keep both sides; the fork's lines only add entries.
 
-- Music: `nativ_music/catalog.py`, `workers.py` and `providers/__init__.py` (plus the fork's
-  `providers/acestep_cpp.py`), and `MusicRuntimes/manage.py` (a CMake step for runtimes built
-  from pinned C++ sources and their submodule archives). They add ACE-Step 1.5 XL through
-  acestep.cpp, Stable Audio 3 Medium on the existing Stable runtime and a 300-second MiniMax
-  ceiling. Manifests: `acestep-cpp-973517b.json`, `stable-audio-3-medium-mlx-790793b.json`,
-  `locks/acestep-cpp-native.txt`.
+- Music: `nativ_music/catalog.py` and `workers.py`. They add Stable Audio 3 Medium on the
+  existing Stable runtime and a 300-second MiniMax ceiling. Manifest:
+  `stable-audio-3-medium-mlx-790793b.json`. Local music is MLX only (owner decision): ACE-Step
+  through acestep.cpp with GGUF weights was added on 7 December 2026 and removed a day later,
+  with its CMake step in `MusicRuntimes/manage.py`.
 - Video: `nativ_video/catalog.py`, `workers.py` and `providers/__init__.py`, and
   `VideoRuntimes/manage.py` (a manifest can name the packages to copy from its source
   archive). They add LTX-2.5 on ltx-2-mlx and LTX-2.3 with the heretic Gemma 3 encoder.

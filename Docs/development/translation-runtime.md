@@ -1,5 +1,9 @@
 # Local LFM realtime runtime
 
+> History. This describes the llama.cpp helper with GGUF weights that Translate used until 8 December 2026. Its
+> build scripts, manifest and harness were removed with it; the app now runs the speech model on MLX, see
+> [Live Translate](../features/live-translation.md#models). The protocol below is the one the MLX helper still speaks.
+
 The pinned runtime can stream real translated-text/audio events and TTS audio on
 this Mac. **No Dutch/English provider is qualified as a default.** Synthetic
 protocol probes exposed translation failures; they cannot substitute for a
@@ -9,7 +13,7 @@ explicit provider choice. No cloud fallback is part of this runtime.
 
 ## Reproducible installation
 
-The manifest is [`ThirdParty/LFMRealtime/runtime-manifest.json`](../../ThirdParty/LFMRealtime/runtime-manifest.json).
+The manifest is [`ThirdParty/LFMRealtime/runtime-manifest.json`](https://github.com/CharafChnioune/nativ/blob/b735bea2/ThirdParty/LFMRealtime/runtime-manifest.json).
 Builds and all large artifacts live under ignored `build/lfm-realtime/`.
 
 ```sh
