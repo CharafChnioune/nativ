@@ -2,6 +2,26 @@ import NativServerKit
 import XCTest
 
 final class ChatPromptAssemblyTests: XCTestCase {
+    /// Qwen3.8 with reasoning off wrote "X", a closing think tag and "X" again; the chat showed all of it as the answer.
+    @MainActor
+    func testAnswerDropsAThoughtTheServerOnlyRecognizedAtItsClosingTag() {
+        let streamed = "Negende test geslaagd.\n</think>\n\nNegende test geslaagd."
+        XCTAssertEqual(ChatViewModel.reconciledContent(
+            streamed: streamed, streamedReasoning: "", final: "Negende test geslaagd.", finalReasoning: "Negende test geslaagd."
+        ), "Negende test geslaagd.")
+        // Reasoning that streamed as reasoning, an answer without reasoning and an empty final answer stay as streamed.
+        for (reasoning, final, finalReasoning) in [("Thought", "Negende test geslaagd.", "Thought"),
+                                                   ("", "Negende test geslaagd.", nil), ("", "", "All of it")] {
+            XCTAssertEqual(ChatViewModel.reconciledContent(
+                streamed: streamed, streamedReasoning: reasoning, final: final, finalReasoning: finalReasoning
+            ), streamed)
+        }
+        // A final answer that is not the end of the streamed text is something else: keep what the user saw.
+        XCTAssertEqual(ChatViewModel.reconciledContent(
+            streamed: "Answer with a citation [1]", streamedReasoning: "", final: "Answer", finalReasoning: "Thought"
+        ), "Answer with a citation [1]")
+    }
+
     @MainActor
     func testRoundLimitRequestsAnHonestFinalAnswerWithoutDiscardingOriginalGuidance() {
         let normal = ChatViewModel.systemPrompt(sessionPrompt: "User settings", personalizationPrompt: "", projectPrompt: nil,

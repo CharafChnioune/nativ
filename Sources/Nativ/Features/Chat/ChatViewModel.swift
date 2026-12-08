@@ -4218,6 +4218,11 @@ final class ChatViewModel: ObservableObject {
                 message.continuationExpiresAt = nil
             }
             message.isCompacting = false
+            if !isCancelled, initialResponse == nil {
+                message.content = Self.reconciledContent(
+                    streamed: message.content, streamedReasoning: message.reasoningContent,
+                    final: fallbackContent, finalReasoning: fallbackReasoningContent)
+            }
             if let initialResponse, message.content == initialResponse.content {
                 message.content.append(fallbackContent)
             } else if message.content.isEmpty {
@@ -4251,6 +4256,14 @@ final class ChatViewModel: ObservableObject {
                 : nil
         }
         persistSession(sessionID, updateTimestamp: true)
+    }
+
+    /// Fork: a model with reasoning off can still write a thought and a closing think tag. The server sees that
+    /// only at the tag, after it streamed the thought and the tag as the answer; its final answer has the split.
+    static func reconciledContent(streamed: String, streamedReasoning: String, final: String, finalReasoning: String?) -> String {
+        guard streamedReasoning.isEmpty, finalReasoning?.isEmpty == false, !final.isEmpty,
+              streamed != final, streamed.hasSuffix(final) else { return streamed }
+        return final
     }
 
     private func failAssistantMessage(_ id: UUID, in sessionID: UUID, error: Error) {
