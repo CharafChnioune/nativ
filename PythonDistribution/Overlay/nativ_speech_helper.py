@@ -33,6 +33,7 @@ from starlette.websockets import WebSocketDisconnect
 INPUT_RATE, OUTPUT_RATE = 16000, 24000
 MAX_INPUT_BYTES = 30 * INPUT_RATE * 2  # the app sends at most 12 seconds per utterance
 MAX_SLOTS = 512  # text tokens plus speech frames in one answer; 512 speech frames are 41 seconds
+LEAD = 0.5  # seconds of speech the helper may be ahead of the listener
 SEED = 42  # the same seed every turn keeps a voice the same from one sentence to the next
 VOICES = ("female", "male")
 # The language names the model's speech prompt was trained with, by the code the app sends.
@@ -42,6 +43,27 @@ SPEECH_LANGUAGES = {
     "it": "Italian", "ja": "Japanese", "ko": "Korean", "nl": "Dutch", "pl": "Polish", "pt": "Portuguese",
     "es": "Spanish", "sv": "Swedish", "tr": "Turkish", "zh": "Chinese",
 }
+
+
+class Pace:
+    """Send speech at the tempo it is heard, LEAD seconds ahead.
+
+    The model speaks about six times faster than real time, and the app keeps at most two seconds of speech
+    in transit. Sent at full speed, a sentence failed as soon as the app paused for a third of a second
+    (measured in the app: one of two turns).
+    """
+
+    def __init__(self):
+        self.sent, self.start = 0.0, None
+
+    async def wait(self, seconds):
+        now = time.monotonic()
+        if self.start is None:
+            self.start = now
+        early = self.sent - LEAD - (now - self.start)
+        if early > 0:
+            await asyncio.sleep(early)
+        self.sent += seconds
 
 
 class SpeechDecoder:
@@ -200,7 +222,9 @@ def create_app(engine, worker, key):
         chunks = stream(worker, lambda stop: engine.speak(text, language, voice, limit, seed, stop))
 
         async def samples():
+            pace = Pace()
             async for chunk in chunks:
+                await pace.wait(len(chunk) / OUTPUT_RATE)
                 yield chunk.astype("<f4").tobytes()
 
         return StreamingResponse(samples(), media_type=f"audio/pcm;rate={OUTPUT_RATE};encoding=float;bits=32")
@@ -266,7 +290,7 @@ def create_app(engine, worker, key):
                     heard, committed = bytearray(), False
                     response, text, completed = "resp_" + secrets.token_hex(8), "", False
                     speak, limit = "audio" in session["output_modalities"], session["max_output_tokens"]
-                    instructions = session["instructions"]
+                    instructions, pace = session["instructions"], Pace()
                     await websocket.send_json(
                         {"type": "response.created", "response": {"id": response, "status": "in_progress"}})
                     try:
@@ -278,6 +302,7 @@ def create_app(engine, worker, key):
                                 await websocket.send_json(
                                     {"type": "response.output_text.delta", "response_id": response, "delta": value})
                             elif what == "audio":
+                                await pace.wait(len(value) / OUTPUT_RATE)
                                 pcm = base64.b64encode((value * 32767).astype("<i2").tobytes()).decode()
                                 await websocket.send_json(
                                     {"type": "response.output_audio.delta", "response_id": response, "delta": pcm})
