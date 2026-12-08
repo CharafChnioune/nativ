@@ -150,6 +150,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
         _ sender: NSApplication,
         hasVisibleWindows flag: Bool
     ) -> Bool {
+        // After a start in the background no window has appeared, so nothing here can open one: SwiftUI opens the first.
+        guard windowRegistry.canOpenWindow else { return true }
         performWindowIntent(.activate)
         return false
     }
