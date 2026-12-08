@@ -146,7 +146,9 @@ final class TranslationAudioPlayback {
         engine.attach(player)
         queue.onPlayingChanged = { [weak self] in self?.onPlayingChanged?($0) }
         let meter = meter
-        engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+        // Fork: the engine calls the tap on its own queue. Without `@Sendable` the closure counts as main-actor code
+        // and Swift stops the app at the first buffer, which is the first translated sentence.
+        engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { @Sendable buffer, _ in
             meter.submit(level: Self.level(buffer), elapsed: 0)
         }
     }
