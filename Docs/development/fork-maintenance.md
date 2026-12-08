@@ -458,6 +458,12 @@ There is no GGUF model and no llama.cpp in the app (owner decision, 8 December 2
   `TranslationRuntimeTests.testExplicitLocalRuntimeIntegration` and prints the time to the first audio.
 - A newer `mlx-vlm` can change the voices: measure both routes again before raising its pin
   (see [Live Translate](../features/live-translation.md#routes)).
+- Real audio devices: `TranslationAudioTests.testRealRouteMonitorStaysQuietWhileTheOutputDeviceStaysTheSame` and
+  `testRealPlaybackPlaysAChunkToItsEndOnTheOutputDevice` use the Mac's own output device (the chunk is silence)
+  and are skipped on a Mac without one. The other audio tests use stand-ins for the devices. Those hid three
+  faults until 8 December 2026: a session with speech stopped at its start, the app would have stopped at the
+  first spoken sentence, and a 12 second sentence paused the session. After a change to the capture or
+  playback code, press Start on the Translate page of the installed app and say one sentence.
 
 ## Owner rules for agents
 

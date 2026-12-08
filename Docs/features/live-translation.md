@@ -105,6 +105,10 @@ option. Speaker mode pauses the microphone while a translation plays, to avoid f
 continue while speech plays. Playback holds up to 45 seconds of speech, enough for the longest answer
 (512 output tokens); before, answers longer than 5 seconds were cut off.
 
+A turn ends after 0.4 seconds of silence. Someone who speaks for longer than 12 seconds without a pause is
+translated in turns of at most 12 seconds, and the session keeps listening (fork: before 8 December 2026 the
+session paused there with "Input paused").
+
 Audio stays in memory. Nothing is recorded or saved automatically; Copy and Export save only completed text
 on request. The UI keeps the last 200 turns, and one recording is kept for 30 seconds for a retry.
 
