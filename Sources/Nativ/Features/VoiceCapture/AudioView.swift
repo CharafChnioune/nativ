@@ -1642,7 +1642,7 @@ struct AudioView: View {
                         await captureLibrary.stop()
                     }
                 } label: {
-                    Label("Complete", systemImage: "stop.fill")
+                    Label("Complete recording", systemImage: "stop.fill")
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.red)
