@@ -5789,16 +5789,6 @@
         }
       }
     },
-    "Built into Amsi Nativ and transcribes in the app." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ingebouwd in Amsi Nativ en transcribeert in de app."
-          }
-        }
-      }
-    },
     "Built-in" : {
       "localizations" : {
         "nl" : {
@@ -7193,12 +7183,12 @@
         }
       }
     },
-    "Choose an installed model, or use Automatic for built-in transcription on macOS 27 and later." : {
+    "Choose an installed model, or use Automatic for Parakeet TDT on the Amsi Nativ server." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een geïnstalleerd model of gebruik Automatisch voor ingebouwde transcriptie op macOS 27 en nieuwer."
+            "value" : "Kies een geïnstalleerd model of gebruik Automatisch voor Parakeet TDT op de Amsi Nativ-server."
           }
         }
       }
@@ -11239,16 +11229,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download model"
-          }
-        }
-      }
-    },
-    "Download or add a compatible model to a configured local model path." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download een compatibel model of voeg er een toe aan een geconfigureerd lokaal modelpad."
           }
         }
       }
@@ -16210,36 +16190,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installeer een spraakmodel om audio te lezen"
-          }
-        }
-      }
-    },
-    "Install a speech-to-text model before transcribing recordings." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installeer een spraak-naar-tekstmodel voordat je opnamen transcribeert."
-          }
-        }
-      }
-    },
-    "Install a speech-to-text model such as Parakeet, Qwen3-ASR, or MOSS-Transcribe from the Models table, then record again." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installeer een spraak-naar-tekstmodel zoals Parakeet, Qwen3-ASR of MOSS-Transcribe vanuit de tabel Modellen en neem daarna opnieuw op."
-          }
-        }
-      }
-    },
-    "Install a speech-to-text model to confirm wake words." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installeer een spraak-naar-tekstmodel om activeringswoorden te bevestigen."
           }
         }
       }
@@ -21429,16 +21379,6 @@
         }
       }
     },
-    "No speech-to-text model found" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen spraak-naar-tekstmodel gevonden"
-          }
-        }
-      }
-    },
     "No successful transcriptions were recorded in this period." : {
       "localizations" : {
         "nl" : {
@@ -22877,12 +22817,12 @@
         }
       }
     },
-    "Original is in Trash" : {
+    "Original is in Trash and is deleted after 30 days" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Origineel staat in de prullenmand"
+            "value" : "Origineel staat in de prullenmand en wordt na 30 dagen verwijderd"
           }
         }
       }
@@ -23088,36 +23028,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pagina lezen"
-          }
-        }
-      }
-    },
-    "Parakeet Redux" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parakeet Redux"
-          }
-        }
-      }
-    },
-    "Parakeet could not finish decoding this recording. Try a shorter recording." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parakeet kon het decoderen van deze opname niet afronden. Probeer een kortere opname."
-          }
-        }
-      }
-    },
-    "Parakeet returned invalid %@." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parakeet gaf ongeldige %@ terug."
           }
         }
       }
@@ -30947,16 +30857,6 @@
         }
       }
     },
-    "Speech-to-text model required" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spraak-naar-tekstmodel vereist"
-          }
-        }
-      }
-    },
     "Speech-to-text models" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32592,26 +32492,6 @@
         }
       }
     },
-    "The Parakeet model download failed (HTTP %@). Try again later." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De download van het Parakeet-model is mislukt (HTTP %@). Probeer het later opnieuw."
-          }
-        }
-      }
-    },
-    "The Parakeet speech model is missing or incompatible. Try downloading it again." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het Parakeet-spraakmodel ontbreekt of is incompatibel. Probeer het opnieuw te downloaden."
-          }
-        }
-      }
-    },
     "The TTS response contained no audio." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33163,16 +33043,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het document kon niet worden bewaard."
-          }
-        }
-      }
-    },
-    "The downloaded Parakeet model archive is invalid. Try again." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het gedownloade archief van het Parakeet-model is ongeldig. Probeer het opnieuw."
           }
         }
       }
@@ -34848,16 +34718,6 @@
         }
       }
     },
-    "The recording is too short to transcribe." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De opname is te kort om te transcriberen."
-          }
-        }
-      }
-    },
     "The recording was saved, but the speech-to-text model did not produce a transcript." : {
       "localizations" : {
         "nl" : {
@@ -36176,16 +36036,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze build kan geen sleutels in de sleutelhanger bewaren, omdat hij niet met een ontwikkelaarscertificaat is ondertekend. De sleutel is niet opgeslagen."
-          }
-        }
-      }
-    },
-    "This build does not support CoreAI. Select a speech-to-text model in the Amsi Nativ server." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deze build ondersteunt CoreAI niet. Kies een spraak-naar-tekstmodel in de Amsi Nativ-server."
           }
         }
       }
@@ -38696,6 +38546,16 @@
         }
       }
     },
+    "Unnamed speaker %lld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naamloze spreker %lld"
+          }
+        }
+      }
+    },
     "Unpin" : {
       "localizations" : {
         "nl" : {
@@ -41126,16 +40986,6 @@
         }
       }
     },
-    "chunk lengths" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "chunklengtes"
-          }
-        }
-      }
-    },
     "completed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41186,26 +41036,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "geweigerd"
-          }
-        }
-      }
-    },
-    "decoder logits" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "decoder-logits"
-          }
-        }
-      }
-    },
-    "decoder state" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "decodertoestand"
           }
         }
       }
@@ -41279,16 +41109,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bijv. Beknopte antwoorden"
-          }
-        }
-      }
-    },
-    "encoder length" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "encoderlengte"
           }
         }
       }

@@ -128,14 +128,14 @@ struct AudioRecordingSpeakersPanel: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 10) {
                 Text(linked.map { profile in
-                    profile.name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
+                    profile.displayName.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
                 } ?? "\(speaker + 1)")
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(AudioTranscriptDetail.color(speaker))
                     .frame(width: 32, height: 32)
                     .background(AudioTranscriptDetail.color(speaker).opacity(0.12), in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(linked?.name ?? currentRecord.diarization?.displaySpeakerName(speaker) ?? String(localized: "Speaker \(speaker + 1)"))
+                    Text(linked?.displayName ?? currentRecord.diarization?.displaySpeakerName(speaker) ?? String(localized: "Speaker \(speaker + 1)"))
                         .font(.callout.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Text(linked == nil ? "This recording only" : "Linked profile")
@@ -193,11 +193,11 @@ struct AudioRecordingSpeakersPanel: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Possible voice match", systemImage: "person.crop.circle.badge.questionmark")
                         .font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                    Text(suggested.name).font(.callout.weight(.semibold))
+                    Text(suggested.displayName).font(.callout.weight(.semibold))
                     Text("Needs your review")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Button("Confirm \(suggested.name)") { link(speaker, to: suggested.id) }
+                Button("Confirm \(suggested.displayName)") { link(speaker, to: suggested.id) }
                     .buttonStyle(.borderedProminent).controlSize(.small)
                 HStack {
                     Button("Choose someone else") {
@@ -339,13 +339,13 @@ private struct AudioRecordingSpeakerLinkEditor: View {
                 Picker("Person", selection: $selectedProfileID) {
                     Text("Choose a profile").tag("")
                     ForEach(analytics.speakerProfiles) { profile in
-                        Text(profile.name).tag(profile.id)
+                        Text(profile.displayName).tag(profile.id)
                     }
                 }
                 if record.diarization?.speakerIDs.contains(where: {
                     $0 != speakerID && analytics.profileID(speakerID: $0, recordID: record.id) == selectedProfileID
                 }) == true, let profile = analytics.profile(withID: selectedProfileID) {
-                    Text("Merges this speaker into \(profile.name), updating the saved speaker assignments for this recording.")
+                    Text("Merges this speaker into \(profile.displayName), updating the saved speaker assignments for this recording.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

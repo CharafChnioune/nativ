@@ -3,6 +3,14 @@ import XCTest
 
 @MainActor
 final class AudioSpeakerProfileTests: XCTestCase {
+    func testOnlyPlaceholderNamesAreTranslatedForDisplay() {
+        XCTAssertEqual(AudioSpeakerProfile.displayName("unnamed speaker 12"), String(localized: "Unnamed speaker \(12)"))
+        XCTAssertTrue(MeetingSpeakerNamer.isPlaceholder("Unnamed speaker 12"))
+        for name in ["Anna de Vries", "Unnamed speaker", "Unnamed speaker 3b"] {
+            XCTAssertEqual(AudioSpeakerProfile.displayName(name), name)
+        }
+    }
+
     func testSpeakerEmbeddingCacheFollowsMainWithoutFixedWeightSize() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

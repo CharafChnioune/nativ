@@ -135,7 +135,7 @@ struct AudioLibraryRecordings: View {
         guard let diarization = record.diarization?.groupedByProfile else { return [] }
         return diarization.speakerIDs.map { speaker in
             let profileID = diarization.speakerProfileIDs?[String(speaker)]
-            return profiles.first { $0.id == profileID }?.name ?? diarization.displaySpeakerName(speaker)
+            return profiles.first { $0.id == profileID }?.displayName ?? diarization.displaySpeakerName(speaker)
         }
     }
 
@@ -211,8 +211,8 @@ struct AudioLibraryControls: View {
             Divider()
             ForEach(profiles.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { profile in
                 Button { filter.speakerID = profile.id } label: {
-                    if filter.speakerID == profile.id { Label(profile.name, systemImage: "checkmark") }
-                    else { Text(profile.name) }
+                    if filter.speakerID == profile.id { Label(profile.displayName, systemImage: "checkmark") }
+                    else { Text(profile.displayName) }
                 }
             }
         } label: {
