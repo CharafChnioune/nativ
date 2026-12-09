@@ -472,7 +472,11 @@ There is no GGUF model and no llama.cpp in the app (owner decision, 8 December 2
   `test_speech_is_sent_at_the_tempo_it_is_heard` holds it.
 - Real audio devices: `TranslationAudioTests.testRealRouteMonitorStaysQuietWhileTheOutputDeviceStaysTheSame` and
   `testRealPlaybackPlaysAChunkToItsEndOnTheOutputDevice` use the Mac's own output device (the chunk is silence)
-  and are skipped on a Mac without one. The other audio tests use stand-ins for the devices. Those hid three
+  and are skipped on a Mac without one. Run them with the lid open. While the Mac sleeps with the lid closed,
+  the output device plays nothing and `AVAudioPlayerNode.play()` raises "player did not see an IO cycle". Swift
+  cannot catch that Objective-C exception, so the test process aborts. That happened in two full runs on
+  9 December 2026. The app pauses Translate before the Mac sleeps, so it never plays at that moment.
+  The other audio tests use stand-ins for the devices. Those hid three
   faults until 8 December 2026: a session with speech stopped at its start, the app would have stopped at the
   first spoken sentence, and a 12 second sentence paused the session. After a change to the capture or
   playback code, press Start on the Translate page of the installed app and say one sentence.
