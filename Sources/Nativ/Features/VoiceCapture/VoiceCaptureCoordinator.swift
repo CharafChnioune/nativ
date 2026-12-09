@@ -362,13 +362,18 @@ final class VoiceCaptureCoordinator {
         guard let configuration = transcriptionConfigurationProvider?(), configuration.serverIsRunning else {
             throw VoiceWakeWordModelError.invalidModel(String(localized: "Start the Amsi Nativ server to confirm wake words."))
         }
-        let models = try await LocalModelDiscovery.scan(searchPaths: LocalModelSearchPaths(
-            primary: configuration.modelSearchPath,
-            additional: configuration.additionalModelSearchPaths
-        ))
+        let modelID = try await LocalModelDiscovery.speechToTextModelID(
+            searchPaths: LocalModelSearchPaths(
+                primary: configuration.modelSearchPath,
+                additional: configuration.additionalModelSearchPaths
+            ),
+            selectedModelID: configuration.selectedModelID
+        )
         try Task.checkCancellation()
-        let modelID = LocalModelDiscovery.speechToTextModelID(in: models, selectedModelID: configuration.selectedModelID)
-        try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(modelID, cachePath: configuration.modelSearchPath)
+        // A download does not fit in the confirmation window; dictation and recordings fetch the model.
+        guard !MeetingDiarizer.transcriptionModelIsMissing(modelID, cachePath: configuration.modelSearchPath) else {
+            throw VoiceWakeWordModelError.invalidModel(String(localized: "Install a speech-to-text model to confirm wake words."))
+        }
         let client = NativAudioClient(baseURL: configuration.serverBaseURL, apiKey: configuration.serverAPIKey, timeout: 15)
         do {
             let result = try await client.transcribe(audioData: audio, fileName: "wake-candidate.wav", model: modelID)
@@ -478,16 +483,18 @@ final class VoiceCaptureCoordinator {
                         )
                         return
                     }
-                    let installedModels = try await LocalModelDiscovery.scan(
-                        searchPaths: LocalModelSearchPaths(
-                            primary: configuration.modelSearchPath,
-                            additional: configuration.additionalModelSearchPaths
+                    if let wakeWordModelID {
+                        modelID = wakeWordModelID
+                    } else {
+                        modelID = try await LocalModelDiscovery.speechToTextModelID(
+                            searchPaths: LocalModelSearchPaths(
+                                primary: configuration.modelSearchPath,
+                                additional: configuration.additionalModelSearchPaths
+                            ),
+                            selectedModelID: configuration.selectedModelID
                         )
-                    )
+                    }
                     try Task.checkCancellation()
-                    modelID = wakeWordModelID ?? LocalModelDiscovery.speechToTextModelID(
-                        in: installedModels, selectedModelID: configuration.selectedModelID
-                    )
                     try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(
                         modelID, cachePath: configuration.modelSearchPath
                     )

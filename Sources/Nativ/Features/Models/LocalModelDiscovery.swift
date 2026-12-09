@@ -2041,6 +2041,18 @@ extension LocalModelDiscovery {
         else { return MeetingDiarizer.defaultTranscriptionModelID }
         return selectedModelID
     }
+
+    /// Scans for dictation, recordings and extensions. A model cache that does not exist yet holds no models:
+    /// the downloader creates it for Parakeet.
+    static func speechToTextModelID(searchPaths: LocalModelSearchPaths, selectedModelID: String?) async throws -> String {
+        let models: [LocalModel]
+        do {
+            models = try await scan(searchPaths: searchPaths)
+        } catch LocalModelDiscoveryError.pathNotFound(_) {
+            models = []
+        }
+        return speechToTextModelID(in: models, selectedModelID: selectedModelID)
+    }
 }
 
 enum LocalModelDiscoveryError: LocalizedError, Equatable {

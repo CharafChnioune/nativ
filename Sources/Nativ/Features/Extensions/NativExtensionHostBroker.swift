@@ -156,14 +156,11 @@ final class NativExtensionHostBroker:
                !requestedModelID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 modelID = requestedModelID
             } else {
-                let models = try await LocalModelDiscovery.scan(
+                modelID = try await LocalModelDiscovery.speechToTextModelID(
                     searchPaths: LocalModelSearchPaths(
                         primary: configuration.modelSearchPath,
                         additional: configuration.additionalModelSearchPaths
-                    )
-                )
-                modelID = LocalModelDiscovery.speechToTextModelID(
-                    in: models,
+                    ),
                     selectedModelID: configuration.selectedModelID
                 )
                 try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(

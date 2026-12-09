@@ -601,6 +601,15 @@ final class LocalModelDiscoveryTests: XCTestCase {
         )
     }
 
+    func testDictationOnAMacWithoutAModelCacheUsesParakeet() async throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("no-cache-" + UUID().uuidString).path
+        let modelID = try await LocalModelDiscovery.speechToTextModelID(
+            searchPaths: LocalModelSearchPaths(primary: missing, additional: []),
+            selectedModelID: "owner/user-choice"
+        )
+        XCTAssertEqual(modelID, "mlx-community/parakeet-tdt-0.6b-v3")
+    }
+
     func testSpeechToTextPreloadIssueFlagsMissingPreprocessorConfig() throws {
         let repoID = "aufklarer/Qwen3-ASR-1.7B-MLX-8bit"
         try makeSpeechSnapshot(
