@@ -1165,14 +1165,11 @@ final class AudioCaptureLibrary: ObservableObject {
         guard configuration.serverIsRunning else {
             throw AudioCaptureLibraryError.serverNotRunning
         }
-        let installedModels = try await LocalModelDiscovery.scan(
+        let modelID = try await LocalModelDiscovery.speechToTextModelID(
             searchPaths: LocalModelSearchPaths(
                 primary: configuration.modelSearchPath,
                 additional: configuration.additionalModelSearchPaths
-            )
-        )
-        let modelID = LocalModelDiscovery.speechToTextModelID(
-            in: installedModels,
+            ),
             selectedModelID: configuration.selectedModelID
         )
         try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(modelID, cachePath: configuration.modelSearchPath)
