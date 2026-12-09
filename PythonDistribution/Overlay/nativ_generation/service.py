@@ -44,7 +44,7 @@ class GenerationService:
             self.factory=provider_factory;self.worker=worker;self.runtimes=runtimes;self.transport=transport;self.credentials=credentials
             self.admission=admission or ComputeAdmission(Path(root).parent/'compute-admission.lock')
             self.assets=AssetStore(self.repo,codec_paths=getattr(runtimes,'codec_paths',None))
-            self.assets.recover();self.repo.recover()
+            self.assets.recover();self.repo.recover();self.assets.purge_trash()
             self._lock=threading.RLock();self._wake=threading.Event();self._stopping=threading.Event();self._active={};self._reconcile=set();self._scheduler=None;self._closed=False
             # Known accepted remote work may be safely looked up once after restart.
             with self.repo.lock:

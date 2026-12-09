@@ -146,7 +146,7 @@ struct GenerationResultCard: View {
                 if !job.state.isTerminal, job.state != .cancelRequested { Button("Cancel") { Task { await viewModel.action("cancel", job: job) } } }
                 if unresolvedReservation { Button("Release remote reservation…") { releasing = true } }
                 if let asset, asset.trashed {
-                    Text("Original is in Trash").font(.caption)
+                    Text("Original is in Trash and is deleted after 30 days").font(.caption)
                     Button("Restore Original") { Task { do { try await viewModel.library.restore(asset: asset) } catch { viewModel.errorMessage = error.localizedDescription } } }
                 }
             }.buttonStyle(.bordered)
