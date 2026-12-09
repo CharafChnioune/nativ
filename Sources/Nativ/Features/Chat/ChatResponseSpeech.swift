@@ -15,14 +15,41 @@ protocol ChatSpeechPlayback: AnyObject {
 @MainActor
 @Observable
 final class ChatResponseSpeech {
-    /// The language to read in, for models that need one. Chatterbox wants the text's ISO code; without
+    /// The language to read in, for models that need one. Chatterbox wants one of its own ISO codes; without
     /// it the server falls back to "a", Kokoro's code for American English, and Chatterbox refuses.
     /// Other models keep their own default.
     nonisolated static func language(of text: String, model: String) -> String? {
         guard model.lowercased().contains("chatterbox") else { return nil }
-        let detected = NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue
-        return (detected ?? Locale.current.language.languageCode?.identifier ?? "en")
-            .split(separator: "-").first.map(String.init)
+        // Chatterbox's languages; NaturalLanguage cannot recognise the 23rd, Swahili.
+        let codes: [NLLanguage: String] = [
+            .arabic: "ar", .danish: "da", .german: "de", .greek: "el", .english: "en", .spanish: "es",
+            .finnish: "fi", .french: "fr", .hebrew: "he", .hindi: "hi", .italian: "it", .japanese: "ja",
+            .korean: "ko", .malay: "ms", .dutch: "nl", .norwegian: "no", .polish: "pl", .portuguese: "pt",
+            .russian: "ru", .swedish: "sv", .turkish: "tr", .simplifiedChinese: "zh", .traditionalChinese: "zh",
+        ]
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = Array(codes.keys)
+        recognizer.processString(text)
+        if let language = recognizer.dominantLanguage, let code = codes[language] { return code }
+        let system = Locale.current.language.languageCode?.identifier ?? "en"
+        return codes.values.contains(system) ? system : "en"
+    }
+
+    /// Whole sentences per request: a short first piece so sound starts soon, and each next piece at most twice
+    /// the last, because Chatterbox computes speech in about half its playing time. Chinese and Japanese say more
+    /// per character.
+    nonisolated static func chunks(of text: String, language: String?) -> [String] {
+        let scale = ["zh", "ja"].contains(language ?? "") ? 3 : 1
+        var chunks: [String] = []
+        var rest = text
+        for limit in [80, 160] {
+            let pieces = KnowledgeChunker.split(rest, maximum: limit / scale)
+            guard let first = pieces.first else { break }
+            chunks.append(first)
+            rest = pieces.dropFirst().joined(separator: " ")
+        }
+        return (chunks + KnowledgeChunker.split(rest, maximum: 300 / scale))
+            .filter { $0.contains { $0.isLetter || $0.isNumber } }
     }
 
     enum Phase: Equatable {
@@ -40,7 +67,10 @@ final class ChatResponseSpeech {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var playback: (any ChatSpeechPlayback)?
     @ObservationIgnored private var requestID: UUID?
-    @ObservationIgnored private let synthesize: @MainActor (String, NativSettings) async throws -> Data
+    /// Synthesized pieces waiting for their turn, and the pieces of the response not yet played to the end.
+    @ObservationIgnored private var queued: [(key: CacheKey, data: Data)] = []
+    @ObservationIgnored private var unplayed = 0
+    @ObservationIgnored private let synthesize: @MainActor (String, String?, NativSettings) async throws -> Data
     @ObservationIgnored private let makePlayback: @MainActor (Data) throws -> any ChatSpeechPlayback
     @ObservationIgnored private var audioCache: [CacheKey: CachedAudio] = [:]
     @ObservationIgnored private var cacheExpiryTask: Task<Void, Never>?
@@ -64,14 +94,14 @@ final class ChatResponseSpeech {
     }
 
     init(
-        synthesize: @escaping @MainActor (String, NativSettings) async throws -> Data = { text, settings in
+        synthesize: @escaping @MainActor (String, String?, NativSettings) async throws -> Data = { text, language, settings in
             guard let modelID = settings.textToSpeechModelID else {
                 throw ChatResponseSpeechError.modelNotSelected
             }
             return try await NativAudioClient(
                 baseURL: settings.serverBaseURL,
                 apiKey: settings.serverAPIKey
-            ).synthesize(text: text, model: modelID, language: ChatResponseSpeech.language(of: text, model: modelID))
+            ).synthesize(text: text, model: modelID, language: language)
         },
         makePlayback: @escaping @MainActor (Data) throws -> any ChatSpeechPlayback = {
             try ChatResponseAudioPlayback(data: $0)
@@ -133,64 +163,96 @@ final class ChatResponseSpeech {
                 guard let modelID = settings.textToSpeechModelID else {
                     throw ChatResponseSpeechError.modelNotSelected
                 }
-                let key = CacheKey(
-                    messageID: messageID, text: text, modelID: modelID,
-                    serverURL: settings.serverBaseURL, apiKey: settings.serverAPIKey
-                )
-                cacheKey = key
-                let cachedData = self?.cachedAudio(for: key)
-                let data: Data
-                if let cachedData {
-                    data = cachedData
-                } else {
-                    if let preparation, let selectedModel {
-                        if !selectedModel.isInstalled {
-                            self?.phase = .downloading
-                            try await preparation.downloadModel(selectedModel, settings)
-                            try Task.checkCancellation()
-                            guard self?.requestID == requestID else { return }
-                        }
-                        self?.phase = .startingServer
-                        try await preparation.prepareServer(settings)
+                // Speech models say Markdown symbols aloud; code is read only when there is nothing else.
+                let prose = ChatWorkDocument.translationText(text)
+                let spoken = prose.contains(where: \.isLetter) ? prose : ChatWorkDocument.plainText(text)
+                let language = Self.language(of: spoken, model: modelID)
+                let keys = Self.chunks(of: spoken, language: language).map {
+                    CacheKey(
+                        messageID: messageID, text: $0, modelID: modelID,
+                        serverURL: settings.serverBaseURL, apiKey: settings.serverAPIKey
+                    )
+                }
+                guard !keys.isEmpty else {
+                    self?.stop()
+                    return
+                }
+                if let preparation, let selectedModel, keys.contains(where: { self?.cachedAudio(for: $0) == nil }) {
+                    if !selectedModel.isInstalled {
+                        self?.phase = .downloading
+                        try await preparation.downloadModel(selectedModel, settings)
                         try Task.checkCancellation()
                         guard self?.requestID == requestID else { return }
                     }
-                    self?.phase = .generating
-                    data = try await synthesize(text, settings)
+                    self?.phase = .startingServer
+                    try await preparation.prepareServer(settings)
+                    try Task.checkCancellation()
+                    guard self?.requestID == requestID else { return }
                 }
-                try Task.checkCancellation()
-                guard let self, self.requestID == requestID else { return }
-                let lease = try await AudioSessionCoordinator.shared.acquire(owner: self.audioOwner, resources: [.playback])
-                guard self.requestID == requestID, !Task.isCancelled else {
-                    AudioSessionCoordinator.shared.release(lease)
-                    return
+                self?.phase = .generating
+                self?.unplayed = keys.count
+                for key in keys {
+                    cacheKey = key
+                    var data = self?.cachedAudio(for: key)
+                    if data == nil {
+                        let synthesized = try await synthesize(key.text, language, settings)
+                        try Task.checkCancellation()
+                        guard self?.requestID == requestID else { return }
+                        self?.cacheAudio(synthesized, for: key)
+                        data = synthesized
+                    }
+                    guard let self, self.requestID == requestID, let data else { return }
+                    if self.audioLease == nil {
+                        let lease = try await AudioSessionCoordinator.shared.acquire(owner: self.audioOwner, resources: [.playback])
+                        guard self.requestID == requestID, !Task.isCancelled else {
+                            AudioSessionCoordinator.shared.release(lease)
+                            return
+                        }
+                        self.audioLease = lease
+                    }
+                    self.queued.append((key, data))
+                    self.playNext(requestID)
                 }
-                self.audioLease = lease
-                let playback = try self.makePlayback(data)
-                playback.onFinish = { [weak self] error in
-                    guard let self, self.requestID == requestID else { return }
-                    if error != nil { self.audioCache.removeValue(forKey: key) }
-                    self.stop()
-                    self.errorMessage = error
-                }
-                self.playback = playback
-                guard playback.play() else {
-                    throw ChatResponseSpeechError.playbackUnavailable
-                }
-                if cachedData == nil { self.cacheAudio(data, for: key) }
-                self.phase = .playing
-                self.task = nil
             } catch {
                 guard let self, self.requestID == requestID else { return }
-                let cancelled = Task.isCancelled || error is CancellationError
-                    || (error as? URLError)?.code == .cancelled
-                self.stop()
-                if !cancelled {
-                    if let cacheKey { self.audioCache.removeValue(forKey: cacheKey) }
-                    self.errorMessage = error.localizedDescription
+                if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                    self.stop()
+                } else {
+                    self.fail(error.localizedDescription, evicting: cacheKey)
                 }
             }
         }
+    }
+
+    /// Plays the next synthesized piece when none is playing; the response ends after its last piece.
+    private func playNext(_ requestID: UUID) {
+        guard self.requestID == requestID, playback == nil else { return }
+        guard !queued.isEmpty else {
+            if unplayed == 0 { stop() } else { phase = .generating }
+            return
+        }
+        let (key, data) = queued.removeFirst()
+        do {
+            let playback = try makePlayback(data)
+            playback.onFinish = { [weak self] error in
+                guard let self, self.requestID == requestID else { return }
+                if let error { return self.fail(error, evicting: key) }
+                self.playback = nil
+                self.unplayed -= 1
+                self.playNext(requestID)
+            }
+            self.playback = playback
+            guard playback.play() else { throw ChatResponseSpeechError.playbackUnavailable }
+            phase = .playing
+        } catch {
+            fail(error.localizedDescription, evicting: key)
+        }
+    }
+
+    private func fail(_ message: String, evicting key: CacheKey?) {
+        if let key { audioCache.removeValue(forKey: key) }
+        stop()
+        errorMessage = message
     }
 
     func stop() {
@@ -200,6 +262,8 @@ final class ChatResponseSpeech {
         playback?.onFinish = nil
         playback?.stop()
         playback = nil
+        queued.removeAll()
+        unplayed = 0
         if let audioLease { AudioSessionCoordinator.shared.release(audioLease) }
         audioLease = nil
         messageID = nil
@@ -243,8 +307,8 @@ final class ChatResponseSpeech {
         audioCache[key] = CachedAudio(
             data: data, expiresAt: now().advanced(by: cacheLifetime), lastAccess: cacheAccess
         )
-        // Bound both audio bytes and retained message text; evict the least recently played clip.
-        while audioCache.count > 32 || audioCache.values.reduce(0, { $0 + $1.data.count }) > cacheByteLimit {
+        // Bound both audio bytes and retained message text; evict the least recently played piece.
+        while audioCache.count > 256 || audioCache.values.reduce(0, { $0 + $1.data.count }) > cacheByteLimit {
             guard let oldest = audioCache.min(by: { $0.value.lastAccess < $1.value.lastAccess })?.key else { break }
             audioCache.removeValue(forKey: oldest)
         }

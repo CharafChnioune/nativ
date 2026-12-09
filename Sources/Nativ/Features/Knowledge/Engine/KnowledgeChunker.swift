@@ -234,8 +234,8 @@ enum KnowledgeChunker {
         return sentence
     }
 
-    /// One over-long line cut at sentences, then at spaces, then anywhere.
-    private static func split(_ line: String) -> [String] {
+    /// One over-long line cut at sentences, then at spaces, then anywhere. Read aloud uses it with smaller pieces.
+    static func split(_ line: String, maximum: Int = KnowledgeChunker.maximum) -> [String] {
         var pieces: [String] = []
         var current = ""
         func add(_ part: String) {
