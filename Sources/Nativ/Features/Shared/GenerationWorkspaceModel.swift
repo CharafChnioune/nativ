@@ -340,4 +340,6 @@ extension GenerationProfile {
     }
     /// The server words its reasons in English; known ones are translated in the String Catalog.
     var localizedUnavailableReason: String? { unavailableReason.map(\.uiLocalized) }
+    /// Names stay as the server sends them (they are part of the profile revision); ones with English words are translated in the String Catalog.
+    var localizedName: String { displayName.uiLocalized }
 }

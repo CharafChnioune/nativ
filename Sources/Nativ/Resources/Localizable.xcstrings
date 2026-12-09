@@ -16194,6 +16194,16 @@
         }
       }
     },
+    "Install a speech-to-text model to confirm wake words." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer een spraak-naar-tekstmodel om activeringswoorden te bevestigen."
+          }
+        }
+      }
+    },
     "Install and prepare this isolated music runtime." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16923,6 +16933,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "LLM-prompts"
+          }
+        }
+      }
+    },
+    "LTX 2.3 Distilled (Local)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LTX 2.3 Distilled (lokaal)"
+          }
+        }
+      }
+    },
+    "LTX 2.3 Distilled, heretic encoder (Local)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LTX 2.3 Distilled, heretic-encoder (lokaal)"
+          }
+        }
+      }
+    },
+    "LTX 2.5 Distilled (Local)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LTX 2.5 Distilled (lokaal)"
           }
         }
       }
@@ -18968,6 +19011,17 @@
         }
       }
     },
+    "MiniMax H3 (License gated)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiniMax H3 (licentie vereist)"
+          }
+        }
+      }
+    },
     "MiniMax H3 execution is blocked until separate license eligibility and reviewed hardware qualification are established." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18996,6 +19050,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De standaardlicentie voor de gewichten van MiniMax H3 sluit de EU, het VK, de Republiek Korea en de VS uit. Een openbare download betekent niet dat je in aanmerking komt."
+          }
+        }
+      }
+    },
+    "MiniMax Music 3 · Existing eligible accounts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiniMax Music 3 · Bestaande geschikte accounts"
           }
         }
       }
@@ -19040,6 +19105,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MiniMax gaf geen bevestigde uitkomst terug."
+          }
+        }
+      }
+    },
+    "MiniMax-Music3 · Remote GPU" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiniMax-Music3 · Externe GPU"
           }
         }
       }
@@ -30929,6 +31005,17 @@
         }
       }
     },
+    "Stable Audio 3.0 · Hosted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stable Audio 3.0 · Gehost"
+          }
+        }
+      }
+    },
     "Standard" : {
       "localizations" : {
         "nl" : {
@@ -39980,6 +40067,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Herkenning van het activeringswoord is gestopt. Opnieuw proberen…"
+          }
+        }
+      }
+    },
+    "Wan 2.2 TI2V-5B mixed Q8 (Local)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wan 2.2 TI2V-5B gemengd Q8 (lokaal)"
           }
         }
       }
