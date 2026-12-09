@@ -1027,6 +1027,18 @@ final class LocalModelDiscoveryTests: XCTestCase {
         XCTAssertTrue(DrafterModelCompatibility.isCompatible(matchingDFlash, with: target))
         XCTAssertFalse(DrafterModelCompatibility.isCompatible(olderMTP, with: target))
         XCTAssertFalse(DrafterModelCompatibility.isCompatible(wrongHiddenSize, with: target))
+
+        let abliterated = makeModel(
+            repoID: "ailexleon/Huihui-Qwen3.8-27B-abliterated-mlx-8Bit",
+            capabilities: [.text],
+            hiddenSize: 5_120
+        )
+        XCTAssertTrue(DrafterModelCompatibility.isCompatible(matchingDFlash, with: abliterated))
+        XCTAssertEqual(DrafterModelCompatibility.discoveryQuery(for: abliterated.repoID), "Qwen3.8-27B")
+        XCTAssertEqual(
+            DrafterModelCompatibility.discoveryQuery(for: "someone/Qwen4-35B-A3B-Uncensored-4bit"),
+            "Qwen4-35B-A3B"
+        )
     }
 
     func testDrafterDiscoveryQueryRemovesConversionAndDrafterSuffixes() {
