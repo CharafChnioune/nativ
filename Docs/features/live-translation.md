@@ -99,9 +99,15 @@ runtime, [`nativ_speech_helper.py`](../../PythonDistribution/Overlay/nativ_speec
   ships with the app in
   [`PythonDistribution/Overlay/nativ_speech_vad`](../../PythonDistribution/Overlay/nativ_speech_vad/README.md).
   A turn without speech gets no answer: no text, no speech and no line in the transcript, and the app keeps
-  listening. One 32 ms window at Silero's own threshold (0.5) is enough.
-  - Measured with synthetic sounds and `say` words: noise from −55 to −25 dBFS, hum, key clicks, knocks and
-    claps reached 0.10 at most. Short words at −40 dBFS and louder passed, and so did every sentence.
+  listening. The helper uses Silero's own rule in `mlx-audio`, `get_speech_timestamps` with the model's
+  defaults. A turn holds speech when that rule finds at least 250 ms that start at 0.5 and stay above 0.35.
+  - Measured with synthetic sounds and `say` words:
+    - Noise from −55 to −25 dBFS, hum, key clicks, knocks and claps reached 0.10 at most.
+    - Eleven short Dutch words at −40 dBFS and louder passed, and so did every sentence.
+    - 64 ms of a voice did not pass.
+  - Until 9 December 2026 one 32 ms window at 0.5 was enough. In a quiet room 3 of about 12 turns opened by room
+    sound then still passed, and the model spoke a made-up text of one or two words for each.
+    Longer voice-like sounds, such as a cough, a "hm" or a television, still count as speech.
   - It costs about 4 ms per second of audio.
 - **Licenses.** LFM3 models use the LFM Open License v1.0, which limits commercial use. Each model page is linked
   from the Model section.

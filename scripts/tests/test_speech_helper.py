@@ -282,7 +282,7 @@ class SpeechHelperProtocolTests(unittest.TestCase):
 class SpeechCheckTests(unittest.TestCase):
     """The bundled Silero model, as the helper loads it: a short quiet word passes, room sounds do not."""
 
-    def test_a_quiet_word_is_speech_and_noise_or_clicks_are_not(self):
+    def test_a_quiet_word_is_speech_and_noise_clicks_or_a_blip_of_voice_are_not(self):
         from mlx_audio.vad import load
 
         engine = SimpleNamespace(vad=load(helper.VAD))
@@ -298,6 +298,10 @@ class SpeechCheckTests(unittest.TestCase):
         clicks = np.zeros(2 * helper.INPUT_RATE)
         clicks[::4000] = 0.5  # a key every quarter second
         self.assertTrue(hears(np.concatenate([np.zeros(3200), word, np.zeros(6400)])))
+        # 64 ms from the loudest part of the word: one window at 0.5 called this speech, Silero's 250 ms rule does not.
+        centre = int(np.argmax(np.convolve(word ** 2, np.ones(320), "same")))
+        blip = word[centre - 512:centre + 512] * np.hanning(1024)
+        self.assertFalse(hears(np.concatenate([np.zeros(3200), blip, np.zeros(6400)])))
         self.assertFalse(hears(np.zeros(helper.INPUT_RATE)))
         self.assertFalse(hears(noise))
         self.assertFalse(hears(clicks))

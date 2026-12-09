@@ -456,7 +456,7 @@ There is no GGUF model and no llama.cpp in the app (owner decision, 8 December 2
 - Speech check: the helper loads Silero VAD (`mlx-audio`) from `PythonDistribution/Overlay/nativ_speech_vad/`.
   That folder is an overlay package, so the runtime build copies it and `fork_release.py` checks it like
   `nativ_music`. Its README names the Hub revision and the digests. `SpeechCheckTests` in the same test file
-  runs the bundled model on a quiet `say` word, on noise and on clicks.
+  runs the bundled model on a quiet `say` word, on 64 ms of that word, on noise and on clicks.
 - After a change to the overlay, a Debug test build with `NATIV_SKIP_PYTHON_RESOURCE_BUILD=YES` stops with
   "Cached Python runtime is missing or stale". Build once without that setting.
 - Real model through the app's own controller: `TEST_RUNNER_NATIV_LFM_TEST_ROOT=<folder>` with `model/` (the

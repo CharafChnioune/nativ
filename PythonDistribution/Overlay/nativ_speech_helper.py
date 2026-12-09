@@ -123,13 +123,15 @@ class Engine:
         list(self.speak("OK.", "en", "female", 4, SEED, idle))
 
     def hears(self, clip):
-        """Whether an utterance holds speech: one 32 ms window at Silero's own threshold is enough.
+        """Whether an utterance holds speech, by Silero's own rule in mlx-audio: `get_speech_timestamps` with the
+        model's defaults finds at least 250 ms that start at 0.5 and stay above 0.35.
 
         The app's WebRTC detector also opens turns on room sounds, and the model made up a sentence for each
-        (2026-12-09). Measured: noise, hum, clicks and knocks stay at 0.10 or below; short words at -40 dBFS
-        and louder, and every sentence, pass.
+        (2026-12-09). One 32 ms window at 0.5 was not enough in the installed app: in a quiet room 3 of about 12
+        turns from room sound still passed and were spoken. Measured: noise, hum, typing and knocks stay at 0.06
+        or below; 11 short words at -40 dBFS and louder, and every sentence, pass; 64 ms of a voice does not.
         """
-        return clip.size > 0 and float(mx.max(self.vad.predict_proba(clip, sample_rate=INPUT_RATE))) >= 0.5
+        return clip.size > 0 and bool(self.vad.get_speech_timestamps(clip, sample_rate=INPUT_RATE))
 
     def _prompt(self, messages, clip=None):
         text = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
