@@ -32,18 +32,21 @@ How to build, test, sign and release is in [Docs/development/fork-maintenance.md
 
 | Part | Runs on |
 | --- | --- |
-| Chat, vision, tools, images, embeddings, Translate | `mlx-vlm` (the app's own Python) |
-| Speech to text, text to speech | `mlx-audio` (the app's own Python) |
-| Music: MiniMax-Music3 | `mlx-audio` |
+| Chat, vision, tools, images, embeddings, Translate | `mlx-vlm` 0.8.4 (the app's own Python) |
+| Speech to text: dictation, recordings, meetings | `mlx-audio` 0.6.10, Parakeet TDT v3 by default, through the app's server |
+| Text to speech: read aloud | `mlx-audio` 0.6.10, Chatterbox by default |
+| Music: MiniMax-Music3 | `mlx-audio` 0.6.4, its own runtime |
 | Music: Stable Audio 3 Small and Medium | `mlx-audio` 0.6.10, its own runtime |
 | Music: ACE-Step 1.5 XL Turbo | `mlx-audio`, branch `pc/add-ace`, pinned source |
 | Video: LTX-2.3, Wan 2.2 | `mlx-video`, pinned source |
 | Video: MiniMax H3 | `mlx-vlm` |
 
-One exception today, older than this rule:
+Exceptions:
 
 | Model | Runs on | Why |
 | --- | --- | --- |
 | LTX 2.5 Distilled | `xocialize/ltx-2-mlx` | `mlx-video` has LTX-2 and LTX-2.3 only; LTX 2.5 is an open pull request there by someone else |
+| "Hey Nativ" wake word | Core ML, the bundled `HeyNativ.mlpackage` | The founder's libraries have no wake-word model; the owner chose to keep it (2026-12-09) |
+| Text in images, language detection | Apple Vision and NaturalLanguage, parts of macOS | No model to run; the owner chose to keep them (2026-12-09) |
 
 Move an exception to the founder's library when that library can run the model, and take its row out of this table.

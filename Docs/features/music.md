@@ -8,7 +8,7 @@ The provider catalog distinguishes the checkpoint, runtime, execution location a
 | --- | --- | --- | --- |
 | ACE-Step 1.5 Turbo | Disabled in this build: upstream's own runtime runs PyTorch on MPS (only the DiT on MLX). Listed with that reason; install/repair are refused | — | — |
 | ACE-Step 1.5 XL Turbo | Separate owned process on mlx-audio's ACE-Step code (pinned source of the unreleased `pc/add-ace` branch) with the original XL weights, without the planner model | Description up to 512 characters, supplied lyrics or instrumental, 10–600 seconds, seed; fixed 8 steps and shift 3 | WAV, 48 kHz stereo |
-| MiniMax-Music3 MLX MXFP8 | Separate owned process using the pinned music-capable base environment | Supplied lyrics or explicit `[instrumental]`, 1–300 second ceiling, seed; fixed 30 steps | WAV, 44.1 kHz stereo |
+| MiniMax-Music3 MLX MXFP8 | Separate owned process on mlx-audio 0.6.4, in its own hashed lock | Supplied lyrics or explicit `[instrumental]`, 1–300 second ceiling, seed; fixed 30 steps | WAV, 44.1 kHz stereo |
 | Stable Audio 3 Small Music | Separate owned process on mlx-audio 0.6.10 (`mlx_audio.music`) | Instrumental descriptions, 1–120 seconds, seed; fixed post-trained 8-step profile/CFG 1 | WAV, 44.1 kHz stereo |
 | Stable Audio 3 Medium | The same runtime with the Medium weights | Instrumental descriptions, 1–380 seconds, seed; fixed post-trained 8-step profile/CFG 1 | WAV, 44.1 kHz stereo |
 | MiniMax-Music3 Remote GPU | Explicit configured SGLang-Omni service | Lyrics/description, seed, 1–30 second acoustic-frame ceiling | WAV, 32 kHz stereo |
