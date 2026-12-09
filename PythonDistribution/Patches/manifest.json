@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "id": "mlx-vlm-0.8.3-images-serial-mlx-v1",
+  "id": "mlx-vlm-0.8.4-images-serial-mlx-v1",
   "package": "mlx-vlm",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "path": "mlx_vlm/server/openai.py",
   "source_sha256": "f55c9048c8cb0ae6187ddad682bd40e0653dbf5860eb12925b2a096d652f6992",
   "patched_sha256": "474844dface8b4d0e0045cc75bbc5974557d21ad511c928bec547e7cd67bfc1f",
-  "source_wheel_sha256": "6820f68c42d53d2937c15cdd47d6a7cdf54b8cc0cb67aea0df437f76e5176a3d",
+  "source_wheel_sha256": "0cd209b4917207dbbb60cfd8fb51ab5c48de3fd8410975c023f983c223acbe17",
   "scope": [
     "images_generations_endpoint",
     "images_edits_endpoint"

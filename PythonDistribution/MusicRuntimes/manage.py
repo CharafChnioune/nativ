@@ -148,31 +148,30 @@ def build_runtime(manifest,destination,python_prefix,cancel,emit,*,compute_lease
         spec=importlib.util.spec_from_file_location('nativ_owned_runtime_signing',signing_helper)
         signing=importlib.util.module_from_spec(spec);spec.loader.exec_module(signing)
         signing.prepare_interpreter(stage,prefix,cancel)
-        if manifest['provider']!='minimax_mlx':
-            for site in (stage/'python/lib').glob('python*/site-packages'):
-                for child in site.iterdir():
-                    if child.name.startswith(('pip','setuptools','_distutils_hack','distutils-precedence')):continue
-                    if child.is_dir() and not child.is_symlink():shutil.rmtree(child)
-                    else:child.unlink()
-            lock=(ROOT/manifest['lock']['path']).resolve()
-            if digest(lock)!=manifest['lock']['sha256']:raise ValueError('Runtime dependency lock integrity failed')
-            python=stage/'python/bin/python3'
-            clean={k:v for k,v in os.environ.items() if k in ('PATH','HOME','TMPDIR','SYSTEMROOT')}
-            clean.update(PYTHONHOME=str(stage/'python'),PYTHONNOUSERSITE='1',PIP_DISABLE_PIP_VERSION_CHECK='1')
-            commands=[]
-            if manifest.get('bootstrap_lock'):
-                bootstrap=ROOT/manifest['bootstrap_lock']['path']
-                if digest(bootstrap)!=manifest['bootstrap_lock']['sha256']:raise ValueError('Build bootstrap lock integrity failed')
-                commands.append([str(python),'-m','pip','install','--require-hashes','--no-deps','--only-binary=:all:','-r',str(bootstrap)])
-            commands.append([str(python),'-m','pip','install','--require-hashes','--no-build-isolation','-r',str(lock)])
-            for command in commands:
-                candidates=[ROOT.parent/'Overlay',*sorted((prefix/'lib').glob('python*/site-packages'))]
-                helper=next((root/'nativ_generation/setup_command.py' for root in candidates if (root/'nativ_generation/setup_command.py').is_file()),None)
-                if helper is None:raise ValueError('The trusted Python prefix is missing its setup process supervisor')
-                spec=importlib.util.spec_from_file_location('nativ_owned_setup_command',helper)
-                module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-                code=module.run_setup_command(command,env=clean,cancel=cancel,compute_lease_fd=compute_lease_fd)
-                if code:raise ValueError('Locked dependency installation failed; inspect builder package availability')
+        for site in (stage/'python/lib').glob('python*/site-packages'):
+            for child in site.iterdir():
+                if child.name.startswith(('pip','setuptools','_distutils_hack','distutils-precedence')):continue
+                if child.is_dir() and not child.is_symlink():shutil.rmtree(child)
+                else:child.unlink()
+        lock=(ROOT/manifest['lock']['path']).resolve()
+        if digest(lock)!=manifest['lock']['sha256']:raise ValueError('Runtime dependency lock integrity failed')
+        python=stage/'python/bin/python3'
+        clean={k:v for k,v in os.environ.items() if k in ('PATH','HOME','TMPDIR','SYSTEMROOT')}
+        clean.update(PYTHONHOME=str(stage/'python'),PYTHONNOUSERSITE='1',PIP_DISABLE_PIP_VERSION_CHECK='1')
+        commands=[]
+        if manifest.get('bootstrap_lock'):
+            bootstrap=ROOT/manifest['bootstrap_lock']['path']
+            if digest(bootstrap)!=manifest['bootstrap_lock']['sha256']:raise ValueError('Build bootstrap lock integrity failed')
+            commands.append([str(python),'-m','pip','install','--require-hashes','--no-deps','--only-binary=:all:','-r',str(bootstrap)])
+        commands.append([str(python),'-m','pip','install','--require-hashes','--no-build-isolation','-r',str(lock)])
+        for command in commands:
+            candidates=[ROOT.parent/'Overlay',*sorted((prefix/'lib').glob('python*/site-packages'))]
+            helper=next((root/'nativ_generation/setup_command.py' for root in candidates if (root/'nativ_generation/setup_command.py').is_file()),None)
+            if helper is None:raise ValueError('The trusted Python prefix is missing its setup process supervisor')
+            spec=importlib.util.spec_from_file_location('nativ_owned_setup_command',helper)
+            module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+            code=module.run_setup_command(command,env=clean,cancel=cancel,compute_lease_fd=compute_lease_fd)
+            if code:raise ValueError('Locked dependency installation failed; inspect builder package availability')
         source=manifest.get('source')
         if source:
             archive=stage/'source.tar.gz'
