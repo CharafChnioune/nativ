@@ -105,6 +105,10 @@ option. Speaker mode pauses the microphone while a translation plays, to avoid f
 continue while speech plays. Playback holds up to 45 seconds of speech, enough for the longest answer
 (512 output tokens); before, answers longer than 5 seconds were cut off.
 
+A turn starts after 0.2 seconds of speech; the 0.2 seconds before it are kept, so the first word is not cut off.
+A click or a cough is too short to start one. Before 9 December 2026 the first sound started a turn. The voice
+detector restarts after every spoken translation, and its first windows of room noise count as speech. So in a
+quiet room the app translated that noise, spoke a made-up sentence, and began again every few seconds.
 A turn ends after 0.4 seconds of silence. Someone who speaks for longer than 12 seconds without a pause is
 translated in turns of at most 12 seconds, and the session keeps listening (fork: before 8 December 2026 the
 session paused there with "Input paused"). Other voices in the room count as speech: with a television or a
