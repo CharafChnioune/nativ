@@ -124,7 +124,7 @@ struct AudioDiarization: Codable, Equatable, Sendable {
     /// Only the default name is translated; a real name that happens to be a catalog key ("Dev") is left alone.
     func displaySpeakerName(_ id: Int) -> String {
         let name = speakerNames?[String(id)]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return name.isEmpty ? String(localized: "Speaker \(id + 1)") : name
+        return name.isEmpty ? String(localized: "Speaker \(id + 1)") : AudioSpeakerProfile.displayName(name)
     }
 
     var formattedTranscript: String? {

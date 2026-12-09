@@ -4,6 +4,14 @@ import Foundation
 struct AudioSpeakerProfile: Codable, Equatable, Identifiable, Sendable {
     let id: String
     var name: String
+    var displayName: String { Self.displayName(name) }
+
+    /// Placeholder names stay English where they are stored and matched (`MeetingSpeakerNamer.isPlaceholder`);
+    /// only what is shown is translated.
+    static func displayName(_ name: String) -> String {
+        guard let match = name.wholeMatch(of: /(?i)unnamed speaker (\d+)/), let number = Int(match.1) else { return name }
+        return String(localized: "Unnamed speaker \(number)")
+    }
     let createdAt: Date
     var updatedAt: Date
     var voiceMatchingEnabled = false

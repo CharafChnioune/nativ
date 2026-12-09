@@ -100,7 +100,7 @@ struct AudioSpeakerProfilesView: View {
             }
             Button("Cancel", role: .cancel) { profileToDelete = nil }
         } message: { profile in
-            Text("Remove \(profile.name)’s profile and its meeting links? Your recordings, audio, and transcripts will be kept.")
+            Text("Remove \(profile.displayName)’s profile and its meeting links? Your recordings, audio, and transcripts will be kept.")
         }
         .alert("Could not update speaker profile", isPresented: Binding(
             get: { errorMessage != nil },
@@ -329,9 +329,9 @@ struct AudioSpeakerProfilesView: View {
             selectedProfileID = profile.id
         } label: {
             HStack(spacing: 16) {
-                AudioSpeakerProfileAvatar(name: profile.name, profileID: profile.id)
+                AudioSpeakerProfileAvatar(name: profile.displayName, profileID: profile.id)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(profile.name).font(.body.weight(.semibold)).lineLimit(2)
+                    Text(profile.displayName).font(.body.weight(.semibold)).lineLimit(2)
                     if let lastMeeting = history.first {
                         Text("Last meeting \(lastMeeting.recordedAt.formatted(date: .abbreviated, time: .omitted))")
                             .font(.caption).foregroundStyle(.secondary)
@@ -360,7 +360,7 @@ struct AudioSpeakerProfilesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(profile.name), \(meetingCount(history.count))")
+        .accessibilityLabel("\(profile.displayName), \(meetingCount(history.count))")
         .accessibilityHint("Open speaker profile")
         .accessibilityIdentifier("speaker-profiles.profile.\(profile.id)")
     }
@@ -376,9 +376,9 @@ struct AudioSpeakerProfilesView: View {
             .accessibilityIdentifier("speaker-profiles.back")
 
             HStack(alignment: .center, spacing: 18) {
-                AudioSpeakerProfileAvatar(name: profile.name, profileID: profile.id, size: 64)
+                AudioSpeakerProfileAvatar(name: profile.displayName, profileID: profile.id, size: 64)
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(profile.name).font(.title2.weight(.semibold)).textSelection(.enabled)
+                    Text(profile.displayName).font(.title2.weight(.semibold)).textSelection(.enabled)
                     Text(meetingCount(history.count))
                         .font(.callout).foregroundStyle(.secondary)
                 }
@@ -490,17 +490,17 @@ struct AudioSpeakerProfilesView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Open transcript filtered to \(profile.name)")
+            .accessibilityHint("Open transcript filtered to \(profile.displayName)")
             .accessibilityIdentifier("speaker-profiles.meeting.\(record.id)")
 
-            Label(profile.name, systemImage: "person.crop.circle.badge.checkmark")
+            Label(profile.displayName, systemImage: "person.crop.circle.badge.checkmark")
                 .font(.caption).foregroundStyle(.secondary)
 
             Divider()
             Text("Voice segments").font(.caption.weight(.medium)).foregroundStyle(.secondary)
             if let speakerID = speakerIDs.first {
                 AudioSpeakerLinkedSegments(record: record, speakerID: speakerID,
-                                           profileName: profile.name, library: library)
+                                           profileName: profile.displayName, library: library)
             }
         }
         .padding(18)
