@@ -13,9 +13,13 @@ exposes host capabilities to the model as consent-gated tools. Source lives in
   surfaced from the analytics store.
 - Hover over a completed response and select **Read aloud** beside **Copy** to send
   its text to the server's `/v1/audio/speech` endpoint and play the returned audio on
-  your Mac. Choose a text-to-speech model in **Models** first. The control shows
-  generation progress and becomes **Stop reading aloud** during playback;
-  selecting another response or leaving the chat stops the current audio.
+  your Mac. Without a chosen text-to-speech model it reads with Chatterbox
+  (`mlx-community/chatterbox-fp16`, 23 languages), which the app downloads on first use together
+  with its speech tokenizer (`mlx-community/S3TokenizerV2`). It reads the prose: Markdown symbols,
+  link addresses and code blocks are left out. A long response goes in pieces of whole sentences,
+  the first one short; the next piece is made while the previous one plays, so sound starts early
+  and nothing is cut off. The control shows generation progress and becomes **Stop reading aloud**
+  during playback; selecting another response or leaving the chat stops the current audio.
 - During prefill, a “Reading prompt” status pill with a circular progress ring and
   percentage appears next to the model's name above the active assistant response,
   including responses that use tools. Hover over the pill for processed/total tokens.

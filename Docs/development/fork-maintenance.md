@@ -97,7 +97,7 @@ new build before it may read each key (choose Always Allow). The test runner nev
 that fallback.
 Earlier builds wrote Diagnostics and the Parakeet cache under upstream's `Nativ`
 paths; those are now namespaced, not migrated (diagnostics and a re-downloadable
-cache). The default local server port is 8181. No upstream data is migrated or deleted. Existing shared model caches remain model artifacts, not conversation
+cache). Since 2026-12-09 dictation no longer uses that Core AI Parakeet cache at all. The default local server port is 8181. No upstream data is migrated or deleted. Existing shared model caches remain model artifacts, not conversation
 history; Translate settings stay in this fork's preferences.
 
 Both update feeds are explicit configuration values:
@@ -516,6 +516,13 @@ files keep both sides; the fork's lines only add entries.
   and `stable-audio-3-medium-mlx-audio-0.6.10.json`, `locks/stable-audio.in` and its compiled
   lock. The worker refuses another mlx-audio version than the one in the lock; move both
   together.
+- MiniMax-Music3 stays on mlx-audio 0.6.4 in its own hashed lock (`locks/minimax.in` and
+  `locks/minimax-macos-arm64.txt`, since 9 December 2026). Before, it copied the app's main
+  runtime, which moved to mlx-audio 0.6.10. Every music runtime now installs only its own lock
+  (`MusicRuntimes/manage.py`).
+- The generation library keeps the time an asset went to Trash in the `trashed` column and deletes
+  the asset and its poster 30 days later, when the server starts (`AssetStore.purge_trash`).
+  The API still reports `trashed` as true or false.
 - ACE-Step 1.5 XL Turbo on MLX: provider `acestep_mlx`, `run_ace_mlx` in `workers.py`, manifest
   `acestep-xl-turbo-mlx-1e8264a.json`, `locks/acestep-mlx.in` and its compiled lock. The model
   code is a pinned source archive of mlx-audio's `pc/add-ace` branch; the runtime installs no

@@ -68,8 +68,9 @@ public leaderboards. Source: [`ModelRecommendations.swift`](../../Sources/Nativ/
   (`install_speech_preload_on_audio_thread` in
   [`nativ_server.py`](../../PythonDistribution/Overlay/nativ_server.py)). mlx-vlm 0.8.3 loaded them on
   another thread, and a preloaded Chatterbox then failed every request with "There is no Stream(gpu, 2)
-  in current thread", while it read fine on demand. Read aloud passes the text's language to
-  Chatterbox: it needs an ISO code, and the server's default "a" is Kokoro's.
+  in current thread", while it read fine on demand. Read aloud passes the response's language to
+  Chatterbox, detected once per response among its own languages (Norwegian is `no`, Chinese `zh`):
+  it needs an ISO code, and the server's default "a" is Kokoro's.
 - Video profiles are ranked by their family's Arena video score (text-to-video and image-to-video);
   music profiles by Music Arena, separately for songs (the vocal board, profiles that sing) and for
   instrumentals. Sizes are pinned checkpoint sizes, not measured peak memory. The ranking only chooses

@@ -1,7 +1,9 @@
 # Voice
 
-Voice dictation transcribes speech with a local speech-to-text model and inserts the result at
-the cursor in any app. It ships as a capability of the **Audio** first-party extension (installed
+Voice dictation transcribes speech with a local speech-to-text model on the app's own server and
+inserts the result at the cursor in any app. **Automatic** uses Parakeet TDT v3
+(`mlx-community/parakeet-tdt-0.6b-v3`, on MLX through `mlx-audio`); the app downloads it on first use.
+Dictation needs the server: when it is stopped, the app says so. It ships as a capability of the **Audio** first-party extension (installed
 and enabled by default; disable, remove, and restore are supported — see
 [Extensions](../extending/extensions.md)). Source lives in
 [`Sources/Nativ/Features/VoiceCapture/`](../../Sources/Nativ/Features/VoiceCapture/) and
@@ -39,8 +41,8 @@ Wake-started captures finish after at most two minutes. Steady background noise 
 automatic silence detection; use the record shortcut to finish in that case.
 
 The setting is off by default and independent of the keyboard's hands-free mode. While listening,
-it keeps the selected microphone active. A running Nativ server and an installed speech-to-text
-model are required; your selected dictation model is used. Speech is processed locally.
+it keeps the selected microphone active. A running Nativ server is required; your selected
+dictation model is used, or Parakeet TDT v3 when none is chosen. Speech is processed locally.
 
 **Listening mode** defaults to **Automatic power saving**. On battery, listening pauses after
 five minutes without keyboard, mouse, or dictation activity, or one minute in Low Power Mode.
@@ -88,10 +90,11 @@ shortcut preferences persist in
 ## Audio page
 
 The **Audio** page inspects dictation history and analytics (words per minute, total words, time
-saved, streaks), selects the installed speech-to-text model, chooses the capture animation (a
-pointer-following waveform or a camera-cutout pill with a reactive orb and timer), and edits both
-shortcuts. When no speech-to-text model is installed, it links directly to filtered speech-model
-discovery in [Models](models.md).
+saved, streaks), selects the speech-to-text model (**Automatic** or an installed model), chooses
+the capture animation (a pointer-following waveform or a camera-cutout pill with a reactive orb and
+timer), and edits both shortcuts. **Open Models** leads to filtered speech-model discovery in
+[Models](models.md). Dictations made before 2026-12-09 keep the name "Parakeet Redux": that
+built-in Core AI model is gone, and dictation runs on MLX only.
 
 Fork additions on this page:
 
@@ -102,7 +105,10 @@ Fork additions on this page:
   (`nativ-community/Nemotron-3-Diarization`) and, when no speech model is chosen,
   `mlx-community/parakeet-tdt-0.6b-v3`. The app downloads the ones that are missing with its own
   downloader before it asks the server, and shows the progress with the recording
-  (`MeetingDiarizer.missingModels`). A speech model the user picked is not checked.
+  (`MeetingDiarizer.missingModels`). A speech model the user picked is not checked. Dictation and
+  recordings fetch Parakeet the same way (`MeetingDiarizer.downloadTranscriptionModelIfNeeded`).
+- **Speaker names.** A speaker profile made without a name is stored as "Unnamed speaker 3", which
+  the meeting code matches; the interface shows it in its own language ("Naamloze spreker 3").
 
 ## Permissions
 

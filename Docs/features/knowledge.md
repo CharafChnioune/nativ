@@ -119,7 +119,7 @@ for a busy server, resumes after a restart and starts over when the embedding mo
 
 ## Runtime fix
 
-mlx-vlm 0.8.3 keeps the position ids of the last picture it embedded and applies them to the
+mlx-vlm 0.8.3 and 0.8.4 keep the position ids of the last picture it embedded and applies them to the
 texts embedded after it. A question asked after pictures were indexed was compared through a
 distorted vector (Smart Search was affected too). The server overlay clears them before every
 embedding call (`install_fresh_embedding_positions` in
