@@ -117,7 +117,8 @@ continue while speech plays. Playback holds up to 45 seconds of speech, enough f
 A turn starts after 0.2 seconds of speech; the 0.2 seconds before it are kept, so the first word is not cut off.
 A click or a cough is too short to start one. The app's own voice detector (WebRTC) still calls some room sounds
 speech, so it opens a turn now and then. The [speech check](#models) drops such a turn before the model hears
-it: "Translating" shows for a moment, but no text appears and nothing is spoken.
+it. "Translating" shows for a moment, and in speaker mode so does "microphone paused". No text appears and
+nothing is spoken. A quarter of a second later the microphone listens again.
 
 Before 9 December 2026 every turn went to the model, and the first sound started a turn. In a quiet room the app
 translated room sounds, spoke a made-up sentence, and began again every few seconds. The 0.2 second start alone
