@@ -169,6 +169,33 @@ final class TranslationAudioTests: XCTestCase {
         XCTAssertEqual(audioTurns.count, 1)
     }
 
+    /// A reset WebRTC detector calls the first windows of room noise speech (up to five with the bundled libfvad). Each
+    /// opened a turn that the model answered aloud, and in speaker mode every answer reset the detector again: on
+    /// 2026-12-09 the installed app spoke a made-up sentence every five seconds in a quiet room.
+    func testDetectorStartOnRoomNoiseOpensNoTurnButAShortWordDoes() async throws {
+        let segmenter = TranslationSpeechSegmenter(detector: DeterministicTranslationVAD())
+        let format = TranslationPCMFormat(sampleRate: 16000, channels: 1, encoding: .signedInt16LittleEndian)
+        let session = TranslationSessionID()
+        // Five windows of the detector's start, one second of quiet, a 240 ms "ja", half a second of quiet.
+        let windows = Array(repeating: true, count: 5) + Array(repeating: false, count: 50)
+            + Array(repeating: true, count: 12) + Array(repeating: false, count: 25)
+        var audio: [UInt64] = []
+        var commits = 0
+        for (index, speech) in windows.enumerated() {
+            let frame = OwnedPCMFrame(bytes: Data(repeating: speech ? 1 : 0, count: 640), format: format,
+                                      captureTimestampNanoseconds: UInt64(index) * 20_000_000, sequence: UInt64(index),
+                                      sourceID: "microphone", sessionID: session, turnID: .init(), generation: .init())
+            for event in try await segmenter.consume(frame) {
+                switch event {
+                case .audio(let piece): audio.append(piece.captureTimestampNanoseconds / 20_000_000)
+                case .commit: commits += 1
+                }
+            }
+        }
+        XCTAssertEqual(commits, 1)
+        XCTAssertEqual(audio, Array(45..<87), "The word keeps its 200 ms pre-roll and every window up to the endpoint")
+    }
+
     /// A real microphone delivers buffers of about 85 ms, which do not add up to exactly 12 seconds. The turn
     /// then passed the limit by a few milliseconds, the session refused it and paused in the middle of a long sentence.
     func testLongSpeechInUnevenBuffersNeverMakesATurnLongerThanTheSessionAccepts() async throws {
@@ -200,7 +227,8 @@ final class TranslationAudioTests: XCTestCase {
         let session = TranslationSessionID()
         var stamps: [UInt64] = []
         // 341 samples (a 1024-frame 48 kHz buffer): the second 20 ms piece is stamped later than the next buffer.
-        for (index, stamp) in [UInt64(0), 19_700_000, 41_000_000].enumerated() {
+        // Twelve buffers, so the turn has the 0.2 s of speech it needs to open.
+        for (index, stamp) in ([UInt64(0), 19_700_000, 41_000_000] + (3..<12).map { UInt64($0) * 21_312_500 }).enumerated() {
             let frame = OwnedPCMFrame(bytes: Data(repeating: 1, count: 682), format: format, captureTimestampNanoseconds: stamp,
                                       sequence: UInt64(index), sourceID: "microphone", sessionID: session,
                                       turnID: .init(), generation: .init())

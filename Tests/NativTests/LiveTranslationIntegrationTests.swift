@@ -18,7 +18,7 @@ final class LiveTranslationIntegrationTests: XCTestCase {
         let audioFormat = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1))
         let borrowed = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audioFormat, frameCapacity: 320))
         borrowed.frameLength = 320
-        for _ in 0..<21 {
+        for _ in 0..<30 { // 0.2 s of speech opens the turn, 0.4 s of silence ends it
             borrowed.floatChannelData![0].update(repeating: 0.25, count: 320)
             bridge.submit(borrowed)
             borrowed.floatChannelData![0].update(repeating: -0.5, count: 320)
@@ -40,7 +40,7 @@ final class LiveTranslationIntegrationTests: XCTestCase {
         XCTAssertEqual(completed.transcript.turns.first?.translatedText, "The appointment is at half past three.")
         XCTAssertNil(completed.transcript.turns.first?.sourceText, "A provider without source transcription must not manufacture it")
         let frameCount = await backend.receivedFrames
-        XCTAssertEqual(frameCount, 21)
+        XCTAssertEqual(frameCount, 30)
         await session.stop()
         _ = try await consumer.value
     }
@@ -138,7 +138,7 @@ final class LiveTranslationIntegrationTests: XCTestCase {
 private final class IntegrationVoiceDetector: TranslationVoiceActivityDetecting, @unchecked Sendable {
     private let lock = NSLock()
     private var calls = 0
-    func isSpeech(_ samples: [Int16]) throws -> Bool { lock.withLock { calls += 1; return calls == 1 } }
+    func isSpeech(_ samples: [Int16]) throws -> Bool { lock.withLock { calls += 1; return calls <= 10 } }
     func reset() { lock.withLock { calls = 0 } }
 }
 private actor IntegrationTranslationBackend: TranslationBackend {

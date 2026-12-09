@@ -37,8 +37,8 @@ enum TranslationSegmentationEvent: Sendable {
 }
 
 /// Detects endpoints without cancelling generation/playback. Streams one turn at a time
-/// to the core, which owns its bounded waiting/retry policy. At most 200 ms of onset
-/// pre-roll is retained here; no PCM is retained after emission apart from that pre-roll.
+/// to the core, which owns its bounded waiting/retry policy. 200 ms of onset pre-roll is retained here,
+/// and the audio of a turn until it has 0.2 s of speech (a few seconds at most: 0.4 s of silence drops it).
 actor TranslationSpeechSegmenter {
     private let detector: any TranslationVoiceActivityDetecting
     private let endpointSilence: Double
@@ -48,6 +48,7 @@ actor TranslationSpeechSegmenter {
     private var turn: TranslationTurnID?
     private var turnSeconds: Double = 0
     private var silenceSeconds: Double = 0
+    private var waitingSpeechSeconds: Double = 0
     private var preRoll: [OwnedPCMFrame] = []
     private var preRollSeconds: Double = 0
     private var sequence: UInt64 = 0
@@ -60,7 +61,8 @@ actor TranslationSpeechSegmenter {
 
     func reset() {
         detector.reset(); vadBridge?.finish(); vadBridge = nil; vadSamples.removeAll(); lastDecision = false
-        turn = nil; turnSeconds = 0; silenceSeconds = 0; preRoll.removeAll(); preRollSeconds = 0; sequence = 0; lastTimestamp = 0
+        turn = nil; turnSeconds = 0; silenceSeconds = 0; waitingSpeechSeconds = 0; preRoll.removeAll(); preRollSeconds = 0
+        sequence = 0; lastTimestamp = 0
     }
 
     func consume(_ frame: OwnedPCMFrame) throws -> [TranslationSegmentationEvent] {
@@ -88,10 +90,21 @@ actor TranslationSpeechSegmenter {
                 turn = nil; turnSeconds = 0; silenceSeconds = 0
             }
             if turn == nil {
-                guard speech else { rememberPreRoll(piece, seconds: duration); continue }
-                turn = .init(); turnSeconds = 0; silenceSeconds = 0
+                // Fork: a turn opens after 0.2 s of speech, not on its first speech window. A reset detector calls the
+                // first windows of room noise speech (up to five with this libfvad, noise from -65 to -35 dBFS); each
+                // became a turn the model answered, and in speaker mode every answer reset the detector again.
+                preRoll.append(piece); preRollSeconds += duration
+                guard speech || waitingSpeechSeconds > 0 else { trimPreRoll(); continue }
+                waitingSpeechSeconds += speech ? duration : 0
+                silenceSeconds = speech ? 0 : silenceSeconds + duration
+                guard waitingSpeechSeconds >= 0.2 - 0.000001 else {
+                    if silenceSeconds >= endpointSilence - 0.000001 { waitingSpeechSeconds = 0; trimPreRoll() }
+                    continue
+                }
+                turn = .init(); turnSeconds = 0; silenceSeconds = 0; waitingSpeechSeconds = 0
                 for previous in preRoll { emit(previous, into: &events) }
                 preRoll.removeAll(); preRollSeconds = 0
+                continue
             }
             emit(piece, into: &events)
             silenceSeconds = speech ? 0 : silenceSeconds + duration
@@ -115,8 +128,7 @@ actor TranslationSpeechSegmenter {
         sequence &+= 1
         turnSeconds += (try? frame.format.duration(byteCount: frame.bytes.count)) ?? 0
     }
-    private func rememberPreRoll(_ frame: OwnedPCMFrame, seconds: Double) {
-        preRoll.append(frame); preRollSeconds += seconds
+    private func trimPreRoll() {
         while preRollSeconds > 0.200001, !preRoll.isEmpty {
             let removed = preRoll.removeFirst()
             preRollSeconds -= (try? removed.format.duration(byteCount: removed.bytes.count)) ?? 0
