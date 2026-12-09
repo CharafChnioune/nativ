@@ -139,7 +139,6 @@ enum AudioCaptureLibraryError: LocalizedError {
     case microphonePermissionRequired
     case screenCapturePermissionRequired
     case serverNotRunning
-    case missingSpeechModel
     case missingLanguageModel
     case recordingUnavailable
     case invalidAudioFile
@@ -153,8 +152,6 @@ enum AudioCaptureLibraryError: LocalizedError {
             String(localized: "Screen & System Audio Recording access is required to capture audio from other apps.")
         case .serverNotRunning:
             String(localized: "Start the Amsi Nativ server before transcribing or summarizing a recording.")
-        case .missingSpeechModel:
-            String(localized: "Install a speech-to-text model before transcribing recordings.")
         case .missingLanguageModel:
             String(localized: "Choose a language model before generating a summary.")
         case .recordingUnavailable:
@@ -1097,12 +1094,7 @@ final class AudioCaptureLibrary: ObservableObject {
         var diarization: AudioDiarization?
         if let analysisClient {
             guard let configuration = transcriptionConfigurationProvider?() else { throw AudioCaptureLibraryError.serverNotRunning }
-            let selected = configuration.selectedModelID
-            if selected == nil || selected == DefaultSpeechModel.identifier {
-                modelID = MeetingDiarizer.defaultTranscriptionModelID
-            } else {
-                modelID = selected!
-            }
+            modelID = configuration.selectedModelID ?? MeetingDiarizer.defaultTranscriptionModelID
             // Fork: the server fetched a missing model inside this request, without progress and with a raw
             // network error when it broke off. The app's downloader shows progress and resumes.
             for repoID in MeetingDiarizer.missingModels(transcriptionModelID: modelID, cachePath: configuration.modelSearchPath) {
@@ -1170,13 +1162,6 @@ final class AudioCaptureLibrary: ObservableObject {
         guard let configuration = transcriptionConfigurationProvider?() else {
             throw AudioCaptureLibraryError.serverNotRunning
         }
-        if #available(macOS 27.0, *),
-           DefaultSpeechModel.isPreferred(selectedModelID: configuration.selectedModelID) {
-            return (DefaultSpeechModel.identifier, { url in
-                let result = try await ParakeetTranscriber.shared.transcribe(contentsOf: url)
-                return NativAudioTranscription(text: result.text)
-            })
-        }
         guard configuration.serverIsRunning else {
             throw AudioCaptureLibraryError.serverNotRunning
         }
@@ -1186,12 +1171,11 @@ final class AudioCaptureLibrary: ObservableObject {
                 additional: configuration.additionalModelSearchPaths
             )
         )
-        guard let modelID = LocalModelDiscovery.speechToTextModelID(
+        let modelID = LocalModelDiscovery.speechToTextModelID(
             in: installedModels,
             selectedModelID: configuration.selectedModelID
-        ) else {
-            throw AudioCaptureLibraryError.missingSpeechModel
-        }
+        )
+        try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(modelID, cachePath: configuration.modelSearchPath)
         let baseURL = configuration.serverBaseURL
         let apiKey = configuration.serverAPIKey
         return (modelID, { url in

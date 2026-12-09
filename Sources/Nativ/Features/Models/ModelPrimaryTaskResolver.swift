@@ -30,7 +30,7 @@ enum ModelPrimaryTaskResolver {
         registry: NativModelTypeRegistry? = bundledRegistry
     ) -> ModelPrimaryTask {
         guard let registry,
-              let modelType = config["model_type"] as? String
+              let modelType = config["model_type"] as? String ?? nemoSpeechModelType(config)
         else {
             return .unknown
         }
@@ -87,5 +87,15 @@ enum ModelPrimaryTaskResolver {
             return .nonLanguage
         }
         return .unknown
+    }
+
+    /// NeMo checkpoints such as Parakeet name their class in `target` instead of a `model_type`;
+    /// mlx-audio loads these classes as Parakeet (`from_config` in `mlx_audio/stt/models/parakeet`).
+    private static func nemoSpeechModelType(_ config: [String: Any]) -> String? {
+        [
+            "nemo.collections.asr.models.rnnt_bpe_models.EncDecRNNTBPEModel",
+            "nemo.collections.asr.models.hybrid_rnnt_ctc_bpe_models.EncDecHybridRNNTCTCBPEModel",
+            "nemo.collections.asr.models.ctc_bpe_models.EncDecCTCModelBPE",
+        ].contains(config["target"] as? String ?? "") ? "parakeet" : nil
     }
 }

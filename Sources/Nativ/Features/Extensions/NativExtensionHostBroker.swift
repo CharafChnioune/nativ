@@ -9,7 +9,6 @@ private enum NativExtensionHostBrokerError: LocalizedError {
     case unsupportedOperation(NativExtensionHostOperation)
     case unavailableConfiguration
     case serverNotRunning
-    case speechModelUnavailable
     case invalidStorageKey
     case insertionFailed
 
@@ -27,8 +26,6 @@ private enum NativExtensionHostBrokerError: LocalizedError {
             "Amsi Nativ’s model configuration is unavailable."
         case .serverNotRunning:
             "The Amsi Nativ server is not running."
-        case .speechModelUnavailable:
-            "No compatible speech-to-text model is installed."
         case .invalidStorageKey:
             "The extension storage key is invalid."
         case .insertionFailed:
@@ -165,13 +162,13 @@ final class NativExtensionHostBroker:
                         additional: configuration.additionalModelSearchPaths
                     )
                 )
-                guard let resolvedModelID = LocalModelDiscovery.speechToTextModelID(
+                modelID = LocalModelDiscovery.speechToTextModelID(
                     in: models,
                     selectedModelID: configuration.selectedModelID
-                ) else {
-                    throw NativExtensionHostBrokerError.speechModelUnavailable
-                }
-                modelID = resolvedModelID
+                )
+                try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(
+                    modelID, cachePath: configuration.modelSearchPath
+                )
             }
             let result = try await NativAudioClient(
                 baseURL: configuration.serverBaseURL,

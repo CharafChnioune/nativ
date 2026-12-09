@@ -13,6 +13,23 @@ final class ModelPrimaryTaskResolverTests: XCTestCase {
         }
     }
 
+    func testNeMoParakeetWithoutModelTypeIsSpeechToText() {
+        for target in [
+            "nemo.collections.asr.models.rnnt_bpe_models.EncDecRNNTBPEModel",
+            "nemo.collections.asr.models.hybrid_rnnt_ctc_bpe_models.EncDecHybridRNNTCTCBPEModel",
+            "nemo.collections.asr.models.ctc_bpe_models.EncDecCTCModelBPE",
+        ] {
+            let task = ModelPrimaryTaskResolver.resolve(
+                model: "mlx-community/parakeet-tdt-0.6b-v3", config: ["target": target]
+            )
+            XCTAssertEqual(task, .speechToText, target)
+        }
+        XCTAssertEqual(ModelPrimaryTaskResolver.resolve(
+            model: "nvidia/diar", config: ["target": "nemo.collections.asr.models.SortformerEncLabelModel"]
+        ), .unknown)
+        XCTAssertEqual(ModelPrimaryTaskResolver.resolve(model: "org/model", config: [:]), .unknown)
+    }
+
     func testHiggsAudioIsTextToSpeechDespiteQwenBackbone() {
         let task = resolve(
             model: "bosonai/higgs-audio-v3-tts-4b",
