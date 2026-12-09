@@ -600,8 +600,10 @@ final class LiveTranslationCoordinator: ObservableObject {
                 // Muting or interrupting may cancel an in-flight conversion. Keep consuming captions.
                 guard !outputOperations.isCurrent(outputToken) || runID != id || Task.isCancelled else { throw CancellationError() }
             }
-        case .turnCompleted:
+        case .turnCompleted, .turnWithoutSpeech:
             // Keep only completed text in memory. Provider source text stays absent when unavailable.
+            // Fork: a turn without speech has no transcript line, but it must end the speaker pause that its commit
+            // began, or the microphone stays off (installed app, 2026-12-09).
             if let turnID = event.turnID, let turn = snapshot.transcript.turns.first(where: { $0.turnID == turnID }),
                !turns.contains(where: { $0.turnID == turnID }) {
                 turns.append(turn)
@@ -613,9 +615,6 @@ final class LiveTranslationCoordinator: ObservableObject {
             }
             isGenerating = snapshot.activity.generating
             scheduleSpeakerResume()
-        case .turnWithoutSpeech:
-            // Nothing was played, so the microphone never paused: it keeps listening.
-            isGenerating = snapshot.activity.generating
         case .state:
             isGenerating = snapshot.activity.generating
             if snapshot.state == .paused {
