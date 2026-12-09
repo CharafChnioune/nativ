@@ -43,6 +43,8 @@ automatic silence detection; use the record shortcut to finish in that case.
 The setting is off by default and independent of the keyboard's hands-free mode. While listening,
 it keeps the selected microphone active. A running Nativ server is required; your selected
 dictation model is used, or Parakeet TDT v3 when none is chosen. Speech is processed locally.
+The wake word does not download Parakeet: a confirmation has 30 seconds, so until the model is
+installed it asks you to install one. Dictating once, or a recording, downloads it.
 
 **Listening mode** defaults to **Automatic power saving**. On battery, listening pauses after
 five minutes without keyboard, mouse, or dictation activity, or one minute in Low Power Mode.

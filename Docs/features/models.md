@@ -185,4 +185,10 @@ draft block-size changes still require a server restart.
 A draft model can accelerate a larger target model. Enable `speculativeDecodingEnabled` and set
 `draftModelID`; the draft must be capability-compatible with the target. Draft kind and block
 size are configurable (`draftKind`, `draftBlockSize`). Only `drafter`-eligible models are offered
-as drafts, and a mismatched hidden size is flagged as an incompatible target.
+as drafts, and a mismatched hidden size is flagged as an incompatible target. Drafters pair by
+model name without conversion and uncensoring labels ("abliterated", "heretic", "uncensored",
+"Huihui"), so `z-lab/Qwen3.8-27B-DFlash2` pairs with `Huihui-Qwen3.8-27B-abliterated`.
+
+Measured on an M3 Max with that pair at temperature 0, in tokens per second without and with
+DFlash2: Dutch prose 12.2 and 12.7, English 12.1 and 22.2, code 12.2 and 32.2, a tool call 10.9
+and 22.0, a question about an image 12.2 and 18.5. The drafter adds 3.85 GB.
