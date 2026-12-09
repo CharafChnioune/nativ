@@ -14,13 +14,13 @@ struct GenerationComposer: View {
                 Menu {
                     ForEach(viewModel.library.profiles) { profile in
                         Button { viewModel.selectProfile(profile.id) } label: {
-                            Text("\(profile.displayName) · \(profile.deploymentLabel) · \(profile.readinessLabel)")
+                            Text("\(profile.localizedName) · \(profile.deploymentLabel) · \(profile.readinessLabel)")
                         }
                     }
                     Divider()
                     Button("Manage providers and runtimes…", action: onSetup)
                 } label: {
-                    Text(viewModel.profile?.displayName ?? String(localized: "Choose a model")).lineLimit(1)
+                    Text(viewModel.profile?.localizedName ?? String(localized: "Choose a model")).lineLimit(1)
                 }
                 Spacer()
                 if let profile = viewModel.profile { Text(profile.deploymentLabel).font(.caption).foregroundStyle(.secondary) }

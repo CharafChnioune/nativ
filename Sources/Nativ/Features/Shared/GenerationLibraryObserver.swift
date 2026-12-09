@@ -270,6 +270,6 @@ final class GenerationLibraryObserver: ObservableObject {
                 : String(localized: "No model is ready yet. Set one up to install or enable it.")
         }
         guard profile.readiness != "ready" else { return nil }
-        return String(localized: "\(profile.displayName) is not ready: \(profile.localizedUnavailableReason ?? profile.readinessLabel)")
+        return String(localized: "\(profile.localizedName) is not ready: \(profile.localizedUnavailableReason ?? profile.readinessLabel)")
     }
 }

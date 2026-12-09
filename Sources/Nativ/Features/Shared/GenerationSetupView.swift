@@ -63,7 +63,7 @@ struct GenerationSetupView: View {
             .fixedSize(horizontal: false, vertical: true)
             Picker("Profile", selection: $selectedID) {
                 Text("Choose a profile").tag("")
-                ForEach(library.profiles) { profile in Text("\(profile.displayName) · \(profile.deploymentLabel)" + recommendationNote(profile)).tag(profile.id) }
+                ForEach(library.profiles) { profile in Text("\(profile.localizedName) · \(profile.deploymentLabel)" + recommendationNote(profile)).tag(profile.id) }
             }
             .disabled(library.profiles.isEmpty)
             if library.modality == .video, let attribution = recommendations.attribution {
