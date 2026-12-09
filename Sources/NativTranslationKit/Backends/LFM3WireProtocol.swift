@@ -67,9 +67,15 @@ struct LFMWireMessage: Decodable, Sendable {
   struct Session: Decodable, Sendable { let audio: Audio? }
   struct Item: Decodable, Sendable { let type: String }
   struct Response: Decodable, Sendable {
+    struct StatusDetails: Decodable, Sendable { let reason: String? }
     let id: String
     let status: String?
     let output: [Item]?
+    let statusDetails: StatusDetails?
+    enum CodingKeys: String, CodingKey {
+      case id, status, output
+      case statusDetails = "status_details"
+    }
   }
   let type: String
   let session: Session?

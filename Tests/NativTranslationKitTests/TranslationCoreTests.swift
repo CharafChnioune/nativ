@@ -463,6 +463,26 @@ actor StartingBackend: TranslationBackend {
   await #expect(throws: TranslationFailure.self) { try await core.retryLastTurn() }
 }
 
+@Test func turnWithoutSpeechLeavesNoTranscriptLineOrReplayAndKeepsListening() async throws {
+  let backend = ControlledBackend()
+  let core = TranslationSession(backend: backend)
+  _ = try await core.prepare(configuration: configuration())
+  let events = try await core.start()
+  defer { withExtendedLifetime(events) {} }
+  let s = await core.snapshot()
+  let turn = TranslationTurnID()
+  try await core.accept(frame: frame(s, turn: turn))
+  try await core.commit(turnID: turn)
+  await backend.emit(
+    .init(sessionID: s.sessionID, turnID: turn, generation: s.generation, payload: .turnWithoutSpeech))
+  #expect(await waitForCoreMilestone { await core.snapshot().activeTurnID == nil })
+  let after = await core.snapshot()
+  #expect(after.transcript.turns.isEmpty)
+  #expect(!after.canReplay && !after.activity.generating)
+  #expect(after.state == .running && after.lastFailure == nil)
+  await core.stop()
+}
+
 actor SendingBackend: TranslationBackend {
   var sending = false
   var sendContinuation: CheckedContinuation<Void, Error>?

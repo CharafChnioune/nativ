@@ -7,12 +7,17 @@ The tests need the packaged runtime (mlx, starlette, httpx) and are skipped unde
 import asyncio
 import base64
 import json
+import shutil
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "PythonDistribution/Overlay"))
 try:
@@ -36,7 +41,10 @@ class FakeEngine:
     """Answers as the model does: pieces of text, speech samples, then whether the answer was whole."""
 
     def __init__(self):
-        self.calls = []
+        self.calls, self.speech = [], True
+
+    def hears(self, clip):
+        return self.speech
 
     def respond(self, instructions, clip, speak, limit, stop):
         self.calls.append(("respond", instructions, len(clip), speak, limit))
@@ -202,6 +210,17 @@ class SpeechHelperProtocolTests(unittest.TestCase):
             events = self.turn(socket, max_output_tokens=1)
         self.assertEqual(events[-1]["response"]["status"], "incomplete")
 
+    def test_an_utterance_without_speech_never_reaches_the_model(self):
+        self.engine.speech = False
+        with self.connect() as socket:
+            socket.receive_json()
+            events = self.turn(socket, output_modalities=["text", "audio"])
+        self.assertEqual([event["type"] for event in events], ["response.created", "response.done"])
+        self.assertEqual(events[-1]["response"], {
+            "id": events[0]["response"]["id"], "status": "completed",
+            "status_details": {"type": "completed", "reason": "no_speech"}})
+        self.assertEqual(self.engine.calls, [])
+
     def test_a_wrong_event_gets_an_error_and_the_socket_stays_usable(self):
         def refused(socket, event, kind="invalid_request_error"):
             socket.send_text(event if isinstance(event, str) else json.dumps(event))
@@ -257,6 +276,32 @@ class SpeechHelperProtocolTests(unittest.TestCase):
 
         asyncio.run(take_one())
         self.assertTrue(stopped.wait(5))
+
+
+@unittest.skipUnless(AVAILABLE and shutil.which("say"), "Requires the packaged MLX runtime and macOS speech")
+class SpeechCheckTests(unittest.TestCase):
+    """The bundled Silero model, as the helper loads it: a short quiet word passes, room sounds do not."""
+
+    def test_a_quiet_word_is_speech_and_noise_or_clicks_are_not(self):
+        from mlx_audio.vad import load
+
+        engine = SimpleNamespace(vad=load(helper.VAD))
+        hears = lambda clip: helper.Engine.hears(engine, clip.astype(np.float32))  # noqa: E731
+        rng = np.random.default_rng(1)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "word.wav"
+            subprocess.run(["say", "-o", str(path), "--data-format=LEI16@16000", "ja"], check=True)
+            with wave.open(str(path)) as file:
+                word = np.frombuffer(file.readframes(file.getnframes()), "<i2") / 32768
+        word *= 0.01 / np.sqrt(np.mean(word ** 2))  # -40 dBFS
+        noise = rng.standard_normal(2 * helper.INPUT_RATE) * 0.02  # -34 dBFS
+        clicks = np.zeros(2 * helper.INPUT_RATE)
+        clicks[::4000] = 0.5  # a key every quarter second
+        self.assertTrue(hears(np.concatenate([np.zeros(3200), word, np.zeros(6400)])))
+        self.assertFalse(hears(np.zeros(helper.INPUT_RATE)))
+        self.assertFalse(hears(noise))
+        self.assertFalse(hears(clicks))
+        self.assertFalse(hears(np.zeros(0)))
 
 
 @unittest.skipUnless(AVAILABLE, "Requires the packaged MLX runtime")

@@ -588,20 +588,23 @@ public actor TranslationSession {
             .init(
               sessionID: event.sessionID, turnID: event.turnID,
               generation: event.generation, payload: .audio(admitted)))
-        case .turnCompleted:
+        case .turnCompleted, .turnWithoutSpeech:
           guard let completed = active, completed.committed else {
             throw TranslationFailure(
               code: .invalidEvent,
               message: "Runtime completed an uncommitted source turn.")
           }
-          history.append(
-            .init(
-              turnID: id,
-              sourceText: capabilities?.sourceTranscriptAvailable == true
-                ? completed.source.text : nil,
-              translatedText: completed.target.text,
-              incomplete: false))
-          retain(completed, purpose: .completedReplay)
+          // A turn without speech leaves the last real turn as the one to replay.
+          if event.payload == .turnCompleted {
+            history.append(
+              .init(
+                turnID: id,
+                sourceText: capabilities?.sourceTranscriptAvailable == true
+                  ? completed.source.text : nil,
+                translatedText: completed.target.text,
+                incomplete: false))
+            retain(completed, purpose: .completedReplay)
+          }
           active = nil
           activity.generating = false
           emit(event)

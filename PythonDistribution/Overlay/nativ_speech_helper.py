@@ -6,7 +6,8 @@ The app starts one helper per translation session and stops it afterwards. The b
 NATIV_SPEECH_KEY. When the model is loaded and warm, "listening on http://127.0.0.1:<port>" goes to stderr.
 
 Routes: GET /health; WebSocket /v1/realtime, one utterance per socket, speech in and translated text (and
-speech, when asked) out; POST /tts, text in and float32 PCM out. Nothing is logged or stored.
+speech, when asked) out, or a "no_speech" answer when Silero VAD hears no speech in it; POST /tts, text in and
+float32 PCM out. Nothing is logged or stored.
 """
 import argparse
 import asyncio
@@ -21,6 +22,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import mlx.core as mx
 import numpy as np
@@ -36,6 +38,7 @@ MAX_SLOTS = 512  # text tokens plus speech frames in one answer; 512 speech fram
 LEAD = 0.5  # seconds of speech the helper may be ahead of the listener
 SEED = 42  # the same seed every turn keeps a voice the same from one sentence to the next
 VOICES = ("female", "male")
+VAD = Path(__file__).with_name("nativ_speech_vad")  # Silero VAD for mlx-audio, 2 MB; its README says where from
 # The language names the model's speech prompt was trained with, by the code the app sends.
 SPEECH_LANGUAGES = {
     "ar": "Arabic", "da": "Danish", "de": "German", "el": "Greek", "en": "American English",
@@ -103,8 +106,10 @@ class Engine:
     """The model. Every method runs on the one worker thread, so all MLX work stays on a single thread."""
 
     def __init__(self, folder):
+        from mlx_audio.vad import load as load_vad
         from mlx_vlm.utils import load
 
+        self.vad = load_vad(VAD)
         self.model, self.processor = load(folder, lazy=False, trust_remote_code=False)
         self.codec = self.model.codec()  # a model without its speech codec fails here, not mid-sentence
         self.tokenizer = self.processor.tokenizer
@@ -113,8 +118,18 @@ class Engine:
         self.stops = {*np.atleast_1d(config.eos_token_id).tolist(), config.text_end_token_id}
         # The first run compiles the GPU kernels: pay for that here and not in the first sentence.
         idle = threading.Event()
+        self.hears(np.zeros(INPUT_RATE // 2, np.float32))
         list(self.respond("", np.zeros(INPUT_RATE // 2, np.float32), True, 8, idle))
         list(self.speak("OK.", "en", "female", 4, SEED, idle))
+
+    def hears(self, clip):
+        """Whether an utterance holds speech: one 32 ms window at Silero's own threshold is enough.
+
+        The app's WebRTC detector also opens turns on room sounds, and the model made up a sentence for each
+        (2026-12-09). Measured: noise, hum, clicks and knocks stay at 0.10 or below; short words at -40 dBFS
+        and louder, and every sentence, pass.
+        """
+        return clip.size > 0 and float(mx.max(self.vad.predict_proba(clip, sample_rate=INPUT_RATE))) >= 0.5
 
     def _prompt(self, messages, clip=None):
         text = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
@@ -293,6 +308,11 @@ def create_app(engine, worker, key):
                     instructions, pace = session["instructions"], Pace()
                     await websocket.send_json(
                         {"type": "response.created", "response": {"id": response, "status": "in_progress"}})
+                    if not await asyncio.wrap_future(worker.submit(engine.hears, clip)):
+                        await websocket.send_json({"type": "response.done", "response": {
+                            "id": response, "status": "completed",
+                            "status_details": {"type": "completed", "reason": "no_speech"}}})
+                        continue
                     try:
                         async for what, value in stream(
                             worker, lambda stop: engine.respond(instructions, clip, speak, limit, stop)
