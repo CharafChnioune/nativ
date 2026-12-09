@@ -108,7 +108,7 @@ final class ChatResponseSpeechTests: XCTestCase {
         let playback = TestSpeechPlayback(onPlay: { played.fulfill() })
         var receivedText: String?
         var receivedSettings: NativSettings?
-        let speech = ChatResponseSpeech(synthesize: { text, settings in
+        let speech = ChatResponseSpeech(synthesize: { text, _, settings in
             receivedText = text
             receivedSettings = settings
             return Data([1, 2, 3])
@@ -137,7 +137,7 @@ final class ChatResponseSpeechTests: XCTestCase {
         var continuation: CheckedContinuation<Data, Never>?
         var playbackCount = 0
         var synthesisCount = 0
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             synthesisCount += 1
             if synthesisCount > 1 { return Data([2]) }
             let data = await withCheckedContinuation { continuation = $0; started.fulfill() }
@@ -170,7 +170,7 @@ final class ChatResponseSpeechTests: XCTestCase {
         var firstContinuation: CheckedContinuation<Data, Never>?
         var playedData: [Data] = []
         let playback = TestSpeechPlayback(onPlay: { secondPlayed.fulfill() })
-        let speech = ChatResponseSpeech(synthesize: { text, _ in
+        let speech = ChatResponseSpeech(synthesize: { text, _, _ in
             if text == "First" {
                 let data = await withCheckedContinuation { firstContinuation = $0; firstStarted.fulfill() }
                 defer { firstReturned.fulfill() }
@@ -196,7 +196,7 @@ final class ChatResponseSpeechTests: XCTestCase {
         let secondPlayed = expectation(description: "Second played")
         let first = TestSpeechPlayback(onPlay: { firstPlayed.fulfill() })
         let second = TestSpeechPlayback(onPlay: { secondPlayed.fulfill() })
-        let speech = ChatResponseSpeech(synthesize: { text, _ in Data(text.utf8) },
+        let speech = ChatResponseSpeech(synthesize: { text, _, _ in Data(text.utf8) },
                                         makePlayback: { $0 == Data("First".utf8) ? first : second })
         speech.toggle(messageID: UUID(), text: "First", settings: settings)
         await fulfillment(of: [firstPlayed], timeout: 2)
@@ -218,7 +218,7 @@ final class ChatResponseSpeechTests: XCTestCase {
         let played = expectation(description: "Retry played")
         var attempt = 0
         let playback = TestSpeechPlayback(onPlay: { played.fulfill() })
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             attempt += 1
             if attempt == 1 {
                 defer { failed.fulfill() }
@@ -242,7 +242,7 @@ final class ChatResponseSpeechTests: XCTestCase {
     func testPlaybackRefusalSurfacesError() async {
         let attempted = expectation(description: "Playback attempted")
         let playback = TestSpeechPlayback(onPlay: { attempted.fulfill() }, canPlay: false)
-        let speech = ChatResponseSpeech(synthesize: { _, _ in Data([1]) }, makePlayback: { _ in playback })
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in Data([1]) }, makePlayback: { _ in playback })
         speech.toggle(messageID: UUID(), text: "Response", settings: settings)
         await fulfillment(of: [attempted], timeout: 2)
         XCTAssertEqual(speech.phase, .idle)
@@ -252,7 +252,7 @@ final class ChatResponseSpeechTests: XCTestCase {
 
     func testInvalidAudioSurfacesNativePlayerError() async {
         let synthesized = expectation(description: "Invalid audio returned")
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             defer { synthesized.fulfill() }
             return Data("not audio".utf8)
         })
@@ -264,7 +264,7 @@ final class ChatResponseSpeechTests: XCTestCase {
     }
 
     func testMissingModelAndEmptyResponseDoNotGenerateAudio() {
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             XCTFail("Should not request synthesis")
             return Data()
         })
@@ -278,7 +278,7 @@ final class ChatResponseSpeechTests: XCTestCase {
     func testReplayAfterCompletionAndStopReusesAudio() async {
         var synthesisCount = 0
         let playback = TestSpeechPlayback()
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             synthesisCount += 1
             return Data([1, 2, 3])
         }, makePlayback: { data in
@@ -299,7 +299,7 @@ final class ChatResponseSpeechTests: XCTestCase {
         var time = ContinuousClock.now
         var synthesisCount = 0
         let playback = TestSpeechPlayback()
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             synthesisCount += 1
             return Data([1])
         }, makePlayback: { _ in playback }, now: { time })
@@ -317,7 +317,7 @@ final class ChatResponseSpeechTests: XCTestCase {
     func testExpiredAudioIsReleasedWithoutAnotherPlaybackRequest() async {
         let released = expectation(description: "Expired audio buffer released")
         let playback = TestSpeechPlayback()
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             let buffer = UnsafeMutableRawPointer.allocate(byteCount: 1024, alignment: 1)
             buffer.initializeMemory(as: UInt8.self, repeating: 0, count: 1024)
             return Data(bytesNoCopy: buffer, count: 1024, deallocator: .custom { buffer, _ in
@@ -335,7 +335,7 @@ final class ChatResponseSpeechTests: XCTestCase {
     func testCacheSeparatesResponseTextModelServerAndCredentials() async {
         var synthesisCount = 0
         let playback = TestSpeechPlayback()
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             synthesisCount += 1
             return Data([1])
         }, makePlayback: { _ in playback })
@@ -366,7 +366,7 @@ final class ChatResponseSpeechTests: XCTestCase {
     func testCacheEvictsLeastRecentlyPlayedAudioToStayWithinByteLimit() async {
         var synthesisCount = 0
         let playback = TestSpeechPlayback()
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             synthesisCount += 1
             return Data([1, 2])
         }, makePlayback: { _ in playback }, cacheByteLimit: 4)
@@ -383,7 +383,7 @@ final class ChatResponseSpeechTests: XCTestCase {
     func testOversizedAudioPlaysWithoutBeingCached() async {
         var synthesisCount = 0
         let playback = TestSpeechPlayback()
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             synthesisCount += 1
             return Data([1, 2, 3])
         }, makePlayback: { _ in playback }, cacheByteLimit: 2)
@@ -397,7 +397,7 @@ final class ChatResponseSpeechTests: XCTestCase {
     func testPlaybackErrorEvictsCachedAudio() async {
         var synthesisCount = 0
         let playback = TestSpeechPlayback()
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             synthesisCount += 1
             return Data([1])
         }, makePlayback: { _ in playback })
@@ -412,7 +412,7 @@ final class ChatResponseSpeechTests: XCTestCase {
         speech.stop()
     }
 
-    func testAutomaticSpeechDownloadsPhononAndReplaysWithoutPreparingServerAgain() async {
+    func testAutomaticSpeechDownloadsTheDefaultVoiceAndReplaysWithoutPreparingServerAgain() async {
         let playback = TestSpeechPlayback()
         var steps: [String] = []
         var speech: ChatResponseSpeech!
@@ -423,7 +423,7 @@ final class ChatResponseSpeechTests: XCTestCase {
                 return .init(id: ChatSpeechPreparation.defaultModelID, isInstalled: false)
             },
             downloadModel: { selected, settings in
-                XCTAssertEqual(selected.id, "nativ-community/phonon")
+                XCTAssertEqual(selected.id, "mlx-community/chatterbox-fp16")
                 XCTAssertEqual(settings.textToSpeechModelID, selected.id)
                 XCTAssertEqual(speech.phase, .downloading)
                 speech.updateDownloadProgress(0.5)
@@ -435,8 +435,8 @@ final class ChatResponseSpeechTests: XCTestCase {
                 steps.append("server")
             }
         )
-        speech = ChatResponseSpeech(synthesize: { _, settings in
-            XCTAssertEqual(settings.textToSpeechModelID, "nativ-community/phonon")
+        speech = ChatResponseSpeech(synthesize: { _, _, settings in
+            XCTAssertEqual(settings.textToSpeechModelID, "mlx-community/chatterbox-fp16")
             steps.append("synthesize")
             return Data([1])
         }, makePlayback: { _ in steps.append("play"); return playback })
@@ -459,7 +459,7 @@ final class ChatResponseSpeechTests: XCTestCase {
             downloadModel: { _, _ in XCTFail("Installed voices should not download") },
             prepareServer: { _ in }
         )
-        let speech = ChatResponseSpeech(synthesize: { _, settings in
+        let speech = ChatResponseSpeech(synthesize: { _, _, settings in
             XCTAssertEqual(settings.textToSpeechModelID, "local-owner/installed-tts")
             return Data([1])
         }, makePlayback: { _ in playback })
@@ -479,7 +479,7 @@ final class ChatResponseSpeechTests: XCTestCase {
             },
             prepareServer: { _ in XCTFail("Cancelled requests must not start a server") }
         )
-        let speech = ChatResponseSpeech(synthesize: { _, _ in
+        let speech = ChatResponseSpeech(synthesize: { _, _, _ in
             XCTFail("Cancelled download must not generate speech")
             return Data()
         })
@@ -515,7 +515,7 @@ final class ChatResponseSpeechTests: XCTestCase {
                     }
                 }
             )
-            let speech = ChatResponseSpeech(synthesize: { _, _ in
+            let speech = ChatResponseSpeech(synthesize: { _, _, _ in
                 XCTAssertFalse(shouldFail)
                 return Data([1])
             }, makePlayback: { _ in playback })
@@ -546,7 +546,7 @@ final class ChatResponseSpeechTests: XCTestCase {
             },
             prepareServer: { _ in }
         )
-        let speech = ChatResponseSpeech(synthesize: { _, settings in
+        let speech = ChatResponseSpeech(synthesize: { _, _, settings in
             XCTAssertTrue(didDownload)
             XCTAssertEqual(settings.textToSpeechModelID, ChatSpeechPreparation.defaultModelID)
             return Data([1])
@@ -572,7 +572,7 @@ final class ChatResponseSpeechTests: XCTestCase {
         }
     }
 
-    func testAutomaticModelSelectionPrefersInstalledChoiceAndOnlyFallsBackWithoutTTS() {
+    func testAutomaticModelSelectionPrefersInstalledChoiceOtherwiseTheDefaultVoice() {
         func local(_ id: String, capabilities: Set<LocalModelCapability>) -> LocalModel {
             LocalModel(
                 repoID: id, snapshotURL: nil, modifiedAt: nil, sizeBytes: nil,
@@ -583,18 +583,19 @@ final class ChatResponseSpeechTests: XCTestCase {
         let first = local("a/voice", capabilities: [.textToSpeech])
         let preferred = local("z/voice", capabilities: [.textToSpeech])
         let language = local("a/chat", capabilities: [.text])
+        let chatterbox = local("mlx-community/chatterbox-fp16", capabilities: [.textToSpeech])
         XCTAssertEqual(
             ChatSpeechPreparation.selectModel(preferredModelID: preferred.repoID, installedModels: [first, preferred, language]),
             .init(id: preferred.repoID, isInstalled: true)
         )
-        for preference in [nil, "removed/voice"] {
+        for preference in [nil, "removed/voice", "a/chat"] {
             XCTAssertEqual(
                 ChatSpeechPreparation.selectModel(preferredModelID: preference, installedModels: [preferred, language, first]),
-                .init(id: first.repoID, isInstalled: true)
+                .init(id: "mlx-community/chatterbox-fp16", isInstalled: false)
             )
             XCTAssertEqual(
-                ChatSpeechPreparation.selectModel(preferredModelID: preference, installedModels: [language]),
-                .init(id: "nativ-community/phonon", isInstalled: false)
+                ChatSpeechPreparation.selectModel(preferredModelID: preference, installedModels: [first, chatterbox]),
+                .init(id: "mlx-community/chatterbox-fp16", isInstalled: true)
             )
         }
     }
@@ -615,7 +616,103 @@ final class ChatResponseSpeechTests: XCTestCase {
     func testChatterboxGetsTheLanguageOfTheText() {
         XCTAssertEqual(ChatResponseSpeech.language(of: "Morgen gaan we met de trein naar Amsterdam en daarna naar huis.", model: "mlx-community/chatterbox-fp16"), "nl")
         XCTAssertEqual(ChatResponseSpeech.language(of: "Tomorrow we take the train to Amsterdam and then go home.", model: "mlx-community/chatterbox-fp16"), "en")
+        XCTAssertEqual(ChatResponseSpeech.language(of: "I morgen tar vi toget til Oslo, og etterpå skal vi spise middag hjemme hos bestemor.", model: "mlx-community/chatterbox-fp16"), "no")
+        XCTAssertEqual(ChatResponseSpeech.language(of: "明天我们坐火车去北京，然后回家吃晚饭。", model: "mlx-community/chatterbox-fp16"), "zh")
         XCTAssertNil(ChatResponseSpeech.language(of: "Morgen gaan we naar Amsterdam.", model: "mlx-community/Kokoro-82M-bf16"))
+    }
+
+    private let sentence = "Morgen gaan we samen naar de markt toe. "
+    /// Twenty different sentences of 38 characters: identical pieces would share one cached clip.
+    private var longText: String { (1...20).map { String(format: "Morgen gaan we naar de markt, dag %02d. ", $0) }.joined() }
+
+    func testLongTextIsCutAtSentencesIntoGrowingPieces() {
+        let text = String(repeating: sentence, count: 20)
+        let pieces = ChatResponseSpeech.chunks(of: text, language: "nl")
+        XCTAssertEqual(pieces.map { $0.filter { $0 == "." }.count }, [2, 4, 7, 7])
+        XCTAssertEqual(pieces.joined(separator: " "), text.trimmingCharacters(in: .whitespaces))
+        let japanese = ChatResponseSpeech.chunks(of: String(repeating: "今日は晴れです。", count: 30), language: "ja")
+        XCTAssertEqual(japanese.map { $0.filter { $0 == "。" }.count }, [3, 6, 12, 9])
+        XCTAssertEqual(ChatResponseSpeech.chunks(of: "* * *", language: "en"), [])
+        XCTAssertEqual(ChatResponseSpeech.chunks(of: "2026.", language: "nl"), ["2026."])
+    }
+
+    func testLongResponsePlaysPiecesInOrderWhileTheNextIsSynthesized() async {
+        var synthesized: [String] = []
+        var played: [Data] = []
+        var waiting: CheckedContinuation<Void, Never>?
+        let secondStarted = expectation(description: "Second piece requested while the first plays")
+        let playback = TestSpeechPlayback()
+        let speech = ChatResponseSpeech(synthesize: { text, language, _ in
+            XCTAssertEqual(language, "nl")
+            synthesized.append(text)
+            if synthesized.count == 2 {
+                secondStarted.fulfill()
+                await withCheckedContinuation { waiting = $0 }
+            }
+            return Data(text.utf8)
+        }, makePlayback: { data in played.append(data); return playback })
+        var chatterbox = settings
+        chatterbox.textToSpeechModelID = "mlx-community/chatterbox-fp16"
+        speech.toggle(messageID: UUID(), text: longText, settings: chatterbox)
+        await fulfillment(of: [secondStarted], timeout: 2)
+        XCTAssertEqual(played.count, 1)
+        XCTAssertEqual(speech.phase, .playing)
+        playback.onFinish?(nil)
+        XCTAssertEqual(speech.phase, .generating, "The first piece ended before the second was ready")
+        XCTAssertNotNil(speech.messageID)
+        for piece in 2...4 {
+            let started = expectation(description: "Piece \(piece) played")
+            playback.onPlay = { started.fulfill() }
+            if piece == 2 { waiting?.resume() } else { playback.onFinish?(nil) }
+            await fulfillment(of: [started], timeout: 2)
+        }
+        playback.onFinish?(nil)
+        XCTAssertEqual(synthesized.count, 4)
+        XCTAssertEqual(played.map { String(decoding: $0, as: UTF8.self) }, synthesized)
+        XCTAssertNil(speech.messageID)
+        XCTAssertEqual(speech.phase, .idle)
+    }
+
+    func testStoppingMidwayPlaysNoFurtherPiecesAndReplayUsesTheCache() async {
+        let allSynthesized = expectation(description: "All pieces synthesized")
+        var synthesized = 0
+        var plays = 0
+        let playback = TestSpeechPlayback()
+        let speech = ChatResponseSpeech(synthesize: { text, _, _ in
+            synthesized += 1
+            if synthesized == 4 { allSynthesized.fulfill() }
+            return Data(text.utf8)
+        }, makePlayback: { _ in plays += 1; return playback })
+        let id = UUID()
+        let text = longText
+        speech.toggle(messageID: id, text: text, settings: settings)
+        await fulfillment(of: [allSynthesized], timeout: 2)
+        let finishFirst = playback.onFinish
+        speech.toggle(messageID: id, text: text, settings: settings)
+        finishFirst?(nil)
+        XCTAssertEqual(plays, 1)
+        XCTAssertEqual(playback.stopCount, 1)
+        XCTAssertEqual(speech.phase, .idle)
+        XCTAssertNil(speech.messageID)
+        await playResponse(speech, playback: playback, id: id, text: text)
+        XCTAssertEqual(synthesized, 4)
+        speech.stop()
+    }
+
+    func testMarkdownIsReadAsProseWithoutCode() async {
+        var received: [String] = []
+        let playback = TestSpeechPlayback()
+        let speech = ChatResponseSpeech(synthesize: { text, _, _ in
+            received.append(text)
+            return Data([1])
+        }, makePlayback: { _ in playback })
+        let markdown = "## Boodschappen\n\n- **Brood** en `melk`\n\n```swift\nlet x = 1\n```\n\nZie [de lijst](https://example.com)."
+        await playResponse(speech, playback: playback, id: UUID(), text: markdown)
+        XCTAssertEqual(received.count, 1)
+        XCTAssertTrue(received[0].contains("Brood en melk"), received[0])
+        XCTAssertFalse(received[0].contains { "#*`[]()".contains($0) }, received[0])
+        XCTAssertFalse(received[0].contains("let x") || received[0].contains("example.com"), received[0])
+        speech.stop()
     }
 }
 

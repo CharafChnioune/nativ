@@ -4,7 +4,9 @@ import NativServerKit
 /// Resolves read-aloud independently of the server's model preload selections.
 @MainActor
 struct ChatSpeechPreparation {
-    static let defaultModelID = "nativ-community/phonon"
+    /// Multilingual Chatterbox with its built-in voice; it loads its speech tokenizer from a second repository.
+    static let defaultModelID = "mlx-community/chatterbox-fp16"
+    static let defaultModelTokenizerID = "mlx-community/S3TokenizerV2"
 
     struct Model: Equatable {
         let id: String
@@ -15,11 +17,11 @@ struct ChatSpeechPreparation {
     var downloadModel: (Model, NativSettings) async throws -> Void
     var prepareServer: (NativSettings) async throws -> Void
 
+    /// The chosen voice when it is installed, otherwise the default, which the app downloads on first use.
     static func selectModel(preferredModelID: String?, installedModels: [LocalModel]) -> Model {
-        let speechModels = installedModels.filter { $0.capabilities.contains(.textToSpeech) }
-        let selected = speechModels.first { $0.repoID == preferredModelID }
-            ?? speechModels.sorted { $0.repoID < $1.repoID }.first
-        return Model(id: selected?.repoID ?? defaultModelID, isInstalled: selected != nil)
+        let speechModels = installedModels.filter { $0.capabilities.contains(.textToSpeech) }.map(\.repoID)
+        let id = preferredModelID.flatMap { speechModels.contains($0) ? $0 : nil } ?? defaultModelID
+        return Model(id: id, isInstalled: speechModels.contains(id))
     }
 
     static func resolveModel(for settings: NativSettings) async throws -> Model {
@@ -38,13 +40,15 @@ struct ChatSpeechPreparation {
         Self(
             resolveModel: resolveModel(for:),
             downloadModel: { model, settings in
-                try await HuggingFaceDownloadManager.shared.downloadIfNeeded(
-                    repoID: model.id,
-                    sizeBytes: nil,
-                    cachePath: settings.modelSearchPath,
-                    volumeIdentifier: settings.externalModelCache?.volumeIdentifier,
-                    token: appModel.effectiveHuggingFaceToken
-                )
+                for repoID in model.id == defaultModelID ? [model.id, defaultModelTokenizerID] : [model.id] {
+                    try await HuggingFaceDownloadManager.shared.downloadIfNeeded(
+                        repoID: repoID,
+                        sizeBytes: nil,
+                        cachePath: settings.modelSearchPath,
+                        volumeIdentifier: settings.externalModelCache?.volumeIdentifier,
+                        token: appModel.effectiveHuggingFaceToken
+                    )
+                }
             },
             prepareServer: { settings in
                 try Task.checkCancellation()
