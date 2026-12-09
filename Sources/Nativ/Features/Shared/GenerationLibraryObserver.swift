@@ -123,7 +123,11 @@ final class GenerationLibraryObserver: ObservableObject {
             var observedAssets: [String: GenerationAsset] = [:]
             for job in jobs {
                 guard let id = job.assetID else { continue }
-                if let asset = try? await client.asset(id: id), epoch == token, asset.storeID == storeID { observedAssets[id] = asset }
+                let fetched: GenerationAsset?
+                do { fetched = try await client.asset(id: id) }
+                catch let error as GenerationAPIError where error.code == "asset_not_found" { continue }  // emptied from Trash
+                catch { fetched = nil }
+                if let asset = fetched, epoch == token, asset.storeID == storeID { observedAssets[id] = asset }
                 else if let cached = assets[id] { observedAssets[id] = cached }
             }
             guard epoch == token else { return }

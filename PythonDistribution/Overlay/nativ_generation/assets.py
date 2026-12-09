@@ -13,6 +13,7 @@ from .contracts import GenerationError
 from .repository import encode, identifier, fingerprint, TERMINAL
 
 LIMITS={'music':1024**3,'video':2*1024**3}
+TRASH_SECONDS=30*86400
 
 def digest_file(path):
     digest=hashlib.sha256()
@@ -172,13 +173,26 @@ class AssetStore:
         with self.repo.transaction():
             asset=self.repo.asset(aid)
             if self.repo.usages(aid)['items']: raise GenerationError('asset_in_use','Unlink this asset from every session, chat and artifact before moving it to Trash.',status=409)
-            # Files remain at an immutable address. The DB transaction is the trash journal.
-            self.repo.connection.execute('UPDATE assets SET trashed=1,revision=revision+1 WHERE id=? AND trashed=0',(aid,))
+            # Files remain at an immutable address. The DB transaction is the trash journal; `trashed` holds the time.
+            self.repo.connection.execute('UPDATE assets SET trashed=?,revision=revision+1 WHERE id=? AND trashed=0',(self.repo._now(),aid))
             return self.repo.asset(aid)
     def restore(self,aid):
         with self.repo.transaction():
-            self.repo.asset(aid); self.repo.connection.execute('UPDATE assets SET trashed=0,revision=revision+1 WHERE id=? AND trashed=1',(aid,))
+            self.repo.asset(aid); self.repo.connection.execute('UPDATE assets SET trashed=0,revision=revision+1 WHERE id=? AND trashed!=0',(aid,))
             return self.repo.asset(aid)
+    def purge_trash(self):
+        now=self.repo._now()
+        with self.repo.transaction():
+            # Trashed before the time was kept (stored as 1): the full period starts now.
+            self.repo.connection.execute('UPDATE assets SET trashed=? WHERE trashed=1',(now,))
+            rows=self.repo.connection.execute('SELECT id,relative_path FROM assets WHERE trashed!=0 AND trashed<=?',(now-TRASH_SECONDS,)).fetchall()
+            for row in rows:
+                self.repo.connection.execute('DELETE FROM asset_references WHERE asset_id=?',(row['id'],))
+                self.repo.connection.execute('DELETE FROM assets WHERE id=?',(row['id'],))
+        for row in rows:
+            for relative in (row['relative_path'],'derivatives/'+row['id']+'-poster.jpg'):
+                try: self.confined(relative).unlink(missing_ok=True)
+                except GenerationError: pass  # never follow a link out of the library
     def import_input(self,stream,mime=None):
         from nativ_video.inputs import import_original
         iid=identifier(); path=self.root/'inputs'/iid

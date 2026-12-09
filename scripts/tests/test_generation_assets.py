@@ -23,6 +23,25 @@ class GenerationAssetTests(unittest.TestCase):
         with self.assertRaises(GenerationError): self.store.trash(a['asset_id'])
         self.repo.delete_reference(a['asset_id'],'session:'+self.job['session_id'],1)
         self.assertTrue(self.store.trash(a['asset_id'])['trashed']); self.assertFalse(self.store.restore(a['asset_id'])['trashed'])
+    def test_trash_is_purged_thirty_days_after_trashing(self):
+        clock=[1000.0]; self.repo._now=lambda: clock[0]
+        aid=self.store.publish(self.job,ProviderResult(self.audio),threading.Event())['asset_id']
+        self.repo.delete_reference(aid,'session:'+self.job['session_id'],1)
+        media=self.repo.root/self.repo.asset(aid)['relative_path']; poster=self.repo.root/'derivatives'/(aid+'-poster.jpg')
+        poster.write_bytes(b'poster')
+        self.store.trash(aid); clock[0]+=30*86400-1; self.store.purge_trash()
+        self.assertTrue(self.repo.asset(aid)['trashed']); self.assertTrue(media.is_file())
+        clock[0]+=1; self.store.purge_trash()
+        with self.assertRaises(GenerationError): self.repo.asset(aid)
+        self.assertFalse(media.exists()); self.assertFalse(poster.exists())
+    def test_assets_trashed_before_the_time_was_kept_get_the_full_period(self):
+        clock=[5000.0]; self.repo._now=lambda: clock[0]
+        aid=self.store.publish(self.job,ProviderResult(self.audio),threading.Event())['asset_id']
+        self.repo.delete_reference(aid,'session:'+self.job['session_id'],1)
+        with self.repo.transaction(): self.repo.connection.execute('UPDATE assets SET trashed=1 WHERE id=?',(aid,))
+        self.store.purge_trash(); clock[0]+=30*86400-1; self.store.purge_trash()
+        self.assertTrue(self.repo.asset(aid)['trashed'])
+        self.assertFalse(self.store.restore(aid)['trashed'])
     def test_cancel_after_validation_never_publishes(self):
         self.repo.cancel(self.job['job_id'])
         with self.assertRaises(GenerationError): self.store.publish(self.job,ProviderResult(self.audio),threading.Event())
