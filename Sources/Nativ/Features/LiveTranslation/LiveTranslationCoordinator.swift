@@ -613,6 +613,9 @@ final class LiveTranslationCoordinator: ObservableObject {
             }
             isGenerating = snapshot.activity.generating
             scheduleSpeakerResume()
+        case .turnWithoutSpeech:
+            // Nothing was played, so the microphone never paused: it keeps listening.
+            isGenerating = snapshot.activity.generating
         case .state:
             isGenerating = snapshot.activity.generating
             if snapshot.state == .paused {

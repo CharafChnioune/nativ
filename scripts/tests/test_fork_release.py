@@ -156,7 +156,7 @@ class GenerationReleaseResourceTests(unittest.TestCase):
         self.site = self.runtime / "python/lib/python3.12/site-packages"
         self.site.mkdir(parents=True)
         source = SCRIPT.parent.parent / "PythonDistribution"
-        for name in ("nativ_generation", "nativ_music", "nativ_video"):
+        for name in ("nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad"):
             shutil.copytree(source / "Overlay" / name, self.site / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         for name in ("nativ_server.py", "nativ_cluster.py", "nativ_speech_helper.py"):

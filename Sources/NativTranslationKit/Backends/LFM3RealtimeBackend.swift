@@ -369,6 +369,17 @@ public actor LFM3RealtimeBackend: TranslationBackend {
       guard event.response?.status == "completed" else {
         throw lfmFailure(.incompleteTurn, "The interpreter did not complete this turn.")
       }
+      // Fork: the helper's speech check (Silero VAD) heard room sounds only, so it skipped the model.
+      if event.response?.statusDetails?.reason == "no_speech", textGuard.text.isEmpty, audioBytes == 0 {
+        let old = socket
+        socket = nil
+        await old?.close()
+        guard token == incarnation else { return true }
+        watchdog?.cancel()
+        watchdog = nil
+        try emit(.turnWithoutSpeech)
+        return true
+      }
       let text = try textGuard.finish()
       guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
         throw lfmFailure(.incompleteTurn, "The interpreter returned no translation text.")

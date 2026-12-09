@@ -319,6 +319,8 @@ public struct TranslationEvent: Equatable, Sendable {
     case translationText(TranslationTextUpdate)
     case audio(TranslationAudioChunk)
     case turnCompleted
+    /// Fork: the helper heard no speech in the turn (room sounds). It ends without text, speech or a transcript line.
+    case turnWithoutSpeech
     case state(TranslationSessionState, TranslationActivity)
     case metrics(TranslationMetric)
     case failure(TranslationFailure)

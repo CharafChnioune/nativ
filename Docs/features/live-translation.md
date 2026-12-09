@@ -94,6 +94,15 @@ runtime, [`nativ_speech_helper.py`](../../PythonDistribution/Overlay/nativ_speec
   while it is generated, three frames (0.24 s) at a time; measured bit-identical to decoding the sentence at
   once. Loading runs one short turn and one short `/tts` so the first sentence does not pay for compiling the
   GPU kernels. A turn is cancelled by closing its socket.
+- **Speech check.** Before the speech model hears a turn, the helper asks Silero VAD whether the turn holds
+  speech. Silero runs on `mlx-audio`, the founder's library. Its 2 MB MLX model (`mlx-community/silero-vad`, MIT)
+  ships with the app in
+  [`PythonDistribution/Overlay/nativ_speech_vad`](../../PythonDistribution/Overlay/nativ_speech_vad/README.md).
+  A turn without speech gets no answer: no text, no speech and no line in the transcript, and the app keeps
+  listening. One 32 ms window at Silero's own threshold (0.5) is enough.
+  - Measured with synthetic sounds and `say` words: noise from −55 to −25 dBFS, hum, key clicks, knocks and
+    claps reached 0.10 at most. Short words at −40 dBFS and louder passed, and so did every sentence.
+  - It costs about 4 ms per second of audio.
 - **Licenses.** LFM3 models use the LFM Open License v1.0, which limits commercial use. Each model page is linked
   from the Model section.
 
@@ -106,9 +115,14 @@ continue while speech plays. Playback holds up to 45 seconds of speech, enough f
 (512 output tokens); before, answers longer than 5 seconds were cut off.
 
 A turn starts after 0.2 seconds of speech; the 0.2 seconds before it are kept, so the first word is not cut off.
-A click or a cough is too short to start one. Before 9 December 2026 the first sound started a turn. The voice
-detector restarts after every spoken translation, and its first windows of room noise count as speech. So in a
-quiet room the app translated that noise, spoke a made-up sentence, and began again every few seconds.
+A click or a cough is too short to start one. The app's own voice detector (WebRTC) still calls some room sounds
+speech, so it opens a turn now and then. The [speech check](#models) drops such a turn before the model hears
+it: nothing is shown or spoken.
+
+Before 9 December 2026 every turn went to the model, and the first sound started a turn. In a quiet room the app
+translated room sounds, spoke a made-up sentence, and began again every few seconds. The 0.2 second start alone
+did not stop that in the installed app.
+
 A turn ends after 0.4 seconds of silence. Someone who speaks for longer than 12 seconds without a pause is
 translated in turns of at most 12 seconds, and the session keeps listening (fork: before 8 December 2026 the
 session paused there with "Input paused"). Other voices in the room count as speech: with a television or a

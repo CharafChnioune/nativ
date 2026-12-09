@@ -34,7 +34,7 @@ OVERLAY_SERVER = PYTHON_DISTRIBUTION_ROOT / "Overlay" / "nativ_server.py"
 OVERLAY_CLUSTER = PYTHON_DISTRIBUTION_ROOT / "Overlay" / "nativ_cluster.py"
 OVERLAY_SPEECH = PYTHON_DISTRIBUTION_ROOT / "Overlay" / "nativ_speech_helper.py"
 OVERLAY_PACKAGES = tuple(PYTHON_DISTRIBUTION_ROOT / "Overlay" / name for name in (
-    "nativ_generation", "nativ_music", "nativ_video"))
+    "nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad"))
 RUNTIME_RESOURCES = tuple(PYTHON_DISTRIBUTION_ROOT / name for name in (
     "MusicRuntimes", "VideoRuntimes", "CodecRuntime", "Patches"))
 CODEC_MANAGED_OUTPUT = REPO_ROOT / "dist" / "codec-runtime"

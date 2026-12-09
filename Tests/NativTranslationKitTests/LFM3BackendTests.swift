@@ -105,6 +105,35 @@ final class LFM3BackendTests: XCTestCase, @unchecked Sendable {
     await backend.stop()
     await consumer.value
   }
+  func testTurnWithoutSpeechEndsWithoutTextSpeechOrFailure() async throws {
+    let socket = ScriptedLFMSocket()
+    let events = CapturedLFMEvents()
+    let backend = try await setup(socket)
+    let stream = try await backend.start(sessionID: sid, generation: generation)
+    let consumer = Task { await events.consume(stream) }
+    try await backend.send(frame: frame())
+    try await backend.commit(turnID: turn)
+    await socket.push(#"{"type":"response.created","response":{"id":"r","status":"in_progress"}}"#)
+    await socket.push(
+      #"{"type":"response.done","response":{"id":"r","status":"completed","status_details":{"type":"completed","reason":"no_speech"}}}"#
+    )
+    try await Task.sleep(for: .milliseconds(30))
+    let payloads = await events.events.map(\.payload)
+    XCTAssertEqual(payloads.last, .turnWithoutSpeech)
+    XCTAssertFalse(
+      payloads.contains {
+        switch $0 {
+        case .translationText, .audio, .turnCompleted: return true
+        default: return false
+        }
+      })
+    let failure = await events.failure
+    XCTAssertNil(failure)
+    let closed = await socket.closed
+    XCTAssertTrue(closed)
+    await backend.stop()
+    await consumer.value
+  }
   func testCancelInvalidatesSocketBeforeLateOutput() async throws {
     let socket = ScriptedLFMSocket()
     let events = CapturedLFMEvents()
