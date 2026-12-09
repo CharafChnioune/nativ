@@ -6,7 +6,6 @@ import NativServerKit
 final class VoiceCaptureCoordinator {
     var transcriptionConfigurationProvider:
         (@MainActor @Sendable () -> VoiceTranscriptionConfiguration?)?
-    var onOpenSpeechModels: (() -> Void)?
 
     private let shortcutMonitor = FnControlShortcutMonitor()
     private let recorder = VoiceAudioRecorder()
@@ -360,14 +359,6 @@ final class VoiceCaptureCoordinator {
     }
 
     private func confirmWakeWord(_ audio: Data) async throws -> VoiceWakeWordTranscription {
-        if #available(macOS 27.0, *),
-           DefaultSpeechModel.isPreferred(selectedModelID: transcriptionConfigurationProvider?()?.selectedModelID) {
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("nativ-wake-\(UUID().uuidString).wav")
-            try audio.write(to: url)
-            defer { try? FileManager.default.removeItem(at: url) }
-            let result = try await ParakeetTranscriber.shared.transcribe(contentsOf: url)
-            return VoiceWakeWordTranscription(text: result.text, modelID: DefaultSpeechModel.identifier)
-        }
         guard let configuration = transcriptionConfigurationProvider?(), configuration.serverIsRunning else {
             throw VoiceWakeWordModelError.invalidModel(String(localized: "Start the Amsi Nativ server to confirm wake words."))
         }
@@ -376,9 +367,8 @@ final class VoiceCaptureCoordinator {
             additional: configuration.additionalModelSearchPaths
         ))
         try Task.checkCancellation()
-        guard let modelID = LocalModelDiscovery.speechToTextModelID(in: models, selectedModelID: configuration.selectedModelID) else {
-            throw VoiceWakeWordModelError.invalidModel(String(localized: "Install a speech-to-text model to confirm wake words."))
-        }
+        let modelID = LocalModelDiscovery.speechToTextModelID(in: models, selectedModelID: configuration.selectedModelID)
+        try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(modelID, cachePath: configuration.modelSearchPath)
         let client = NativAudioClient(baseURL: configuration.serverBaseURL, apiKey: configuration.serverAPIKey, timeout: 15)
         do {
             let result = try await client.transcribe(audioData: audio, fileName: "wake-candidate.wav", model: modelID)
@@ -479,12 +469,15 @@ final class VoiceCaptureCoordinator {
                 if let confirmation {
                     modelID = confirmation.modelID
                     result = NativAudioTranscription(text: confirmation.text)
-                } else if #available(macOS 27.0, *),
-                          DefaultSpeechModel.isPreferred(selectedModelID: wakeWordModelID ?? configuration.selectedModelID) {
-                    modelID = DefaultSpeechModel.identifier
-                    let transcript = try await ParakeetTranscriber.shared.transcribe(contentsOf: recordingURL)
-                    result = NativAudioTranscription(text: transcript.text)
                 } else {
+                    guard configuration.serverIsRunning else {
+                        self.finishOverlayTranscription(overlayTranscriptionID)
+                        self.showTranscriptionError(
+                            title: String(localized: "Amsi Nativ server is not running"),
+                            message: String(localized: "Start the Amsi Nativ server, then record again to transcribe the audio.")
+                        )
+                        return
+                    }
                     let installedModels = try await LocalModelDiscovery.scan(
                         searchPaths: LocalModelSearchPaths(
                             primary: configuration.modelSearchPath,
@@ -492,21 +485,12 @@ final class VoiceCaptureCoordinator {
                         )
                     )
                     try Task.checkCancellation()
-                    let selected = wakeWordModelID ?? LocalModelDiscovery.speechToTextModelID(
+                    modelID = wakeWordModelID ?? LocalModelDiscovery.speechToTextModelID(
                         in: installedModels, selectedModelID: configuration.selectedModelID
                     )
-                    guard let selected, configuration.serverIsRunning else {
-                        // Parakeet can cover an unavailable server model on macOS 27+.
-                        // Earlier systems require a running server and an STT model.
-                        await self.transcribeWithOnDeviceModel(
-                            recordingURL, target: target, durationSeconds: durationSeconds,
-                            overlayTranscriptionID: overlayTranscriptionID,
-                            unavailableReason: selected == nil ? .noSpeechModel : .serverStopped,
-                            wakeWord: wakeWord
-                        )
-                        return
-                    }
-                    modelID = selected
+                    try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(
+                        modelID, cachePath: configuration.modelSearchPath
+                    )
                     let client = NativAudioClient(baseURL: configuration.serverBaseURL, apiKey: configuration.serverAPIKey)
                     result = try await client.transcribe(fileURL: recordingURL, model: modelID)
                 }
@@ -579,102 +563,6 @@ final class VoiceCaptureCoordinator {
         updateWakeWordListening()
     }
 
-    /// Why the bundled server could not be used for this recording.
-    private enum ServerUnavailableReason {
-        case noSpeechModel
-        case serverStopped
-    }
-
-    /// Offline fallback when a manually selected server model is unavailable.
-    /// Uses cached Parakeet on macOS 27; older systems report the server requirement.
-    private func transcribeWithOnDeviceModel(
-        _ recordingURL: URL,
-        target: VoiceTranscriptInsertionTarget?,
-        durationSeconds: TimeInterval?,
-        overlayTranscriptionID: UUID?,
-        unavailableReason: ServerUnavailableReason,
-        wakeWord: Bool
-    ) async {
-        guard #available(macOS 27.0, *), DefaultSpeechModel.isSupported else {
-            finishOverlayTranscription(overlayTranscriptionID)
-            showServerUnavailableAlert(unavailableReason)
-            return
-        }
-
-        let transcript: String
-        let modelID = DefaultSpeechModel.identifier
-        do {
-            transcript = try await ParakeetTranscriber.shared.transcribe(contentsOf: recordingURL).text
-        } catch ParakeetError.tooShort {
-            handleEmptyTranscription(recordingURL, overlayTranscriptionID: overlayTranscriptionID)
-            return
-        } catch {
-            NSLog(
-                "Nativ on-device transcription failed for %@: %@",
-                recordingURL.lastPathComponent,
-                error.localizedDescription
-            )
-            guard !Task.isCancelled else { return }
-            finishOverlayTranscription(overlayTranscriptionID)
-            showTranscriptionError(title: String(localized: "Transcription failed"), message: error.localizedDescription)
-            return
-        }
-
-        guard !Task.isCancelled else {
-            return
-        }
-        let dictation = VoiceDictationTranscript(
-            transcript,
-            wakeWord: wakeWord,
-            returnCommandTrigger: VoiceShortcutPreferences.shared.activeReturnCommandTrigger
-        )
-        guard !dictation.isEmpty else {
-            handleEmptyTranscription(recordingURL, overlayTranscriptionID: overlayTranscriptionID)
-            return
-        }
-        wakeWordPowerMonitor.recordSuccessfulDictation()
-        let transcriptURL = recordingURL
-            .deletingPathExtension()
-            .appendingPathExtension("txt")
-        try? dictation.text.write(to: transcriptURL, atomically: true, encoding: .utf8)
-        analytics.upsertTranscription(
-            recordingURL: recordingURL,
-            transcript: dictation.text,
-            durationSeconds: durationSeconds,
-            modelID: modelID,
-            applicationName: target?.applicationName
-        )
-
-        let insertedAtCursor = await VoiceTranscriptInserter.insertAtCursor(
-            dictation.text,
-            target: target,
-            pressReturn: dictation.pressReturn
-        )
-        guard !Task.isCancelled else {
-            return
-        }
-        NSLog(
-            "Nativ saved voice transcript to %@ using %@",
-            transcriptURL.path, modelID
-        )
-        finishOverlayTranscription(overlayTranscriptionID)
-        if !insertedAtCursor {
-            showInsertionPermissionAlertIfNeeded()
-        }
-    }
-
-    private func showServerUnavailableAlert(_ reason: ServerUnavailableReason) {
-        switch reason {
-        case .noSpeechModel:
-            showMissingSpeechModelAlert()
-        case .serverStopped:
-            showTranscriptionError(
-                title: String(localized: "Amsi Nativ server is not running"),
-                message: String(localized: "Start the Amsi Nativ server, then record again to transcribe the audio.")
-            )
-        }
-    }
-
     private func handleEmptyTranscription(
         _ recordingURL: URL,
         overlayTranscriptionID: UUID?
@@ -706,7 +594,6 @@ final class VoiceCaptureCoordinator {
     }
 
     private static func isEmptyTranscriptionError(_ error: Error) -> Bool {
-        if case ParakeetError.tooShort = error { return true }
         if case NativAudioTranscriptionError.emptyTranscript = error {
             return true
         }
@@ -737,31 +624,6 @@ final class VoiceCaptureCoordinator {
             \(preferences.retryShortcut.displayName) before the audio expires.
             """)
         )
-    }
-
-    private func showMissingSpeechModelAlert() {
-        guard !isPresentingAlert else {
-            return
-        }
-        isPresentingAlert = true
-        NSApplication.shared.activate(ignoringOtherApps: true)
-
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = String(localized: "Speech-to-text model required")
-        alert.informativeText = String(localized: """
-        Install a speech-to-text model such as Parakeet, Qwen3-ASR, or \
-        MOSS-Transcribe from the Models table, then record again.
-        """)
-        alert.addButton(withTitle: String(localized: "Open Models"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        let response = alert.runModal()
-        isPresentingAlert = false
-        shortcutMonitor.resynchronizeAfterModalInteraction()
-
-        if response == .alertFirstButtonReturn {
-            onOpenSpeechModels?()
-        }
     }
 
     private func showTranscriptionError(title: String, message: String) {

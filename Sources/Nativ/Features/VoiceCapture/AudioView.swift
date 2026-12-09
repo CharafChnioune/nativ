@@ -1800,21 +1800,11 @@ struct AudioView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Transcription model")
                     .font(.subheadline.weight(.semibold))
-                Text("Choose an installed model, or use Automatic for built-in transcription on macOS 27 and later.")
+                Text("Choose an installed model, or use Automatic for Parakeet TDT on the Amsi Nativ server.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                if localLibrary.isScanning && speechModels.isEmpty && !DefaultSpeechModel.isSupported {
-                    HStack(spacing: 7) {
-                        ProgressView().controlSize(.small)
-                        Text("Scanning installed models…")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
-                } else {
-                    speechModelMenu
-                }
+                speechModelMenu
             }
 
             Divider()
@@ -1905,42 +1895,7 @@ struct AudioView: View {
 
     @ViewBuilder
     private var speechModelStatus: some View {
-        if DefaultSpeechModel.isPreferred(selectedModelID: selectedModelID) {
-            VStack(alignment: .leading, spacing: 8) {
-                Label("Parakeet Redux", systemImage: "checkmark.circle.fill")
-                    .font(.callout.weight(.medium))
-                Text("Built into Amsi Nativ and transcribes in the app.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else if speechModels.isEmpty && !localLibrary.isScanning {
-            HStack(alignment: .center, spacing: 12) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("No speech-to-text model found")
-                        .font(.subheadline.weight(.semibold))
-                    Text("Download or add a compatible model to a configured local model path.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 12)
-
-                Button("Open Models", action: onOpenSpeechModels)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                Color.orange.opacity(0.07),
-                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-            )
-        } else if let effectiveSpeechModel {
+        if let effectiveSpeechModel {
             HStack(alignment: .top, spacing: 12) {
                 Circle()
                     .fill(Color.green)
@@ -1956,9 +1911,9 @@ struct AudioView: View {
                         .font(.callout.weight(.medium))
                         .lineLimit(1)
                     Text(
-                        selectedModelID == nil
-                            ? "Selected automatically from your local model library."
-                            : "Selected manually for all voice dictation."
+                        effectiveSpeechModel.repoID == selectedModelID
+                            ? "Selected manually for all voice dictation."
+                            : "Selected automatically from your local model library."
                     )
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
@@ -1970,6 +1925,27 @@ struct AudioView: View {
                 Color.primary.opacity(0.025),
                 in: RoundedRectangle(cornerRadius: 9, style: .continuous)
             )
+        } else {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(
+                        audioTranscriptionModelDisplayName(MeetingDiarizer.defaultTranscriptionModelID),
+                        systemImage: "checkmark.circle.fill"
+                    )
+                    .font(.callout.weight(.medium))
+                    Text("Runs locally · Downloads on first use")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 12)
+
+                Button("Open Models", action: onOpenSpeechModels)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -3572,7 +3548,7 @@ struct AudioTranscriptRow: View {
 }
 
 func audioTranscriptionModelDisplayName(_ modelID: String) -> String {
-    if modelID == DefaultSpeechModel.identifier { return "Parakeet Redux" }
+    if modelID == "parakeet-redux-coreai" { return "Parakeet Redux" }  // dictations before speech moved to MLX
     return modelID.split(separator: "/").last.map(String.init) ?? modelID
 }
 

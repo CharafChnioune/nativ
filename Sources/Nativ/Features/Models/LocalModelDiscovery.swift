@@ -2029,21 +2029,15 @@ enum LocalModelDiscovery {
 }
 
 extension LocalModelDiscovery {
+    /// The selected speech model when it is installed, otherwise Parakeet on MLX, which the app downloads on first use.
     static func speechToTextModelID(
         in models: [LocalModel],
         selectedModelID: String?
-    ) -> String? {
-        let speechModels = models.filter {
-            $0.capabilities.contains(.speechToText)
-        }
-        if let selectedModelID,
-           speechModels.contains(where: { $0.repoID == selectedModelID }) {
-            return selectedModelID
-        }
-
-        return speechModels.sorted {
-            $0.repoID.localizedCaseInsensitiveCompare($1.repoID) == .orderedAscending
-        }.first?.repoID
+    ) -> String {
+        guard let selectedModelID,
+              models.contains(where: { $0.repoID == selectedModelID && $0.capabilities.contains(.speechToText) })
+        else { return MeetingDiarizer.defaultTranscriptionModelID }
+        return selectedModelID
     }
 }
 

@@ -563,19 +563,19 @@ final class LocalModelDiscoveryTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: locks.path))
     }
 
-    func testSelectsAnyInstalledSpeechToTextModelWithoutKnownModelNames() {
+    func testAutomaticSpeechToTextIsParakeetOnMLXEvenWithOtherModelsInstalled() {
         let models = [
             makeModel(repoID: "owner/text-only", capabilities: [.text]),
-            makeModel(repoID: "owner/zeta-custom-listener", capabilities: [.speechToText]),
             makeModel(repoID: "owner/alpha-custom-listener", capabilities: [.speechToText]),
         ]
 
         XCTAssertEqual(
-            LocalModelDiscovery.speechToTextModelID(
-                in: models,
-                selectedModelID: nil
-            ),
-            "owner/alpha-custom-listener"
+            LocalModelDiscovery.speechToTextModelID(in: models, selectedModelID: nil),
+            "mlx-community/parakeet-tdt-0.6b-v3"
+        )
+        XCTAssertEqual(
+            LocalModelDiscovery.speechToTextModelID(in: models, selectedModelID: "owner/text-only"),
+            "mlx-community/parakeet-tdt-0.6b-v3"
         )
     }
 
@@ -597,7 +597,7 @@ final class LocalModelDiscoveryTests: XCTestCase {
                 in: models,
                 selectedModelID: "owner/not-installed"
             ),
-            "owner/alpha-listener"
+            "mlx-community/parakeet-tdt-0.6b-v3"
         )
     }
 

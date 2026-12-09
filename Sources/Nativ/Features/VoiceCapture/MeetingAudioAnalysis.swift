@@ -13,6 +13,16 @@ enum MeetingDiarizer {
             .filter { !AudioSpeakerEmbeddingModel.isInstalled(repoID: $0, cachePath: cachePath) }
     }
 
+    /// Fork: dictation and recordings fetch the default transcription model with the app's downloader before
+    /// the first request, as meetings do. A model the user picked comes from the list of installed models.
+    @MainActor
+    static func downloadTranscriptionModelIfNeeded(_ modelID: String, cachePath: String) async throws {
+        guard modelID == defaultTranscriptionModelID,
+              !AudioSpeakerEmbeddingModel.isInstalled(repoID: modelID, cachePath: cachePath) else { return }
+        try await HuggingFaceDownloadManager.shared.downloadIfNeeded(
+            repoID: modelID, sizeBytes: nil, cachePath: cachePath, volumeIdentifier: nil, token: nil)
+    }
+
     @MainActor
     static func transcribe(
         _ recordingURL: URL, client: NativAudioClient, model: String,
