@@ -248,11 +248,13 @@ enum DrafterModelCompatibility {
     }
 
     private static let modelNameSeparators = CharacterSet(charactersIn: "-_ ")
+    // Uncensoring labels name a weight edit of the same base model, so its drafters still pair with it.
     private static let nonTargetComponents: Set<String> = [
         "assistant", "dflash", "dflash2", "draft", "drafter", "draftmodel",
         "dspark", "eagle", "eagle3", "gguf", "mlx", "mtp", "speculator",
         "bf16", "f16", "float16", "fp16", "fp8", "int4", "int8", "mxfp4",
         "mxfp8", "nvfp4", "quantized",
+        "abliterated", "heretic", "huihui", "uncensored",
     ]
 
     private static func pairingKey(for modelID: String) -> String {
