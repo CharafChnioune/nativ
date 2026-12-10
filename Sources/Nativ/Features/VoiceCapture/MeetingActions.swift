@@ -23,7 +23,7 @@ struct MeetingItem: Codable, Equatable, Identifiable, Sendable {
     var history: [Change] = []
 }
 
-/// A change the model proposes from one meeting; nothing applies until the user accepts it.
+/// A change the model proposes from one meeting. See `MeetingActionStore.receive` for when it applies by itself.
 struct MeetingProposal: Codable, Equatable, Identifiable, Sendable {
     enum Decision: String, Codable, Sendable { case pending, accepted, rejected }
     enum Change: Codable, Equatable, Sendable {
@@ -161,6 +161,14 @@ final class MeetingActionStore: ObservableObject {
 
     func setExtracting(_ recordID: String, _ active: Bool) {
         if active { extractingRecordIDs.insert(recordID) } else { extractingRecordIDs.remove(recordID) }
+    }
+
+    /// A meeting in no list yet gets its own list with what was found. Once it is in a list, changes wait for
+    /// review: they touch items the user already has, and checking the meeting again must not add items twice.
+    func receive(_ new: [MeetingProposal], for recordID: String, recordTitle: String?) {
+        let startsList = seriesContaining(recordID: recordID) == nil
+        replacePendingProposals(new, for: recordID)
+        if startsList { new.forEach { accept($0.id, recordTitle: recordTitle) } }
     }
 
     /// Replaces the pending proposals of a recording; decided ones stay as history.

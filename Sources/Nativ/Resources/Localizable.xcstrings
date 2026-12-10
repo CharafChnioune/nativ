@@ -20593,12 +20593,12 @@
         }
       }
     },
-    "No action lists yet. They appear when you accept actions from a meeting, or import an existing list." : {
+    "No action lists yet. Each meeting gets one once its summary is ready. You can also import an existing list." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nog geen actielijsten. Ze verschijnen wanneer je actiepunten uit een meeting accepteert of een bestaande lijst importeert."
+            "value" : "Nog geen actielijsten. Elke meeting krijgt er een zodra de samenvatting klaar is. Je kunt ook een bestaande lijst importeren."
           }
         }
       }

@@ -229,7 +229,8 @@ struct MeetingActionListsView: View {
     @State private var selectedID: String?
     @State private var errorMessage: String?
 
-    private var selected: MeetingSeries? { store.series.first { $0.id == (selectedID ?? store.series.first?.id) } }
+    // The newest list first: after a meeting that is the list it just made.
+    private var selected: MeetingSeries? { store.series.first { $0.id == (selectedID ?? store.series.last?.id) } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -256,7 +257,7 @@ struct MeetingActionListsView: View {
             if let selected {
                 MeetingItemsTable(seriesID: selected.id, store: store)
             } else {
-                Text("No action lists yet. They appear when you accept actions from a meeting, or import an existing list.")
+                Text("No action lists yet. Each meeting gets one once its summary is ready. You can also import an existing list.")
                     .foregroundStyle(.secondary)
             }
             if let errorMessage { Text(errorMessage).foregroundStyle(.red).font(.caption) }
