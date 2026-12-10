@@ -151,6 +151,26 @@ final class MeetingActionsTests: XCTestCase {
         XCTAssertEqual(reloaded.proposals.map(\.decision), [.accepted, .accepted, .accepted, .rejected])
     }
 
+    func testAMeetingWithoutAListGetsOneAndLaterChecksWaitForReview() throws {
+        let store = store()
+        func add(_ text: String) -> MeetingProposal {
+            MeetingProposal(recordID: "m1", change: .add(kind: .action, text: text, owner: nil, due: nil), quote: "q")
+        }
+        store.receive([], for: "m1", recordTitle: "Weekly product sync")
+        XCTAssertTrue(store.series.isEmpty, "Nothing found, no empty list")
+
+        store.receive([add("Send release notes"), add("Book a room")], for: "m1", recordTitle: "Weekly product sync")
+        let list = try XCTUnwrap(store.seriesContaining(recordID: "m1"))
+        XCTAssertEqual(list.name, "Weekly product sync")
+        XCTAssertEqual(list.items.map(\.text), ["Send release notes", "Book a room"])
+        XCTAssertTrue(store.proposals(for: "m1").allSatisfy { $0.decision == .accepted })
+
+        store.receive([add("Send the release notes")], for: "m1", recordTitle: "Weekly product sync")
+        XCTAssertEqual(store.series.count, 1)
+        XCTAssertEqual(store.seriesContaining(recordID: "m1")?.items.count, 2, "A second check does not add by itself")
+        XCTAssertEqual(store.proposals(for: "m1").filter { $0.decision == .pending }.count, 1)
+    }
+
     func testSeriesSuggestionUsesAppTitleAndKnownOwners() {
         let store = store()
         store.createSeries(named: "Marketing standup", applicationName: "Teams")

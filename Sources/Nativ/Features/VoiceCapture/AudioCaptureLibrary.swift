@@ -1259,8 +1259,8 @@ final class AudioCaptureLibrary: ObservableObject {
         }
     }
 
-    /// Proposes action and decision changes for a meeting against its linked series' open items.
-    /// Proposals wait for the user's review; nothing is applied automatically.
+    /// Finds a meeting's actions and decisions, checked against the open items of its list.
+    /// A meeting in no list yet gets one; otherwise the changes wait for review (`MeetingActionStore.receive`).
     func extractActions(for record: AudioTranscriptionRecord) {
         let actions = MeetingActionStore.shared
         guard !record.transcript.isEmpty, !actions.extractingRecordIDs.contains(record.id) else { return }
@@ -1279,7 +1279,7 @@ final class AudioCaptureLibrary: ObservableObject {
                         let completion = try await context.client.completeChat(request)
                         return (completion.content, completion.finishReason)
                     }, modelID: context.modelID)
-                actions.replacePendingProposals(proposals, for: record.id)
+                actions.receive(proposals, for: record.id, recordTitle: record.displayTitle)
             } catch {
                 self.lastErrorMessage = String(localized: "The action list could not be updated: \(error.localizedDescription)")
             }
