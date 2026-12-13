@@ -128,6 +128,19 @@ final class CustomToolTests: XCTestCase {
         )
     }
 
+    func testPythonImportsDoNotRewriteSignedAppResources() async throws {
+        let tool = try CustomTool.make(
+            name: "Check bytecode",
+            summary: "Checks the bundled interpreter.",
+            kind: .script,
+            script: "import sys, pathlib\nprint(sys.dont_write_bytecode)",
+            scriptLanguage: .python,
+            parametersJSON: CustomTool.defaultParametersJSON
+        )
+        let result = try await CustomToolExecutor.execute(tool, argumentsJSON: "{}")
+        XCTAssertEqual(result.trimmingCharacters(in: .whitespacesAndNewlines), "True")
+    }
+
     func testShellScriptIsCheckedAndExecuted() async throws {
         let tool = try CustomTool.make(
             name: "Echo",

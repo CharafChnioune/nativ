@@ -470,6 +470,7 @@ private enum CustomToolScriptRunner {
             var pythonEnvironment = environment
             pythonEnvironment["PYTHONHOME"] = distributionURL.appendingPathComponent("python").path
             pythonEnvironment["PYTHONNOUSERSITE"] = "1"
+            pythonEnvironment["PYTHONDONTWRITEBYTECODE"] = "1"
             pythonEnvironment["PYTHONUNBUFFERED"] = "1"
             return (
                 Command(executableURL: pythonURL, arguments: ["-m", "py_compile", scriptURL.path], environment: pythonEnvironment, currentDirectoryURL: directory),

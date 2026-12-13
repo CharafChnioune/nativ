@@ -66,6 +66,7 @@ struct FileSyntaxValidator: Sendable {
             process.environment = [
                 "PYTHONHOME": distributionURL.appendingPathComponent("python").path,
                 "PYTHONNOUSERSITE": "1",
+                "PYTHONDONTWRITEBYTECODE": "1",
                 "PYTHONUTF8": "1",
             ]
             process.standardInput = input
