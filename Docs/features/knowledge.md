@@ -64,6 +64,9 @@ that is searched but not shown.
    question, weighted by how rare each word is. Fusing every word match cost 2 to 12 points on
    questions in sentences; this rule gains up to 2.5 points there and keeps 95–96 points on
    questions that are one rare word (a code or a name), where vectors alone score 20–29.
+   When a text passage and a picture have the same fused score, the one matching more
+   of the question by word weight comes first. This lets recognised words on a scan
+   break a tie without promoting a weak match above a higher score.
 3. A reranker, when installed, reads the best 20 again. A failing or slow reranker (15 s) leaves
    the fused order; a missing embedding model leaves word search only. Search never fails on a
    model or the server.
