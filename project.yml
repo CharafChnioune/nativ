@@ -488,6 +488,7 @@ targets:
       - path: Sources/Nativ/Features/Models/HuggingFaceModelSupport.swift
       - path: Sources/Nativ/Features/Models/HuggingFaceModelReadme.swift
       - path: Sources/Nativ/Features/Models/ModelsPageState.swift
+      - path: Sources/Nativ/Features/Models/DiscoverFit.swift
       - path: Sources/Nativ/Features/Models/GatedModelAccess.swift
       - path: Sources/Nativ/Features/Chat/ChatScreenCapture.swift
       - path: Sources/Nativ/Features/MCP/MCPHostManager.swift

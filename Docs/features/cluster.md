@@ -11,6 +11,18 @@ Amsi Nativ can use one Mac as the client and another as the inference server, or
 
 The paired gateway listens on the Mac's Tailscale address, on TCP port 32490. Both the control requests and file transfers use the credential for that particular pair. The ring uses a dynamically allocated TCP port on each participating Mac's Tailscale address. Tailnet ACLs and host firewalls must permit connections between those Macs. The global server API key can remain different on each machine.
 
+## Find a model that fits
+
+Open **Models → Discover**. The catalog requires evidence of an MLX release and model weights. A Safetensors tag alone is insufficient. Choose a quantization to narrow the results to a specific bit width. Each build is checked separately.
+
+- **All MLX models** shows catalog matches regardless of available memory. Model metadata can be incomplete. This list is not a hardware qualification.
+- **Fits this Mac** checks the current Mac's memory budget, model files and disk space. Start the local server to use this filter. Sharing can stay off.
+- **Fits across Macs** requires an online, paired Mac. It checks the supported chat pipeline, pinned tensor layout, per-rank memory and file placement for a 4,096-token context. A model can appear here even if it also fits on one Mac. The **Use across Macs** button asks for permission to download missing files for that revision on first use and switches chat routing to **Distributed chat**. Revoke that permission or switch back to **Automatic** in Developer.
+
+These are estimates for the current page. The fit checks use Hub metadata, including bounded reads of Safetensors headers for distributed placement. They do not load model weights or grant download permission. The filtered lists hide unverified variants. Refresh to check again after a device reconnects or a job finishes. The server repeats admission checks at execution time.
+
+For managed local installs, the app can be launched once with `--amsi-pair <stable-device-id> <tailnet-ip>` on each Mac. It matches both fields to a unique online Mac belonging to the same Tailscale user, uses the app's Keychain for that pair and reports `AMSI_PAIR connected` only after a catalog exchange. This opts the named Macs into persistent model and prompt sharing. The Developer panel can revoke the pairing.
+
 ## Placement, files and memory
 
 - Each Mac reports RAM currently available for new work after its memory reserve and current allocations. Installed physical RAM and free disk space have separate fields. A rank reserves memory for its weights, its part of the KV cache and its working buffers.

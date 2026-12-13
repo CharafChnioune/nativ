@@ -1368,6 +1368,28 @@
         }
       }
     },
+    "%lld Macs · per-layer estimate · 4,096 tokens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Macs · schatting per laag bij 4.096 tokens"
+          }
+        }
+      }
+    },
+    "%lld Macs · ~%@ RAM" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Macs · ~%@ RAM"
+          }
+        }
+      }
+    },
     "%lld WPM" : {
       "localizations" : {
         "nl" : {
@@ -2294,6 +2316,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld tools"
+          }
+        }
+      }
+    },
+    "%lld unverified variants hidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ongecontroleerde variant verborgen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ongecontroleerde varianten verborgen"
+                }
+              }
+            }
           }
         }
       }
@@ -3384,6 +3429,17 @@
         }
       }
     },
+    "About %@ of model files are missing. Allow downloads for this revision on first use and set chat routing to Distributed. You can revoke approval in Developer." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er ontbreekt nog ongeveer %@ aan modelbestanden. Geef bij het eerste gebruik toestemming om die voor deze revisie te downloaden en stel alle chats in op Verdeelde chat. Je kunt je toestemming intrekken via Ontwikkelaar."
+          }
+        }
+      }
+    },
     "About 10 minutes ago" : {
       "localizations" : {
         "nl" : {
@@ -4013,6 +4069,17 @@
         }
       }
     },
+    "All MLX models" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle MLX-modellen"
+          }
+        }
+      }
+    },
     "All Sensors" : {
       "localizations" : {
         "nl" : {
@@ -4090,6 +4157,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle modellen"
+          }
+        }
+      }
+    },
+    "All quantizations" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle kwantisaties"
           }
         }
       }
@@ -4302,6 +4380,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sta schrijven toe"
+          }
+        }
+      }
+    },
+    "Allow and use distributed chat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toestaan en verdeeld chatten"
           }
         }
       }
@@ -6885,6 +6974,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modeldownload controleren…"
+          }
+        }
+      }
+    },
+    "Checking model sizes and memory…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelgroottes en geheugen controleren…"
           }
         }
       }
@@ -13043,6 +13143,17 @@
         }
       }
     },
+    "Estimated memory for 4,096 tokens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschat geheugengebruik bij 4.096 tokens"
+          }
+        }
+      }
+    },
     "Estimated model memory: %@. Usable budget: %@ of %@ unified memory, reserving %lld%% for KV cache and runtime headroom." : {
       "localizations" : {
         "en" : {
@@ -14006,6 +14117,17 @@
         }
       }
     },
+    "Finding popular MLX models…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Populaire MLX-modellen zoeken…"
+          }
+        }
+      }
+    },
     "Finding popular Safetensors models…" : {
       "localizations" : {
         "nl" : {
@@ -14174,6 +14296,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eerste frame"
+          }
+        }
+      }
+    },
+    "Fits across Macs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Past verdeeld over Macs"
+          }
+        }
+      }
+    },
+    "Fits this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Past op deze Mac"
           }
         }
       }
@@ -19899,6 +20043,17 @@
         }
       }
     },
+    "Model fit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geheugenfilter"
+          }
+        }
+      }
+    },
     "Model fit and latency depend on this Mac and current workloads. The planning budget reserves 20% of physical memory; it is an estimate, not a measured fit or qualification." : {
       "localizations" : {
         "nl" : {
@@ -19976,6 +20131,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laden van model mislukt"
+          }
+        }
+      }
+    },
+    "Model metadata or current capacity could not be verified." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De modelgegevens of de beschikbare ruimte konden niet worden gecontroleerd."
           }
         }
       }
@@ -21151,6 +21317,17 @@
         }
       }
     },
+    "No MLX models found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen MLX-modellen gevonden"
+          }
+        }
+      }
+    },
     "No MLX models installed" : {
       "localizations" : {
         "nl" : {
@@ -21388,6 +21565,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Er zijn geen compatibele taalmodellen geïnstalleerd. Download er hierboven een of ga verder met laden op aanvraag."
+          }
+        }
+      }
+    },
+    "No confirmed matches on this page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen bevestigde resultaten op deze pagina"
           }
         }
       }
@@ -23800,6 +23988,17 @@
         }
       }
     },
+    "Pair another online Mac in Developer → MLX over Tailscale to check distributed models." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel een andere online Mac via Ontwikkelaar → MLX via Tailscale om verdeling te controleren."
+          }
+        }
+      }
+    },
     "Pair on both Macs. Inference sends the requested input to the selected Macs. They can use your installed models and request the files needed for their layers." : {
       "localizations" : {
         "nl" : {
@@ -25705,6 +25904,17 @@
         }
       }
     },
+    "Quantization" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kwantisatie"
+          }
+        }
+      }
+    },
     "Quantization: %@" : {
       "localizations" : {
         "nl" : {
@@ -26287,6 +26497,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recent"
+          }
+        }
+      }
+    },
+    "Recheck available memory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschikbaar geheugen opnieuw controleren"
           }
         }
       }
@@ -32041,6 +32262,17 @@
         }
       }
     },
+    "Start server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start server"
+          }
+        }
+      }
+    },
     "Start the Amsi Nativ server before transcribing or summarizing a recording." : {
       "localizations" : {
         "nl" : {
@@ -32067,6 +32299,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start de Amsi Nativ-server en neem daarna opnieuw op om de audio te transcriberen."
+          }
+        }
+      }
+    },
+    "Start the local server to check which models fit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start de lokale server om te zien welke modellen passen."
           }
         }
       }
@@ -39214,6 +39457,17 @@
         }
       }
     },
+    "Try a different quantization, another page or all MLX models." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probeer een andere kwantisatie of pagina, of bekijk alle MLX-modellen."
+          }
+        }
+      }
+    },
     "Try a different search or model type." : {
       "localizations" : {
         "nl" : {
@@ -40325,6 +40579,17 @@
         }
       }
     },
+    "Use across Macs…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verdeeld gebruiken…"
+          }
+        }
+      }
+    },
     "Use all names" : {
       "localizations" : {
         "nl" : {
@@ -40372,6 +40637,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gebruik als afbeeldingsreferentie"
+          }
+        }
+      }
+    },
+    "Use distributed chat?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verdeelde chat gebruiken?"
           }
         }
       }
@@ -43413,6 +43689,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{\"query\":\"test\"}"
+          }
+        }
+      }
+    },
+    "~%@ RAM" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~%@ RAM"
           }
         }
       }

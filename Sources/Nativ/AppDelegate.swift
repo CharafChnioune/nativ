@@ -99,8 +99,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
                 }
             )
         )
-        if WelcomePreferences.hasCompleted {
+        let launchPair: AmsiPairLaunch?
+        do {
+            launchPair = try AmsiPairLaunch.parse(Array(CommandLine.arguments.dropFirst()))
+        } catch {
+            launchPair = nil
+            AmsiPairLaunch.report("failed invalid-arguments")
+        }
+        if WelcomePreferences.hasCompleted || launchPair != nil {
             model.startServer()
+        }
+        if let launchPair {
+            Task { await AmsiNetwork.shared.pairAtLaunch(launchPair, on: model) }
         }
         softwareUpdater.local?.isBusy = { [weak self] in
             guard let self else { return true }

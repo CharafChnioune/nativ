@@ -5,6 +5,79 @@ import XCTest
 
 @testable import NativServerKit
 
+final class AmsiPairLaunchTests: XCTestCase {
+    let peer = "nAbcd123CNTRL"
+    let ip = "100.72.5.19"
+
+    func testPairingRequiresOneExplicitDeviceAndTailnetAddress() throws {
+        XCTAssertNil(try AmsiPairLaunch.parse(["--amsi-verify-update"]))
+        let args = ["--amsi-pair", peer, ip]
+        XCTAssertEqual(try AmsiPairLaunch.parse(args), AmsiPairLaunch(id: peer, ip: ip))
+        XCTAssertEqual(try AmsiPairLaunch.parse(["-psn_0_123"] + args), try AmsiPairLaunch.parse(args))
+        let update = ["--amsi-verify-update", String(repeating: "a", count: 40)]
+        XCTAssertEqual(try AmsiPairLaunch.parse(update + args), try AmsiPairLaunch.parse(args))
+        XCTAssertThrowsError(try AmsiPairLaunch.parse(["--amsi-verify-update", "invalid"] + args))
+        for bad in [Array(args.dropLast()), args + args, ["--other"] + args,
+                    ["--amsi-pair", "bad\nid", ip], ["--amsi-pair", peer, "https://100.72.5.19"],
+                    ["--amsi-pair", peer, "127.0.0.1"], ["--amsi-pair", peer, "192.168.1.1"],
+                    ["--amsi-pair", peer, "::1"], ["--amsi-pair", peer, "100.72.5.19%en0"]] {
+            XCTAssertThrowsError(try AmsiPairLaunch.parse(bad), bad.description)
+        }
+    }
+
+    func testDeviceAndAddressMustBeUnambiguousAndOnline() throws {
+        let launch = AmsiPairLaunch(id: peer, ip: ip)
+        func device(_ id: String, _ address: String, online: Bool = true) -> AmsiDevice {
+            AmsiDevice(id: id, name: "Mac", online: online, ips: [address], catalog: nil)
+        }
+        let match = device(peer, ip)
+        XCTAssertEqual(try launch.onlineDevice(in: [match]), match)
+        XCTAssertNil(try launch.onlineDevice(in: []))
+        XCTAssertNil(try launch.onlineDevice(in: [device(peer, ip, online: false)]))
+        for collision in [[device("other", ip)], [device(peer, "100.71.2.3")], [match, device("other", ip)], [match, match]] {
+            XCTAssertThrowsError(try launch.onlineDevice(in: collision))
+        }
+        let v6 = try XCTUnwrap(AmsiPairLaunch.parse(["--amsi-pair", peer, "fd7a:115c:a1e0::3"]))
+        XCTAssertNotNil(try v6.onlineDevice(in: [device(peer, "fd7a:115c:a1e0:0:0:0:0:3")]))
+    }
+
+    func testConnectedRequiresTheTargetsCatalogAndLocalListener() throws {
+        let launch = AmsiPairLaunch(id: peer, ip: ip)
+        let memory = AmsiMemory(physicalBytes: nil, availableBytes: nil, budgetBytes: nil,
+                                reservedBytes: nil, capacityBytes: nil, activeCount: nil, idleSeconds: nil, pressure: "normal")
+        let catalog = AmsiCatalog(models: [], memory: memory, media: [], version: "fixture")
+        let waiting = AmsiDevice(id: peer, name: "Mac", online: true, ips: [ip], catalog: nil)
+        let ready = AmsiDevice(id: peer, name: "Mac", online: true, ips: [ip], catalog: catalog)
+        XCTAssertFalse(try launch.connected(in: [waiting], listening: true))
+        XCTAssertFalse(try launch.connected(in: [ready], listening: false))
+        XCTAssertTrue(try launch.connected(in: [ready], listening: true))
+    }
+
+    func testEnablingOnePeerPreservesPreviouslyDisabledPairs() throws {
+        let launch = AmsiPairLaunch(id: peer, ip: ip)
+        XCTAssertNoThrow(try launch.checkSharing(enabled: false, pairedIDs: [peer]))
+        XCTAssertNoThrow(try launch.checkSharing(enabled: true, pairedIDs: [peer, "other"]))
+        XCTAssertThrowsError(try launch.checkSharing(enabled: false, pairedIDs: ["other"]))
+    }
+
+    func testDuplicatePairingReusesTheKeychainWinner() throws {
+        var reads = 0
+        let actual = try ServerAPIKeychain.existingOrInserted(read: {
+            reads += 1
+            return reads == 1 ? nil : "existing"
+        }, generate: { "candidate" }, insert: { _ in errSecDuplicateItem })
+        XCTAssertEqual(actual, "existing")
+        XCTAssertEqual(try ServerAPIKeychain.existingOrInserted(read: { "existing" }, generate: {
+            XCTFail("An existing pairing must not generate a key")
+            return ""
+        }, insert: { _ in XCTFail("An existing pairing must not write a key"); return errSecParam }), "existing")
+        XCTAssertEqual(try ServerAPIKeychain.existingOrInserted(read: { nil }, generate: { "new" },
+                                                                insert: { _ in errSecSuccess }), "new")
+        XCTAssertThrowsError(try ServerAPIKeychain.existingOrInserted(read: { nil }, generate: { "candidate" },
+                                                                      insert: { _ in errSecAuthFailed }))
+    }
+}
+
 final class NativSettingsTests: XCTestCase {
     func testResetModelConfigurationKeepsFoldersSelectionsAndPersonalSettings() {
         var settings = NativSettings(modelSearchPath: "/Volumes/Models", additionalModelSearchPaths: ["/Users/shared/models"], languageModelID: "local/model", maxKVSize: 8192)

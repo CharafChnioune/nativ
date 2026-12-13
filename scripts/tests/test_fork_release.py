@@ -160,7 +160,8 @@ class GenerationReleaseResourceTests(unittest.TestCase):
             shutil.copytree(source / "Overlay" / name, self.site / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         for name in ("nativ_server.py", "nativ_cluster.py", "nativ_speech_helper.py",
-                     "nativ_cluster_plan.py", "nativ_cluster_transport.py", "nativ_cluster_assets.py", "nativ_peers.py", "nativ_routing.py"):
+                     "nativ_cluster_plan.py", "nativ_cluster_transport.py", "nativ_cluster_assets.py", "nativ_peers.py", "nativ_routing.py",
+                     "nativ_discover_fit.py", "nativ_discover_metadata.py"):
             shutil.copy2(source / "Overlay" / name, self.site / name)
         for name in ("MusicRuntimes", "VideoRuntimes", "CodecRuntime", "Patches"):
             shutil.copytree(source / name, self.runtime / name,

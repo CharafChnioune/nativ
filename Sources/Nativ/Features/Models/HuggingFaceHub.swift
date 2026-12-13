@@ -310,6 +310,14 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
     let revision: String?
     let capabilities: Set<LocalModelCapability>
     let drafterKind: String?
+    let isMLXCatalogEligible: Bool
+    let quantizationBits: Int?
+
+    // Families with pipeline loaders in nativ_cluster_plan.PIPELINE_FAMILIES.
+    static let distributedFamilies: Set<String> = [
+        "deepseek_v2", "deepseek_v3", "deepseek_v32", "deepseek_v4", "glm4_moe",
+        "glm4_moe_lite", "glm_moe_dsa", "kimi_k25", "ministral3", "muse_spark", "xing4_0",
+    ]
 
     var isGGUFOnly: Bool {
         // Hub format tags describe files, not an exclusive repository format.
@@ -335,6 +343,7 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
         case gated
         case revision = "sha"
         case modelConfiguration = "config"
+        case siblings, safetensors
     }
 
     private static let supportClassifier = try? HuggingFaceModelSupportClassifier(
@@ -393,6 +402,77 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
         // Few repositories tag tool calling; the chat template shows it.
         if supportConfiguration?.templateSupportsTools == true { resolved.insert(.tools) }
         capabilities = resolved
+        let hasWeights: Bool
+        if container.contains(.siblings), (try? container.decodeNil(forKey: .siblings)) == false {
+            let files = try? container.decode([HubFile].self, forKey: .siblings)
+            hasWeights = files?.contains { Self.isModelWeight($0.rfilename) } == true
+        } else {
+            let summary = try? container.decode(WeightSummary.self, forKey: .safetensors)
+            hasWeights = tags.contains { $0.lowercased() == "safetensors" }
+                || summary?.parameters.values.contains(where: { $0 > 0 }) == true
+        }
+        isMLXCatalogEligible = Self.isMLXRelease(
+            id: id, library: libraryName, tags: tags, configuration: supportConfiguration,
+            support: support, hasWeights: hasWeights
+        )
+        quantizationBits = Self.precision(id: id, configuration: supportConfiguration)
+    }
+
+    private struct HubFile: Decodable { let rfilename: String }
+    private struct WeightSummary: Decodable { let parameters: [String: Int64] }
+
+    private static func isModelWeight(_ filename: String) -> Bool {
+        let path = filename.lowercased()
+        guard path.hasSuffix(".safetensors"), let name = path.split(separator: "/").last else { return false }
+        return !name.hasPrefix("adapter_model") && !name.hasPrefix("mmproj")
+            && !name.hasPrefix("default-voice") && !path.hasPrefix("onnx/")
+    }
+
+    private static let mlxLibraries: Set<String> = [
+        "mlx", "mlx-lm", "mlx-vlm", "mlx-audio", "mlx-video", "mlx-embeddings", "mlx-whisper",
+    ]
+    private static let incompatibleFormats: Set<String> = [
+        "gguf", "ggml", "onnx", "onnxruntime", "openvino", "coreml", "mlpackage", "mlmodel",
+        "tflite", "tensorrt", "exl2", "exllama", "exllamav2", "awq", "gptq", "gptqmodel",
+        "bitsandbytes", "bnb", "hqq", "aqlm", "compressed-tensors", "llama.cpp", "llamafile",
+        "comfyui", "peft", "torchscript", "pytorch", "tensorflow", "flax", "jax",
+    ]
+
+    private static func isMLXRelease(
+        id: String, library: String?, tags: [String], configuration: HuggingFaceModelSupportConfiguration?,
+        support: HuggingFaceModelSupport, hasWeights: Bool
+    ) -> Bool {
+        let parts = id.lowercased().split(separator: "/")
+        guard parts.count == 2, hasWeights, support != .unsupported,
+              configuration?.hasMalformedMetadata != true else { return false }
+        let nameParts = Set(parts[1].split { !$0.isLetter && !$0.isNumber }.map(String.init))
+        let library = library?.lowercased() ?? ""
+        let labels = Set(tags.map { $0.lowercased() }).union(
+            [library, configuration?.quantizationMethod?.lowercased() ?? ""]
+        )
+        guard incompatibleFormats.isDisjoint(with: labels),
+              incompatibleFormats.isDisjoint(with: nameParts),
+              !parts[1].contains(#/llama[._-]cpp|compressed[._-]tensors/#) else { return false }
+        // Model cards often inherit transformers or vllm from the upstream publisher.
+        // A loader family or safetensors alone also occurs in non-MLX releases.
+        return parts[0] == "mlx-community" || parts[0] == "nativ-community"
+            || nameParts.contains("mlx") || !mlxLibraries.isDisjoint(with: labels)
+    }
+
+    private static func precision(id: String, configuration: HuggingFaceModelSupportConfiguration?) -> Int? {
+        if let bits = configuration?.quantizationBits {
+            guard let exact = Int(exactly: bits), (2...16).contains(exact) else { return nil }
+            return exact
+        }
+        let name = String(id.split(separator: "/").last ?? "").lowercased()
+        // The installed-model estimator rounds fractional precision for RAM estimates.
+        if name.contains(#/(?:^|[_-])\d+\.\d+\s*-?bits?(?:$|[_-])/#) { return nil }
+        if let bits = LocalModelDiscovery.quantizationBits(from: name) { return bits }
+        let tokens = name.split { !$0.isLetter && !$0.isNumber }
+        if tokens.contains("mxfp4") || tokens.contains("nvfp4") { return 4 }
+        if tokens.contains("bf16") || tokens.contains("fp16") || tokens.contains("f16") { return 16 }
+        if tokens.contains("mxfp8") || tokens.contains("fp8") { return 8 }
+        return nil
     }
 }
 
@@ -466,24 +546,39 @@ enum HuggingFaceDownloadFailure: LocalizedError, Equatable {
     }
 }
 
-private struct HuggingFaceHubClient: Sendable {
+struct HuggingFaceHubClient: Sendable {
+    var session: URLSession = .shared
+
     func search(
         query: String,
         sort: HuggingFaceModelSort,
         capabilities: Set<LocalModelCapability>,
-        token: String?
+        token: String?,
+        distributedOnly: Bool = false
     ) async throws -> HuggingFaceModelPage {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let urls = try HuggingFaceCapabilityFilter.queryVariants(for: capabilities).map {
-            variant in
+        if trimmedQuery.wholeMatch(of: #/[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,95}\/[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,95}/#) != nil {
+            do {
+                let data = try await modelData(id: trimmedQuery, token: token)
+                let model = try JSONDecoder().decode(HuggingFaceModel.self, from: data)
+                return HuggingFaceModelPage(models: model.isMLXCatalogEligible ? [model] : [], nextPageURLs: [])
+            } catch HuggingFaceHubError.requestFailed(let status, _) where status == 401 || status == 404 {
+                // A partly entered owner/name can still identify several releases.
+            }
+        }
+        let urls = try Self.searchURLs(query: trimmedQuery, sort: sort, capabilities: capabilities, distributedOnly: distributedOnly)
+        return try await pages(at: urls, token: token)
+    }
+
+    static func searchURLs(query: String, sort: HuggingFaceModelSort, capabilities: Set<LocalModelCapability>,
+                           distributedOnly: Bool) throws -> [URL] {
+        func url(term: String, filters: [String], pipeline: String?) throws -> URL {
             var components = URLComponents()
             components.scheme = "https"
             components.host = "huggingface.co"
             components.path = "/api/models"
 
-            let hubFilters = ["safetensors"] + variant.tags
             var queryItems = [
-                URLQueryItem(name: "filter", value: hubFilters.joined(separator: ",")),
                 URLQueryItem(name: "sort", value: sort.apiSortValue),
                 // The Hub API currently rejects ascending requests for every sort.
                 // Ascending results are prepared locally by the library below.
@@ -493,15 +588,16 @@ private struct HuggingFaceHubClient: Sendable {
                 ),
                 URLQueryItem(name: "limit", value: "50"),
             ]
-            if let pipelineTag = variant.pipelineTag {
+            queryItems += filters.map { URLQueryItem(name: "filter", value: $0) }
+            if let pipelineTag = pipeline {
                 queryItems.append(URLQueryItem(name: "pipeline_tag", value: pipelineTag))
             }
             queryItems.append(
                 contentsOf: Self.expandedFields.map {
                     URLQueryItem(name: "expand[]", value: $0)
                 })
-            if !trimmedQuery.isEmpty {
-                queryItems.append(URLQueryItem(name: "search", value: trimmedQuery))
+            if !term.isEmpty {
+                queryItems.append(URLQueryItem(name: "search", value: term))
             }
             components.queryItems = queryItems
 
@@ -510,15 +606,27 @@ private struct HuggingFaceHubClient: Sendable {
             }
             return url
         }
-        return try await pages(at: urls, token: token)
+
+        var urls = try HuggingFaceCapabilityFilter.queryVariants(for: capabilities).map { variant in
+            try url(term: query, filters: ["mlx"] + variant.tags, pipeline: variant.pipelineTag)
+        }
+        // A single broader source finds conversions missing the mlx tag, including independent
+        // publishers. A blank Discover must not scan the entire unrestricted Hub.
+        urls.append(try url(term: query.isEmpty ? "mlx" : query, filters: ["safetensors"], pipeline: nil))
+        if distributedOnly && query.isEmpty {
+            for family in ["glm4_moe_lite", "glm4_moe", "deepseek_v2"] {
+                urls.append(try url(term: "", filters: ["mlx", "safetensors", family], pipeline: nil))
+            }
+        }
+        return urls
     }
 
-    func modelData(id: String, token: String?, extraFields: [String] = []) async throws -> Data {
+    func modelData(id: String, token: String?) async throws -> Data {
         var components = URLComponents()
         components.scheme = "https"
         components.host = "huggingface.co"
         components.path = "/api/models/\(id)"
-        components.queryItems = (Self.expandedFields + extraFields).map {
+        components.queryItems = Self.expandedFields.map {
             URLQueryItem(name: "expand[]", value: $0)
         }
 
@@ -533,7 +641,7 @@ private struct HuggingFaceHubClient: Sendable {
         request.timeoutInterval = 20
         request.setValue("MLXPlatform/1.0", forHTTPHeaderField: "User-Agent")
         HuggingFaceAuthentication.authorize(&request, token: token)
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw HuggingFaceHubError.invalidResponse
         }
@@ -549,7 +657,7 @@ private struct HuggingFaceHubClient: Sendable {
         request.timeoutInterval = 20
         request.setValue("MLXPlatform/1.0", forHTTPHeaderField: "User-Agent")
         HuggingFaceAuthentication.authorize(&request, token: token)
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw HuggingFaceHubError.invalidResponse
         }
@@ -559,9 +667,7 @@ private struct HuggingFaceHubClient: Sendable {
         }
         let models = try JSONDecoder()
             .decode([HuggingFaceModel].self, from: data)
-            .filter {
-                !$0.id.lowercased().hasPrefix("lmstudio-community/")
-            }
+            .filter(\.isMLXCatalogEligible)
         return HuggingFaceModelPage(
             models: models,
             nextPageURLs: [
@@ -572,29 +678,39 @@ private struct HuggingFaceHubClient: Sendable {
 
     func pages(at urls: [URL], token: String?) async throws -> HuggingFaceModelPage {
         let indexedPages = try await withThrowingTaskGroup(
-            of: (Int, HuggingFaceModelPage).self,
+            of: (Int, Result<HuggingFaceModelPage, Error>).self,
             returning: [(Int, HuggingFaceModelPage)].self
         ) { group in
             for (index, url) in urls.enumerated() {
                 group.addTask {
-                    (index, try await page(at: url, token: token))
+                    do { return (index, .success(try await page(at: url, token: token))) }
+                    catch {
+                        try Task.checkCancellation()
+                        return (index, .failure(error))
+                    }
                 }
             }
 
             var pages: [(Int, HuggingFaceModelPage)] = []
-            for try await page in group {
-                pages.append(page)
+            var failure: Error?
+            for try await (index, result) in group {
+                switch result {
+                case .success(let page): pages.append((index, page))
+                case .failure(let error): failure = error
+                }
             }
+            if pages.isEmpty, let failure { throw failure }
             return pages.sorted { $0.0 < $1.0 }
         }
 
         var seenIDs = Set<String>()
+        var seenURLs = Set<URL>()
         let models = indexedPages.flatMap(\.1.models).filter {
-            seenIDs.insert($0.id).inserted
+            seenIDs.insert($0.id.lowercased()).inserted
         }
         return HuggingFaceModelPage(
             models: models,
-            nextPageURLs: indexedPages.flatMap(\.1.nextPageURLs)
+            nextPageURLs: indexedPages.flatMap(\.1.nextPageURLs).filter { seenURLs.insert($0).inserted }
         )
     }
 
@@ -612,11 +728,11 @@ private struct HuggingFaceHubClient: Sendable {
 
     private static let expandedFields = [
         "downloads", "likes", "trendingScore", "lastModified", "pipeline_tag",
-        "library_name", "tags", "private", "gated", "config", "sha",
+        "library_name", "tags", "private", "gated", "config", "sha", "siblings",
     ]
 }
 
-private struct HuggingFaceModelPage: Sendable {
+struct HuggingFaceModelPage: Sendable {
     let models: [HuggingFaceModel]
     let nextPageURLs: [URL]
 }
@@ -649,7 +765,9 @@ struct HuggingFaceCuratedModelLoader: Sendable {
             guard let data = payloads[id] else {
                 return nil
             }
-            return try? decoder.decode(HuggingFaceModel.self, from: data)
+            guard let model = try? decoder.decode(HuggingFaceModel.self, from: data),
+                  model.isMLXCatalogEligible else { return nil }
+            return model
         }
     }
 
@@ -706,7 +824,10 @@ enum HuggingFaceModelCatalog {
 
     /// One model with the fields Discover rows use (support, capabilities, revision) and its file names.
     static func modelData(id: String, token: String?) async throws -> Data {
-        try await HuggingFaceHubClient().modelData(id: id, token: token, extraFields: ["siblings"])
+        let data = try await HuggingFaceHubClient().modelData(id: id, token: token)
+        let model = try JSONDecoder().decode(HuggingFaceModel.self, from: data)
+        guard model.isMLXCatalogEligible else { throw HuggingFaceHubError.invalidResponse }
+        return data
     }
 
     static func popularModels(
@@ -717,11 +838,11 @@ enum HuggingFaceModelCatalog {
             ? .imageGeneration
             : capability
         return try await HuggingFaceHubClient().search(
-            query: "mlx",
+            query: "",
             sort: .downloads,
             capabilities: [hubCapability],
             token: token
-        ).models
+        ).models.filter { $0.capabilities.contains(hubCapability) }
     }
 }
 
@@ -736,17 +857,23 @@ final class HuggingFaceModelLibrary: ObservableObject {
     @Published private(set) var error: String?
     @Published private(set) var pageNumber = 1
 
-    private let client = HuggingFaceHubClient()
+    private let client: HuggingFaceHubClient
     private var searchTask: Task<Void, Never>?
     private var buffer: [HuggingFaceModel] = []
     private var activeSort: HuggingFaceModelSort = .downloads
     private var activeDirection: HuggingFaceSortDirection = .descending
     private var visibilityPredicate: (HuggingFaceModel) -> Bool = { _ in true }
     private var nextPageURLs: [URL] = []
+    private var fetchedPageURLs = Set<URL>()
+    private var publishedPages: [[HuggingFaceModel]] = []
     @Published private(set) var resolvedDownloadSizes: [String: Int64] = [:]
     private let pageSize = 24
     private let maximumPageCount = 5
     private let maximumFillFetches = 8
+
+    init(client: HuggingFaceHubClient = HuggingFaceHubClient()) {
+        self.client = client
+    }
 
     deinit {
         searchTask?.cancel()
@@ -758,7 +885,8 @@ final class HuggingFaceModelLibrary: ObservableObject {
         direction: HuggingFaceSortDirection,
         capabilities: Set<LocalModelCapability>,
         predicate: @escaping (HuggingFaceModel) -> Bool,
-        token: String?
+        token: String?,
+        distributedOnly: Bool = false
     ) {
         searchTask?.cancel()
         isSearching = true
@@ -767,6 +895,8 @@ final class HuggingFaceModelLibrary: ObservableObject {
         buffer = []
         resolvedDownloadSizes = [:]
         nextPageURLs = []
+        fetchedPageURLs = []
+        publishedPages = []
         pageNumber = 1
         activeSort = sort
         activeDirection = direction
@@ -779,7 +909,7 @@ final class HuggingFaceModelLibrary: ObservableObject {
                     query: query,
                     sort: sort,
                     capabilities: capabilities,
-                    token: token
+                    token: token, distributedOnly: distributedOnly
                 )
                 try Task.checkCancellation()
                 self.mergeIntoBuffer(page.models)
@@ -788,7 +918,7 @@ final class HuggingFaceModelLibrary: ObservableObject {
                 let targetCount = needsStableLocalOrdering
                     ? self.maximumPageCount * self.pageSize : self.pageSize
                 try await self.fillBuffer(upTo: targetCount, token: token)
-                if needsStableLocalOrdering {
+                if needsStableLocalOrdering && self.orderedVisible.count >= targetCount {
                     // Local ordering spans Nativ's complete five-page window.
                     // Stop here so later pagination cannot reshuffle earlier pages.
                     self.nextPageURLs = []
@@ -801,7 +931,7 @@ final class HuggingFaceModelLibrary: ObservableObject {
                     try Task.checkCancellation()
                     self.resolvedDownloadSizes = sizes
                 }
-                self.models = self.slice(forPage: 1)
+                self.publishNextPage()
                 self.error = nil
             } catch is CancellationError {
                 return
@@ -823,6 +953,9 @@ final class HuggingFaceModelLibrary: ObservableObject {
         models = []
         buffer = []
         nextPageURLs = []
+        fetchedPageURLs = []
+        publishedPages = []
+        resolvedDownloadSizes = [:]
         pageNumber = 1
         activeSort = .downloads
         activeDirection = .descending
@@ -838,6 +971,7 @@ final class HuggingFaceModelLibrary: ObservableObject {
             guard !Task.isCancelled else { return }
             self.buffer = ordered
             self.models = ordered
+            self.publishedPages = [ordered]
             self.error = ordered.isEmpty
                 ? HuggingFaceHubError.invalidResponse.errorDescription
                 : nil
@@ -873,13 +1007,13 @@ final class HuggingFaceModelLibrary: ObservableObject {
 
     var canGoToNextPage: Bool {
         guard !isSearching, pageNumber < maximumPageCount else { return false }
-        return orderedVisible.count > pageNumber * pageSize || !nextPageURLs.isEmpty
+        return pageNumber < publishedPages.count || !unpublishedVisible.isEmpty || !nextPageURLs.isEmpty
     }
 
     func goToPreviousPage() {
         guard canGoToPreviousPage else { return }
         pageNumber -= 1
-        models = slice(forPage: pageNumber)
+        models = publishedPages[pageNumber - 1]
         error = nil
     }
 
@@ -887,10 +1021,14 @@ final class HuggingFaceModelLibrary: ObservableObject {
         guard canGoToNextPage else { return }
         let target = pageNumber + 1
 
-        if orderedVisible.count >= target * pageSize || nextPageURLs.isEmpty {
+        if target <= publishedPages.count {
             pageNumber = target
-            models = slice(forPage: target)
+            models = publishedPages[target - 1]
             error = nil
+            return
+        }
+        if unpublishedVisible.count >= pageSize || nextPageURLs.isEmpty {
+            publishNextPage()
             return
         }
 
@@ -901,13 +1039,16 @@ final class HuggingFaceModelLibrary: ObservableObject {
         searchTask = Task { [weak self] in
             guard let self else { return }
             do {
-                try await self.fillBuffer(upTo: target * self.pageSize, token: token)
+                let published = self.publishedPages.reduce(0) { $0 + $1.count }
+                try await self.fillBuffer(upTo: published + self.pageSize, token: token)
                 try Task.checkCancellation()
-                let nextModels = self.slice(forPage: target)
-                if !nextModels.isEmpty {
-                    self.pageNumber = target
-                    self.models = nextModels
+                if self.activeSort.sortsBySize {
+                    let unsized = self.unpublishedVisible.filter { self.resolvedDownloadSizes[$0.id] == nil }
+                    let sizes = await Self.downloadSizes(for: unsized, token: token)
+                    try Task.checkCancellation()
+                    self.resolvedDownloadSizes.merge(sizes) { _, value in value }
                 }
+                self.publishNextPage()
                 self.error = nil
             } catch is CancellationError {
                 return
@@ -926,24 +1067,34 @@ final class HuggingFaceModelLibrary: ObservableObject {
             !nextPageURLs.isEmpty,
             fetchRounds < maximumFillFetches
         {
-            let nextPage = try await client.pages(at: nextPageURLs, token: token)
+            let urls = nextPageURLs.filter { !fetchedPageURLs.contains($0) }
+            guard !urls.isEmpty else { nextPageURLs = []; break }
+            let nextPage = try await client.pages(at: urls, token: token)
             try Task.checkCancellation()
             mergeIntoBuffer(nextPage.models)
-            nextPageURLs = nextPage.nextPageURLs
+            fetchedPageURLs.formUnion(urls)
+            nextPageURLs = nextPage.nextPageURLs.filter { !fetchedPageURLs.contains($0) }
             fetchRounds += 1
         }
     }
 
     private func mergeIntoBuffer(_ models: [HuggingFaceModel]) {
-        var knownIDs = Set(buffer.map(\.id))
-        buffer.append(contentsOf: models.filter { knownIDs.insert($0.id).inserted })
+        var knownIDs = Set(buffer.map { $0.id.lowercased() })
+        buffer.append(contentsOf: models.filter { knownIDs.insert($0.id.lowercased()).inserted })
     }
 
-    private func slice(forPage number: Int) -> [HuggingFaceModel] {
-        let ordered = orderedVisible
-        let start = (number - 1) * pageSize
-        guard start < ordered.count else { return [] }
-        return Array(ordered[start..<min(start + pageSize, ordered.count)])
+    private var unpublishedVisible: [HuggingFaceModel] {
+        let published = Set(publishedPages.flatMap { $0.map(\.id) })
+        return orderedVisible.filter { !published.contains($0.id) }
+    }
+
+    private func publishNextPage() {
+        let next = Array(unpublishedVisible.prefix(pageSize))
+        guard !next.isEmpty else { return }
+        publishedPages.append(next)
+        pageNumber = publishedPages.count
+        models = next
+        error = nil
     }
 
     /// Buffered results in display order. Drafter discovery merges several Hub

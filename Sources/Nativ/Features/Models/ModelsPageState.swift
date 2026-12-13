@@ -51,6 +51,8 @@ struct HubSearchTaskID: Hashable {
     let direction: HuggingFaceSortDirection
     let capabilities: Set<LocalModelCapability>
     let access: HubAccessFilter
+    let bits: Int?
+    let distributedOnly: Bool
     let authenticationToken: String?
 }
 
@@ -77,6 +79,10 @@ final class ModelsPageState {
     var hubSortDirection: HuggingFaceSortDirection = .descending
     var hubCapabilityFilters = Set<LocalModelCapability>()
     var hubAccessFilter: HubAccessFilter = .all
+    var fitFilter: DiscoverFitFilter = .all
+    var quantizationBits: Int?
+    var fitRefresh = 0
+    let fitChecks = DiscoverFitChecks()
     var handledSpeechModelDiscoveryRequest = 0
     var handledImageModelDiscoveryRequest = 0
     var handledModelDiscoveryRequest = 0

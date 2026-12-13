@@ -46,6 +46,33 @@ struct ServerAPIKeychain: ServerAPICredentialStoring {
         return try result.get()
     }
 
+    /// Re-running a pairing command, even in a second process, must keep the original private key.
+    func loadOrCreate(_ generate: () -> String) throws {
+        let value = try Self.existingOrInserted(read: read, generate: generate) { candidate in
+            var status = errSecMissingEntitlement
+            for dataProtection in Self.keychains {
+                let item = baseQuery(dataProtection: dataProtection).merging([
+                    kSecValueData as String: Data(candidate.utf8),
+                    kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+                ]) { $1 }
+                status = SecItemAdd(item as CFDictionary, nil)
+                if status != errSecMissingEntitlement { break }
+            }
+            return status
+        }
+        Self.loaded.withLock { $0[cacheKey] = .success(value) }
+    }
+
+    static func existingOrInserted(read: () throws -> String?, generate: () -> String,
+                                   insert: (String) -> OSStatus) throws -> String {
+        if let existing = try read() { return existing }
+        let generated = generate()
+        let status = insert(generated)
+        if status == errSecSuccess { return generated }
+        if status == errSecDuplicateItem, let existing = try read() { return existing }
+        throw ServerAPICredentialPersistenceError.keychain(status)
+    }
+
     func save(_ token: String?) throws {
         let token = ServerAPIAuthentication.normalizedToken(token)
         if let token {

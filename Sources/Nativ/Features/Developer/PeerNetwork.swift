@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import NativServerKit
+import Network
 import Observation
 
 struct AmsiMemory: Decodable, Equatable {
@@ -25,6 +26,68 @@ struct AmsiDevice: Identifiable, Decodable, Equatable {
     let online: Bool
     let ips: [String]
     let catalog: AmsiCatalog?
+}
+
+/// A pairing launch accepts a stable Tailscale device ID and a literal tailnet address.
+struct AmsiPairLaunch: Equatable {
+    enum Failure: String, Error {
+        case arguments = "invalid-arguments", ambiguous = "ambiguous-peer", mismatch = "identity-address-mismatch"
+        case otherPeers = "other-saved-peers", keychain = "keychain", discovery = "peer-not-online", server = "server-unavailable"
+        case timeout = "catalog-timeout", revoked = "pairing-revoked"
+    }
+
+    let id: String
+    let ip: String
+
+    static func parse(_ args: [String]) throws -> Self? {
+        guard let index = args.firstIndex(of: "--amsi-pair") else { return nil }
+        let prefix = args[..<index].drop(while: { $0.hasPrefix("-psn_") })
+        let verifiedUpdate = prefix.count == 2 && prefix.first == "--amsi-verify-update"
+            && prefix.last?.count == 40 && prefix.last?.allSatisfy({ "0123456789abcdef".contains($0) }) == true
+        guard args.count == index + 3, prefix.isEmpty || verifiedUpdate else { throw Failure.arguments }
+        let id = args[index + 1], ip = args[index + 2]
+        let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+        guard (1...128).contains(id.utf8.count), id.unicodeScalars.allSatisfy(allowed.contains),
+              bytes(ip) != nil else { throw Failure.arguments }
+        return Self(id: id, ip: ip)
+    }
+
+    private static func bytes(_ ip: String) -> Data? {
+        let literals = CharacterSet(charactersIn: "0123456789abcdefABCDEF.:")
+        guard (2...45).contains(ip.utf8.count), ip.unicodeScalars.allSatisfy(literals.contains) else { return nil }
+        if let address = IPv4Address(ip) {
+            let bytes = address.rawValue
+            return bytes[0] == 100 && (64...127).contains(bytes[1]) ? bytes : nil
+        }
+        if let address = IPv6Address(ip) {
+            let bytes = address.rawValue
+            return bytes.starts(with: [0xfd, 0x7a, 0x11, 0x5c, 0xa1, 0xe0]) ? bytes : nil
+        }
+        return nil
+    }
+
+    func onlineDevice(in devices: [AmsiDevice]) throws -> AmsiDevice? {
+        guard let expected = Self.bytes(ip) else { throw Failure.arguments }
+        let byID = devices.filter { $0.id == id }
+        let byIP = devices.filter { device in device.ips.contains { Self.bytes($0) == expected } }
+        guard byID.count <= 1, byIP.count <= 1 else { throw Failure.ambiguous }
+        if byID.isEmpty && byIP.isEmpty { return nil }
+        guard let device = byID.first, byIP.first?.id == id else { throw Failure.mismatch }
+        return device.online ? device : nil
+    }
+
+    func connected(in devices: [AmsiDevice], listening: Bool) throws -> Bool {
+        guard listening else { return false }
+        return try onlineDevice(in: devices)?.catalog != nil
+    }
+
+    func checkSharing(enabled: Bool, pairedIDs: Set<String>) throws {
+        if !enabled && !pairedIDs.subtracting([id]).isEmpty { throw Failure.otherPeers }
+    }
+
+    static func report(_ state: String) {
+        FileHandle.standardOutput.write(Data(("AMSI_PAIR " + state + "\n").utf8))
+    }
 }
 
 struct AmsiPlacement: Decodable, Equatable {
@@ -124,7 +187,11 @@ final class AmsiNetwork {
 
     func allow(_ placement: AmsiPlacement, on model: NativModel) {
         guard let revision = placement.revision, placement.mode == "split" else { return }
-        grants[placement.repo] = revision
+        allow(repo: placement.repo, revision: revision, on: model)
+    }
+
+    func allow(repo: String, revision: String, on model: NativModel) {
+        grants[repo] = revision
         UserDefaults.standard.set(grants, forKey: "amsi.grants")
         refresh(model, configure: true)
     }
@@ -139,13 +206,18 @@ final class AmsiNetwork {
         ServerAPIKeychain(service: NativBuildIdentity.identifier("mlx-pairing"), account: id)
     }
 
-    func pair(_ device: AmsiDevice, on model: NativModel) {
+    @discardableResult
+    func pair(_ device: AmsiDevice, on model: NativModel) -> Bool {
         do {
-            try key(device.id).save(Curve25519.KeyAgreement.PrivateKey().rawRepresentation.base64EncodedString())
+            try key(device.id).loadOrCreate { Curve25519.KeyAgreement.PrivateKey().rawRepresentation.base64EncodedString() }
             paired[device.id] = device.name
             UserDefaults.standard.set(paired, forKey: "amsi.devices")
             refresh(model, configure: true)
-        } catch { issue = error.localizedDescription }
+            return true
+        } catch {
+            issue = error.localizedDescription
+            return false
+        }
     }
 
     func remove(_ id: String, on model: NativModel) {
@@ -233,6 +305,60 @@ final class AmsiNetwork {
         }
     }
 
+    /// Discovery with an empty key set does not open a gateway or persist a sharing preference.
+    /// Only the exact validated peer is added to the app's Keychain and paired-device list.
+    func pairAtLaunch(_ launch: AmsiPairLaunch, on model: NativModel) async {
+        var discoveryOnly = false
+        defer { if discoveryOnly { refresh(model, configure: true) } }
+        do {
+            try launch.checkSharing(enabled: enabled, pairedIDs: Set(paired.keys))
+            let discoveryDeadline = ContinuousClock.now.advanced(by: .seconds(60))
+            var device: AmsiDevice?
+            var reachedServer = false
+            while device == nil && ContinuousClock.now < discoveryDeadline {
+                if let connection = model.generationConnection() {
+                    let snapshot: Status?
+                    if enabled {
+                        snapshot = try? await request("network", connection: connection, timeout: 5)
+                    } else {
+                        sequence += 1
+                        let probe = Configuration(enabled: true, sequence: sequence, target: "auto", keys: [:], grants: [:], models: [])
+                        discoveryOnly = true
+                        snapshot = try? await request("configure", body: JSONEncoder().encode(probe), connection: connection, timeout: 5)
+                    }
+                    if let snapshot {
+                        reachedServer = true
+                        device = try launch.onlineDevice(in: snapshot.devices)
+                    }
+                }
+                if device == nil { try await Task.sleep(for: .seconds(1)) }
+            }
+            guard let device else { throw reachedServer ? AmsiPairLaunch.Failure.discovery : .server }
+            try launch.checkSharing(enabled: enabled, pairedIDs: Set(paired.keys))
+            guard pair(device, on: model) else { throw AmsiPairLaunch.Failure.keychain }
+            if !enabled { setEnabled(true, on: model) }
+            discoveryOnly = false
+            AmsiPairLaunch.report("paired \(launch.id) \(launch.ip)")
+
+            let deadline = ContinuousClock.now.advanced(by: .seconds(120))
+            while ContinuousClock.now < deadline {
+                guard enabled, paired[launch.id] != nil else { throw AmsiPairLaunch.Failure.revoked }
+                if let connection = model.generationConnection(),
+                   let status: Status = try? await request("network", connection: connection, timeout: 5),
+                   try launch.connected(in: status.devices, listening: status.listening) {
+                    AmsiPairLaunch.report("connected \(launch.id) \(launch.ip)")
+                    return
+                }
+                try await Task.sleep(for: .seconds(1))
+            }
+            throw AmsiPairLaunch.Failure.timeout
+        } catch let failure as AmsiPairLaunch.Failure {
+            AmsiPairLaunch.report("failed " + failure.rawValue)
+        } catch {
+            AmsiPairLaunch.report("failed cancelled")
+        }
+    }
+
     func preview(_ modelID: String, manual: Bool = false) async throws -> AmsiPlacement {
         try await request("preview", body: JSONEncoder().encode(Preview(model: modelID, manual: manual)))
     }
@@ -243,11 +369,12 @@ final class AmsiNetwork {
         catch { issue = error.localizedDescription }
     }
 
-    private func request<T: Decodable>(_ path: String, body: Data? = nil) async throws -> T {
-        guard let current, ["localhost", "127.0.0.1", "::1"].contains(current.baseURL.host(percentEncoded: false)) else {
+    func request<T: Decodable>(_ path: String, body: Data? = nil, connection: GenerationConnection? = nil,
+                               timeout: TimeInterval = 45) async throws -> T {
+        guard let current = connection ?? current, ["localhost", "127.0.0.1", "::1"].contains(current.baseURL.host(percentEncoded: false)) else {
             throw URLError(.cannotConnectToHost)
         }
-        var request = URLRequest(url: current.baseURL.appendingPathComponent("v1/amsi/" + path), timeoutInterval: 45)
+        var request = URLRequest(url: current.baseURL.appendingPathComponent("v1/amsi/" + path), timeoutInterval: timeout)
         request.setValue(session, forHTTPHeaderField: "X-Amsi-Control")
         request.setValue("Bearer " + current.apiKey, forHTTPHeaderField: "Authorization")
         if let body {
@@ -255,7 +382,15 @@ final class AmsiNetwork {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = body
         }
-        let (data, response) = try await client.data(for: request)
+        var (data, response) = try await client.data(for: request)
+        // A cancelled Discover page can still be finishing a bounded metadata batch.
+        if path == "discover-fit" {
+            for _ in 0..<15 {
+                guard (response as? HTTPURLResponse)?.statusCode == 429 else { break }
+                try await Task.sleep(for: .seconds(1))
+                (data, response) = try await client.data(for: request)
+            }
+        }
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
             if let error = try? JSONDecoder().decode(Failure.self, from: data) {
                 throw NSError(domain: "Amsi", code: 1, userInfo: [NSLocalizedDescriptionKey: error.error.message.uiLocalized])

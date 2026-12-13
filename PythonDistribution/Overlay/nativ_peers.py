@@ -23,7 +23,7 @@ PORT = 32490
 REPO = re.compile(r"[\w.-]+/[\w.-]+")
 CLUSTER = {
     "GET": {"status", "artifacts", "file"},
-    "POST": {"reserve", "join", "renew", "leave"},
+    "POST": {"reserve", "join", "renew", "leave", "discover-files"},
 }
 NETWORKS = (ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_network("fd7a:115c:a1e0::/48"))
 _network = None
@@ -379,6 +379,9 @@ class Network:
         if (not self.session or not request.client or not ipaddress.ip_address(request.client.host).is_loopback
                 or not hmac.compare_digest(request.headers.get("x-amsi-control", "").encode(), self.session.encode())):
             return forbidden()
+        if request.scope["path"] == "/v1/amsi/discover-fit":
+            from nativ_discover_fit import preview
+            return await preview(request, self)
         if request.scope["path"] == "/v1/amsi/preview":
             import nativ_routing
             payload = await request.json()
