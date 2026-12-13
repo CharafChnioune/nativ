@@ -29835,7 +29835,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serverport"
+            "value" : "Serverpoort"
           }
         }
       }
@@ -34685,7 +34685,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De port waarop de lokale server luistert. Bij wijzigingen wordt een actieve server na 3 seconden opnieuw gestart."
+            "value" : "De voorkeurspoort van de lokale server. Als je deze wijzigt, start een actieve server na 3 seconden opnieuw."
           }
         }
       }

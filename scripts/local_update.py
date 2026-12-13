@@ -74,13 +74,14 @@ def inspect_main(source, old, approved=None):
 
 
 def latest_release():
+    # GitHub's public latest-release redirect also works when the anonymous API quota is exhausted.
     try:
-        payload = run("/usr/bin/curl", "-fsS", "--max-time", "8",
-                      "https://api.github.com/repos/Neywa-Labs/nativ/releases/latest")
-        tag = json.loads(payload)["tag_name"]
-        if re.fullmatch(r"v?\d+\.\d+\.\d+", tag):
-            return tag
-    except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError):
+        destination = run("/usr/bin/curl", "-q", "-fsS", "--max-time", "8", "-o", "/dev/null",
+                          "-w", "%{redirect_url}", "https://github.com/Neywa-Labs/nativ/releases/latest")
+        match = re.fullmatch(r"https://github\.com/Neywa-Labs/nativ/releases/tag/(v?\d+\.\d+\.\d+)", destination)
+        if match:
+            return match[1]
+    except (OSError, subprocess.SubprocessError):
         pass
     return ""
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import array
 import atexit
 import asyncio
 import json
@@ -1514,16 +1515,26 @@ def main() -> None:
         return original_argparse.ArgumentParser(*args, **kwargs)
 
     original_uvicorn = base_cli.uvicorn
-    listener = None
+    listeners = []
     if os.environ.pop("NATIV_INHERITED_SERVER_SOCKET", None) == "1":
-        # Reserve the actual socket in AppKit, then hand it to uvicorn without a second bind.
-        listener = socket.socket(fileno=os.dup(0))
+        # The Mac owns these exact listeners already. Adopt all of them without rebinding.
+        fds = array.array("i")
+        with socket.socket(fileno=os.dup(0)) as channel:
+            count, ancillary, flags, _ = channel.recvmsg(1, socket.CMSG_SPACE(3 * fds.itemsize))
+        for level, kind, data in ancillary:
+            if level == socket.SOL_SOCKET and kind == socket.SCM_RIGHTS:
+                fds.frombytes(data)
+        for fd in fds:
+            os.set_inheritable(fd, False)
+            listeners.append(socket.socket(fileno=fd))
+        if flags & socket.MSG_CTRUNC or not 1 <= len(listeners) <= 3 or count != bytes([len(listeners)]):
+            raise RuntimeError("Invalid embedded server listener handoff")
         with open(os.devnull, "rb") as devnull:
             os.dup2(devnull.fileno(), 0)
 
         def run_on_listener(app, **options):
             server = original_uvicorn.Server(original_uvicorn.Config(app, **options))
-            server.run(sockets=[listener])
+            server.run(sockets=listeners)
             if not server.started:
                 raise SystemExit(3)  # Match uvicorn.run startup-failure status.
 
@@ -1535,7 +1546,7 @@ def main() -> None:
     finally:
         base_cli.argparse = original_argparse
         base_cli.uvicorn = original_uvicorn
-        if listener is not None:
+        for listener in listeners:
             listener.close()
 
 

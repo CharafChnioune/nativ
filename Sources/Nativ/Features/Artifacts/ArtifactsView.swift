@@ -673,44 +673,57 @@ struct ArtifactsView: View {
             spacing: 24
         ) {
             ForEach(artifacts) { artifact in
-                ArtifactTile(
-                    artifact: artifact,
-                    store: store,
-                    isSelecting: artifactSelection.isActive,
-                    isSelected: artifactSelection.contains(artifact.id),
-                    isFavorite: store.isFavorite(artifact),
-                    onInspect: { inspectorArtifact = artifact },
-                    onToggleFavorite: { store.toggleFavorite(artifact) }
-                )
-                // One element per tile: its name and buttons only appear on hover.
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(store.displayName(for: artifact))
-                .accessibilityValue(artifact.typeLabel + ", " + Int64(artifact.byteSize).formatted(.byteCount(style: .file)))
-                .accessibilityAddTraits(artifactSelection.contains(artifact.id) ? [.isButton, .isSelected] : .isButton)
-                .accessibilityAction { activate(artifact) }
-                .accessibilityAction(named: "Show Details") { inspectorArtifact = artifact }
-                .accessibilityAction(named: store.isFavorite(artifact) ? "Remove from Favorites" : "Add to Favorites") {
-                    store.toggleFavorite(artifact)
-                }
-                .onTapGesture { activate(artifact) }
-                .modifier(ArtifactDrag(store: store, artifact: artifact, enabled: !artifactSelection.isActive))
-                .overlay {
-                    if artifactSelection.isActive {
-                        SelectionDrag(
-                            onToggle: { activate(artifact) },
-                            fileURLs: { selectedFileURLs(including: artifact) }
-                        )
-                    }
-                }
-                .overlay {
-                    if cursorID == artifact.id, !artifactSelection.isActive {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(Color.accentColor.opacity(0.9), lineWidth: 2.5)
-                    }
-                }
-                .contextMenu { menu(for: artifact) }
+                interactiveTile(artifact)
             }
         }
+    }
+
+    private func accessibleTile(_ artifact: Artifact) -> some View {
+        let selected = artifactSelection.contains(artifact.id)
+        let favorite = store.isFavorite(artifact)
+        let favoriteAction: LocalizedStringKey = favorite ? "Remove from Favorites" : "Add to Favorites"
+        let traits: AccessibilityTraits = selected ? [.isButton, .isSelected] : .isButton
+        let size = Int64(artifact.byteSize).formatted(.byteCount(style: .file))
+        return ArtifactTile(
+            artifact: artifact,
+            store: store,
+            isSelecting: artifactSelection.isActive,
+            isSelected: selected,
+            isFavorite: favorite,
+            onInspect: { inspectorArtifact = artifact },
+            onToggleFavorite: { store.toggleFavorite(artifact) }
+        )
+        // One element per tile: its name and buttons only appear on hover.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(store.displayName(for: artifact))
+        .accessibilityValue(artifact.typeLabel + ", " + size)
+        .accessibilityAddTraits(traits)
+        .accessibilityAction { activate(artifact) }
+        .accessibilityAction(named: "Show Details") { inspectorArtifact = artifact }
+        .accessibilityAction(named: favoriteAction) {
+            store.toggleFavorite(artifact)
+        }
+    }
+
+    private func interactiveTile(_ artifact: Artifact) -> some View {
+        accessibleTile(artifact)
+            .onTapGesture { activate(artifact) }
+            .modifier(ArtifactDrag(store: store, artifact: artifact, enabled: !artifactSelection.isActive))
+            .overlay {
+                if artifactSelection.isActive {
+                    SelectionDrag(
+                        onToggle: { activate(artifact) },
+                        fileURLs: { selectedFileURLs(including: artifact) }
+                    )
+                }
+            }
+            .overlay {
+                if cursorID == artifact.id, !artifactSelection.isActive {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color.accentColor.opacity(0.9), lineWidth: 2.5)
+                }
+            }
+            .contextMenu { menu(for: artifact) }
     }
 
     private func list(_ artifacts: [Artifact]) -> some View {

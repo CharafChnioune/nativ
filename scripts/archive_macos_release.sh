@@ -177,7 +177,7 @@ if [[ -n "$marketing_version" ]]; then
 fi
 if [[ -n "$revision" ]]; then
     [[ "$revision" == "$(git rev-parse --verify HEAD)" ]] || fail "Revision differs from HEAD"
-    xcodebuild_arguments+=(NATIV_FORK_REVISION="$revision")
+    xcodebuild_arguments+=(NATIV_FORK_REVISION="$revision" -packageAuthorizationProvider netrc -disableAutomaticPackageResolution)
 fi
 if [[ -n "$build_number" ]]; then
     xcodebuild_arguments+=(CURRENT_PROJECT_VERSION="$build_number")

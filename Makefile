@@ -3,6 +3,7 @@
 
 XCODE_DERIVED_DATA ?= build/NativDevelopmentDerivedData
 XCODE_BUILD_JOBS ?= 3
+XCODE_PACKAGE_FLAGS ?=
 NATIV_FORK_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || echo development)
 ifneq ($(shell git status --porcelain --untracked-files=normal 2>/dev/null),)
 NATIV_FORK_REVISION := $(NATIV_FORK_REVISION)-dirty
@@ -30,7 +31,7 @@ xcode-generate:
 	xcodegen generate
 
 xcode-build: xcode-generate
-	xcodebuild -project Nativ.xcodeproj -scheme Nativ -configuration Debug -derivedDataPath $(XCODE_DERIVED_DATA) -jobs $(XCODE_BUILD_JOBS) NATIV_PRODUCT_NAME=$(NATIV_PRODUCT_NAME) NATIV_FORK_REVISION=$(NATIV_FORK_REVISION) CODE_SIGNING_ALLOWED=NO build
+	xcodebuild -project Nativ.xcodeproj -scheme Nativ -configuration Debug -derivedDataPath $(XCODE_DERIVED_DATA) -jobs $(XCODE_BUILD_JOBS) $(XCODE_PACKAGE_FLAGS) NATIV_PRODUCT_NAME=$(NATIV_PRODUCT_NAME) NATIV_FORK_REVISION=$(NATIV_FORK_REVISION) CODE_SIGNING_ALLOWED=NO build
 
 xcode-sign: xcode-build
 	./scripts/sign_macos_debug.sh $(abspath $(NATIV_APP))

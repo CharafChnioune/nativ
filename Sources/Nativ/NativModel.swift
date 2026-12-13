@@ -119,7 +119,7 @@ final class NativModel: ChatModelSwitchingSurface {
     private var metricsStartupGraceUntil: Date?
     private var settingsAppliedAtServerStart: NativSettings?
     private var serverRunID = UUID()
-    private var boundServerPort: Int?
+    private var reservedServerPort: ReservedServerPort?
     private(set) var serverEndpointError: String?
     /// Opens the embedded server's music and video API to this app alone when no server API key is set.
     private var generationKeyAppliedAtServerStart: String?
@@ -383,7 +383,7 @@ final class NativModel: ChatModelSwitchingSurface {
             || effectiveHuggingFaceToken != huggingFaceTokenAppliedAtServerStart
     }
 
-    var activeServerPort: Int? { isRunning ? boundServerPort : nil }
+    var activeServerPort: Int? { isRunning ? reservedServerPort?.port : nil }
 
     var activeServerHost: String? { isRunning ? settingsAppliedAtServerStart?.serverHost : nil }
 
@@ -439,6 +439,7 @@ final class NativModel: ChatModelSwitchingSurface {
 
     func startServer() {
         guard !server.isRunning else { return }
+        reservedServerPort = nil
         serverEndpointError = nil
         var shouldStartMetrics = false
         clearModelLoadFailure()
@@ -486,7 +487,7 @@ final class NativModel: ChatModelSwitchingSurface {
         do {
             let preferred = settings.normalized()
             let endpoint = try ServerPortProbe.reserve(host: preferred.serverHost, preferredPort: preferred.serverPort)
-            defer { try? endpoint.socket.close() }
+            defer { try? endpoint.handoff.close() }
             if let index = launchArguments.firstIndex(of: "--port") {
                 launchArguments[index + 1] = String(endpoint.port)
             }
@@ -507,11 +508,11 @@ final class NativModel: ChatModelSwitchingSurface {
             try server.start(
                 arguments: launchArguments,
                 environment: launchEnvironment,
-                listeningSocket: endpoint.socket
+                listenerHandoff: endpoint.handoff
             )
             isRunning = true
             settingsAppliedAtServerStart = preferred
-            boundServerPort = endpoint.port
+            reservedServerPort = endpoint
             metricsClient = NativMetricsClient(baseURL: clientSettings.serverBaseURL)
             generationKeyAppliedAtServerStart = generationKey
             huggingFaceTokenAppliedAtServerStart = effectiveHuggingFaceToken
@@ -586,7 +587,7 @@ final class NativModel: ChatModelSwitchingSurface {
 
         isRunning = server.isRunning
         if !isRunning {
-            boundServerPort = nil
+            reservedServerPort = nil
             generationKeyAppliedAtServerStart = nil
             settingsAppliedAtServerStart = nil
             huggingFaceTokenAppliedAtServerStart = nil
@@ -877,7 +878,7 @@ final class NativModel: ChatModelSwitchingSurface {
             try? server.stop(timeout: 2)
         }
         isRunning = false
-        boundServerPort = nil
+        reservedServerPort = nil
         generationKeyAppliedAtServerStart = nil
         settingsAppliedAtServerStart = nil
         huggingFaceTokenAppliedAtServerStart = nil
@@ -1212,7 +1213,7 @@ final class NativModel: ChatModelSwitchingSurface {
                     )
                 }
                 self.isRunning = false
-                self.boundServerPort = nil
+                self.reservedServerPort = nil
                 self.generationKeyAppliedAtServerStart = nil
                 self.settingsAppliedAtServerStart = nil
                 self.huggingFaceTokenAppliedAtServerStart = nil

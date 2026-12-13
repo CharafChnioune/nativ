@@ -40,6 +40,13 @@ class LocalUpdateTests(unittest.TestCase):
                      "Nativ.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved", "Makefile"]:
             self.assertTrue(u.app_change(path), path)
 
+    def test_release_display_only_accepts_upstream_stable_tags(self):
+        base = "https://github.com/Neywa-Labs/nativ/releases/tag/"
+        with patch.object(u, "run", side_effect=[base + "v1.0.2", base + "v1.0.3rc1", base.replace("Labs", "Fake") + "v1.0.2"]):
+            self.assertEqual(u.latest_release(), "v1.0.2")
+            self.assertEqual(u.latest_release(), "")
+            self.assertEqual(u.latest_release(), "")
+
     def test_real_git_diff_checks_ancestry_and_deleted_sources(self):
         def git(*args):
             return subprocess.check_output(["git", "-c", "user.name=Tests", "-c", "user.email=tests@example.test",
