@@ -111,12 +111,13 @@ def devices(data):
 
 
 def discover():
-    # The GUI distribution exposes the same status subcommand as the CLI.
+    # Without a terminal, the macOS app otherwise tries to open its GUI instead of returning JSON.
     for cli in ("/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale",
                 "/Applications/Tailscale.app/Contents/MacOS/Tailscale"):
         if os.access(cli, os.X_OK):
             raw = subprocess.check_output([cli, "status", "--json"], stderr=subprocess.DEVNULL,
-                                          timeout=4, env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home())})
+                                          timeout=4, env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()),
+                                                          "TAILSCALE_BE_CLI": "1"})
             return devices(json.loads(raw))
     raise FileNotFoundError("Install Tailscale for macOS")
 
