@@ -147,6 +147,25 @@ class MemoryPolicyTests(unittest.TestCase):
         with self.assertRaises(GenerationError):
             model_estimate(1024, {}, context_tokens=12)
 
+    def test_selective_hub_download_is_measured_offline_without_repository_docs(self):
+        from fnmatch import fnmatch
+        (self.root / "model.safetensors").write_bytes(b"x" * 100)
+
+        def selective(repo, *, revision, local_files_only, allow_patterns=("*",)):
+            self.assertEqual((repo, revision, local_files_only), ("local/parakeet", "a" * 40, True))
+            for name in ("config.json", "model.safetensors", "model.safetensors.index.json", "weights.npz"):
+                self.assertTrue(any(fnmatch(name, p) for p in allow_patterns))
+            if any(fnmatch("README.md", p) for p in allow_patterns):
+                raise OSError("Unselected repository file")
+            return self.root
+
+        with patch.dict(sys.modules, huggingface_hub=SimpleNamespace(snapshot_download=selective)):
+            result = checkpoint_estimate("local/parakeet", "audio_stt", revision="a" * 40)
+            self.assertEqual(result["weights_bytes"], 100)
+            (self.root / "model.safetensors").unlink()
+            with self.assertRaises(GenerationError):
+                checkpoint_estimate("local/parakeet", "audio_stt", revision="a" * 40)
+
     def test_video_budget_increases_with_frame_count_before_worker_dispatch(self):
         (self.root / "model.safetensors").write_bytes(b"x" * 100)
         payload = dict(profile={"modality": "video"}, prepared={"model_path": self.root},

@@ -176,15 +176,23 @@ class RealClusterTests(unittest.TestCase):
                     self.assertEqual(child.wait(timeout=12),0)
 
     def test_solo_and_split_openai_chat_and_stream_return_the_same_tokens(self):
+        for ranks in (2, 3):
+            with self.subTest(ranks=ranks):
+                self._check_distribution(ranks)
+
+    def _check_distribution(self, ranks):
         with tempfile.TemporaryDirectory(prefix="nativ-cluster-test-") as work:
             folder, key = Path(work), secrets.token_hex(16)
             env = dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1", APC_ENABLED="0",
                        HF_HUB_CACHE=str(folder/"host"/"hub"), NATIV_GENERATION_ROOT=str(folder/"host"/"generation"),
+                       MLX_PLATFORM_ANALYTICS_DB_PATH=str(folder/"host"/"analytics"),
                        NATIV_COMPUTE_LEASE_PATH=str(folder/"host"/"compute.lock"), MLX_VLM_SERVER_API_KEY=key,
                        PYTHONPATH=str(OVERLAY), PYTHONDONTWRITEBYTECODE="1")
             with patch.dict(os.environ, env):
                 revision = fixture(env["HF_HUB_CACHE"])
-                shutil.copytree(folder/"host"/"hub", folder/"node"/"hub", symlinks=True)
+                roots = [folder / f"node-{n}" for n in range(1, ranks)]
+                for root in roots:
+                    shutil.copytree(folder/"host"/"hub", root/"hub", symlinks=True)
                 with cluster.transport.listener("127.0.0.1") as port:
                     solo_port = port.getsockname()[1]
                 solo_url = f"http://127.0.0.1:{solo_port}"
@@ -200,15 +208,33 @@ class RealClusterTests(unittest.TestCase):
                 digest = missing.resolve().name
                 missing.resolve().unlink()
                 missing.unlink()
-                with cluster.transport.listener("127.0.0.1") as port:
-                    node_port = port.getsockname()[1]
-                node_url = f"http://127.0.0.1:{node_port}"
-                node_env = dict(env, NATIV_CLUSTER_NODE="1", NATIV_GENERATION_ROOT=str(folder/"node"/"generation"),
-                                NATIV_COMPUTE_LEASE_PATH=str(folder/"node"/"compute.lock"), HF_HUB_CACHE=str(folder/"node"/"hub"))
-                with process([__file__,"--test-node",str(node_port)], node_env, folder/"node.log") as node, \
-                     patch.dict(os.environ, NATIV_CLUSTER_CONFIG=json.dumps({"nodes":[node_url]})):
-                    wait_ready(node_url, key, "/v1/cluster/status", node)
+                with contextlib.ExitStack() as stack:
+                    nodes = []
+                    for root in roots:
+                        with cluster.transport.listener("127.0.0.1") as port:
+                            node_port = port.getsockname()[1]
+                        url = f"http://127.0.0.1:{node_port}"
+                        node_env = dict(env, NATIV_CLUSTER_NODE="1", NATIV_GENERATION_ROOT=str(root/"generation"),
+                                        NATIV_COMPUTE_LEASE_PATH=str(root/"compute.lock"), HF_HUB_CACHE=str(root/"hub"),
+                                        MLX_PLATFORM_ANALYTICS_DB_PATH=str(root/"analytics"))
+                        node = stack.enter_context(process([__file__, "--test-node", str(node_port)], node_env, root/"node.log"))
+                        wait_ready(url, key, "/v1/cluster/status", node)
+                        nodes.append(url)
+                    stack.enter_context(patch.dict(os.environ, NATIV_CLUSTER_CONFIG=json.dumps({"nodes": nodes})))
                     plan = cluster.plan_model(REPO, context_tokens=128, force_split=True, revision=revision)
+                    if ranks == 3:
+                        # Give the planner room for just one of the three equal layers per
+                        # rank. Every worker still checks and reserves its real RAM.
+                        one_layer = min(r["estimated_bytes"] for r in plan["ranks"])
+                        decide = cluster.decide
+
+                        def constrained(repo, revision, config, per, shared, candidates, *args):
+                            return decide(repo, revision, config, per, shared,
+                                          [dict(c, capacity=one_layer) for c in candidates], *args)
+
+                        with patch.object(cluster, "decide", constrained):
+                            plan = cluster.plan_model(REPO, context_tokens=128, force_split=True, revision=revision)
+                    self.assertEqual(len(plan["ranks"]), ranks, plan)
                     self.assertEqual((plan["mode"], plan["download_bytes"]), ("split", 0), plan)
                     self.assertGreater(plan["peer_transfer_bytes"], 0)
                     try:
@@ -219,7 +245,8 @@ class RealClusterTests(unittest.TestCase):
                         self.assertTrue(cluster.release_split_backend(idle_only=True))
                     finally:
                         cluster.release_split_backend()
-                    self.assertEqual(cluster._call(node_url,"status")["state"], "idle")
+                    for url in nodes:
+                        self.assertEqual(cluster._call(url, "status")["state"], "idle")
                     self.assertFalse(list(folder.rglob("claim-*.json")))
                     self.assertTrue((folder/"host"/"nativ-cluster"/"blobs"/digest).is_file())
                     self.assertFalse(missing.exists())
