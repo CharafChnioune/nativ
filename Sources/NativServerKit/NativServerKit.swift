@@ -691,7 +691,8 @@ public final class NativProcessController: @unchecked Sendable {
     @discardableResult
     public func start(
         arguments: [String] = [],
-        environment: [String: String] = [:]
+        environment: [String: String] = [:],
+        listeningSocket: FileHandle? = nil
     ) throws -> Process {
         try lock.withLock {
             if process?.isRunning == true {
@@ -699,6 +700,8 @@ public final class NativProcessController: @unchecked Sendable {
             }
 
             let process = try Nativ.makeProcess(arguments: arguments, environment: environment)
+            process.environment?["NATIV_INHERITED_SERVER_SOCKET"] = listeningSocket == nil ? nil : "1"
+            if let listeningSocket { process.standardInput = listeningSocket }
             let outputPipe = Pipe()
             let errorPipe = Pipe()
             process.standardOutput = outputPipe
@@ -708,14 +711,16 @@ public final class NativProcessController: @unchecked Sendable {
             self.errorPipe = errorPipe
             self.process = process
 
-            observe(pipe: outputPipe)
-            observe(pipe: errorPipe)
+            observe(pipe: outputPipe, output: outputHandler, prefill: prefillHandler)
+            observe(pipe: errorPipe, output: outputHandler, prefill: prefillHandler)
 
+            let onExit = terminationHandler
             process.terminationHandler = { [weak self, outputPipe, errorPipe] process in
                 self?.handleTermination(
                     process: process,
                     outputPipe: outputPipe,
-                    errorPipe: errorPipe
+                    errorPipe: errorPipe,
+                    onExit: onExit
                 )
             }
 
@@ -766,10 +771,10 @@ public final class NativProcessController: @unchecked Sendable {
         }
     }
 
-    private func observe(pipe: Pipe) {
+    private func observe(pipe: Pipe, output: OutputHandler?, prefill: PrefillHandler?) {
         let handle = pipe.fileHandleForReading
         let prefillParser = NativPrefillOutputParser()
-        handle.readabilityHandler = { [weak self] handle in
+        handle.readabilityHandler = { handle in
             let data = handle.availableData
             guard !data.isEmpty else {
                 handle.readabilityHandler = nil
@@ -777,29 +782,28 @@ public final class NativProcessController: @unchecked Sendable {
             }
             let events = prefillParser.consume(data)
             if !events.isEmpty {
-                self?.onPrefillProgress?(events)
+                prefill?(events)
             }
-            self?.onOutput?(String(decoding: data, as: UTF8.self))
+            output?(String(decoding: data, as: UTF8.self))
         }
     }
 
     private func handleTermination(
         process: Process,
         outputPipe: Pipe,
-        errorPipe: Pipe
+        errorPipe: Pipe,
+        onExit: TerminationHandler?
     ) {
-        lock.withLock {
-            guard self.process === process else {
-                return
-            }
+        let callback = lock.withLock { () -> TerminationHandler? in
+            guard self.process === process else { return nil }
             self.process = nil
             self.outputPipe = nil
             self.errorPipe = nil
+            return onExit
         }
-
         outputPipe.fileHandleForReading.readabilityHandler = nil
         errorPipe.fileHandleForReading.readabilityHandler = nil
-        onTermination?(process.terminationStatus)
+        callback?(process.terminationStatus)
     }
 }
 

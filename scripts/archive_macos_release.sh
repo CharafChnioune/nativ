@@ -20,6 +20,7 @@ Options:
   --release-version VERSION
                         Public release label, including an optional rcN suffix.
   --skip-generate       Do not run xcodegen before archiving.
+  --revision SHA        Embed the exact current checkout revision.
   --sign                Sign after archiving, inferring DEVELOPMENT_TEAM from
                         the Release build settings.
   --identity ID         Sign the archived app after building it.
@@ -46,10 +47,16 @@ team_id=""
 no_timestamp=false
 marketing_version=""
 release_version=""
+revision=""
 build_number=""
 
 while (($# > 0)); do
     case "$1" in
+        --revision)
+            (($# >= 2)) || fail "--revision requires a commit"
+            revision="$2"
+            shift 2
+            ;;
         --archive-path)
             (($# >= 2)) || fail "--archive-path requires a value"
             archive_path="$2"
@@ -167,6 +174,10 @@ xcodebuild_arguments=(
 )
 if [[ -n "$marketing_version" ]]; then
     xcodebuild_arguments+=(MARKETING_VERSION="$marketing_version")
+fi
+if [[ -n "$revision" ]]; then
+    [[ "$revision" == "$(git rev-parse --verify HEAD)" ]] || fail "Revision differs from HEAD"
+    xcodebuild_arguments+=(NATIV_FORK_REVISION="$revision")
 fi
 if [[ -n "$build_number" ]]; then
     xcodebuild_arguments+=(CURRENT_PROJECT_VERSION="$build_number")

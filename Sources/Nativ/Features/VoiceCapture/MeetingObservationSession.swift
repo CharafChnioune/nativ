@@ -17,18 +17,27 @@ final class MeetingObservationSession {
     private var task: Task<Void, Never>?
     private var teardown: Task<Void, Never>?
     private var generation = UUID()
+    private var timeline = MeetingRecordingTimeline()
+    private var pauseRevision = 0
+
+    func pause() {
+        pauseRevision += 1
+        builder.closeOpenIntervals()
+    }
+
     private var startedUptime: TimeInterval = 0
 
     var isRunning: Bool { task != nil }
 
     /// `knownNames`: people Nativ already has profiles for; their names on screen need no settling time.
-    func start(knownNames: [String] = []) {
+    func start(knownNames: [String] = [], timeline: MeetingRecordingTimeline = MeetingRecordingTimeline()) {
         cancel()
         let id = UUID()
         generation = id
         builder = MeetingEvidenceBuilder()
         self.knownNames = knownNames
-        startedUptime = ProcessInfo.processInfo.systemUptime
+        self.timeline = timeline
+        startedUptime = timeline.activeTime(at: ProcessInfo.processInfo.systemUptime)
         let previous = teardown
         task = Task { [weak self] in
             // A browser must not be switched back off by the previous session after this one switched it on.
@@ -80,6 +89,13 @@ final class MeetingObservationSession {
         var markerFromAccessibility = false
 
         while generation == id, !Task.isCancelled {
+            if timeline.isPaused {
+                focus = nil
+                lastScreenSpeaker = nil
+                try? await Task.sleep(for: .milliseconds(200))
+                continue
+            }
+            let scanRevision = pauseRevision
             let reads = MeetingNamingPreferences.readMeetingWindow
             guard reads || MeetingNamingPreferences.readScreen else {
                 try? await Task.sleep(for: .seconds(5))
@@ -89,7 +105,7 @@ final class MeetingObservationSession {
             if reads, !trusted { builder.note(.accessibilityNotGranted) }
 
             if target == nil {
-                guard let found = await locate(trusted: trusted), generation == id else {
+                guard let found = await Self.locate(trusted: trusted, reader: reader), generation == id else {
                     try? await Task.sleep(for: .seconds(5))
                     continue
                 }
@@ -123,6 +139,7 @@ final class MeetingObservationSession {
                 let scan = await reader.scan(processID: current.processID, windowTitle: current.title,
                                              path: full ? nil : focus, limits: full ? .init() : .focused)
                 guard generation == id else { return }
+                if timeline.isPaused || scanRevision != pauseRevision { continue }
                 if let tree = scan.tree {
                     failures = 0
                     var reading = provider.parse(tree)
@@ -148,7 +165,8 @@ final class MeetingObservationSession {
                         reading.inMeeting = reading.inMeeting || !reading.roster.isEmpty || !reading.captions.isEmpty
                         if !reading.inMeeting { focus = nil }
                     }
-                    builder.add(reading, source: source, at: now, period: provider.period)
+                    guard !timeline.isPaused, scanRevision == pauseRevision else { continue }
+                    builder.add(reading, source: source, at: timeline.activeTime(at: now), period: provider.period)
                     markerFromAccessibility = reading.inMeeting && reading.hasSpeakingMarker && !reading.roster.isEmpty
                     if reading.inMeeting {
                         lastInMeeting = now
@@ -180,6 +198,7 @@ final class MeetingObservationSession {
                 } else if let look = await screen.look(processID: current.processID, title: current.title,
                                                        recognizeText: now - lastTextPass >= 5) {
                     guard generation == id else { return }
+                    if timeline.isPaused || scanRevision != pauseRevision { continue }
                     lastLook = now
                     let index = screenSource ?? builder.source(.init(
                         appName: current.appName, bundleID: current.bundleID, provider: "screen", host: current.host,
@@ -197,7 +216,7 @@ final class MeetingObservationSession {
                         let confirmed = speaker != nil && speaker == lastScreenSpeaker ? speaker : nil
                         lastScreenSpeaker = speaker
                         builder.add(MeetingReading(inMeeting: true, roster: labels.names, speaking: confirmed.map { [$0] } ?? []),
-                                    source: index, at: now, period: 1)
+                                    source: index, at: timeline.activeTime(at: now), period: 1)
                     } else {
                         builder.gap(source: index)
                         builder.note(.windowNotVisible)
@@ -214,7 +233,7 @@ final class MeetingObservationSession {
     // MARK: Finding the meeting
 
     /// Titles of on-screen windows per app. Empty without Screen Recording permission.
-    private func windowTitles() -> [pid_t: [String]] {
+    private static func windowTitles() -> [pid_t: [String]] {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] else { return [:] }
         var result: [pid_t: [String]] = [:]
@@ -226,15 +245,18 @@ final class MeetingObservationSession {
         return result
     }
 
-    private func locate(trusted: Bool) async -> MeetingTarget? {
+    static func locate(trusted: Bool, reader: MeetingAXReader, suggestionInputs: [MeetingJoinMonitor.AudioInput]? = nil) async -> MeetingTarget? {
         let overrides = MeetingNamingPreferences.debugProviderOverride
         let frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        let inputs = suggestionInputs ?? MeetingJoinMonitor.activeInputs()
+        if suggestionInputs != nil, inputs.isEmpty { return nil }
         let titles = windowTitles()
         var candidates: [MeetingWindowCandidate] = []
         for application in NSWorkspace.shared.runningApplications where application.activationPolicy == .regular {
             guard let bundleID = application.bundleIdentifier, MeetingHost.app(bundleID: bundleID) != nil else { continue }
             let processID = application.processIdentifier
-            let usesMicrophone = MeetingJoinMonitor.isInputRunning(forProcessIdentifier: processID)
+            let usesMicrophone = MeetingJoinMonitor.usesInput(inputs, appID: bundleID, pid: processID)
+            if suggestionInputs != nil && !usesMicrophone { continue }
             let windows: [String?] = titles[processID].map { $0.map(Optional.some) } ?? [nil]
             for title in windows {
                 candidates.append(MeetingWindowCandidate(processID: processID, bundleID: bundleID, title: title,
@@ -258,6 +280,6 @@ final class MeetingObservationSession {
                 if shortlist[index].title == nil { shortlist[index].title = match?.title }
             }
         }
-        return MeetingLocator.choose(shortlist, overrides: overrides)
+        return suggestionInputs != nil ? MeetingLocator.suggestion(for: shortlist) : MeetingLocator.choose(shortlist, overrides: overrides)
     }
 }

@@ -110,7 +110,7 @@ class MusicWorkerTests(unittest.TestCase):
         import subprocess, os, json
         runtime = 'minimax-music3-mlx-0.6.4'
         environment = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[2] / 'PythonDistribution/Overlay'))
-        process = subprocess.Popen([sys.executable, '-m', 'nativ_music.workers', '--runtime-id', runtime],
+        process = subprocess.Popen([sys.executable, '-B', '-m', 'nativ_music.workers', '--runtime-id', runtime],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment)
         try:
             handshake = json.loads(process.stdout.readline())

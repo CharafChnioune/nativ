@@ -167,12 +167,12 @@ final class ChatResponseSpeech {
                 let prose = ChatWorkDocument.translationText(text)
                 let spoken = prose.contains(where: \.isLetter) ? prose : ChatWorkDocument.plainText(text)
                 let language = Self.language(of: spoken, model: modelID)
-                let keys = Self.chunks(of: spoken, language: language).map {
-                    CacheKey(
-                        messageID: messageID, text: $0, modelID: modelID,
-                        serverURL: settings.serverBaseURL, apiKey: settings.serverAPIKey
-                    )
+                let chunks = Self.chunks(of: spoken, language: language)
+                func cacheKeys(_ settings: NativSettings) -> [CacheKey] {
+                    chunks.map { CacheKey(messageID: messageID, text: $0, modelID: modelID,
+                                          serverURL: settings.serverBaseURL, apiKey: settings.serverAPIKey) }
                 }
+                var keys = cacheKeys(settings)
                 guard !keys.isEmpty else {
                     self?.stop()
                     return
@@ -186,6 +186,12 @@ final class ChatResponseSpeech {
                     }
                     self?.phase = .startingServer
                     try await preparation.prepareServer(settings)
+                    if let applied = preparation.appliedSettings?() {
+                        settings.serverHost = applied.serverHost
+                        settings.serverPort = applied.serverPort
+                        settings.serverAPIKey = applied.serverAPIKey
+                        keys = cacheKeys(settings)
+                    }
                     try Task.checkCancellation()
                     guard self?.requestID == requestID else { return }
                 }

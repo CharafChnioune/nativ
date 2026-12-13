@@ -1583,7 +1583,9 @@ struct AudioView: View {
                 Circle()
                     .fill(Color.red.opacity(0.12))
                     .frame(width: 64, height: 64)
-                if captureLibrary.phase == .recording {
+                if captureLibrary.isRecordingPaused {
+                    Image(systemName: "pause.fill")
+                } else if captureLibrary.phase == .recording {
                     TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
                         let pulse = (sin(
                             timeline.date.timeIntervalSinceReferenceDate * 3.2
@@ -1617,6 +1619,13 @@ struct AudioView: View {
             Spacer()
 
             if captureLibrary.phase == .recording {
+                if captureLibrary.activeKind == .meeting {
+                    Button(action: captureLibrary.toggleRecordingPause) {
+                        Label(captureLibrary.isRecordingPaused ? "Resume recording" : "Pause recording",
+                              systemImage: captureLibrary.isRecordingPaused ? "play.fill" : "pause.fill")
+                    }
+                    .buttonStyle(.bordered)
+                }
                 Button {
                     Task {
                         await captureLibrary.deleteCurrentRecording()
@@ -1672,7 +1681,7 @@ struct AudioView: View {
     private var audioInputStatus: String {
         switch captureLibrary.phase {
         case .recording:
-            String(localized: "Recording")
+            captureLibrary.isRecordingPaused ? String(localized: "Paused") : String(localized: "Recording")
         case .preparing:
             String(localized: "Preparing")
         case .processing:
@@ -1714,7 +1723,7 @@ struct AudioView: View {
         case .preparing:
             captureLibrary.activeKind == .dictation ? String(localized: "Preparing dictation…") : String(localized: "Preparing recording…")
         case .recording:
-            String(localized: "Recording")
+            captureLibrary.isRecordingPaused ? String(localized: "Paused") : String(localized: "Recording")
         case .processing:
             captureLibrary.downloadingModelByRecordID.isEmpty
                 ? String(localized: "Saving and transcribing…")
@@ -1729,7 +1738,9 @@ struct AudioView: View {
         case .preparing:
             String(localized: "Waiting for the required macOS permissions and audio devices.")
         case .recording:
-            if captureLibrary.activeKind == .meeting,
+            if captureLibrary.isRecordingPaused {
+                String(localized: "Paused time is excluded from the saved recording.")
+            } else if captureLibrary.activeKind == .meeting,
                captureLibrary.activeIncludesSystemAudio
             {
                 String(localized: "System audio and \(inputDevices.selectionTitle) are being captured.")

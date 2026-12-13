@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import socket
 import sqlite3
 import time
 import uuid
@@ -1512,11 +1513,30 @@ def main() -> None:
         kwargs["description"] = "Nativ."
         return original_argparse.ArgumentParser(*args, **kwargs)
 
+    original_uvicorn = base_cli.uvicorn
+    listener = None
+    if os.environ.pop("NATIV_INHERITED_SERVER_SOCKET", None) == "1":
+        # Reserve the actual socket in AppKit, then hand it to uvicorn without a second bind.
+        listener = socket.socket(fileno=os.dup(0))
+        with open(os.devnull, "rb") as devnull:
+            os.dup2(devnull.fileno(), 0)
+
+        def run_on_listener(app, **options):
+            server = original_uvicorn.Server(original_uvicorn.Config(app, **options))
+            server.run(sockets=[listener])
+            if not server.started:
+                raise SystemExit(3)  # Match uvicorn.run startup-failure status.
+
+        base_cli.uvicorn = SimpleNamespace(run=run_on_listener)
+
     base_cli.argparse = SimpleNamespace(ArgumentParser=nativ_argument_parser)
     try:
         base.main()
     finally:
         base_cli.argparse = original_argparse
+        base_cli.uvicorn = original_uvicorn
+        if listener is not None:
+            listener.close()
 
 
 def install_fork_feature(name, install) -> bool:

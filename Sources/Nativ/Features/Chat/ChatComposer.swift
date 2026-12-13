@@ -714,6 +714,8 @@ struct ChatComposer<ContextHeader: View>: View {
             shortcutLabel: "⌃⇧M",
             emptyStateActionTitle: nil,
             onEmptyStateAction: nil,
+            onUnloadModel: model.isRunning && (selectedModelID != nil || model.metrics?.server.loadedModel != nil)
+                ? { model.switchLanguageModel(to: nil) } : nil,
             onSelectModel: select,
             onSwitchModel: { model.switchLanguageModel(to: $0) }
         )
@@ -760,7 +762,7 @@ struct ChatComposer<ContextHeader: View>: View {
     }
 
     private var languageModels: [LocalModel] {
-        localLibrary.models.filter(\.isEligibleForLanguageModelPicker)
+        LocalModel.languagePickerModels(localLibrary.models, activeID: model.metrics?.server.loadedModel ?? selectedModelID)
     }
 
     private var selectedModelID: String? {
@@ -1814,6 +1816,7 @@ struct ComposerModelPicker: View {
     let shortcutLabel: String?
     let emptyStateActionTitle: String?
     let onEmptyStateAction: (() -> Void)?
+    var onUnloadModel: (() -> Void)? = nil
     let onSelectModel: (LocalModel) -> Void
     let onSwitchModel: (String) -> Void
 
@@ -1834,6 +1837,7 @@ struct ComposerModelPicker: View {
                 statusLabel: statusLabel,
                 emptyStateActionTitle: emptyStateActionTitle,
                 onEmptyStateAction: onEmptyStateAction,
+                onUnloadModel: onUnloadModel,
                 onSelectModel: onSelectModel,
                 onSwitchModel: onSwitchModel,
                 onTrackingChanged: { isTracking in
@@ -1931,6 +1935,7 @@ private struct ComposerModelPickerMenuControl: NSViewRepresentable {
     let statusLabel: String
     let emptyStateActionTitle: String?
     let onEmptyStateAction: (() -> Void)?
+    var onUnloadModel: (() -> Void)? = nil
     let onSelectModel: (LocalModel) -> Void
     let onSwitchModel: (String) -> Void
     let onTrackingChanged: (Bool) -> Void
@@ -2053,6 +2058,10 @@ private struct ComposerModelPickerMenuControl: NSViewRepresentable {
             }
         }
 
+        @objc private func unloadModel() {
+            parent.onUnloadModel?()
+        }
+
         private func makeModelMenu() -> NSMenu {
             let menu = NSMenu()
             menu.autoenablesItems = false
@@ -2099,6 +2108,13 @@ private struct ComposerModelPickerMenuControl: NSViewRepresentable {
                     actionItem.isEnabled = true
                     menu.addItem(actionItem)
                 }
+            }
+
+            if parent.onUnloadModel != nil {
+                menu.addItem(.separator())
+                let unload = NSMenuItem(title: String(localized: "Unload model"), action: #selector(unloadModel), keyEquivalent: "")
+                unload.target = self
+                menu.addItem(unload)
             }
 
             return menu

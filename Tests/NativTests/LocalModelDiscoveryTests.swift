@@ -1101,6 +1101,17 @@ final class LocalModelDiscoveryTests: XCTestCase {
         try write("weights", to: snapshot.appendingPathComponent("model.safetensors"))
     }
 
+    func testLanguagePickerPlacesRunningModelFirstWithoutReorderingOthers() {
+        let first = makeModel(repoID: "test/first", capabilities: [.text])
+        let second = makeModel(repoID: "test/second", capabilities: [.text])
+        let audio = makeModel(repoID: "test/audio", capabilities: [.textToSpeech])
+        let installed = [first, audio, second]
+        XCTAssertEqual(LocalModel.languagePickerModels(installed, activeID: second.repoID).map(\.repoID),
+                       [second.repoID, first.repoID])
+        XCTAssertEqual(LocalModel.languagePickerModels(installed, activeID: nil).map(\.repoID),
+                       [first.repoID, second.repoID])
+    }
+
     private func makeModel(
         repoID: String,
         capabilities: Set<LocalModelCapability>,

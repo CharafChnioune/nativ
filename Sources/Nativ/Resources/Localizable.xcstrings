@@ -3336,6 +3336,16 @@
         }
       }
     },
+    "Access confirmed. You can download this model." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegang bevestigd. Je kunt dit model downloaden."
+          }
+        }
+      }
+    },
     "Access level" : {
       "localizations" : {
         "nl" : {
@@ -3716,6 +3726,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voeg een titel toe"
+          }
+        }
+      }
+    },
+    "Add the approved account’s Hugging Face token in Developer, then check access." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg in Ontwikkelaar het Hugging Face-token van het goedgekeurde account toe en controleer de toegang opnieuw."
           }
         }
       }
@@ -4495,6 +4515,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amsi Nativ diariseert en transcribeert nieuwe meetings eerst en identificeert daarna de sprekers. Kies “Verwerk opnamen” om ook oudere meetings mee te nemen."
+          }
+        }
+      }
+    },
+    "Amsi Nativ is up to date. No app changes are available." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Nativ is up-to-date. Er zijn geen wijzigingen aan de app."
           }
         }
       }
@@ -5778,6 +5808,46 @@
         }
       }
     },
+    "Build and Test" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouw en test"
+          }
+        }
+      }
+    },
+    "Build and test this update locally. Installation requires a separate restart." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouw en test deze update lokaal. Daarna kies je zelf wanneer je de app herstart om de update te installeren."
+          }
+        }
+      }
+    },
+    "Build or validation failed. Your installed app is unchanged." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De build of controle is mislukt. Je geïnstalleerde app is ongewijzigd."
+          }
+        }
+      }
+    },
+    "Building Amsi Nativ…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Nativ wordt gebouwd…"
+          }
+        }
+      }
+    },
     "Building Runtime" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5785,6 +5855,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Runtime bouwen"
+          }
+        }
+      }
+    },
+    "Building the release archive…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het releasearchief wordt gebouwd…"
           }
         }
       }
@@ -6065,6 +6145,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geannuleerd"
+          }
+        }
+      }
+    },
+    "Cancelling…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezig met annuleren…"
+          }
+        }
+      }
+    },
+    "Cannot bind the server to %@. Check the configured host and port." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server kan %@ niet gebruiken. Controleer de ingestelde host en poort."
           }
         }
       }
@@ -6451,6 +6551,16 @@
         }
       }
     },
+    "Check download access" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloadtoegang controleren"
+          }
+        }
+      }
+    },
     "Check for Updates…" : {
       "localizations" : {
         "nl" : {
@@ -6584,6 +6694,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Systeemstatistieken controleren…"
+          }
+        }
+      }
+    },
+    "Checking the fork for app changes…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De fork wordt gecontroleerd op wijzigingen aan de app…"
           }
         }
       }
@@ -9100,6 +9220,16 @@
         }
       }
     },
+    "Could not complete the update. Check your connection and the log." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De update kon niet worden voltooid. Controleer je verbinding en het logboek."
+          }
+        }
+      }
+    },
     "Could not convert the microphone format." : {
       "localizations" : {
         "nl" : {
@@ -9319,6 +9449,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kan pull requests op GitHub niet controleren"
+          }
+        }
+      }
+    },
+    "Couldn’t check access. Try again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan de toegang niet controleren. Probeer het opnieuw."
           }
         }
       }
@@ -11400,6 +11540,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spraakmodel downloaden… %lld%%"
+          }
+        }
+      }
+    },
+    "Downloading the approved revision…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gekozen revisie wordt gedownload…"
           }
         }
       }
@@ -13596,6 +13746,16 @@
         }
       }
     },
+    "Finish active tasks and recordings before restarting." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rond actieve taken en opnamen af voordat je opnieuw start."
+          }
+        }
+      }
+    },
     "Finish checking for updates before changing this setting." : {
       "localizations" : {
         "nl" : {
@@ -13859,6 +14019,16 @@
         }
       }
     },
+    "Fork on GitHub" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork op GitHub"
+          }
+        }
+      }
+    },
     "Fork updates are unavailable until this build has its own update feeds and signing key." : {
       "localizations" : {
         "nl" : {
@@ -13936,6 +14106,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beeldsnelheid"
+          }
+        }
+      }
+    },
+    "Free at least 25 GB for the local build." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak minstens 25 GB vrij voor de lokale build."
           }
         }
       }
@@ -16258,6 +16438,16 @@
         }
       }
     },
+    "Install updates from the copy in Applications." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer updates vanuit de app in de map Apps."
+          }
+        }
+      }
+    },
     "Installation Required" : {
       "localizations" : {
         "nl" : {
@@ -16314,6 +16504,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geïnstalleerde modellen"
+          }
+        }
+      }
+    },
+    "Installed revision" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geïnstalleerde revisie"
           }
         }
       }
@@ -16377,6 +16577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voorkeur voor instrumentaal (prompthint)"
+          }
+        }
+      }
+    },
+    "Integrated upstream" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geïntegreerde bronversie"
           }
         }
       }
@@ -17895,6 +18105,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lokaal op de Amsi Nativ-server"
+          }
+        }
+      }
+    },
+    "Local updates require Xcode, XcodeGen, CMake and Python." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor lokale updates zijn Xcode, XcodeGen, CMake en Python nodig."
           }
         }
       }
@@ -20683,6 +20903,16 @@
         }
       }
     },
+    "No available server port near %@. Change the preferred port and try again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen vrije serverpoort in de buurt van %@. Wijzig de voorkeurspoort en probeer het opnieuw."
+          }
+        }
+      }
+    },
     "No branch selected" : {
       "localizations" : {
         "nl" : {
@@ -21141,6 +21371,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen modelgebruik"
+          }
+        }
+      }
+    },
+    "No models are available. Check the server connection and set up a provider to see advanced options." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er zijn geen modellen beschikbaar. Controleer de serververbinding en stel een aanbieder in om de geavanceerde opties te zien."
           }
         }
       }
@@ -21923,6 +22163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uit"
+          }
+        }
+      }
+    },
+    "Official Nativ release" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Officiële Nativ-versie"
           }
         }
       }
@@ -23381,6 +23631,16 @@
         }
       }
     },
+    "Paused time is excluded from the saved recording." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepauzeerde tijd telt niet mee in de opgeslagen opname."
+          }
+        }
+      }
+    },
     "Paused to save power. Move the mouse or press a key to resume." : {
       "localizations" : {
         "nl" : {
@@ -23942,6 +24202,16 @@
         }
       }
     },
+    "Preferred port %@ was busy. This session uses port %@." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voorkeurspoort %@ was bezet. Deze sessie gebruikt poort %@."
+          }
+        }
+      }
+    },
     "Prefill" : {
       "localizations" : {
         "nl" : {
@@ -24106,6 +24376,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dictaat voorbereiden…"
+          }
+        }
+      }
+    },
+    "Preparing media codecs…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediacodecs worden voorbereid…"
           }
         }
       }
@@ -25628,6 +25908,16 @@
         }
       }
     },
+    "Record Meeting" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergadering opnemen"
+          }
+        }
+      }
+    },
     "Record audio and use local speech models across your Mac." : {
       "localizations" : {
         "nl" : {
@@ -26781,6 +27071,16 @@
         }
       }
     },
+    "Request model access" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegang tot model aanvragen"
+          }
+        }
+      }
+    },
     "Request settings apply to the next message." : {
       "localizations" : {
         "nl" : {
@@ -27129,6 +27429,16 @@
         }
       }
     },
+    "Restart and Install" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstart en installeer"
+          }
+        }
+      }
+    },
     "Restart recording" : {
       "localizations" : {
         "nl" : {
@@ -27320,6 +27630,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hervat afspelen"
+          }
+        }
+      }
+    },
+    "Resume recording" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opname hervatten"
           }
         }
       }
@@ -27785,6 +28105,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ uitvoeren…"
+          }
+        }
+      }
+    },
+    "Running Python, Swift and app tests…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Python-, Swift- en apptests worden uitgevoerd…"
           }
         }
       }
@@ -30044,6 +30374,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toon minder redenering"
+          }
+        }
+      }
+    },
+    "Show log" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon logboek"
           }
         }
       }
@@ -32364,6 +32704,16 @@
         }
       }
     },
+    "Tests and signature checks passed. Restart to install." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De tests en handtekeningcontrole zijn geslaagd. Start de app opnieuw om te installeren."
+          }
+        }
+      }
+    },
     "Text" : {
       "localizations" : {
         "nl" : {
@@ -32660,6 +33010,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De agent wil in het zijpaneel van deze chat werken. Controleer de actie en argumenten hieronder voordat je dit toestaat."
+          }
+        }
+      }
+    },
+    "The app identity or signing certificate does not match." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app-identiteit of het ondertekeningscertificaat komt niet overeen."
           }
         }
       }
@@ -33285,6 +33645,16 @@
         }
       }
     },
+    "The fork changed during this check. Check again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De fork is tijdens de controle gewijzigd. Controleer opnieuw."
+          }
+        }
+      }
+    },
     "The generated asset was not found." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33497,6 +33867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De invoerstroom moet bytes bevatten."
+          }
+        }
+      }
+    },
+    "The installed revision is outside the fork’s main history. Update stopped." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De geïnstalleerde revisie staat niet in de geschiedenis van de hoofdbranch. De update is gestopt."
           }
         }
       }
@@ -35659,6 +36039,16 @@
         }
       }
     },
+    "The update failed. Your previous version is running." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De update is mislukt. Je vorige versie is weer actief."
+          }
+        }
+      }
+    },
     "The uploaded image is empty." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36074,6 +36464,16 @@
         }
       }
     },
+    "This account does not yet have access to the model." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit account heeft nog geen toegang tot het model."
+          }
+        }
+      }
+    },
     "This address does not lead to a web page." : {
       "localizations" : {
         "nl" : {
@@ -36321,6 +36721,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hiermee wordt het model voor Slim zoeken op dit apparaat verwijderd en wordt Slim zoeken uitgeschakeld."
+          }
+        }
+      }
+    },
+    "This development build has no clean revision to compare." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze ontwikkelversie bevat lokale wijzigingen of heeft geen vergelijkbare revisie."
           }
         }
       }
@@ -38613,6 +39023,26 @@
         }
       }
     },
+    "Unload model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model uit geheugen halen"
+          }
+        }
+      }
+    },
+    "Unloading model…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model wordt uit het geheugen gehaald…"
+          }
+        }
+      }
+    },
     "Unmute" : {
       "localizations" : {
         "nl" : {
@@ -39297,6 +39727,16 @@
         }
       }
     },
+    "Use the Hugging Face sign-in form to request access here." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meld je hier aan bij Hugging Face om toegang aan te vragen."
+          }
+        }
+      }
+    },
     "Use the explicit frame count and FPS of the selected preset." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39538,6 +39978,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modelbestanden controleren…"
+          }
+        }
+      }
+    },
+    "Verifying the bundle and local signature…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app en de lokale handtekening worden gecontroleerd…"
           }
         }
       }
@@ -40796,6 +41246,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je kunt blijven lezen terwijl dit wordt afgerond."
+          }
+        }
+      }
+    },
+    "You need write access to Applications." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt schrijfrechten voor de map Apps nodig."
           }
         }
       }

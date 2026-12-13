@@ -2,19 +2,22 @@ import SwiftUI
 
 struct NativPermissionsCard<AdditionalContent: View>: View {
     @ObservedObject var store: NativPermissionStore
+    private let permissions: [NativPermission]
     private let additionalContent: AdditionalContent
 
     init(
         store: NativPermissionStore,
+        permissions: [NativPermission] = NativPermission.allCases,
         @ViewBuilder additionalContent: () -> AdditionalContent = { EmptyView() }
     ) {
         self.store = store
+        self.permissions = permissions
         self.additionalContent = additionalContent()
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(NativPermission.allCases.enumerated()), id: \.element.id) { index, permission in
+            ForEach(Array(permissions.enumerated()), id: \.element.id) { index, permission in
                 if index > 0 {
                     Divider()
                         .padding(.leading, 52)

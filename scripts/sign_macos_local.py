@@ -36,6 +36,11 @@ def sign(app: pathlib.Path) -> None:
     validate_app(app)
     codec_snapshot = prepare(app)
     signer = identity()
+    # Local builds use the source updater. Published builds keep signed Sparkle feeds.
+    plist = app / 'Contents/Info.plist'
+    info = plistlib.loads(plist.read_bytes())
+    info['NativLocalUpdates'] = True
+    plist.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
     def run(args): subprocess.run(args, check=True, timeout=60)
     def codesign(path, extra=()):
         run(['/usr/bin/codesign', '--force', *signer, '--timestamp=none', *extra, str(path)])

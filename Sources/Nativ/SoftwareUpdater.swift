@@ -33,6 +33,7 @@ final class SoftwareUpdater: NSObject, ObservableObject, SPUUpdaterDelegate {
     private let defaults: UserDefaults
     private let installedVersion: String
     private let updateConfiguration: NativUpdateConfiguration?
+    let local: LocalForkUpdater?
     var isConfigured: Bool { updateConfiguration != nil }
     private static let pendingBuildKey = "softwareUpdatePendingBuild"
     @Published private(set) var channel: SoftwareUpdateChannel
@@ -60,6 +61,7 @@ final class SoftwareUpdater: NSObject, ObservableObject, SPUUpdaterDelegate {
 
     init(defaults: UserDefaults = .standard, info: [String: Any]? = Bundle.main.infoDictionary) {
         self.defaults = defaults
+        local = LocalForkUpdater(info: info)
         installedVersion = ReleaseVersion.displayString(in: info)
         updateConfiguration = NativUpdateConfiguration(info: info)
         channel = defaults.string(forKey: SoftwareUpdateChannel.storageKey)
@@ -72,18 +74,20 @@ final class SoftwareUpdater: NSObject, ObservableObject, SPUUpdaterDelegate {
         super.init()
         if !hasPendingUpdate { defaults.removeObject(forKey: Self.pendingBuildKey) }
         NativApplicationIcon.registerForInAppUse()
+        guard local == nil else { return }
         updater.publisher(for: \.sessionInProgress)
             .receive(on: RunLoop.main)
             .assign(to: &$sessionInProgress)
     }
 
     func start() {
+        if let local { local.started(); return }
         guard isConfigured else { return }
         updaterController.startUpdater()
     }
 
     func setChannel(_ channel: SoftwareUpdateChannel) {
-        guard isConfigured, !updater.sessionInProgress, !hasPendingUpdate, self.channel != channel else { return }
+        guard local == nil, isConfigured, !updater.sessionInProgress, !hasPendingUpdate, self.channel != channel else { return }
         self.channel = channel
         defaults.set(channel.rawValue, forKey: SoftwareUpdateChannel.storageKey)
         updater.resetUpdateCycleAfterShortDelay()
@@ -166,6 +170,18 @@ private final class CheckForUpdatesViewModel: ObservableObject {
 }
 
 struct CheckForUpdatesCommand: View {
+    let softwareUpdater: SoftwareUpdater
+
+    var body: some View {
+        if let local = softwareUpdater.local {
+            Button("Check for Updates…") { local.show() }
+        } else {
+            SparkleUpdatesCommand(updater: softwareUpdater.updater)
+        }
+    }
+}
+
+private struct SparkleUpdatesCommand: View {
     @ObservedObject private var viewModel: CheckForUpdatesViewModel
     private let updater: SPUUpdater
 

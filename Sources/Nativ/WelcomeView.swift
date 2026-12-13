@@ -1,20 +1,12 @@
 import AppKit
 import SwiftUI
 
-enum WelcomePreferences {
-    static let completionKey = "hasCompletedWelcome1"
-
-    static var hasCompleted: Bool {
-        UserDefaults.standard.bool(forKey: completionKey)
-    }
-
-    static func markCompleted() {
-        UserDefaults.standard.set(true, forKey: completionKey)
-    }
-}
-
 struct WelcomeGateView: View {
     @AppStorage(WelcomePreferences.completionKey) private var hasCompletedWelcome = false
+
+    @StateObject private var permissions = NativPermissionStore()
+    @State private var reviewPermissions: [NativPermission] = []
+    @State private var showsPermissionReview = false
 
     let model: NativModel
     let navigation: ControlPanelNavigation
@@ -42,6 +34,30 @@ struct WelcomeGateView: View {
                     hasCompletedWelcome = true
                 }
                 .transition(.opacity)
+            }
+        }
+        .onAppear {
+            guard hasCompletedWelcome else { return }
+            reviewPermissions = WelcomePreferences.unreviewedPermissions(statuses: permissions.statuses)
+            if reviewPermissions.isEmpty {
+                WelcomePreferences.markPermissionsReviewed()
+            } else {
+                showsPermissionReview = true
+            }
+        }
+        .sheet(isPresented: $showsPermissionReview, onDismiss: { WelcomePreferences.markPermissionsReviewed() }) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Optional Permissions").font(.title2.bold())
+                NativPermissionsCard(store: permissions, permissions: reviewPermissions)
+                HStack {
+                    Spacer()
+                    Button("Done") { showsPermissionReview = false }.keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(24)
+            .frame(width: 520)
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                permissions.refresh()
             }
         }
         .textSelection(.enabled)
@@ -77,6 +93,9 @@ private struct WelcomeView: View {
         self.model = model
         self.onComplete = onComplete
         let settings = model.settings.normalized()
+        if settings.languageModelID != nil {
+            _step = State(initialValue: settings.serverAPIKey == nil ? .apiKey : .permissions)
+        }
         _selectedModelID = State(initialValue: settings.languageModelID)
         _serverAPIKey = State(
             initialValue: settings.serverAPIKey ?? ServerAPIAuthentication.generateToken()
@@ -114,6 +133,7 @@ private struct WelcomeView: View {
         .task(id: step) {
             guard step == .permissions else { return }
             permissions.refresh()
+            if permissions.allGranted { finish(serverAPIKey: configuredServerAPIKey) }
         }
         .onReceive(
             NotificationCenter.default.publisher(
@@ -262,7 +282,7 @@ private struct WelcomeView: View {
                 Spacer()
                 Button("Continue") {
                     withAnimation(.easeInOut(duration: 0.2)) {
-                        step = .apiKey
+                        step = configuredServerAPIKey == nil ? .apiKey : .permissions
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -503,7 +523,7 @@ private struct WelcomeView: View {
 
                     Divider()
 
-                    NativPermissionsCard(store: permissions)
+                    NativPermissionsCard(store: permissions, permissions: permissions.outstandingPermissions)
 
                     NativPermissionsSummary(store: permissions)
 

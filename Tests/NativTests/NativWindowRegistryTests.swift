@@ -35,6 +35,18 @@ final class NativWindowRegistryTests: XCTestCase {
         XCTAssertEqual(window.activationCount, 1)
     }
 
+    func testModelURLBeforeFirstWindowRetainsDestinationDuringOnboarding() throws {
+        let registry = NativWindowRegistry()
+        let url = try XCTUnwrap(URL(string: "amsi-nativ://model/mlx-community/Example"))
+        registry.perform(try XCTUnwrap(NativWindowIntent(modelURL: url)))
+        registry.perform(.activate)
+        let state = NativWindowState(sharedDependencies: ControlPanelSharedDependencies())
+        let window = TestWindowHandle()
+        registry.register(state: state, window: window)
+        XCTAssertEqual(state.navigation.requestedTab, .models)
+        XCTAssertEqual(state.navigation.modelDiscoveryRepositoryID, "mlx-community/Example")
+    }
+
     func testUnregisteredWindowNoLongerReceivesIntents() {
         let registry = NativWindowRegistry()
         let state = NativWindowState(

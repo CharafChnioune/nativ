@@ -505,3 +505,25 @@ final class MeetingOCRDetectorTests: XCTestCase {
         XCTAssertEqual(MeetingWindowGeometry.coveredFraction(of: .zero, by: []), 1)
     }
 }
+
+final class MeetingSuggestionTests: XCTestCase {
+    func testBackgroundCallAndHelperAttribution() {
+        let sites = [
+            ("com.apple.Safari", "meet.google.com", "Google Meet"),
+            ("com.microsoft.teams2", nil, "Microsoft Teams"),
+            ("com.apple.FaceTime", nil, "FaceTime")
+        ]
+        for (bundle, host, expected) in sites {
+            var candidate = MeetingWindowCandidate(processID: 42, bundleID: bundle, address: host, usesMicrophone: true, isFrontmost: false)
+            XCTAssertEqual(MeetingLocator.suggestion(for: [candidate])?.appName, expected)
+            candidate.usesMicrophone = false
+            XCTAssertNil(MeetingLocator.suggestion(for: [candidate]))
+        }
+        let browser = MeetingWindowCandidate(processID: 42, bundleID: "com.apple.Safari", address: "example.com", usesMicrophone: true)
+        XCTAssertNil(MeetingLocator.suggestion(for: [browser]))
+        XCTAssertTrue(MeetingLocator.inputBundle("com.apple.WebKit.GPU", belongsTo: "com.apple.Safari"))
+        XCTAssertTrue(MeetingLocator.inputBundle("com.apple.avconferenced", belongsTo: "com.apple.FaceTime"))
+        XCTAssertTrue(MeetingLocator.inputBundle("com.microsoft.teams2.helper", belongsTo: "com.microsoft.teams2"))
+        XCTAssertFalse(MeetingLocator.inputBundle("com.microsoft.teams2.helper", belongsTo: "com.apple.Safari"))
+    }
+}

@@ -276,3 +276,30 @@ final class NativPermissionStore: ObservableObject {
         defaults.set(Array(promptedPermissions), forKey: Self.promptedDefaultsKey)
     }
 }
+
+enum WelcomePreferences {
+    static let completionKey = "hasCompletedWelcome1"
+
+    static var hasCompleted: Bool {
+        UserDefaults.standard.bool(forKey: completionKey)
+    }
+
+    private static let reviewedKey = "welcomeReviewedPermissions"
+
+    static func unreviewedPermissions(
+        statuses: [NativPermission: NativPermissionStatus],
+        defaults: UserDefaults = .standard
+    ) -> [NativPermission] {
+        let reviewed = Set(defaults.stringArray(forKey: reviewedKey) ?? [])
+        return NativPermission.allCases.filter { statuses[$0] == .notRequested && !reviewed.contains($0.rawValue) }
+    }
+
+    static func markPermissionsReviewed(defaults: UserDefaults = .standard) {
+        defaults.set(NativPermission.allCases.map(\.rawValue), forKey: reviewedKey)
+    }
+
+    static func markCompleted() {
+        markPermissionsReviewed()
+        UserDefaults.standard.set(true, forKey: completionKey)
+    }
+}

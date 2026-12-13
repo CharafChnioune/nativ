@@ -318,7 +318,7 @@ struct DeveloperView: View {
                 spacing: 8
             ) {
                 ForEach(ServerEndpoint.endpoints(in: selectedEndpointCategory)) { endpoint in
-                    ServerEndpointRow(endpoint: endpoint, baseURL: model.settings.serverBaseURL) {
+                    ServerEndpointRow(endpoint: endpoint, baseURL: model.clientSettings.serverBaseURL) {
                         copyEndpoint(endpoint)
                     }
                 }
@@ -364,7 +364,7 @@ struct DeveloperView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Server Endpoints")
                     .font(.callout.weight(.semibold))
-                Text(model.settings.serverBaseURL.absoluteString)
+                Text(model.clientSettings.serverBaseURL.absoluteString)
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
             }
@@ -436,6 +436,11 @@ struct DeveloperView: View {
 
     private var endpointAvailabilityWarning: String? {
         let settings = model.settings.normalized()
+        if let message = model.serverEndpointError { return message }
+        if let activePort = model.activeServerPort, activePort != settings.serverPort,
+           model.activeServerHost == settings.serverHost, model.serverRestartCountdown == nil {
+            return String(localized: "Preferred port \(String(settings.serverPort)) was busy. This session uses port \(String(activePort)).")
+        }
         let isActiveEndpoint = settings.serverHost == model.activeServerHost
             && settings.serverPort == model.activeServerPort
         guard !isActiveEndpoint, model.serverRestartCountdown == nil else {
@@ -604,7 +609,7 @@ struct DeveloperView: View {
     private func copyEndpoint(_ endpoint: ServerEndpoint) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.setString(endpoint.absoluteURL(baseURL: model.settings.serverBaseURL), forType: .string)
+        pasteboard.setString(endpoint.absoluteURL(baseURL: model.clientSettings.serverBaseURL), forType: .string)
     }
 }
 

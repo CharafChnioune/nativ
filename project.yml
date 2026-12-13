@@ -146,6 +146,8 @@ targets:
       - path: Sources/Nativ/ModelProviderIcons
         type: folder
         buildPhase: resources
+      - path: scripts/local_update.py
+        buildPhase: resources
       - path: Extensions/VoiceDictation/Manifest.json
         buildPhase: resources
       - path: Extensions/LiveTranslation
@@ -185,6 +187,16 @@ targets:
         product: SwiftTerm
       - package: swift-xet
         product: Xet
+    preBuildScripts:
+      - name: Read integrated upstream revision
+        inputFiles:
+          - "$(SRCROOT)/Configuration/Nativ-Info.plist"
+          - "$(SRCROOT)/Configuration/UpstreamBaseline.json"
+          - "$(SRCROOT)/scripts/fork_info.py"
+        outputFiles:
+          - "$(DERIVED_FILE_DIR)/Nativ-Info.plist"
+        script: |
+          python3 -B "$SRCROOT/scripts/fork_info.py" "$SCRIPT_OUTPUT_FILE_0"
     postBuildScripts:
       - name: Install GitHub OAuth MCP server
         basedOnDependencyAnalysis: false
@@ -204,7 +216,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(NATIV_BUNDLE_IDENTIFIER)
         CODE_SIGN_ENTITLEMENTS: Configuration/Nativ.entitlements
         GENERATE_INFOPLIST_FILE: NO
-        INFOPLIST_FILE: Configuration/Nativ-Info.plist
+        INFOPLIST_FILE: "$(DERIVED_FILE_DIR)/Nativ-Info.plist"
         INFOPLIST_KEY_CFBundleDisplayName: $(NATIV_DISPLAY_NAME)
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
@@ -292,6 +304,7 @@ targets:
       - path: Sources/Nativ/ReleaseVersion.swift
       - path: Sources/Nativ/LaunchSplashPreferences.swift
       - path: Sources/Nativ/SoftwareUpdater.swift
+      - path: Sources/Nativ/LocalForkUpdater.swift
       - path: Sources/Nativ/Features/Extensions/NativSkill.swift
       - path: Sources/Nativ/Features/Extensions/NativKit.swift
       - path: Sources/Nativ/Features/Extensions/NativKitLibrary.swift
@@ -473,6 +486,8 @@ targets:
       - path: Sources/Nativ/Features/Models/ModelRecommendations.swift
       - path: Sources/Nativ/Features/Models/HuggingFaceModelSupport.swift
       - path: Sources/Nativ/Features/Models/HuggingFaceModelReadme.swift
+      - path: Sources/Nativ/Features/Models/ModelsPageState.swift
+      - path: Sources/Nativ/Features/Models/GatedModelAccess.swift
       - path: Sources/Nativ/Features/Chat/ChatScreenCapture.swift
       - path: Sources/Nativ/Features/MCP/MCPHostManager.swift
       - path: Sources/Nativ/Features/MCP/MCPFilesystemTools.swift

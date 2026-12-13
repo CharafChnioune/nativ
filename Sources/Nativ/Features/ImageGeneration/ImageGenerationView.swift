@@ -518,7 +518,7 @@ private struct ImageGenerationSettingsView: View {
     }
 
     private var defaultsContext: DefaultsContext {
-        let settings = model.settings.normalized()
+        let settings = model.clientSettings
         return DefaultsContext(
             modelID: viewModel.modelID,
             task: viewModel.nextRequestIsEdit || modelIsEditOnly ? .edit : .generate,

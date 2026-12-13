@@ -21,7 +21,7 @@ struct NativApplicationCommands: Commands {
             }
         }
         CommandGroup(after: .appInfo) {
-            CheckForUpdatesCommand(updater: appDelegate.softwareUpdater.updater)
+            CheckForUpdatesCommand(softwareUpdater: appDelegate.softwareUpdater)
         }
 
         CommandGroup(replacing: .newItem) {
@@ -29,6 +29,8 @@ struct NativApplicationCommands: Commands {
                 perform(.newChat)
             }
             .keyboardShortcut("n")
+
+            MeetingFileCommands(manager: appDelegate.extensionManager)
 
             Button("New Window", action: openNewWindow)
                 .keyboardShortcut("n", modifiers: [.command, .shift])
@@ -78,6 +80,28 @@ struct NativApplicationCommands: Commands {
             focusedWindow.perform(intent)
         } else {
             appDelegate.performWindowIntent(intent)
+        }
+    }
+}
+
+private struct MeetingFileCommands: View {
+    @ObservedObject var manager: NativExtensionManager
+    var body: some View {
+        if let library = manager.meetingRecordingLibrary {
+            MeetingRecordingButtons(library: library)
+        }
+    }
+}
+
+private struct MeetingRecordingButtons: View {
+    @ObservedObject var library: AudioCaptureLibrary
+    var body: some View {
+        if library.phase == .recording, library.activeKind == .meeting {
+            Button(library.isRecordingPaused ? "Resume recording" : "Pause recording", action: library.toggleRecordingPause)
+            Button("Stop recording") { Task { await library.stop() } }
+        } else {
+            Button("Record Meeting") { Task { await library.startMeeting() } }
+                .disabled(library.isBusy)
         }
     }
 }

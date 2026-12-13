@@ -123,6 +123,10 @@ struct MeetingEvidenceBuilder: Sendable {
         if !evidence.notes.contains(note) { evidence.notes.append(note) }
     }
 
+    mutating func closeOpenIntervals() {
+        for source in evidence.sources.indices { gap(source: source) }
+    }
+
     /// A look that failed or showed no meeting: nothing may be stretched across it.
     mutating func gap(source: Int) {
         closeSpeaking(source)
@@ -236,7 +240,7 @@ struct MeetingEvidenceBuilder: Sendable {
     /// sample-clock time of the recording's first audio sample.
     func finished(origin: Double, duration: Double?) -> MeetingEvidence {
         var copy = self
-        for source in copy.evidence.sources.indices { copy.gap(source: source) }
+        copy.closeOpenIntervals()
         var result = copy.evidence
         result.selfName = selfMarked.count == 1 ? selfMarked[0] : nil
         let limit = duration.map { max(0, $0) } ?? .infinity

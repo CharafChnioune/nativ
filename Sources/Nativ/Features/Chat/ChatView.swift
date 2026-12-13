@@ -165,7 +165,7 @@ private struct ChatResponseSpeechModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.chatResponseSpeech, ChatResponseSpeechContext(
-                speech: speech, settings: model.settings, preparation: .automatic(using: model)
+                speech: speech, settings: model.clientSettings, preparation: .automatic(using: model)
             ))
             .onChange(of: chat.currentSessionID, initial: true) { _, _ in
                 speech.stop()
@@ -179,7 +179,9 @@ private struct ChatResponseSpeechModifier: ViewModifier {
                       modelID == nil || modelID == preparingModelID else { return }
                 speech.updateDownloadProgress(HuggingFaceDownloadManager.shared.progress(for: preparingModelID))
             }
-            .onChange(of: model.settings.serverBaseURL) { _, _ in speech.stop() }
+            .onChange(of: model.activeServerBaseURL) { previous, _ in
+                if previous != nil { speech.stop() }
+            }
             .onChange(of: model.settings.textToSpeechModelID) { _, _ in speech.stop() }
             .onChange(of: chat.transcriptRevision.value) { _, _ in
                 if let messageID = speech.messageID,

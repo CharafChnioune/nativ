@@ -106,7 +106,7 @@ final class ControlPanelNavigation: ObservableObject {
     func openModelDiscovery(repoID: String) {
         modelDiscoveryRepositoryID = repoID
         modelDiscoveryRequest += 1
-        requestedTab = .models
+        open(.models)
     }
 
     func openDrafterModelDiscovery(for targetModelID: String) {

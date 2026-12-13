@@ -175,6 +175,7 @@ private final class AudioPlaybackDelegate: NSObject, AVAudioPlayerDelegate {
 @MainActor
 final class AudioCaptureLibrary: ObservableObject {
     @Published private(set) var phase: AudioCapturePhase = .idle
+    @Published private(set) var isRecordingPaused = false
     @Published private(set) var activeKind: AudioRecordKind?
     @Published private(set) var elapsed: TimeInterval = 0
     let meterState = AudioInputLevelState()
@@ -191,6 +192,7 @@ final class AudioCaptureLibrary: ObservableObject {
     let playback = AudioPlaybackState()
     private var playbackTask: Task<Void, Never>?
 
+    var presentStartFailure: ((String, NativPermission?) -> Void)?
     var audioServerProvider: (@MainActor @Sendable () async throws -> NativAudioClient)?
     var transcriptionConfigurationProvider:
         (@MainActor @Sendable () -> VoiceTranscriptionConfiguration?)?
@@ -240,6 +242,7 @@ final class AudioCaptureLibrary: ObservableObject {
     private var isShuttingDown = false
     private var elapsedTask: Task<Void, Never>?
     private var captureStartedAt: Date?
+    private var captureStartedUptime: TimeInterval = 0
     private var shouldSummarizeCurrentCapture = false
     private var activeBackend: ActiveAudioCaptureBackend?
     private var activeTask: Task<Void, Never>?
@@ -256,6 +259,7 @@ final class AudioCaptureLibrary: ObservableObject {
     init(analytics: AudioAnalyticsStore? = nil) {
         AudioCapturePreferences.registerDefaults()
         self.analytics = analytics ?? .shared
+        meetingJoinMonitor.canSuggest = { [weak self] in self?.phase == .idle }
         meetingJoinMonitor.onMeetingJoined = { [weak self] application in
             self?.offerMeetingTranscription(for: application) ?? false
         }
@@ -275,6 +279,7 @@ final class AudioCaptureLibrary: ObservableObject {
             }
         }
         recordingOverlay.setAudioCaptureActions(
+            togglePause: { [weak self] in self?.toggleRecordingPause() },
             complete: { [weak self] in
                 Task { @MainActor [weak self] in
                     await self?.stop()
@@ -412,6 +417,40 @@ final class AudioCaptureLibrary: ObservableObject {
         phase == .recording
     }
 
+    func startMeeting() async {
+        await start(.meeting, automaticallySummarize: AudioCapturePreferences.automaticallySummarize,
+                    includeSystemAudio: AudioCapturePreferences.includeSystemAudio)
+    }
+
+    func toggleRecordingPause() {
+        guard phase == .recording, activeKind == .meeting else { return }
+        let paused = !isRecordingPaused
+        let now = ProcessInfo.processInfo.systemUptime
+        meetingRecorder.timeline.setPaused(paused, at: now)
+        if paused { meetingSession.pause() }
+        if activeBackend == .microphone { voiceRecorder.setPaused(paused) }
+        isRecordingPaused = paused
+        elapsed = max(0, meetingRecorder.timeline.activeTime(at: now) - captureStartedUptime)
+        meterState.update(0)
+        recordingOverlay.setAudioCapturePaused(paused, elapsed: elapsed)
+    }
+
+    private func failToStart(_ error: Error) {
+        let permission: NativPermission?
+        switch error as? AudioCaptureLibraryError {
+        case .microphonePermissionRequired: permission = .microphone
+        case .screenCapturePermissionRequired: permission = .screenRecording
+        default: permission = nil
+        }
+        resetCaptureState()
+        if let presentStartFailure {
+            presentStartFailure(error.localizedDescription, permission)
+        } else {
+            permissionRequiringSettings = permission
+            lastErrorMessage = error.localizedDescription
+        }
+    }
+
     func start(
         _ kind: AudioRecordKind,
         automaticallySummarize: Bool,
@@ -428,7 +467,7 @@ final class AudioCaptureLibrary: ObservableObject {
         guard (try? AudioInputDeviceResolver.captureDeviceID(
             preferredID: AudioInputDevicePreferences.shared.selectedDeviceID
         )) != nil else {
-            fail(VoiceAudioRecorderError.noAllowedMicrophone)
+            failToStart(VoiceAudioRecorderError.noAllowedMicrophone)
             return
         }
         activeKind = kind
@@ -438,15 +477,16 @@ final class AudioCaptureLibrary: ObservableObject {
         meterState.update(0)
         lastMeterPublishAt = .distantPast
 
-        guard await NativSystemPermissionController.requestMicrophone() else {
-            fail(AudioCaptureLibraryError.microphonePermissionRequired)
+        let microphoneGranted = await NativSystemPermissionController.requestMicrophone()
+        guard captureRequestID == captureID, !isShuttingDown else { return }
+        guard microphoneGranted else {
+            failToStart(AudioCaptureLibraryError.microphonePermissionRequired)
             return
         }
-        guard captureRequestID == captureID, !isShuttingDown else { return }
         if activeIncludesSystemAudio,
            !NativSystemPermissionController.requestScreenCaptureAccess()
         {
-            fail(AudioCaptureLibraryError.screenCapturePermissionRequired)
+            failToStart(AudioCaptureLibraryError.screenCapturePermissionRequired)
             return
         }
 
@@ -460,6 +500,7 @@ final class AudioCaptureLibrary: ObservableObject {
             let microphoneDeviceID = AudioInputDevicePreferences.shared.selectedDeviceID
             switch kind {
             case .voiceNote:
+                meetingRecorder.timeline.reset()
                 try await voiceRecorder.start(
                     outputURL: outputURL,
                     deviceUniqueID: microphoneDeviceID
@@ -473,9 +514,11 @@ final class AudioCaptureLibrary: ObservableObject {
                     )
                     activeBackend = .systemAndMicrophone
                 } else {
+                    meetingRecorder.timeline.reset()
                     try await voiceRecorder.start(
                         outputURL: outputURL,
-                        deviceUniqueID: microphoneDeviceID
+                        deviceUniqueID: microphoneDeviceID,
+                        timeline: meetingRecorder.timeline
                     )
                     activeBackend = .microphone
                 }
@@ -484,9 +527,11 @@ final class AudioCaptureLibrary: ObservableObject {
             }
             guard captureRequestID == captureID, !isShuttingDown else { return }
             captureStartedAt = Date()
+            captureStartedUptime = ProcessInfo.processInfo.systemUptime
             if kind == .meeting {
                 meetingSession.begin(knownNames: analytics.speakerProfiles.map(\.name),
-                                     meter: activeBackend == .systemAndMicrophone ? meetingRecorder.trackActivity : nil)
+                                     meter: activeBackend == .systemAndMicrophone ? meetingRecorder.trackActivity : nil,
+                                     timeline: meetingRecorder.timeline)
             }
             elapsed = 0
             phase = .recording
@@ -496,12 +541,10 @@ final class AudioCaptureLibrary: ObservableObject {
         } catch {
             guard captureRequestID == captureID, !isShuttingDown else { return }
             if Self.isScreenCapturePermissionError(error) {
-                // ScreenCaptureKit presents the native permission dialog itself.
-                // Do not stack a second Nativ alert underneath it.
-                resetCaptureState()
+                failToStart(AudioCaptureLibraryError.screenCapturePermissionRequired)
                 return
             }
-            fail(error)
+            failToStart(error)
         }
     }
 
@@ -542,10 +585,7 @@ final class AudioCaptureLibrary: ObservableObject {
             recordingOverlay.waitForTranscription()
         }
         stopElapsedUpdates()
-        var duration = max(
-            elapsed,
-            captureStartedAt.map { Date().timeIntervalSince($0) } ?? 0
-        )
+        var duration = elapsed
 
         do {
             let recordingURL: URL
@@ -563,9 +603,7 @@ final class AudioCaptureLibrary: ObservableObject {
                 duration = voiceRecorder.lastRecordingDuration ?? duration
             case .systemAndMicrophone:
                 recordingURL = try await meetingRecorder.stop()
-                if saveWithoutTranscription {
-                    duration = try await AVURLAsset(url: recordingURL).load(.duration).seconds
-                }
+                duration = try await AVURLAsset(url: recordingURL).load(.duration).seconds
             }
 
             let recordID = recordingURL.deletingPathExtension().lastPathComponent
@@ -1384,6 +1422,7 @@ final class AudioCaptureLibrary: ObservableObject {
         activeIncludesSystemAudio = false
         activeBackend = nil
         captureStartedAt = nil
+        isRecordingPaused = false
         shouldSummarizeCurrentCapture = false
         lastMeterPublishAt = .distantPast
         activeTask = nil
@@ -1400,10 +1439,9 @@ final class AudioCaptureLibrary: ObservableObject {
                 } catch {
                     return
                 }
-                guard !Task.isCancelled, let self,
-                    let captureStartedAt = self.captureStartedAt
-                else { return }
-                self.elapsed = Date().timeIntervalSince(captureStartedAt)
+                guard !Task.isCancelled, let self else { return }
+                guard !self.isRecordingPaused else { continue }
+                self.elapsed = max(0, self.meetingRecorder.timeline.activeTime(at: ProcessInfo.processInfo.systemUptime) - self.captureStartedUptime)
                 self.updateRecordingOverlay(
                     level: self.meterState.level,
                     elapsed: self.elapsed
@@ -1425,6 +1463,7 @@ final class AudioCaptureLibrary: ObservableObject {
     }
 
     private func publishMeter(level: Float, elapsed: TimeInterval) {
+        guard !isRecordingPaused else { return }
         let now = Date()
         guard now.timeIntervalSince(lastMeterPublishAt) >= 1.0 / 15.0 else {
             return
@@ -1476,8 +1515,11 @@ struct MeetingApplication: Equatable {
 @MainActor
 final class MeetingJoinMonitor {
     var onMeetingJoined: ((MeetingApplication) -> Bool)?
+    var canSuggest: () -> Bool = { true }
 
     private var timer: Timer?
+    private let reader = MeetingAXReader()
+    private var discovery: Task<Void, Never>?
     private var workspaceObservers: [NSObjectProtocol] = []
     private var promptedProcessIdentifiers = Set<pid_t>()
     private var inputActivitySamples: [pid_t: Int] = [:]
@@ -1535,6 +1577,8 @@ final class MeetingJoinMonitor {
     }
 
     func stop() {
+        discovery?.cancel()
+        discovery = nil
         timer?.invalidate()
         timer = nil
         let workspaceCenter = NSWorkspace.shared.notificationCenter
@@ -1551,53 +1595,29 @@ final class MeetingJoinMonitor {
             return
         }
 
-        clearInactiveMeetingStates()
-
-        guard let application = NSWorkspace.shared.frontmostApplication,
-              let bundleIdentifier = application.bundleIdentifier,
-              Self.meetingApplicationNames[bundleIdentifier] != nil,
-              application.activationPolicy == .regular
-        else {
-            return
-        }
-
-        let processIdentifier = application.processIdentifier
-        guard Self.isInputRunning(forProcessIdentifier: processIdentifier) else {
-            inputActivitySamples[processIdentifier] = 0
-            promptedProcessIdentifiers.remove(processIdentifier)
-            return
-        }
-
-        let sampleCount = min(
-            Self.requiredInputActivitySamples,
-            (inputActivitySamples[processIdentifier] ?? 0) + 1
-        )
-        inputActivitySamples[processIdentifier] = sampleCount
-        guard sampleCount >= Self.requiredInputActivitySamples,
-              !promptedProcessIdentifiers.contains(processIdentifier)
-        else {
-            return
-        }
-
-        let displayName = Self.meetingApplicationNames[bundleIdentifier]
-            ?? application.localizedName
-            ?? String(localized: "the meeting app")
-        let shouldRememberPrompt = onMeetingJoined?(
-            MeetingApplication(
-                processIdentifier: processIdentifier,
-                displayName: displayName
-            )
-        ) ?? false
-        if shouldRememberPrompt {
-            promptedProcessIdentifiers.insert(processIdentifier)
-        }
-    }
-
-    private func clearInactiveMeetingStates() {
-        for processIdentifier in promptedProcessIdentifiers
-            where !Self.isInputRunning(forProcessIdentifier: processIdentifier)
-        {
-            resetState(for: processIdentifier)
+        guard discovery == nil, canSuggest() else { return }
+        discovery = Task { [weak self] in
+            guard let self else { return }
+            let active = Self.activeInputs()
+            let target = await MeetingObservationSession.locate(trusted: AXIsProcessTrusted(), reader: reader, suggestionInputs: active)
+            guard !Task.isCancelled else { return }
+            discovery = nil
+            guard AudioCapturePreferences.suggestMeetingTranscription else { return }
+            // Keep a dismissed suggestion dismissed while that app continues using the mic.
+            for pid in promptedProcessIdentifiers {
+                guard let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+                      Self.usesInput(active, appID: bundle, pid: pid) else {
+                    resetState(for: pid)
+                    continue
+                }
+            }
+            guard let target else { inputActivitySamples.removeAll(); return }
+            let pid = target.processID
+            let count = min(Self.requiredInputActivitySamples, (inputActivitySamples[pid] ?? 0) + 1)
+            inputActivitySamples = [pid: count]
+            guard count == Self.requiredInputActivitySamples, !promptedProcessIdentifiers.contains(pid),
+                  onMeetingJoined?(MeetingApplication(processIdentifier: pid, displayName: target.appName)) == true else { return }
+            promptedProcessIdentifiers.insert(pid)
         }
     }
 
@@ -1606,23 +1626,27 @@ final class MeetingJoinMonitor {
         inputActivitySamples.removeValue(forKey: processIdentifier)
     }
 
-    private static let meetingApplicationNames: [String: String] = [
-        "us.zoom.xos": "Zoom",
-        "com.microsoft.teams2": "Microsoft Teams",
-        "com.microsoft.teams": "Microsoft Teams",
-        "com.cisco.webexmeetingsapp": "Webex",
-        "com.tinyspeck.slackmacgap": "Slack",
-        "com.hnc.Discord": "Discord",
-        "com.apple.FaceTime": "FaceTime",
-        "com.google.Chrome": "Google Meet",
-        "com.apple.Safari": "Google Meet",
-        "org.mozilla.firefox": "Google Meet",
-        "com.microsoft.edgemac": "Google Meet",
-        "company.thebrowser.Browser": "Google Meet",
-        "com.brave.Browser": "Google Meet",
-    ]
+    struct AudioInput {
+        var pid: pid_t
+        var bundleID: String
+    }
 
-    static func isInputRunning(forProcessIdentifier rootProcessIdentifier: pid_t) -> Bool {
+    /// Core Audio may report an XPC helper instead of an app's own process.
+    /// A shared WebKit helper alone never identifies the meeting: the browser's
+    /// window must also resolve to a meeting in MeetingLocator.
+    static func usesInput(_ inputs: [AudioInput], appID: String, pid: pid_t) -> Bool {
+        inputs.contains { input in
+            if isDescendant(input.pid, of: pid) { return true }
+            return MeetingLocator.inputBundle(input.bundleID, belongsTo: appID)
+        }
+    }
+
+    static func isInputRunning(forProcessIdentifier pid: pid_t) -> Bool {
+        guard let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier else { return false }
+        return usesInput(activeInputs(), appID: id, pid: pid)
+    }
+
+    static func activeInputs() -> [AudioInput] {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyProcessObjectList,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -1636,12 +1660,12 @@ final class MeetingJoinMonitor {
             nil,
             &dataSize
         ) == noErr else {
-            return false
+            return []
         }
 
         let processCount = Int(dataSize) / MemoryLayout<AudioObjectID>.stride
         guard processCount > 0 else {
-            return false
+            return []
         }
         var processObjects = [AudioObjectID](repeating: 0, count: processCount)
         guard AudioObjectGetPropertyData(
@@ -1652,19 +1676,19 @@ final class MeetingJoinMonitor {
             &dataSize,
             &processObjects
         ) == noErr else {
-            return false
+            return []
         }
 
-        for processObject in processObjects {
-            guard let processIdentifier = processIdentifier(for: processObject),
-                  isDescendant(processIdentifier, of: rootProcessIdentifier),
-                  isProcessInputRunning(processObject)
-            else {
-                continue
-            }
-            return true
+        return processObjects.compactMap { object in
+            guard isProcessInputRunning(object), let pid = processIdentifier(for: object) else { return nil }
+            var address = AudioObjectPropertyAddress(mSelector: kAudioProcessPropertyBundleID,
+                mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+            var bundle: Unmanaged<CFString>?
+            var size = UInt32(MemoryLayout.size(ofValue: bundle))
+            let status = AudioObjectGetPropertyData(object, &address, 0, nil, &size, &bundle)
+            let identifier = status == noErr ? bundle?.takeRetainedValue() as String? : nil
+            return AudioInput(pid: pid, bundleID: identifier ?? "")
         }
-        return false
     }
 
     private static func processIdentifier(for processObject: AudioObjectID) -> pid_t? {

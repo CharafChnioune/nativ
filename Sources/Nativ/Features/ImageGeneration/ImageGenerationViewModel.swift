@@ -461,7 +461,7 @@ final class ImageGenerationViewModel: ObservableObject {
         bumpScroll()
 
         activeTask?.cancel()
-        let serverSettings = appModel.settings.normalized()
+        let serverSettings = appModel.clientSettings
         let serverBaseURL = serverSettings.serverBaseURL
         let serverAPIKey = serverSettings.serverAPIKey
         let modelSearchPath = serverSettings.modelSearchPath

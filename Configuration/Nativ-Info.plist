@@ -67,10 +67,17 @@
 	<string>$(NATIV_PREVIEW_FEED_URL)</string>
 	<key>NativForkRepository</key>
 	<string>CharafChnioune/nativ</string>
-	<key>NativUpstreamSHA</key>
-	<string>$(NATIV_UPSTREAM_SHA)</string>
-	<key>NativUpstreamTag</key>
-	<string>$(NATIV_UPSTREAM_TAG)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(NATIV_BUNDLE_IDENTIFIER).model</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>amsi-nativ</string>
+			</array>
+		</dict>
+	</array>
 	<key>NativForkRevision</key>
 	<string>$(NATIV_FORK_REVISION)</string>
 	<key>SUPublicEDKey</key>

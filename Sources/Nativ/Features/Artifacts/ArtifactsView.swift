@@ -280,7 +280,7 @@ struct ArtifactsView: View {
 
     private func scheduleSemanticSearch() {
         searchDebounce?.cancel()
-        guard smartSearchEnabled, let config = semanticSearch, config.isModelInstalled else {
+        guard smartSearchEnabled, let config = semanticSearch, config.isModelInstalled, let client = config.client else {
             semanticMatches = nil
             return
         }
@@ -295,7 +295,7 @@ struct ArtifactsView: View {
                 return
             }
             await Task.detached { config.prepareModel() }.value
-            let matches = await searchIndex.search(query: query, model: config.modelID, client: config.client)
+            let matches = await searchIndex.search(query: query, model: config.modelID, client: client)
             if Task.isCancelled {
                 return
             }

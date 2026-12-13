@@ -12,7 +12,7 @@ class GenerationProcessTests(unittest.TestCase):
             (package/'workers.py').write_text('import os,time,json\nprint(json.dumps({"pid":os.getpid()}),flush=True)\ntime.sleep(60)\n')
             admission=ComputeAdmission(root/'lease');lease=admission.try_acquire('test');read,write=os.pipe()
             env=dict(os.environ,PYTHONPATH=str(root)+os.pathsep+str(OVERLAY),PYTHONDONTWRITEBYTECODE='1')
-            proc=subprocess.Popen([sys.executable,'-m','nativ_generation.worker_guardian','--parent-fd',str(read),'--module','nativ_music.workers'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,start_new_session=True,pass_fds=(read,lease.file.fileno()))
+            proc=subprocess.Popen([sys.executable,'-B','-m','nativ_generation.worker_guardian','--parent-fd',str(read),'--module','nativ_music.workers'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,start_new_session=True,pass_fds=(read,lease.file.fileno()))
             os.close(read)
             try:
                 self.assertTrue(select.select([proc.stdout],[],[],5)[0]);worker=json.loads(proc.stdout.readline())['pid']
@@ -37,7 +37,7 @@ class GenerationProcessTests(unittest.TestCase):
     def test_guardian_reports_real_worker_exit_before_shutdown(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);package=root/'nativ_video';package.mkdir();(package/'__init__.py').write_text('');(package/'workers.py').write_text('raise SystemExit(7)\n')
-            read,write=os.pipe();proc=subprocess.Popen([sys.executable,'-m','nativ_generation.worker_guardian','--parent-fd',str(read),'--module','nativ_video.workers','--','--runtime-id','fixture-runtime'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=dict(os.environ,PYTHONPATH=str(root)+os.pathsep+str(OVERLAY)),start_new_session=True,pass_fds=(read,));os.close(read)
+            read,write=os.pipe();proc=subprocess.Popen([sys.executable,'-B','-m','nativ_generation.worker_guardian','--parent-fd',str(read),'--module','nativ_video.workers','--','--runtime-id','fixture-runtime'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=dict(os.environ,PYTHONPATH=str(root)+os.pathsep+str(OVERLAY)),start_new_session=True,pass_fds=(read,));os.close(read)
             try:
                 self.assertTrue(select.select([proc.stdout],[],[],5)[0]);self.assertEqual(json.loads(proc.stdout.readline()),{'type':'worker_exit','code':7});self.assertIsNone(proc.poll())
             finally:os.close(write);proc.wait(5);proc.stdout.close();proc.stderr.close()

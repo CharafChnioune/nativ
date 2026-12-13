@@ -29,7 +29,7 @@ the owner.
 2. **Stops on:** a merge conflict (the summary lists the files), a merge that
    would delete a file the fork added, or upstream workflow changes (GITHUB_TOKEN
    cannot push those; merge such an update by hand).
-3. **Validation:** the candidate is pushed as `sync/upstream-<sha>` and runs the
+3. **Validation:** the candidate is pushed as `sync/upstream-<sha>-<run>-<attempt>` and runs the
    complete fork validation (`translation-ci.yml`: Python, Swift package and the
    full native app suite). Candidate code only ever runs with a read-only token.
 4. **Promotion:** a plain push of the validated commit to main. GitHub refuses it
@@ -100,7 +100,34 @@ paths; those are now namespaced, not migrated (diagnostics and a re-downloadable
 cache). Since 2026-12-09 dictation no longer uses that Core AI Parakeet cache at all. The default local server port is 8181. No upstream data is migrated or deleted. Existing shared model caches remain model artifacts, not conversation
 history; Translate settings stay in this fork's preferences.
 
-Both update feeds are explicit configuration values:
+### Local updates
+
+The local signer marks this Mac's build for the source updater. Check for Updates
+reads the owner's public fork main and displays the installed revision, integrated
+source revision and latest upstream release separately. The app plist comes from
+`Configuration/UpstreamBaseline.json` in both Debug and Release. Only exact tag
+matches receive a tag. Do not edit the baseline to advertise a binary release.
+
+An ancestry check and an untruncated local diff exclude website history, documentation,
+tests, CI and a baseline-only bump. The app downloads no upstream binary. After
+**Build and Test**, a temporary checkout of the chosen fork SHA runs
+`scripts/build_local_update.sh` with Xcode, XcodeGen, CMake, Python and the local
+certificate on this Mac. It exercises the packaged Python, SwiftPM and full native
+suites before archiving and signing. A changed main requires another check.
+
+**Restart and Install** uses the normal shutdown and then a separate helper.
+Installation is limited to `/Applications/Amsi Nativ.app`, the same bundle identity
+and signing certificate, using an atomic same-volume swap. A failed launch
+restores the previous app. The previous bundle and a private copy of settings,
+chats, audio and media databases remain in
+`~/Library/Application Support/io.github.charafchnioune.nativ.backups/`.
+Model downloads are excluded. Data is never automatically overwritten during rollback.
+Run regression suites on build products before signing. Subprocesses can otherwise
+write Python bytecode into the signed framework.
+
+### Published releases
+
+Both Sparkle feeds for published builds are explicit configuration values:
 
 - Stable: `https://github.com/CharafChnioune/nativ/releases/latest/download/appcast.xml`
 - Preview: `https://github.com/CharafChnioune/nativ/releases/download/preview/appcast.xml`

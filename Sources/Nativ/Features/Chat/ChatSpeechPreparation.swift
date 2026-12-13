@@ -16,6 +16,7 @@ struct ChatSpeechPreparation {
     var resolveModel: (NativSettings) async throws -> Model
     var downloadModel: (Model, NativSettings) async throws -> Void
     var prepareServer: (NativSettings) async throws -> Void
+    var appliedSettings: (() -> NativSettings)? = nil
 
     /// The chosen voice when it is installed, otherwise the default, which the app downloads on first use.
     static func selectModel(preferredModelID: String?, installedModels: [LocalModel]) -> Model {
@@ -50,16 +51,17 @@ struct ChatSpeechPreparation {
                     )
                 }
             },
-            prepareServer: { settings in
+            prepareServer: { _ in
                 try Task.checkCancellation()
                 if !appModel.isRunning { appModel.startServer() }
                 guard appModel.isRunning else { throw PreparationError.serverUnavailable }
 
+                let settings = appModel.clientSettings
                 let client = NativMetricsClient(baseURL: settings.serverBaseURL, timeout: 2)
                 let deadline = ContinuousClock.now.advanced(by: .seconds(180))
                 while ContinuousClock.now < deadline {
                     try Task.checkCancellation()
-                    guard appModel.isRunning else { throw PreparationError.serverUnavailable }
+                    guard appModel.activeServerBaseURL == settings.serverBaseURL else { throw PreparationError.serverUnavailable }
                     do {
                         _ = try await client.fetchMetrics(apiKey: settings.serverAPIKey)
                         return
@@ -68,7 +70,8 @@ struct ChatSpeechPreparation {
                     }
                 }
                 throw PreparationError.serverUnavailable
-            }
+            },
+            appliedSettings: { appModel.clientSettings }
         )
     }
 
