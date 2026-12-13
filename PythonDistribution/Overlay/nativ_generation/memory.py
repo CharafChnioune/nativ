@@ -1,36 +1,385 @@
-"""Observed system pressure guard, not a fabricated model RAM requirement."""
+"""Unified-memory telemetry, model estimates and machine-wide admission for local MLX work."""
 from __future__ import annotations
+
+import contextlib
+import fcntl
+import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
+import threading
 import time
+import zipfile
+
 from .contracts import GenerationError
 
+GIB = 1024**3
+MIB = 1024**2
+IDLE_TIMEOUT_SECONDS = 900
+ADMISSION_WAIT_SECONDS = 3
+MAX_WAITING_REQUESTS = 8
+
+
 def snapshot():
-    if sys.platform!='darwin':return None
-    # sysctl prints locale decimals (nl_NL: "used = 619,69M"); without C the guard silently read nothing.
-    c=dict(os.environ,LC_ALL='C')
+    if sys.platform != "darwin":
+        return None
+    env = dict(os.environ, LC_ALL="C")
+
+    def read(*command):
+        return subprocess.check_output(command, text=True, timeout=2, stderr=subprocess.DEVNULL, env=env)
+
     try:
-        pressure=subprocess.check_output(['/usr/bin/memory_pressure','-Q'],text=True,timeout=2,stderr=subprocess.DEVNULL,env=c)
-        swap=subprocess.check_output(['/usr/sbin/sysctl','vm.swapusage','hw.memsize'],text=True,timeout=2,stderr=subprocess.DEVNULL,env=c)
-        free=re.search(r'System-wide memory free percentage:\s*(\d+)%',pressure)
-        used=re.search(r'used\s*=\s*([\d.]+)([MG])',swap)
-        total=re.search(r'hw.memsize:\s*(\d+)',swap)
-        if not free or not used or not total:return None
-        return {'physical_memory_bytes':int(total[1]),'system_free_percent':int(free[1]),'system_swap_bytes':int(float(used[1])*(1024**2 if used[2]=='M' else 1024**3))}
-    except (OSError,ValueError,subprocess.SubprocessError):return None
+        # memory_pressure's percentage describes system pressure. vm_stat provides page counts.
+        pressure = read("/usr/bin/memory_pressure", "-Q")
+        report = read("/usr/sbin/sysctl", "vm.swapusage", "hw.memsize")
+        free = re.search(r"System-wide memory free percentage:\s*(\d+)%", pressure)
+        used = re.search(r"used\s*=\s*([\d.]+)([KMG])", report)
+        physical = re.search(r"hw.memsize:\s*(\d+)", report)
+        if not (free and used and physical):
+            return None
+        value = {
+            "physical_memory_bytes": int(physical[1]),
+            "system_free_percent": int(free[1]),
+            "system_swap_bytes": int(float(used[1]) * {"K": 1024, "M": MIB, "G": GIB}[used[2]]),
+        }
+        pages = read("/usr/bin/vm_stat")
+        page_size = re.search(r"page size of (\d+) bytes", pages)
+        counts = dict(re.findall(r"^([^:\n]+):\s*(\d+)\.", pages, re.M))
+        if page_size and {"Pages free", "Pages inactive", "File-backed pages"} <= counts.keys():
+            # Avoid counting speculative/purgeable pages a second time. Count only the
+            # smaller of inactive pages and file-backed pages as potentially reclaimable.
+            value["available_bytes"] = int(page_size[1]) * (
+                int(counts["Pages free"]) + min(int(counts["Pages inactive"]), int(counts["File-backed pages"]))
+            )
+        try:
+            level = int(read("/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level").strip())
+            value["pressure"] = {1: "normal", 2: "warning", 4: "critical"}.get(level, "unknown")
+        except (ValueError, OSError, subprocess.SubprocessError):
+            pass
+        if int(free[1]) < 5:
+            value["pressure"] = "critical"
+        try:
+            import mlx.core as mx
+            value["device_limit_bytes"] = int(mx.device_info()["max_recommended_working_set_size"])
+            value["active_mlx_bytes"] = int(mx.get_active_memory())
+            value["cache_bytes"] = int(mx.get_cache_memory())
+        except (ImportError, AttributeError, KeyError, RuntimeError, TypeError, ValueError):
+            pass
+        return value
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
 
 class MemoryGuard:
-    def __init__(self,read=snapshot,clock=time.monotonic):
-        self.read=read;self.clock=clock;self.initial=read();self.last=self.clock();self.current=self.initial
+    """Stop a supervised worker under critical system pressure or material new swap."""
+
+    def __init__(self, read=snapshot, clock=time.monotonic, *, strict=False):
+        self.read = read
+        self.clock = clock
+        self.strict = strict
+        self.initial = self.current = read()
+        self.last = clock()
         self._validate(self.initial)
-    def _validate(self,value):
-        if value and value['system_free_percent']<5:
-            raise GenerationError('system_memory_pressure','macOS reports critical system memory pressure. Stop other heavy work or use a larger Mac before retrying this unqualified profile.',retryable=True,status=409)
-        if value and self.initial and value['system_swap_bytes']-self.initial['system_swap_bytes']>512*1024**2:
-            raise GenerationError('system_swap_growth','System swap grew by more than 512 MiB during this attempt. The owned worker was stopped; this is a system observation, not a measured per-model memory requirement.',retryable=True,status=409)
+
+    def _validate(self, value):
+        if self.strict and (not value or value.get("pressure") not in {"normal", "warning", "critical"} or "available_bytes" not in value):
+            raise GenerationError("memory_telemetry_unavailable", "The worker cannot confirm current available memory.", status=503, retryable=True)
+        if value and (value.get("pressure") == "critical" or value["system_free_percent"] < 5):
+            raise GenerationError("system_memory_pressure", "macOS reports critical memory pressure. Free memory before retrying.", status=409, retryable=True)
+        if value and self.initial and value["system_swap_bytes"] - self.initial["system_swap_bytes"] > 512 * MIB:
+            raise GenerationError("system_swap_growth", "System swap grew by more than 512 MiB during this attempt. The worker was stopped.", status=409, retryable=True)
+        if self.strict and value["available_bytes"] < max(4 * GIB, (value["physical_memory_bytes"] + 3) // 4):
+            raise GenerationError("insufficient_memory", "Available RAM fell below this Mac's reserved headroom. The worker was stopped.", status=409, retryable=True)
+
     def check(self):
-        now=self.clock()
-        if now-self.last<2:return
-        self.last=now;self.current=self.read();self._validate(self.current)
+        if self.clock() - self.last >= 2:
+            self.last = self.clock()
+            self.current = self.read()
+            self._validate(self.current)
+
+
+def _positive(value):
+    return type(value) is int and value > 0
+
+
+def _unknown(message):
+    return GenerationError("memory_estimate_unknown", message, status=409)
+
+
+def model_estimate(weights_bytes, config, kind="text_generation", context_tokens=None):
+    """Estimate resident weights and runtime headroom separately. No disk cache is counted as RAM."""
+    if not _positive(weights_bytes):
+        raise _unknown("The local checkpoint size is unknown. Complete its download before loading it.")
+    config = config if isinstance(config, dict) else {}
+    text = config.get("text_config") or config.get("language_config") or config
+    kv = 0
+    workspace = max(512 * MIB, (weights_bytes + 3) // 4)
+    if kind in {"auto", "text_generation", "translation"}:
+        if not isinstance(text, dict):
+            raise _unknown("The text checkpoint configuration is missing.")
+        depth = text.get("num_hidden_layers") or text.get("n_layer") or text.get("n_layers")
+        heads = text.get("num_attention_heads") or text.get("n_head") or text.get("n_heads")
+        kv_heads = text.get("num_key_value_heads") or heads
+        hidden = text.get("hidden_size") or text.get("n_embd") or text.get("dim")
+        head_dim = text.get("head_dim")
+        if not _positive(head_dim) and _positive(hidden) and _positive(heads):
+            head_dim = (hidden + heads - 1) // heads
+        context = text.get("max_position_embeddings") or text.get("n_positions") or config.get("max_position_embeddings")
+        if _positive(context_tokens):
+            context = context_tokens
+        if not all(_positive(x) for x in (depth, kv_heads, head_dim, context)):
+            raise _unknown("The checkpoint does not describe the layers, attention dimensions and context needed to budget its KV cache.")
+        # Full K and V at FP16. Quantized/rotating caches may use less, and hybrid
+        # attention can retain fewer layers. Budget full layers for both cases.
+        precision = 4 if str(text.get("torch_dtype") or text.get("dtype")).lower() in {"float32", "fp32"} else 2
+        kv = 2 * precision * depth * kv_heads * head_dim * context
+        if _positive(hidden):
+            workspace = max(workspace, min(2048, context) * hidden * 16)
+    elif kind in {"image_generation", "image_edit", "mesh_generation", "video"}:
+        # Diffusion retains activations/decoder buffers alongside checkpoint weights.
+        workspace = max(2 * GIB, 2 * weights_bytes)
+    elif kind in {"music", "audio", "audio_tts", "audio_stt", "audio_speaker_embedding", "audio_diarization"}:
+        workspace = max(GIB, weights_bytes)
+    elif kind == "vad":
+        workspace = max(32 * MIB, weights_bytes)
+    return dict(weights_bytes=weights_bytes, kv_bytes=kv, workspace_bytes=workspace,
+                estimated_bytes=weights_bytes + kv + workspace)
+
+
+def local_checkpoint(model, revision=None):
+    """Resolve only already-downloaded snapshots. A preflight never initiates a download."""
+    path = Path(model).expanduser()
+    if path.is_dir():
+        return path
+    if isinstance(model, str) and not path.is_absolute():
+        try:
+            from huggingface_hub import snapshot_download
+            return Path(snapshot_download(model, revision=revision, local_files_only=True))
+        except (ImportError, ValueError, OSError):
+            pass
+    raise _unknown("The local checkpoint is unavailable for memory estimation. Download it before loading it.")
+
+
+def checkpoint_estimate(model, kind, *, revision=None, context_tokens=None):
+    folder = local_checkpoint(model, revision)
+    try:
+        config_path = folder / "config.json"
+        config = json.loads(config_path.read_text()) if config_path.is_file() else {}
+        weights = sum(path.stat().st_size for path in folder.rglob("*.safetensors") if path.is_file())
+        if not weights:
+            # MLX also supports NumPy archives. Their compressed disk bytes can
+            # be much smaller than the tensor storage needed by the allocator.
+            for archive in folder.rglob("*.npz"):
+                with zipfile.ZipFile(archive) as tensors:
+                    weights += sum(item.file_size for item in tensors.infolist() if item.filename.endswith(".npy"))
+        # A partial snapshot can expose only a subset of a sharded checkpoint.
+        for index in folder.glob("*.safetensors.index.json"):
+            metadata = json.loads(index.read_text())
+            shards = set(metadata["weight_map"].values())
+            if not all((folder / shard).is_file() for shard in shards):
+                raise _unknown("The local checkpoint is incomplete. Download all indexed shards before loading it.")
+    except (KeyError, ValueError, TypeError, OSError, zipfile.BadZipFile):
+        raise _unknown("The local checkpoint inventory could not be read.") from None
+    return model_estimate(weights, config, kind, context_tokens)
+
+
+def media_estimate(manifest, payload):
+    kind = payload["profile"]["modality"]
+    prepared = payload["prepared"]
+    folder = prepared.get("model_path") or prepared.get("checkpoints_dir")
+    if not folder:
+        raise _unknown("The prepared media checkpoint is unavailable for memory estimation.")
+    estimate = checkpoint_estimate(folder, kind)
+    indexed = sum(f.get("bytes", 0) for f in manifest.get("models", {}).get("files", [])
+                  if str(f.get("path", "")).endswith(".safetensors"))
+    if indexed > estimate["weights_bytes"]:
+        estimate = model_estimate(indexed, {}, kind)
+    request = payload["request"]
+    if kind == "video":
+        dimensions = [request.get(key) for key in ("width", "height", "frame_count")]
+        if not all(_positive(value) for value in dimensions):
+            raise _unknown("The frame size and count are required to estimate video working memory.")
+        pixels = dimensions[0] * dimensions[1] * dimensions[2]
+        # Decode and encode keep multiple frame planes live; a larger clip must
+        # reserve extra working space even with an identical checkpoint.
+        extra = pixels * 64
+    else:
+        seconds = request.get("duration_seconds") or request.get("duration") or 0
+        extra = int(seconds * 48000 * 2 * 4 * 16)
+    estimate["workspace_bytes"] += extra
+    estimate["estimated_bytes"] += extra
+    return estimate
+
+
+def memory_budget():
+    # A rank or another local service can have its own media store. The shared
+    # compute lock always identifies the machine-wide admission ledger.
+    path = os.environ.get("NATIV_COMPUTE_LEASE_PATH", "~/Library/Application Support/io.github.charafchnioune.nativ/compute-admission.lock")
+    root = Path(path).expanduser().parent
+    return MemoryBudget(root / "memory-reservations")
+
+
+class MemoryReservation:
+    def __init__(self, budget, file, record):
+        self.budget = budget
+        self.file = file
+        self.record = record
+        self.lock = threading.Lock()
+
+    def mark_resident(self, actual_bytes=None):
+        """Real allocations are already reflected in VM availability. Keep future KV/workspace pending."""
+        with self.lock:
+            if self.file is None:
+                return
+            with self.budget.transaction():
+                size = self.record["estimated_bytes"]
+                self.record["resident_bytes"] = size if actual_bytes is None else min(size, max(0, int(actual_bytes)))
+                self.budget.write(self.file, self.record)
+
+    def close(self):
+        with self.lock:
+            if self.file is not None:
+                with self.budget.transaction():
+                    Path(self.file.name).unlink(missing_ok=True)
+                    self.file.close()
+                    self.file = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+
+class MemoryBudget:
+    """The transaction flock serializes compare-and-reserve. Each live claim has its own OS flock."""
+
+    def __init__(self, root, read=snapshot):
+        self.root = Path(root)
+        self.read = read
+
+    @contextlib.contextmanager
+    def transaction(self):
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with (self.root / "ledger.lock").open("a+b") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            yield
+
+    @staticmethod
+    def write(file, record):
+        file.seek(0)
+        json.dump(record, file)
+        file.truncate()
+        file.flush()
+
+    def _reservations(self):
+        reservations = []
+        for path in self.root.glob("claim-*.json"):
+            with path.open() as file:
+                try:
+                    fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    # Fail closed on damaged active records. Dead processes lose
+                    # their locks automatically, even across a crash or restart.
+                    try:
+                        record = json.load(file)
+                        if not _positive(record["estimated_bytes"]) or not 0 <= record["resident_bytes"] <= record["estimated_bytes"]:
+                            raise ValueError()
+                    except (KeyError, TypeError, ValueError):
+                        raise GenerationError("memory_ledger_unavailable", "An active memory reservation could not be read.", status=503) from None
+                    reservations.append(record)
+                else:
+                    path.unlink()
+        return reservations
+
+    def _status(self):
+        value = self.read() or {}
+        reservations = self._reservations()
+        reserved = sum(item["estimated_bytes"] for item in reservations)
+        pending = reserved - sum(item["resident_bytes"] for item in reservations)
+        # Live model buffers, APC/KV and the allocator cache share unified memory.
+        # Only the excess beyond this process's existing claims consumes extra budget.
+        local = sum(item["estimated_bytes"] for item in reservations if item.get("pid") == os.getpid())
+        local_used = value.get("active_mlx_bytes", 0) + value.get("cache_bytes", 0)
+        unreserved = max(0, local_used - local)
+        physical = value.get("physical_memory_bytes")
+        available = value.get("available_bytes")
+        device = value.get("device_limit_bytes")
+        pressure = value.get("pressure", "unknown")
+        reserve = max(4 * GIB, (physical + 3) // 4) if _positive(physical) else None
+        budget = min(device, max(0, physical - reserve)) if reserve is not None and _positive(device) else None
+        capacity = None
+        if budget is not None and type(available) is int and pressure in {"normal", "warning", "critical"}:
+            capacity = 0 if pressure == "critical" else max(0, min(budget - reserved - unreserved, available - reserve - pending))
+        return dict(physical_bytes=physical, available_bytes=available, device_limit_bytes=device, budget_bytes=budget,
+                    reserved_bytes=reserved, pending_bytes=pending, headroom_bytes=reserve, capacity_bytes=capacity,
+                    budget_usage_bytes=reserved+unreserved,
+                    unreserved_mlx_bytes=unreserved, pressure=pressure,
+                    reservations=[{k: v for k, v in dict(r, resident=r["resident_bytes"] > 0).items() if k != "pid"} for r in reservations])
+
+    def status(self):
+        with self.transaction():
+            return self._status()
+
+    def capacity(self):
+        return self.status()["capacity_bytes"] or 0
+
+    def split_claim(self, model, context_tokens=None):
+        if os.environ.get("NATIV_SPLIT_CHILD") != "1":
+            return False
+        try:
+            job = json.loads((Path(os.environ["NATIV_CLUSTER_DIR"]) / "job.json").read_text())
+            fd = int(os.environ["NATIV_CLUSTER_MEMORY_FD"])
+            actual = os.fstat(fd)
+            if (job["rank"] != 0 or job["repo"] != str(model) or not _positive(job["estimated_bytes"])
+                    or (context_tokens is not None and not 0 <= context_tokens <= job["context_tokens"])):
+                raise ValueError()
+            with self.transaction():
+                for path in self.root.glob("claim-*.json"):
+                    if not os.path.samestat(path.stat(), actual):
+                        continue
+                    with path.open() as independent:
+                        try:
+                            fcntl.flock(independent, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        except BlockingIOError:
+                            record = json.load(independent)
+                            # An independently reopened descriptor cannot borrow
+                            # the parent's lock. Retain the inherited description.
+                            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            if record["owner"] == "cluster:" + job["session"] and record["estimated_bytes"] == job["estimated_bytes"]:
+                                return True
+                    break
+        except (OSError, KeyError, TypeError, ValueError):
+            pass
+        raise GenerationError("cluster_memory_reservation_missing", "This split worker has no matching live reservation for its model and context.", status=409)
+
+    @staticmethod
+    def validate(status, size):
+        if status["pressure"] == "critical":
+            raise GenerationError("system_memory_pressure", "macOS reports critical memory pressure. Free memory before retrying.", status=409, retryable=True)
+        capacity = status["capacity_bytes"]
+        if capacity is None:
+            raise GenerationError("memory_telemetry_unavailable", "Available RAM, macOS pressure or the MLX working-set limit could not be measured.", status=503, retryable=True)
+        if size > capacity or status["available_bytes"] < status["headroom_bytes"] or status["budget_usage_bytes"] > status["budget_bytes"]:
+            error = GenerationError("insufficient_memory", f"This operation needs an estimated {size} additional bytes; {capacity} bytes are available after reservations.", status=409, retryable=True)
+            error.can_wait = size <= status["budget_bytes"] and status["reserved_bytes"] > 0
+            raise error
+
+    def reserve(self, owner, estimated_bytes):
+        if not _positive(estimated_bytes):
+            raise _unknown("A positive local memory estimate is required.")
+        with self.transaction():
+            self.validate(self._status(), estimated_bytes)
+            file = tempfile.NamedTemporaryFile(mode="w+", prefix="claim-", suffix=".json", dir=self.root, delete=False)
+            try:
+                fcntl.flock(file, fcntl.LOCK_EX)
+                record = dict(owner=owner, pid=os.getpid(), estimated_bytes=estimated_bytes, resident_bytes=0)
+                self.write(file, record)
+                return MemoryReservation(self, file, record)
+            except BaseException:
+                Path(file.name).unlink(missing_ok=True)
+                file.close()
+                raise

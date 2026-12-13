@@ -7,12 +7,13 @@ its compute lease remains held until actual execution and synchronization end.
 from __future__ import annotations
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 import importlib
 import os
 from pathlib import Path
 import threading
 from nativ_generation.contracts import GenerationError
-from nativ_generation.host_admission import exclusive_owner
+from nativ_generation.host_admission import exclusive_owner, image_memory
 from nativ_generation.resources import ComputeAdmission
 
 _executor=None
@@ -54,16 +55,17 @@ def _invoke(function,args,lease=None):
     try:
         mx=_mlx()
         if _stream is None:_stream=mx.new_stream(mx.default_device())
-        with mx.stream(_stream):return function(*args)
+        with image_memory(args) if lease is not None else nullcontext():
+            try:
+                with mx.stream(_stream):return function(*args)
+            finally:
+                mx.synchronize(_stream)
     finally:
         # A returned request or cancelled awaiter is not proof GPU work stopped.
-        try:
-            if mx is not None and _stream is not None:mx.synchronize(_stream)
-        finally:
-            exclusive_owner.reset(owner)
-            if lease is not None:
-                lease.close()
-                with _mutex:_active_work-=1
+        exclusive_owner.reset(owner)
+        if lease is not None:
+            lease.close()
+            with _mutex:_active_work-=1
 
 
 async def run_image(function,*args):
@@ -98,6 +100,11 @@ def unload_idle_images():
         app=importlib.import_module('mlx_vlm.server.app')
         for kind in ('image_generation','image_edit'):app._unload_model_cache_group(kind)
     executor.submit(_invoke,unload,()).result()
+
+def retire_idle_image(retire,group,cutoff):
+    """Recheck the cache's idle timestamp on the stream that owns its MLX resources."""
+    executor,_=_infrastructure()
+    return executor.submit(_invoke,retire,(group,cutoff)).result()
 
 
 async def drain():

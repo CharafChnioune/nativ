@@ -26,6 +26,7 @@ struct KnowledgeRetriever: Sendable {
     var embedder: (any KnowledgeEmbedding)? = nil
     var reranker: (any KnowledgeReranking)? = nil
     var models = KnowledgeModelSelection()
+    var prepareCollections: (@Sendable ([UUID]) async -> Void)?
 
     /// Candidates taken from each of the two text searches, and from the picture search.
     static let candidates = 50
@@ -46,6 +47,7 @@ struct KnowledgeRetriever: Sendable {
         let question = query.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !query.collections.isEmpty, query.limit > 0 else { return results }
 
+        await prepareCollections?(query.collections)
         let vectors = await vectors(for: question, modalities: query.modalities)
         if vectors.text == nil, vectors.image == nil { results.notes.insert(.lexicalOnly) }
 

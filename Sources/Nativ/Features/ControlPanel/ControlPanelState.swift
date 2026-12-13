@@ -17,7 +17,6 @@ final class ControlPanelChromeState: ObservableObject {
     }
 
     private struct SettingsProjection: Equatable {
-        let languageModelID: String?
         let sidebarPinnedCollapsed: Bool
         let sidebarProjectsCollapsed: Bool
         let sidebarSessionsCollapsed: Bool
@@ -26,12 +25,9 @@ final class ControlPanelChromeState: ObservableObject {
 
     private struct Snapshot: Equatable {
         var isRunning: Bool
-        var modelSwitchInProgress: Bool
+        var isUnloadingIdleModels: Bool
         var modelLoadingPercentage: Int?
-        var metricsLoading: Bool
         var modelLoadFailure: ModelLoadFailure?
-        var modelPreloadMemoryWarning: ModelPreloadMemoryWarning?
-        var languageModelID: String?
         var sidebarPinnedCollapsed: Bool
         var sidebarProjectsCollapsed: Bool
         var sidebarSessionsCollapsed: Bool
@@ -46,12 +42,9 @@ final class ControlPanelChromeState: ObservableObject {
         let settings = Self.settingsProjection(model.clientSettings)
         snapshot = Snapshot(
             isRunning: model.isRunning,
-            modelSwitchInProgress: model.modelSwitchInProgress,
+            isUnloadingIdleModels: model.isUnloadingIdleModels,
             modelLoadingPercentage: Self.loadingPercentage(model.modelLoadingProgress),
-            metricsLoading: model.metricsLoading,
             modelLoadFailure: model.modelLoadFailure,
-            modelPreloadMemoryWarning: model.modelPreloadMemoryWarning,
-            languageModelID: settings.languageModelID,
             sidebarPinnedCollapsed: settings.sidebarPinnedCollapsed,
             sidebarProjectsCollapsed: settings.sidebarProjectsCollapsed,
             sidebarSessionsCollapsed: settings.sidebarSessionsCollapsed,
@@ -73,12 +66,9 @@ final class ControlPanelChromeState: ObservableObject {
         let settings = Self.settingsProjection(model.clientSettings)
         update {
             $0.isRunning = model.isRunning
-            $0.modelSwitchInProgress = model.modelSwitchInProgress
+            $0.isUnloadingIdleModels = model.isUnloadingIdleModels
             $0.modelLoadingPercentage = Self.loadingPercentage(model.modelLoadingProgress)
-            $0.metricsLoading = model.metricsLoading
             $0.modelLoadFailure = model.modelLoadFailure
-            $0.modelPreloadMemoryWarning = model.modelPreloadMemoryWarning
-            $0.languageModelID = settings.languageModelID
             $0.sidebarPinnedCollapsed = settings.sidebarPinnedCollapsed
             $0.sidebarProjectsCollapsed = settings.sidebarProjectsCollapsed
             $0.sidebarSessionsCollapsed = settings.sidebarSessionsCollapsed
@@ -87,20 +77,15 @@ final class ControlPanelChromeState: ObservableObject {
     }
 
     var isRunning: Bool { snapshot.isRunning }
-    var modelSwitchInProgress: Bool { snapshot.modelSwitchInProgress }
+    var isUnloadingIdleModels: Bool { snapshot.isUnloadingIdleModels }
     var modelLoadFailure: ModelLoadFailure? { snapshot.modelLoadFailure }
-    var modelPreloadMemoryWarning: ModelPreloadMemoryWarning? {
-        snapshot.modelPreloadMemoryWarning
-    }
     var sidebarPinnedCollapsed: Bool { snapshot.sidebarPinnedCollapsed }
     var sidebarProjectsCollapsed: Bool { snapshot.sidebarProjectsCollapsed }
     var sidebarSessionsCollapsed: Bool { snapshot.sidebarSessionsCollapsed }
     var artifactSettings: ArtifactSettings { snapshot.artifactSettings }
 
     var isModelLoading: Bool {
-        snapshot.modelSwitchInProgress
-            || (snapshot.languageModelID != nil
-                && (snapshot.metricsLoading || snapshot.modelLoadingPercentage != nil))
+        snapshot.modelLoadingPercentage != nil
     }
 
     var modelLoadingPercentageText: String? {
@@ -121,7 +106,6 @@ final class ControlPanelChromeState: ObservableObject {
     private static func settingsProjection(_ value: NativSettings) -> SettingsProjection {
         let settings = value.normalized()
         return SettingsProjection(
-            languageModelID: settings.languageModelID,
             sidebarPinnedCollapsed: settings.sidebarPinnedCollapsed,
             sidebarProjectsCollapsed: settings.sidebarProjectsCollapsed,
             sidebarSessionsCollapsed: settings.sidebarSessionsCollapsed,

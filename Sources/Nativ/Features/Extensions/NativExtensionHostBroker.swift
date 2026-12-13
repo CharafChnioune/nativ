@@ -125,7 +125,7 @@ final class NativExtensionHostBroker:
             )
         case .listModels:
             let configuration = try configuration()
-            let models = try await LocalModelDiscovery.scan(
+            let models = try await LocalModelLibrary.availableModels(
                 searchPaths: LocalModelSearchPaths(
                     primary: configuration.modelSearchPath,
                     additional: configuration.additionalModelSearchPaths

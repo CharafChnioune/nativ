@@ -33,7 +33,6 @@ private actor ImageToolExecutionRecorder {
 private final class FakeModelSwitchingSurface: ChatModelSwitchingSurface {
     var settings: NativSettings
     var isRunning: Bool
-    var modelSwitchInProgress = false
     private(set) var switchCallCount = 0
     var onSwitch: ((String?) -> Void)?
 
@@ -1313,25 +1312,14 @@ final class ChatSwitchModelToolExecutorTests: XCTestCase {
         XCTAssertEqual(fake.switchCallCount, 1)
     }
 
-    func testServerNotRunningAfterSwitchThrowsSwitchFailed() async {
-        let fake = FakeModelSwitchingSurface(languageModelID: "org/old")
-        fake.onSwitch = { [weak fake] modelID in
-            fake?.settings.languageModelID = modelID
-            fake?.isRunning = false
-        }
-        do {
-            _ = try await ChatSwitchModelToolExecutor().execute(
-                call: makeCall(name: ChatSwitchModelToolRegistry.toolName, arguments: #"{"model_id":"org/new"}"#),
-                appModel: fake
-            )
-            XCTFail("a server that isn't running after the switch must throw")
-        } catch let error as ChatSwitchModelToolError {
-            guard case .switchFailed = error else {
-                return XCTFail("expected .switchFailed, got \(error)")
-            }
-        } catch {
-            XCTFail("expected ChatSwitchModelToolError, got \(error)")
-        }
+    func testSelectingModelWhileServerIsStoppedPersistsWithoutStartingIt() async throws {
+        let fake = FakeModelSwitchingSurface(languageModelID: "org/old", isRunning: false)
+        _ = try await ChatSwitchModelToolExecutor().execute(
+            call: makeCall(name: ChatSwitchModelToolRegistry.toolName, arguments: #"{"model_id":"org/new"}"#),
+            appModel: fake
+        )
+        XCTAssertEqual(fake.settings.languageModelID, "org/new")
+        XCTAssertFalse(fake.isRunning)
     }
 
     func testActiveModelStillMismatchedAfterSwitchThrowsMismatchedModel() async {

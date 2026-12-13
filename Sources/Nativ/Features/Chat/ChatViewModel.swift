@@ -1997,7 +1997,7 @@ final class ChatViewModel: ObservableObject {
                                  appendMessage: (NativSettings) throws -> ChatTranscriptMessage) async throws {
         guard let sessionID = currentSessionID else { throw ChatWorkError.unavailable }
         let modelID = try submissionSettings(using: appModel).languageModelID
-        let models = try await LocalModelDiscovery.scan(searchPaths: appModel.settings.localModelSearchPaths)
+        let models = try await LocalModelLibrary.availableModels(searchPaths: appModel.settings.localModelSearchPaths)
         try Task.checkCancellation()
         let settings = try submissionSettings(using: appModel)
         guard currentSessionID == sessionID else {
@@ -2054,7 +2054,7 @@ final class ChatViewModel: ObservableObject {
     private func submissionSettings(using appModel: NativModel) throws -> NativSettings {
         var settings = appModel.clientSettings
         guard appModel.isRunning, !appModel.isModelLoading, settings.languageModelID != nil else {
-            throw ChatWorkError.invalid(String(localized: "Load a model before sending a request."))
+            throw ChatWorkError.invalid(String(localized: "Select a model and start the server before sending a request."))
         }
         if let error = settings.structuredOutputValidationError { throw ChatWorkError.invalid(error.uiLocalized) }
         if let importedSystemPrompt = currentSession?.importedSystemPrompt { settings.systemPrompt = importedSystemPrompt }

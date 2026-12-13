@@ -11,6 +11,7 @@ struct ArtifactSemanticSearchConfig: Sendable {
     let canInstall: Bool
     let insufficientReason: String?
     let onEnable: @MainActor @Sendable () -> Void
+    var canRemove = true
     var onRemove: @MainActor @Sendable () -> Void = {}
     var prepareModel: @Sendable () -> Void = {}
 

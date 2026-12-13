@@ -18,27 +18,6 @@ extension ControlPanelView {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color.nativMainContentBackground)
-        .alert(
-            "Models May Not Fit in Memory",
-            isPresented: Binding(
-                get: { chromeState.modelPreloadMemoryWarning != nil },
-                set: { isPresented in
-                    if !isPresented {
-                        model.cancelPendingModelPreloadSwitch()
-                    }
-                }
-            )
-        ) {
-            Button("Load Anyway") {
-                model.confirmPendingModelPreloadSwitch()
-            }
-            .keyboardShortcut(.defaultAction)
-            Button("Cancel", role: .cancel) {
-                model.cancelPendingModelPreloadSwitch()
-            }
-        } message: {
-            Text(chromeState.modelPreloadMemoryWarning?.message ?? "")
-        }
     }
 
     @ViewBuilder
@@ -126,6 +105,7 @@ extension ControlPanelView {
             )
         case .system:
             SystemMonitorView(
+                model: model,
                 store: systemMonitor,
                 menuBarPreferences: .shared,
                 titleLeadingInset: 0
@@ -358,6 +338,7 @@ struct ArtifactsPageHost: View {
             onEnable: {
                 enableSemanticSearch()
             },
+            canRemove: embeddingLibrary.models.first { $0.repoID == modelID }?.isDeletable == true,
             onRemove: {
                 removeSemanticSearchModel()
             },
@@ -403,6 +384,7 @@ struct ArtifactsPageHost: View {
 
     private func removeSemanticSearchModel() {
         let modelID = smartSearchModelID
+        guard embeddingLibrary.models.first(where: { $0.repoID == modelID })?.isDeletable == true else { return }
         Task {
             try? await LocalModelDiscovery.delete(
                 repoID: modelID,

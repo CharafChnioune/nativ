@@ -10,109 +10,48 @@ every mirrored call checks that cache offsets still agree.
 """
 from __future__ import annotations
 
+import atexit
+import concurrent.futures
+import contextlib
+import errno
 import inspect
 import ipaddress
 import json
 import os
 import re
+import secrets
+import signal
 import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
-from typing import Any
+from urllib.parse import urlencode, urlsplit
 
-PROTOCOL = 1
+import nativ_cluster_assets as assets
+import nativ_cluster_transport as transport
+from nativ_cluster_plan import (
+    ClusterError, MAX_RANKS, PIPELINE_FAMILIES, decide, layer_bytes, layer_of,
+    layer_range, shard_files, weighted_split,
+)
+from nativ_cluster_transport import require_trusted, trusted_address
+
+PROTOCOL = 2
 CONFIG_ENV = "NATIV_CLUSTER_CONFIG"
 NODE_ENV = "NATIV_CLUSTER_NODE"
-BASE_PORT = 32400
+BASE_PORT = 32400  # protocol 1 hostfile format (no longer bound by protocol 2)
 HEADER_BYTES = 1 << 16
-RESERVE_BYTES = 4 << 30
 CONNECT_TIMEOUT = 1800
-_LAYER = re.compile(r"(?:^|\.)layers\.(\d+)\.")
-_NOT_LANGUAGE = re.compile(r"vision|visual|image|audio|mm_projector|multi_modal")
-_TRUSTED_NETWORKS = (ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_network("fd7a:115c:a1e0::/48"))
+LEASE_SECONDS = 75
+IDLE_SECONDS = 900
 _ARRAY_DTYPES = {"int32", "uint32", "int64", "float16", "bfloat16", "float32"}
 MAX_ARRAY_ELEMENTS = 1 << 28
 
 
-class ClusterError(RuntimeError):
-    def __init__(self, code: str, message: str):
-        super().__init__(message)
-        self.code = code
-
-
-# ---- planning (pure, unit tested) -------------------------------------------------
-
-def layer_of(key: str) -> int | None:
-    """Decoder layer index of a weight, or None for shared (embeddings, head, vision...)."""
-    m = _LAYER.search(key)
-    return None if m is None or _NOT_LANGUAGE.search(key) else int(m.group(1))
-
-
-def layer_bytes(tensor_sizes: dict[str, int]) -> tuple[dict[int, int], int]:
-    per, shared = {}, 0
-    for key, size in tensor_sizes.items():
-        layer = layer_of(key)
-        if layer is None:
-            shared += size
-        else:
-            per[layer] = per.get(layer, 0) + size
-    return per, shared
-
-
-def weighted_split(num_layers: int, per: dict[int, int], shared: int, capacities: list[int]) -> list[int]:
-    """Layers per rank, proportional to usable memory. Rank 0 runs the last layers, so
-    ranks take the first layers in reverse order (rank n-1 first)."""
-    usable = [c - shared for c in capacities]
-    if num_layers < len(capacities) or min(usable) <= 0:
-        raise ClusterError("cluster_insufficient_memory", "A Mac in the cluster cannot hold the shared model weights.")
-    sizes = [per.get(i, 0) for i in range(num_layers)]
-    total = sum(sizes)
-    order = list(range(len(capacities)))[::-1]
-    split = [0] * len(capacities)
-    layer, used = 0, 0
-    for position, rank in enumerate(order):
-        remaining_ranks = len(order) - position - 1
-        target = total * sum(usable[r] for r in order[: position + 1]) / sum(usable)
-        while layer < num_layers - remaining_ranks and (split[rank] == 0 or used + sizes[layer] / 2 <= target):
-            used += sizes[layer]; split[rank] += 1; layer += 1
-    split[0] += num_layers - layer
-    for rank, count in enumerate(split):
-        start, end = layer_range(split, rank)
-        if sum(sizes[start:end]) > usable[rank]:
-            raise ClusterError("cluster_insufficient_memory", "The model does not fit in the combined memory of these Macs.")
-    return split
-
-
-def layer_range(split: list[int], rank: int) -> tuple[int, int]:
-    start = sum(split[rank + 1:])
-    return start, start + split[rank]
-
-
-def shard_files(weight_map: dict[str, str], start: int, end: int) -> set[str]:
-    return {f for k, f in weight_map.items() if (layer := layer_of(k)) is None or start <= layer < end}
-
-
-def trusted_address(address: str) -> bool:
-    """The ring and the bearer token travel unencrypted: only Tailscale (WireGuard) or loopback carry them."""
-    try:
-        ip = ipaddress.ip_address(address)
-    except ValueError:
-        return False
-    return ip.is_loopback or any(ip in network for network in _TRUSTED_NETWORKS)
-
-
-def require_trusted(address: str) -> None:
-    if not trusted_address(address):
-        raise ClusterError("cluster_untrusted_network", f"{address} is not a Tailscale or loopback address; cluster traffic is unencrypted.")
-
-
-def ring_hostfile(addresses: list[str]) -> list[list[str]]:
+def ring_hostfile(addresses):
     return [[f"{address}:{BASE_PORT + rank}"] for rank, address in enumerate(addresses)]
 
 
@@ -124,8 +63,16 @@ def encode(message: dict) -> bytes:
 
 
 def decode(buffer: bytes) -> dict:
-    (length,) = struct.unpack("<I", buffer[:4])
-    return json.loads(buffer[4:4 + length])
+    try:
+        (length,) = struct.unpack("<I", buffer[:4])
+        if length > min(HEADER_BYTES - 4, len(buffer) - 4):
+            raise ValueError()
+        message = json.loads(buffer[4:4 + length])
+        if not isinstance(message, dict):
+            raise ValueError()
+        return message
+    except (ValueError, struct.error):
+        raise ClusterError("cluster_invalid_message", "A cluster control header is invalid.") from None
 
 
 def repo_and_revision(path: str) -> tuple[str, str | None]:
@@ -145,26 +92,18 @@ def _mx():
     return mx
 
 
-def capacity_bytes() -> int:
-    mx = _mx()
-    info = mx.device_info() if hasattr(mx, "device_info") else mx.metal.device_info()
-    return int(info.get("max_recommended_working_set_size", info["memory_size"])) - RESERVE_BYTES
+def _budget():
+    from nativ_generation.memory import memory_budget
+    return memory_budget()
+
+
+def capacity_bytes():
+    return _budget().capacity()
 
 
 def versions() -> dict:
     import importlib.metadata as m
     return {"protocol": PROTOCOL, "mlx": m.version("mlx"), "mlx-vlm": m.version("mlx-vlm")}
-
-
-def remote_tensor_sizes(repo: str, revision: str | None) -> tuple[dict[str, str], dict[str, int]]:
-    """Weight map and tensor byte sizes from the hub's safetensors headers, without downloading weights."""
-    from huggingface_hub import get_safetensors_metadata
-    meta = get_safetensors_metadata(repo, revision=revision)
-    sizes = {}
-    for file_meta in meta.files_metadata.values():
-        for name, info in file_meta.tensors.items():
-            sizes[name] = info.data_offsets[1] - info.data_offsets[0]
-    return dict(meta.weight_map), sizes
 
 
 def install_pipeline_split(split: list[int]) -> None:
@@ -179,14 +118,10 @@ def install_pipeline_split(split: list[int]) -> None:
     PipelineMixin.pipeline = pipeline
 
 
-def load_shard(repo: str, revision: str | None, split: list[int], group):
-    """Download only this rank's files, then load the pipelined model like mlx-vlm's sharded_load."""
-    from mlx_vlm.utils import get_model_path, load_image_processor, load_model, load_processor
+def load_shard(model_path, split, group):
+    """Use mlx-vlm's own model implementation on an isolated directory of assigned files."""
+    from mlx_vlm.utils import load_image_processor, load_model, load_processor
     mx = _mx()
-    weight_map, _ = remote_tensor_sizes(repo, revision)
-    start, end = layer_range(split, group.rank())
-    patterns = ["*.json", "*.py", "*.txt", "*.model", "*.tiktoken", "*.jinja", "*.jsonl", *sorted(shard_files(weight_map, start, end))]
-    model_path = get_model_path(repo, revision=revision, allow_patterns=patterns)
     install_pipeline_split(split)
     model = load_model(model_path, lazy=True, strict=False)
     lm = model.language_model
@@ -318,194 +253,955 @@ def mirror_on_host(inner, group) -> Mirror:
     return mirror
 
 
-# ---- host orchestration ----------------------------------------------------------
+# ---- placement and model inventory -----------------------------------------------
 
-def _request(url: str, key: str | None, body: dict | None = None, timeout: float = 30) -> dict:
-    headers = {"Content-Type": "application/json"}
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
-    data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(url, data=data, headers=headers, method="GET" if body is None else "POST")
+def _peers():
+    """Configured legacy nodes and paired gateways share placement, with keys kept private."""
+    import nativ_peers
+    pairs = dict(nativ_peers.peers())
+    config = json.loads(os.environ.get(CONFIG_ENV, "{}"))
+    for url in config.get("nodes", []):
+        pairs.setdefault(url.rstrip("/"), os.environ.get("MLX_VLM_SERVER_API_KEY"))
+    return pairs
+
+
+def _key(url):
+    from nativ_peers import key_for
+    return key_for(url) or _peers().get(url)
+
+
+def _call(url, action, body=None, timeout=15, *, cleanup_key=None):
+    key = cleanup_key if action == "leave" and cleanup_key else _key(url)
+    return transport.request(url, "/v1/cluster/" + action, key, body, timeout)
+
+
+def _parallel(nodes, operation):
+    if not nodes:
+        return []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(nodes), 16)) as pool:
+        return list(pool.map(operation, nodes))
+
+
+def _optional(call):
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as response:
-            return json.load(response)
-    except urllib.error.HTTPError as error:
-        detail = error.read().decode(errors="replace")[:500]
-        raise ClusterError("cluster_node_refused", f"{url} answered {error.code}: {detail}") from None
-    except OSError as error:
-        raise ClusterError("cluster_node_unreachable", f"{url} is unreachable: {error}") from None
+        return call()
+    except (ClusterError, OSError, ValueError):
+        return None
 
 
-def _local_address_towards(host: str) -> str:
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        s.connect((socket.gethostbyname(host), 9))
-        return s.getsockname()[0]
+def _repo_and_path(model_path):
+    try:
+        return repo_and_revision(str(model_path))
+    except ClusterError:
+        # A local user-converted model can still run unsplit through the normal server.
+        from nativ_peers import model_path as local_path
+        if assets.REPO.fullmatch(str(model_path)):
+            path = local_path(str(model_path))
+            if path:
+                return repo_and_revision(path)
+        raise
 
 
-def plan(config: dict, model_path: str) -> dict:
-    """Ask every node for its capacity and versions, then split the layers by memory."""
-    repo, revision = repo_and_revision(model_path)
-    key = os.environ.get("MLX_VLM_SERVER_API_KEY")
-    nodes = [n.rstrip("/") for n in config["nodes"]]
-    from urllib.parse import urlparse
-    for node in nodes:
-        parsed = urlparse(node)
-        # Plain http carries the token: only a literal Tailscale/loopback IP, never a name that DNS could re-point.
-        if parsed.scheme != "https" and parsed.hostname != "localhost":
-            require_trusted(parsed.hostname or "")
-    statuses = [_request(f"{n}/v1/cluster/status", key) for n in nodes]
-    mine = versions()
-    for node, status in zip(nodes, statuses):
-        if status.get("versions") != mine:
-            raise ClusterError("cluster_version_mismatch", f"{node} runs a different Nativ cluster build ({status.get('versions')} vs {mine}).")
-    weight_map, sizes = remote_tensor_sizes(repo, revision)
-    per, shared = layer_bytes(sizes)
-    capacities = [capacity_bytes()] + [int(s["capacity_bytes"]) for s in statuses]
-    split = weighted_split(len(per), per, shared, capacities)
-    node_hosts = [urlparse(n).hostname for n in nodes]
-    addresses = [_local_address_towards(node_hosts[0])] + [socket.gethostbyname(h) for h in node_hosts]
-    for address in addresses:
-        require_trusted(address)
-    return {"repo": repo, "revision": revision, "split": split, "hostfile": ring_hostfile(addresses), "nodes": nodes, "key": key}
+def _usable_snapshot(meta):
+    if not meta or not meta.get("whole_cached", True) or not assets.complete(meta):
+        return False
+    return set(meta["weight_map"].values()) <= set(meta.get("present", meta["files"]))
 
 
-def host_load(config: dict, model_path: str):
-    """Join every node, connect the ring as rank 0 and load the host's layers."""
-    mx = _mx()
-    p = plan(config, model_path)
-    for rank, node in enumerate(p["nodes"], start=1):
-        _request(f"{node}/v1/cluster/join", p["key"], {"rank": rank, "size": len(p["split"]), "split": p["split"],
-                 "hostfile": p["hostfile"], "repo": p["repo"], "revision": p["revision"], "versions": versions()})
-    deadline = time.time() + CONNECT_TIMEOUT
-    while True:
-        states = [_request(f"{n}/v1/cluster/status", p["key"]).get("state") for n in p["nodes"]]
-        if all(s == "connecting" for s in states):
+def _local_meta(repo, revision):
+    meta = assets.local_metadata(repo, revision)
+    if meta:
+        meta["present"] = list(meta["files"])
+        meta["whole_cached"] = _usable_snapshot(meta)
+    cached = assets.saved_metadata(repo, revision or (meta or {}).get("revision"))
+    if cached:
+        cached["whole_cached"] = False
+    if meta and cached:
+        assets.merge_metadata(meta, cached)
+        meta["present"] = sorted(set(meta["present"]) | set(cached["present"]))
+    return meta or cached
+
+
+_decision_lock = threading.Lock()
+_decisions = {}
+
+
+def _remember(decision, meta, sources):
+    with _decision_lock:
+        now = time.monotonic()
+        for key in list(_decisions):
+            if now - _decisions[key][0] > 600:
+                del _decisions[key]
+        if len(_decisions) >= 64:
+            del _decisions[next(iter(_decisions))]
+        key = secrets.token_hex(16)
+        decision = dict(decision, plan_id=key, required_context=decision["context_tokens"])
+        _decisions[key] = (now, json.loads(json.dumps(decision)), meta, sources)
+        return decision
+
+
+def plan_model(model_path, nodes=None, *, context_tokens=4096, force_split=False, allow_hub=False, revision=None):
+    """Return a JSON-safe, non-mutating placement decision. Planning never downloads weights."""
+    from nativ_generation.contracts import GenerationError
+    from nativ_generation.memory import model_estimate as full_estimate
+    def model_estimate(*args, **kwargs):
+        try:
+            return full_estimate(*args, **kwargs)
+        except GenerationError as error:
+            raise ClusterError(error.code, str(error), status=error.status) from error
+    repo, path_revision = _repo_and_path(model_path)
+    if revision is not None and (not assets.valid_identifiers(repo, revision) or (path_revision and path_revision != revision)):
+        raise ClusterError("cluster_revision_mismatch", "The requested revision differs from this snapshot.")
+    revision = revision or path_revision
+    local = _local_meta(repo, revision)
+    if local:
+        revision = local["revision"]
+    host = {"local": True, "node": None, "cached": _usable_snapshot(local), "capacity": capacity_bytes()}
+    if host["cached"] and not force_split:
+        per, shared = layer_bytes(local["sizes"])
+        result = decide(repo, revision, local["config"], per, shared, [host], model_estimate, context_tokens)
+        if result["mode"] == "local":
+            return dict(result, cached=True, download_bytes=0)
+    urls = list(dict.fromkeys(nodes if nodes is not None else _peers()))
+    if len(urls) >= MAX_RANKS:
+        raise ClusterError("cluster_too_many_nodes", "A cluster accepts at most 64 candidate Macs.")
+    query = "artifacts?" + urlencode({k: v for k, v in {"repo": repo, "revision": revision}.items() if v})
+    def inspect_peer(url):
+        status = _optional(lambda: _call(url, "status", timeout=4))
+        if not status or status.get("versions") != versions():
+            return None
+        inventory = _optional(lambda: _call(url, query, timeout=12))
+        return {"node": url, "capacity": int(status["capacity_bytes"]), "disk": status.get("disk_free_bytes"),
+                "busy": status.get("state") != "idle"}, inventory
+    replies = list(filter(None, _parallel(urls, inspect_peer)))
+    meta = local
+    candidates, sources = [host], []
+    for candidate, inventory in replies:
+        if inventory and (revision is None or inventory["revision"] == revision):
+            revision = inventory["revision"]
+            candidate["cached"] = _usable_snapshot(inventory)
+            if meta is None:
+                meta = inventory
+            else:
+                assets.merge_metadata(meta, inventory)
+            sources.append(candidate["node"])
+        candidates.append(candidate)
+    if not meta or not assets.complete(meta):
+        if not allow_hub:
+            return {"mode": "unavailable", "repo": repo, "revision": revision, "ranks": [], "context_tokens": context_tokens,
+                    "code": "cluster_metadata_required", "reason": "Look up the pinned checkpoint metadata before placing this model.",
+                    "download_bytes": None}
+        try:
+            hub = assets.hub_metadata(repo, revision)
+        except Exception as error:
+            raise ClusterError("cluster_metadata_unavailable", "Pinned model metadata is unavailable in the caches, peers and Hub.") from error
+        if meta:
+            assets.merge_metadata(meta, hub)
+        else:
+            meta = hub
+    if not assets.valid_identifiers(repo, meta["revision"]) or not assets.complete(meta):
+        raise ClusterError("cluster_invalid_checkpoint", "Cannot verify the pinned checkpoint layout.")
+    per, shared = layer_bytes(meta["sizes"])
+    known = {None: set(local.get("present", [])) if local else set()}
+    known.update({c["node"]: set(i.get("present", [])) if i and i["revision"] == meta["revision"] else set() for c, i in replies})
+    available = set().union(*known.values())
+    disks = {c["node"]: c.get("disk") for c in candidates}
+    disks[None] = assets.free_disk()
+    disk_error = None
+    while candidates:
+        result = decide(repo, meta["revision"], meta["config"], per, shared, candidates, model_estimate, context_tokens, force_split)
+        if result["mode"] != "split":
+            if disk_error and result["mode"] == "unavailable":
+                result.update(disk_error)
             break
-        if any(s == "failed" for s in states) or time.time() > deadline:
-            raise ClusterError("cluster_node_failed", f"A node could not prepare its part of the model ({states}).")
-        time.sleep(2)
-    hostfile = Path(os.environ.get("TMPDIR", "/tmp")) / f"nativ-cluster-{os.getpid()}.json"
-    hostfile.write_text(json.dumps(p["hostfile"]))
-    os.environ["MLX_HOSTFILE"], os.environ["MLX_RANK"] = str(hostfile), "0"
-    group = mx.distributed.init(backend="ring", strict=True)
-    model, processor, inner = load_shard(p["repo"], p["revision"], p["split"], group)
-    mirror_on_host(inner, group)
-    return model, processor
+        required, excluded = set(), []
+        host_disk_error = None
+        for rank in result["ranks"]:
+            names = shard_files(meta["weight_map"], rank["start_layer"], rank["end_layer"])
+            names.update(n for n in meta["files"] if n in assets.SIDECARS)
+            required.update(names)
+            dest = rank["node"]
+            transfer = sum(meta["files"][n]["size"] for n in names - known.get(dest, set()))
+            rank.update(transfer_bytes=transfer, file_count=len(names), file_bytes=sum(meta["files"][n]["size"] for n in names))
+            if disks.get(dest) is not None and transfer > disks[dest]:
+                disk_error = {"code": "cluster_insufficient_disk", "reason": "A rank lacks disk space for the missing files.",
+                              "node": dest, "required_bytes": transfer, "available_bytes": disks[dest]}
+                excluded.append(dest)
+                if dest is None:
+                    host_disk_error = disk_error
+        if host_disk_error:
+            return dict(result, **host_disk_error, mode="unavailable")
+        if excluded:
+            candidates = [c for c in candidates if c["node"] not in excluded]
+            continue
+        result["download_bytes"] = sum(meta["files"][n]["size"] for n in required - available)
+        result["peer_transfer_bytes"] = sum(r["transfer_bytes"] for r in result["ranks"])
+        return _remember(result, meta, sources)
+    if result["mode"] in ("local", "peer"):
+        destination = next(c for c in candidates if c.get("node") == result.get("endpoint"))
+        result["cached"] = destination.get("cached", False)
+        result["download_bytes"] = 0 if result["cached"] else sum(info["size"] for info in meta["files"].values())
+    return result
 
 
-# ---- node side -------------------------------------------------------------------
+# ---- owned rank worker ------------------------------------------------------------
+
+def _write(path, value):
+    path = Path(path)
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as f:
+        json.dump(value, f)
+    os.replace(f.name, path)
+
+
+def _read(path):
+    try:
+        return json.loads(Path(path).read_bytes())
+    except FileNotFoundError:
+        return {}
+
+
+def _terminate(process):
+    if process and process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+
+def _reserve(owner, amount):
+    try:
+        return _budget().reserve(owner, amount)
+    except Exception as error:
+        raise ClusterError(getattr(error, "code", "cluster_insufficient_memory"), str(error)) from error
+
+
+def _watch_parent():
+    original = int(os.environ["NATIV_CLUSTER_PARENT"])
+    def watch():
+        while os.getppid() == original:
+            time.sleep(.5)
+        os._exit(1)
+    threading.Thread(target=watch, daemon=True).start()
+
+
+def _fetch(source, params):
+    keys = json.loads(os.environ["NATIV_CLUSTER_SOURCE_KEYS"]) if "NATIV_CLUSTER_SOURCE_KEYS" in os.environ else None
+    return transport.open_peer(source, "/v1/cluster/file?" + params, keys.get(source) if keys is not None else _key(source), timeout=30)
+
+
+class OwnedRank:
+    """The node server owns reservations until the child exits, including failed launches."""
+    def __init__(self, owner, session, address, amount):
+        self.owner, self.session, self.amount = owner, session, amount
+        self.process, self.budget, self.inbound = None, None, None
+        self.compute, self.resident, self.guard = None, False, None
+        self.work = tempfile.TemporaryDirectory(prefix="nativ-cluster-rank-")
+        self.directory = Path(self.work.name)
+        self.deadline = time.monotonic() + LEASE_SECONDS
+        try:
+            from nativ_generation.memory import MemoryGuard
+            self.budget = _reserve("cluster:" + session, amount)
+            self.guard = MemoryGuard()
+            self.inbound = transport.listener(address)
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self):
+        _terminate(self.process)
+        if self.inbound:
+            self.inbound.close()
+        if getattr(self, "http", None):
+            self.http.close()
+        if self.budget:
+            self.budget.close()
+        if self.compute:
+            self.compute.close()
+        self.work.cleanup()
+
+    def status(self):
+        try:
+            self.guard.check()
+        except Exception as error:
+            return {"state": "failed", "error": {"code": getattr(error, "code", "cluster_memory_pressure"), "message": str(error)}}
+        state = _read(self.directory / "state.json")
+        if self.process and self.process.poll() is not None and state.get("state") != "failed":
+            return {"state": "failed", "error": {"code": "cluster_node_lost", "message": "The rank worker exited."}}
+        if state.get("state") == "serving" and not self.resident:
+            self.budget.mark_resident(state["weight_bytes"])
+            self.resident = True
+        return state or {"state": "reserved"}
+
+    def start(self, job, *, host=False, api_key=None):
+        if self.process is not None:
+            return
+        _write(self.directory / "job.json", job)
+        env = dict(os.environ, NATIV_CLUSTER_DIR=str(self.directory), NATIV_CLUSTER_PARENT=str(os.getpid()),
+                   NATIV_CLUSTER_SOCKET=str(self.inbound.fileno()), MLX_RANK=str(job["rank"]),
+                   MLX_HOSTFILE=str(self.directory / "hosts.json"))
+        memory_fd = self.budget.file.fileno()
+        env["NATIV_CLUSTER_MEMORY_FD"] = str(memory_fd)
+        inherited = [self.inbound.fileno(), memory_fd]
+        if self.compute:
+            compute_fd = self.compute.file.fileno()
+            env["NATIV_CLUSTER_COMPUTE_FD"] = str(compute_fd)
+            inherited.append(compute_fd)
+        env["NATIV_CLUSTER_SOURCE_KEYS"] = json.dumps({u: _key(u) for u in job["sources"]})
+        for key in list(env):
+            if key.startswith("MLX_VLM_PRELOAD_") or key in {
+                "MLX_VLM_DRAFT_MODEL", "KV_BITS", "NATIV_INHERITED_SERVER_SOCKET", CONFIG_ENV, NODE_ENV,
+                "NATIV_MODEL_CONFIGS", "NATIV_TRANSLATE_PRELOAD_MODEL", "MLX_VLM_KV_BITS",
+            }:
+                env.pop(key)
+        if host:
+            # Port ownership extends through process creation. The normal Nativ entrypoint
+            # adopts the parent's listener over SCM_RIGHTS just as it does when Swift starts it.
+            import array
+            with transport.listener("127.0.0.1") as http:
+                self.endpoint = f"http://127.0.0.1:{http.getsockname()[1]}"
+                with contextlib.ExitStack() as stack:
+                    channel, receiver = socket.socketpair(type=socket.SOCK_DGRAM)
+                    stack.enter_context(channel); stack.enter_context(receiver)
+                    channel.sendmsg([b"\x01"], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array("i", [http.fileno()]))])
+                    env.update(NATIV_SPLIT_CHILD="1", APC_ENABLED="0", NATIV_INHERITED_SERVER_SOCKET="1",
+                               NATIV_GENERATION_ROOT=str(self.directory / "service"),
+                               MLX_VLM_SERVER_API_KEY=api_key)
+                    self.process = subprocess.Popen(
+                        [sys.executable, "-m", "nativ_cluster", "--supervise", "--host-server", "--host", "127.0.0.1",
+                         "--port", str(http.getsockname()[1]), "--max-num-seqs", "1",
+                         "--max-kv-size", str(job["context_tokens"]), "--model", job["repo"]],
+                        stdin=receiver, env=env, pass_fds=tuple(inherited))
+                self.http = http.dup()  # Darwin retains SCM_RIGHTS transfers while the original listener stays live.
+        else:
+            self.process = subprocess.Popen([sys.executable, "-m", "nativ_cluster", "--supervise"],
+                                            env=env, pass_fds=tuple(inherited))
+
+
+def _rank_main(host):
+    directory = Path(os.environ["NATIV_CLUSTER_DIR"])
+    job = _read(directory / "job.json")
+    state = directory / "state.json"
+    try:
+        _write(state, {"state": "downloading"})
+        # The coordinator's explicit revision approval covers just this pinned set.
+        model_path = assets.materialize(job, job["files"], directory / "snapshot", job["sources"], _fetch, job["allow_hub"])
+        layout = assets.directory_metadata(model_path, job["repo"], job["revision"])
+        if not layout:
+            raise ClusterError("cluster_invalid_checkpoint", "The staged shard has no model configuration.")
+        _verify_rank_layout(job, layout)
+        assets.save_layout(layout)
+        _write(state, {"state": "ready"})
+        while not (directory / "go").exists():
+            time.sleep(.05)
+        _write(state, {"state": "connecting"})
+        # MLX can hold Python's GIL while its native ring connects. A separate
+        # transport process must keep relaying during those blocking collectives.
+        fd = int(os.environ["NATIV_CLUSTER_SOCKET"])
+        bridge = subprocess.Popen([sys.executable, "-m", "nativ_cluster", "--relay"],
+                                  env=dict(os.environ, NATIV_CLUSTER_PARENT=str(os.getpid())), pass_fds=(fd,))
+        while not (directory / "relay-ready").is_file():
+            if bridge.poll() is not None:
+                raise ClusterError("cluster_transport_failed", "The MLX ring relay could not start.")
+            time.sleep(.025)
+        group = _mx().distributed.init(backend="ring", strict=True)
+        if group.size() != len(job["split"]) or group.rank() != job["rank"]:
+            raise ClusterError("cluster_desync", "MLX initialized a different rank topology.")
+        model, processor, inner = load_shard(model_path, job["split"], group)
+        _write(state, {"state": "serving", "weight_bytes": job["weight_bytes"]})
+        if host:
+            mirror_on_host(inner, group)
+            return model, processor
+        try:
+            Mirror(inner, group).serve(model)
+        finally:
+            _terminate(bridge)
+    except BaseException as error:
+        if isinstance(error, OSError) and error.errno == errno.ENOSPC:
+            error = ClusterError("cluster_insufficient_disk", "The rank ran out of disk while staging files.")
+        # Downstream exceptions may contain a private path or a signed Hub URL.
+        # Peers receive a typed status; the original traceback stays on this Mac.
+        if isinstance(error, ClusterError):
+            detail = error.as_dict()
+        else:
+            detail = {"code": "cluster_node_failed", "message": f"The rank could not load its checkpoint ({type(error).__name__})."}
+        _write(state, {"state": "failed", "error": detail})
+        raise
+
+def _verify_rank_layout(job, layout):
+    from nativ_generation.memory import model_estimate
+    config = layout["config"]
+    if config.get("model_type") not in PIPELINE_FAMILIES:
+        raise ClusterError("cluster_model_unsupported", "The staged model family does not have a qualified pipeline.")
+    start, end = layer_range(job["split"], job["rank"])
+    expected = {name for name in layout["weight_map"] if (i := layer_of(name)) is None or start <= i < end}
+    if not expected or not expected <= layout["sizes"].keys():
+        raise ClusterError("cluster_invalid_checkpoint", "The staged checkpoint is missing tensors for this rank.")
+    layers = {i for name in layout["weight_map"] if (i := layer_of(name)) is not None}
+    if layers != set(range(sum(job["split"]))):
+        raise ClusterError("cluster_invalid_checkpoint", "The pinned index and the layer allocation disagree.")
+    weights = sum(layout["sizes"][name] for name in expected)
+    est = model_estimate(weights, config, context_tokens=job["context_tokens"])
+    kv_per_layer = (est["kv_bytes"] + len(layers) - 1) // len(layers)
+    required = weights + est["workspace_bytes"] + kv_per_layer * (end - start)
+    if weights != job["weight_bytes"] or required > job["estimated_bytes"]:
+        raise ClusterError("cluster_insufficient_memory", "The staged checkpoint exceeds the rank reservation.")
+
+
+def _validate_job(body, amount):
+    if (not assets.valid_identifiers(body.get("repo"), body.get("revision"))
+            or body.get("versions") != versions() or body.get("estimated_bytes") != amount):
+        raise ClusterError("cluster_invalid_plan", "The job does not match the reserved revision, version and budget.")
+    split, rank = body.get("split"), body.get("rank")
+    if (not isinstance(split, list) or not 2 <= len(split) <= MAX_RANKS
+            or any(type(n) != int or not 1 <= n <= 8192 for n in split)
+            or type(rank) != int or not 0 <= rank < len(split)
+            or not isinstance(body.get("endpoints"), list) or len(body["endpoints"]) != len(split)
+            or not re.fullmatch(r"[a-f0-9]{64}", str(body.get("secret")))
+            or type(body.get("weight_bytes")) != int or not 0 < body["weight_bytes"] <= amount):
+        raise ClusterError("cluster_invalid_plan", "Invalid rank, bounds or ring secret.")
+    for endpoint in body["endpoints"]:
+        if not isinstance(endpoint, list) or len(endpoint) != 2 or type(endpoint[1]) != int or not 0 < endpoint[1] < 65536:
+            raise ClusterError("cluster_invalid_plan", "Invalid ring endpoint.")
+        require_trusted(endpoint[0])
+    aliases = body.get("allowed_ips")
+    if not isinstance(aliases, list) or len(aliases) != len(split) or any(
+        not isinstance(row, list) or len(row) > 16 or not all(trusted_address(ip) for ip in row) for row in aliases
+    ):
+        raise ClusterError("cluster_invalid_plan", "Invalid rank address list.")
+    if not isinstance(body.get("files"), dict) or not 1 <= len(body["files"]) <= 50000 or "config.json" not in body["files"]:
+        raise ClusterError("cluster_invalid_checkpoint", "Invalid or incomplete rank file manifest.")
+    for name in body["files"]:
+        assets._blob(body, name)
+    if not isinstance(body.get("sources"), list) or len(body["sources"]) > MAX_RANKS:
+        raise ClusterError("cluster_invalid_plan", "Invalid shard sources.")
+    if type(body.get("allow_hub")) != bool or type(body.get("context_tokens")) != int or body["context_tokens"] <= 0:
+        raise ClusterError("cluster_invalid_plan", "Invalid download or context policy.")
+
 
 class NodeState:
     def __init__(self):
-        self.process: subprocess.Popen | None = None
-        self.lock = threading.Lock()
-        self.status_file = Path(os.environ.get("TMPDIR", "/tmp")) / f"nativ-cluster-node-{os.getpid()}.state"
+        self.lock = threading.RLock()
+        self.rank = None
+        self.last_error, self.failed_owner = None, None
+        self.epochs = {}
 
-    def state(self) -> str:
-        if self.process is None:
-            return "idle"
-        if self.process.poll() is not None:
-            return "failed" if self.process.returncode else "idle"
-        return self.status_file.read_text().strip() if self.status_file.exists() else "starting"
+    def _owned(self, owner, session):
+        if not self.rank and self.failed_owner == (owner, session) and self.last_error:
+            raise ClusterError(self.last_error["code"], self.last_error["message"])
+        if not self.rank or self.rank.owner != owner or self.rank.session != session:
+            raise ClusterError("cluster_lease_mismatch", "The session does not own this rank.")
+        return self.rank
 
-    def join(self, body: dict) -> None:
-        if body.get("versions") != versions():
-            raise ClusterError("cluster_version_mismatch", "The host runs a different Nativ cluster build.")
-        for entry in body["hostfile"]:
-            for endpoint in entry:
-                require_trusted(endpoint.rsplit(":", 1)[0].strip("[]"))
+    def reserve(self, owner, body):
+        session, amount = body.get("session"), body.get("estimated_bytes")
+        if (not re.fullmatch(r"[a-f0-9]{32}", str(session)) or type(amount) != int or amount <= 0
+                or body.get("versions") != versions()):
+            raise ClusterError("cluster_version_mismatch", "The rank reservation is invalid or incompatible.")
         with self.lock:
-            self.leave()
-            hostfile = self.status_file.with_suffix(".hosts.json")
-            hostfile.write_text(json.dumps(body["hostfile"]))
-            env = dict(os.environ, MLX_HOSTFILE=str(hostfile), MLX_RANK=str(int(body["rank"])),
-                       NATIV_CLUSTER_STATE_FILE=str(self.status_file),
-                       NATIV_CLUSTER_WORKER=json.dumps({k: body[k] for k in ("repo", "revision", "split")}))
-            self.status_file.write_text("downloading")
-            self.process = subprocess.Popen([sys.executable, "-m", "nativ_cluster"], env=env)
+            self._expire()
+            if self.rank:
+                rank = self._owned(owner, session)
+                if amount != rank.amount:
+                    raise ClusterError("cluster_lease_mismatch", "The reservation size changed.")
+            else:
+                self.last_error = None
+                rank = OwnedRank(owner, session, body["address"], amount)
+                try:
+                    from nativ_generation.resources import ComputeAdmission
+                    path = os.environ.get("NATIV_COMPUTE_LEASE_PATH", "~/Library/Application Support/io.github.charafchnioune.nativ/compute-admission.lock")
+                    rank.compute = ComputeAdmission(Path(path).expanduser()).try_acquire("cluster-node")
+                    if rank.compute is None:
+                        raise ClusterError("compute_busy", "This Mac is serving another compute session.")
+                except BaseException:
+                    rank.close()
+                    raise
+                self.rank = rank
+                threading.Thread(target=self._watch, args=(rank,), daemon=True).start()
+            return {"endpoint": list(rank.inbound.getsockname()[:2])}
 
-    def leave(self) -> None:
-        if self.process is not None and self.process.poll() is None:
-            self.process.terminate()
+    def _expire(self):
+        if self.rank:
+            state = self.rank.status()
+            if state["state"] == "failed" or self.rank.deadline < time.monotonic():
+                self.last_error = state.get("error") or {"code": "cluster_lease_expired", "message": "The coordinator stopped renewing this rank."}
+                self.failed_owner = (self.rank.owner, self.rank.session)
+                self.close()
+
+    def _watch(self, rank):
+        while True:
+            time.sleep(2)
+            with self.lock:
+                if self.rank is not rank:
+                    return
+                self._expire()
+
+    def status(self):
+        with self.lock:
+            self._expire()
+            state = self.rank.status() if self.rank else {"state": "idle"}
+            if self.last_error:
+                state = dict(state, last_error=self.last_error)
+            return state
+
+    def epoch(self, owner):
+        with self.lock:
+            return self.epochs.get(owner, 0)
+
+    def revoke(self, owner):
+        with self.lock:
+            self.epochs[owner] = self.epochs.get(owner, 0) + 1
+            if self.rank and self.rank.owner == owner:
+                self.close()
+
+    def command(self, operation, owner, body, epoch=None):
+        with self.lock:
+            if epoch is not None and epoch != self.epochs.get(owner, 0):
+                raise ClusterError("cluster_pair_revoked", "The pairing changed while the command was in flight.")
+            if operation == "reserve":
+                return self.reserve(owner, body)
+            if operation == "leave" and not self.rank:
+                return {"state": "idle"}
+            rank = self._owned(owner, body.get("session"))
+            rank.deadline = time.monotonic() + LEASE_SECONDS
+            if operation == "join":
+                if body.get("phase") == "connect":
+                    (rank.directory / "go").touch()
+                else:
+                    _validate_job(body, rank.amount)
+                    if list(rank.inbound.getsockname()[:2]) != body["endpoints"][body["rank"]]:
+                        raise ClusterError("cluster_invalid_plan", "The reserved address cannot be changed.")
+                    # Accept only configured paired sources. The coordinator can proxy a third Mac's shard.
+                    body = dict(body, sources=[s for s in body["sources"] if s in _peers()])
+                    rank.start(body)
+            elif operation == "leave":
+                self.close()
+                return {"state": "idle"}
+            return rank.status()
+
+    def close(self):
+        with self.lock:
+            if self.rank:
+                self.rank.close()
+                self.rank = None
+
+
+# ---- coordinator -------------------------------------------------------------------
+
+class SplitSession:
+    def __init__(self, decision, meta, sources):
+        self.decision, self.meta, self.sources = decision, meta, sources
+        self.id, self.secret = secrets.token_hex(16), secrets.token_hex(32)
+        self.api_key = os.environ.get("MLX_VLM_SERVER_API_KEY") or secrets.token_urlsafe(32)
+        self.ranks = decision["ranks"]
+        self.nodes = [r["node"] for r in self.ranks[1:]]
+        self.identities, self.cleanup_keys = set(), {}
+        self.host = None
+        self.closed = threading.Event()
+        self.last_use = time.monotonic()
+        self.users = 0
+        self.failure = None
+        self.ready = threading.Event()
+        self.ready_error = None
+        self.remote_owned = set()
+        self.confirmed = set()
+        self.life = threading.RLock()
+        self.start_time = time.monotonic()
+
+    def accepts(self, decision):
+        return all(decision[k] == self.decision[k] for k in ("repo", "revision", "context_tokens", "split")) and (
+            [r["node"] for r in decision["ranks"]] == [r["node"] for r in self.ranks])
+
+    def _remote(self, node, action, body=None, timeout=10):
+        args = {"cleanup_key": self.cleanup_keys.get(node)} if action == "leave" else {}
+        return _call(node, action, dict(body or {}, session=self.id), timeout=timeout, **args)
+
+    def start(self):
+        import nativ_peers
+        from nativ_peers import approved, local_url
+        identify = getattr(nativ_peers, "identity_for", lambda _: None)
+        self.identities.update(i for u in self.nodes + self.sources if (i := identify(u)))
+        # Retain this session's credentials solely for best-effort release if the
+        # pairing is locally revoked before its remote leave is delivered.
+        self.cleanup_keys = {u: _key(u) for u in self.nodes}
+        approved_download = bool(approved(self.meta["repo"], self.meta["revision"]))
+        if self.decision.get("download_bytes", 0) > 0 and not approved_download:
+            fields = {k: self.decision[k] for k in ("repo", "revision", "download_bytes")}
+            raise ClusterError("cluster_download_approval_required", "Approve the missing Hub shards for this revision first.", details=fields)
+        assets.save_layout(self.meta)
+        address = transport.toward(urlsplit(self.nodes[0]).hostname)
+        self.host = OwnedRank("coordinator", self.id, address, self.ranks[0]["estimated_bytes"])
+        endpoints = [list(self.host.inbound.getsockname()[:2])]
+        threading.Thread(target=self._heartbeat, daemon=True).start()
+        def reserve(r):
+            node = r["node"]
+            with self.life:
+                self.remote_owned.add(node)  # Lost responses are also explicitly released.
+            reply = self._remote(node, "reserve", {
+                "versions": versions(), "address": transport.resolve(urlsplit(node).hostname),
+                "estimated_bytes": r["estimated_bytes"]})
+            with self.life:
+                self.confirmed.add(node)
+            return reply["endpoint"]
+        endpoints.extend(_parallel(self.ranks[1:], reserve))
+        sidecars = {name for name in self.meta["files"] if name in assets.SIDECARS}
+        remote_source = local_url(ipv6=":" in address)
+        aliases = getattr(nativ_peers, "addresses_for", lambda _: [])
+        allowed_ips = [aliases(u) if u else [] for u in [remote_source, *self.nodes]]
+        def stage(r):
+            node = r.get("node")
+            names = sidecars | shard_files(self.meta["weight_map"], r["start_layer"], r["end_layer"])
+            job = {k: self.decision[k] for k in ("repo", "revision", "split", "context_tokens")}
+            job.update({k: r[k] for k in ("rank", "weight_bytes", "estimated_bytes")})
+            job.update(session=self.id, secret=self.secret, versions=versions(), endpoints=endpoints,
+                       allow_hub=approved_download, allowed_ips=allowed_ips, files={name: self.meta["files"][name] for name in names},
+                       sources=list(dict.fromkeys(u for u in [*self.sources, remote_source] if u and u != node)))
+            if node:
+                self._remote(node, "join", job)
+            else:
+                self.host.start(job, host=True, api_key=self.api_key)
+        _parallel(self.ranks, stage)
+        self._await("ready")
+        _parallel(self.nodes, lambda n: self._remote(n, "join", {"phase": "connect"}))
+        (self.host.directory / "go").touch()
+        self._await("serving")
+        return self.host.endpoint
+
+    def _await(self, expected):
+        while not self.closed.wait(.15):
+            if self.failure:
+                raise self.failure
+            if time.monotonic() - self.start_time > CONNECT_TIMEOUT:
+                raise ClusterError("cluster_timeout", "The ranks did not reach the next loading stage in time.")
+            states = [self.host.status(), *_parallel(self.nodes, lambda n: self._remote(n, "renew", timeout=5))]
+            for node, state in zip([None, *self.nodes], states):
+                if state["state"] == "failed":
+                    err = state.get("error") or {}
+                    raise ClusterError(err.get("code", "cluster_node_failed"), err.get("message", "The rank failed."), node=node)
+            if all(state["state"] == expected for state in states):
+                return
+            self.closed.wait(.7)
+        raise self.failure or ClusterError("cluster_cancelled", "The cluster session was stopped.")
+
+    def _should_evict(self, now, pressure):
+        return self.users == 0 and (now - self.last_use >= IDLE_SECONDS or pressure != "normal")
+
+    def _heartbeat(self):
+        while not self.closed.wait(8):
+            with self.life:
+                nodes = list(self.confirmed)
             try:
-                self.process.wait(10)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-        self.process = None
+                states = _parallel(nodes, lambda n: self._remote(n, "renew", timeout=5))
+                if any(s.get("state") == "failed" for s in states):
+                    raise ClusterError("cluster_node_lost", "A cluster node stopped.")
+                if self.host and self.host.status()["state"] == "failed":
+                    raise ClusterError("cluster_node_lost", "The coordinating rank stopped.")
+            except ClusterError as e:
+                self.failure = e
+                self.closed.set()
+                break
+            pressure = _budget().status().get("pressure") if self.ready.is_set() else "normal"
+            with _session_lock:
+                if self.ready.is_set() and self._should_evict(time.monotonic(), pressure):
+                    self.closed.set()
+                    break
+        if self.ready.is_set():
+            _retire(self)
+
+    def close(self):
+        self.closed.set()
+        with self.life:
+            if self.host:
+                self.host.close()
+                self.host = None
+            nodes = tuple(self.remote_owned)
+            self.remote_owned.clear()
+        _parallel(nodes, lambda n: _optional(lambda: self._remote(n, "leave", timeout=3)))
+        self.cleanup_keys.clear()
 
 
-def worker_main() -> None:
-    """Node worker process: download this rank's files, connect the ring, then replay host calls."""
-    mx = _mx()
-    job = json.loads(os.environ["NATIV_CLUSTER_WORKER"])
-    state_file = Path(os.environ["NATIV_CLUSTER_STATE_FILE"])
-    rank = int(os.environ["MLX_RANK"])
-    # The node's GPU belongs to this worker while it serves: local generation and Translate wait.
-    from nativ_generation.resources import ComputeAdmission
-    lease_path = os.environ.get("NATIV_COMPUTE_LEASE_PATH", "~/Library/Application Support/io.github.charafchnioune.nativ/compute-admission.lock")
-    lease = ComputeAdmission(Path(lease_path).expanduser()).try_acquire("cluster-node")
-    if lease is None:
-        state_file.write_text("failed")
-        raise SystemExit("compute_busy: this Mac is running another generation or Live Translate")
-    weight_map, _ = remote_tensor_sizes(job["repo"], job["revision"])
-    start, end = layer_range(job["split"], rank)
-    from huggingface_hub import snapshot_download
-    snapshot_download(job["repo"], revision=job["revision"],
-                      allow_patterns=["*.json", "*.py", "*.txt", "*.model", "*.tiktoken", "*.jinja", "*.jsonl", *sorted(shard_files(weight_map, start, end))])
-    state_file.write_text("connecting")
-    group = mx.distributed.init(backend="ring", strict=True)
-    model, _, inner = load_shard(job["repo"], job["revision"], job["split"], group)
-    state_file.write_text("serving")
-    Mirror(inner, group).serve(model)
+_session_lock = threading.RLock()
+_session = None
+_node = None
 
 
-def install(base, base_generation) -> None:
-    """Add the node routes and, on a host, load configured models across the cluster."""
+def revoke(identity):
+    """Stop only a session whose coordinator, rank or file source is the revoked peer."""
+    if _node:
+        _node.revoke(identity)
+    with _session_lock:
+        current = _session
+        if current and identity in current.identities:
+            current.failure = ClusterError("cluster_pair_revoked", "A participating Mac was unpaired.")
+            release_split_backend()
+
+
+def active_plan(repo, context_tokens=4096, revision=None):
+    with _session_lock:
+        current = _session
+        if (current and not current.closed.is_set() and current.ready.is_set() and not current.ready_error and
+                current.decision["repo"] == repo and (not revision or current.decision["revision"] == revision) and
+                current.decision["context_tokens"] >= context_tokens):
+            return dict(current.decision)
+    return None
+
+
+def _retire(current):
+    global _session
+    with _session_lock:
+        if current is not _session:
+            return False
+        # No replacement can race with the previous nodes' final leave and reservations.
+        current.close()
+        _session = None
+        return True
+
+
+def release_split_backend(idle_only=False):
+    with _session_lock:
+        current = _session
+        if current is None or (idle_only and current.users):
+            return False
+        current.closed.set()
+    if not current.ready.is_set():
+        # The startup owner unwinds in-flight reservations before it publishes completion.
+        return True
+    return _retire(current)
+
+
+@contextlib.contextmanager
+def use_split_backend(decision):
+    """Keep the loopback backend and rank leases alive for the entire forwarded stream."""
+    global _session
+    if decision.get("mode") != "split" or not decision.get("ranks"):
+        raise ClusterError("cluster_invalid_plan", "A split backend requires a valid split decision.")
+    with _session_lock:
+        current = _session
+        if current and (current.closed.is_set() or not current.accepts(decision)):
+            if current.users:
+                raise ClusterError("cluster_busy", "Another cluster session is active.", status=409)
+            _retire(current)
+            current = None
+        first = current is None
+        if first:
+            with _decision_lock:
+                saved = _decisions.get(decision.get("plan_id"))
+            if not saved or decision != saved[1] or time.monotonic() - saved[0] > 600:
+                raise ClusterError("cluster_plan_expired", "Refresh the cluster plan before starting it.")
+            meta, sources = saved[2:]
+            current = _session = SplitSession(decision, meta, sources)
+        current.users += 1
+    try:
+        if first:
+            try:
+                current.start()
+            except BaseException as error:
+                current.ready_error = error
+                _retire(current)
+            finally:
+                current.ready.set()
+        else:
+            current.ready.wait()
+        if current.ready_error:
+            raise current.ready_error
+        if current.closed.is_set() or current.failure:
+            raise current.failure or ClusterError("cluster_node_lost", "The cluster session ended.")
+        yield current.host.endpoint
+    finally:
+        with _session_lock:
+            current.users -= 1
+            current.last_use = time.monotonic()
+
+
+def split_api_key(decision):
+    with _session_lock:
+        if _session is None or _session.closed.is_set() or not _session.accepts(decision):
+            raise ClusterError("cluster_node_lost", "The split session no longer exists.")
+        return _session.api_key
+
+
+def ensure_split_backend(decision):
+    with use_split_backend(decision) as endpoint:
+        return endpoint
+
+# ---- API installation --------------------------------------------------------------
+
+def install(base, base_generation):
+    """Expose the node protocol. Only explicitly started split children override the normal loader."""
+    import asyncio
     from fastapi import HTTPException, Request
-    globals()["Request"] = Request  # FastAPI resolves the string annotations against module globals
-    require = getattr(base, "_require_management_api_key", None)
-    node = NodeState()
+    from starlette.responses import FileResponse, StreamingResponse
+    from nativ_peers import accepting
+    globals()["Request"] = Request
+    if os.environ.get("NATIV_SPLIT_CHILD") == "1":
+        job = _read(Path(os.environ["NATIV_CLUSTER_DIR"]) / "job.json")
+        def load(model_path, *args, **kwargs):
+            if str(model_path) != job["repo"]:
+                raise ClusterError("cluster_model_mismatch", "The split backend serves only its reserved model.")
+            return _rank_main(True)
+        base_generation.load = load
+        return
 
-    def authorize(request: Request) -> None:
-        if os.environ.get(NODE_ENV) != "1":
-            raise HTTPException(404, "This Nativ is not a cluster node.")
+    global _node
+    node = _node = NodeState()
+    require = getattr(base, "_require_management_api_key", None)
+
+    def authorized(request):
+        identity = request.scope.get("amsi_peer")
+        if identity and accepting():
+            return str(identity)
+        client = request.client.host if request.client else ""
+        if os.environ.get(NODE_ENV) != "1" or not trusted_address(client):
+            raise HTTPException(404, {"code": "cluster_not_shared", "message": "This Mac is not sharing cluster ranks."})
         if not os.environ.get("MLX_VLM_SERVER_API_KEY") or require is None:
-            raise HTTPException(403, "A cluster node requires the server API key.")
+            raise HTTPException(403, {"code": "cluster_key_required", "message": "Set a server API key on both Macs."})
         require(request)
+        return "legacy:" + client
+
+    def http(error):
+        raise HTTPException(error.status, error.as_dict()) from None
 
     @base.app.get("/v1/cluster/status", include_in_schema=False)
     async def status(request: Request):
-        authorize(request)
-        return {"state": node.state(), "capacity_bytes": capacity_bytes(), "versions": versions()}
+        authorized(request)
+        state, memory = await asyncio.gather(asyncio.to_thread(node.status), asyncio.to_thread(_budget().status))
+        summary = {k: memory.get(k) for k in ("physical_bytes", "budget_bytes", "available_bytes", "reserved_bytes",
+                                               "headroom_bytes", "capacity_bytes", "pressure")}
+        return dict(state, capacity_bytes=summary["capacity_bytes"] or 0, disk_free_bytes=assets.free_disk(), memory=summary, versions=versions())
 
-    @base.app.post("/v1/cluster/join", include_in_schema=False)
-    async def join(request: Request):
-        authorize(request)
+    @base.app.get("/v1/cluster/artifacts", include_in_schema=False)
+    async def inventory(request: Request, repo: str, revision: str | None = None):
+        authorized(request)
+        if not assets.REPO.fullmatch(repo) or (revision and not assets.COMMIT.fullmatch(revision)):
+            raise HTTPException(422, "Invalid model repository or revision.")
+        meta = await asyncio.to_thread(_local_meta, repo, revision)
+        if not meta:
+            raise HTTPException(404, {"code": "cluster_snapshot_missing", "message": "This pinned checkpoint is not cached."})
+        return meta
+
+    @base.app.get("/v1/cluster/file", include_in_schema=False)
+    async def model_file(request: Request, repo: str, revision: str, name: str, local_only: bool = False):
+        authorized(request)
+        if not assets.valid_identifiers(repo, revision) or not assets.valid_name(name):
+            raise HTTPException(422, "Invalid model file.")
+        disk = await asyncio.to_thread(assets.local_served_file, repo, revision, name)
+        if disk:
+            return FileResponse(disk, media_type="application/octet-stream")
+        # A rank may only be paired to the coordinator. Relay just a file of this
+        # active model from an already known source; the second hop is local-only.
+        with _session_lock:
+            current = _session
+            sources = list(current.sources) if (not local_only and current and not current.closed.is_set()
+                and current.meta["repo"] == repo and current.meta["revision"] == revision and name in current.meta["files"]) else []
+        params = urlencode(dict(repo=repo, revision=revision, name=name, local_only=1))
+        for source in sources:
+            response = await asyncio.to_thread(_optional, lambda: _fetch(source, params))
+            if response:
+                def stream(response=response):
+                    try:
+                        while block := response.read(1 << 20):
+                            yield block
+                    finally:
+                        response.close()
+                return StreamingResponse(stream(), media_type="application/octet-stream")
+        raise HTTPException(404, {"code": "cluster_file_missing", "message": "No cached copy of the requested shard is available."})
+
+    def add_command(operation):
+        async def handler(request: Request):
+            owner = authorized(request)
+            epoch = node.epoch(owner)
+            try:
+                body = await request.json()
+                if not isinstance(body, dict):
+                    raise ValueError()
+                return await asyncio.to_thread(node.command, operation, owner, body, epoch)
+            except ClusterError as error:
+                http(error)
+            except (KeyError, ValueError, TypeError):
+                raise HTTPException(422, {"code": "cluster_invalid_plan", "message": "Invalid cluster command."}) from None
+        base.app.add_api_route("/v1/cluster/" + operation, handler, methods=["POST"], include_in_schema=False)
+    for operation in ("reserve", "join", "renew", "leave"):
+        add_command(operation)
+
+    @base.app.post("/v1/cluster/plan", include_in_schema=False)
+    async def preview(request: Request):
+        client = request.client.host if request.client else ""
+        if (request.scope.get("amsi_peer") or request.headers.get("origin") or not trusted_address(client)
+                or not ipaddress.ip_address(client).is_loopback):
+            raise HTTPException(403, "Cluster planning is managed on the host.")
+        if require and os.environ.get("MLX_VLM_SERVER_API_KEY"):
+            require(request)
         try:
-            node.join(await request.json())
+            body = await request.json()
+            return await asyncio.to_thread(plan_model, body["model"], context_tokens=body.get("context_tokens", 4096),
+                                           force_split=body.get("force_split") is True, allow_hub=body.get("allow_hub") is True,
+                                           revision=body.get("revision"))
         except ClusterError as error:
-            raise HTTPException(409, f"{error.code}: {error}") from None
-        return {"state": node.state()}
+            http(error)
+        except (KeyError, TypeError, ValueError):
+            raise HTTPException(422, "Invalid cluster plan request.") from None
 
-    @base.app.post("/v1/cluster/leave", include_in_schema=False)
-    async def leave(request: Request):
-        authorize(request)
-        node.leave()
-        return {"state": node.state()}
+    def close():
+        node.close()
+        release_split_backend()
+    # FastAPI upstream supplies its own lifespan, so router on_shutdown handlers
+    # are not sufficient. atexit and child parent-death watchers also handle quits.
+    from contextlib import asynccontextmanager
+    before = base.app.router.lifespan_context
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            async with before(app) as state:
+                yield state
+        finally:
+            await asyncio.to_thread(close)
+    base.app.router.lifespan_context = lifespan
+    atexit.register(close)
 
-    raw = os.environ.get(CONFIG_ENV)
-    if not raw:
-        return
-    config = json.loads(raw)
-    original_load = base_generation.load
 
-    def load(model_path, *args, **kwargs):
-        if not config.get("nodes"):
-            return original_load(model_path, *args, **kwargs)
-        return host_load(config, str(model_path))
-
-    base_generation.load = load
+def _supervise(args):
+    # A worker stuck inside a native collective may hold the GIL. This independent
+    # guardian can always reap the complete MLX + relay process group if its server dies.
+    parent = int(os.environ["NATIV_CLUSTER_PARENT"])
+    stopping = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stopping.set())
+    signal.signal(signal.SIGINT, lambda *_: stopping.set())
+    inherited = tuple(int(os.environ[k]) for k in ("NATIV_CLUSTER_SOCKET", "NATIV_CLUSTER_MEMORY_FD", "NATIV_CLUSTER_COMPUTE_FD")
+                      if k in os.environ)
+    child = subprocess.Popen([sys.executable, "-m", "nativ_cluster", *args], pass_fds=inherited, start_new_session=True,
+                             env=dict(os.environ, NATIV_CLUSTER_PARENT=str(os.getpid())))
+    try:
+        while child.poll() is None and os.getppid() == parent and not stopping.wait(.2):
+            pass
+    finally:
+        # Keep the group ID private to this operation and also reap a surviving relay.
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(child.pid, signal.SIGTERM)
+        try:
+            child.wait(1)
+        except subprocess.TimeoutExpired:
+            pass
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(child.pid, signal.SIGKILL)
+        child.wait()
+    return child.returncode
 
 
 if __name__ == "__main__":
-    worker_main()
+    if "--supervise" in sys.argv:
+        sys.exit(_supervise(sys.argv[2:]))
+    _watch_parent()
+    if "--relay" in sys.argv:
+        directory = Path(os.environ["NATIV_CLUSTER_DIR"])
+        job = _read(directory / "job.json")
+        inbound = socket.socket(fileno=int(os.environ["NATIV_CLUSTER_SOCKET"]))
+        bridge = transport.RingBridge(inbound, job["endpoints"], job["rank"], job["secret"], os.environ["MLX_HOSTFILE"], job.get("allowed_ips"))
+        (directory / "relay-ready").touch()
+        threading.Event().wait()
+    elif "--host-server" in sys.argv:
+        sys.argv.remove("--host-server")
+        import nativ_server
+        nativ_server.main()
+    else:
+        _rank_main(False)

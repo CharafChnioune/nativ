@@ -47,7 +47,7 @@ final class KnowledgeRecordingsSync {
         let known = (try? await store.sources(in: KnowledgeCollection.recordingsID)) ?? []
         try? await indexer.remove(known.map(\.key).filter { !keep.contains($0) }, from: KnowledgeCollection.recordingsID)
         // Unchanged recordings are recognised by their content and skipped.
-        try? await indexer.add(inputs, to: KnowledgeCollection.recordingsID)
+        try? await indexer.add(inputs, to: KnowledgeCollection.recordingsID, priority: .discovery)
     }
 
     /// A recording as timed turns with speaker names; `nil` for a dictation or a recording without words.

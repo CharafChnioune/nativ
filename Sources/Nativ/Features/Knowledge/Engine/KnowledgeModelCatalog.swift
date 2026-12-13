@@ -15,18 +15,24 @@ enum KnowledgeModelCatalog {
     /// The server keeps one embedding model loaded, so one model for text and pictures is preferred over
     /// two that would push each other out of memory on every switch. `preferred` is the embedding model
     /// the user chose in Settings.
-    static func select(from installed: [Installed], preferred: String?) -> KnowledgeModelSelection {
+    static func select(from installed: [Installed], preferred: String?, preferredSpeech: String? = nil) -> KnowledgeModelSelection {
         let embedders = installed.filter(\.embeds).map(\.id).sorted { rank($0, preferred: preferred) < rank($1, preferred: preferred) }
         let reads = { (id: String) in KnowledgeEmbeddingProfile.profile(for: id).document != nil }
         let sees = { (id: String) in KnowledgeEmbeddingProfile.profile(for: id).imageQuery != nil }
 
         var selection = KnowledgeModelSelection()
-        selection.embedding = embedders.first { reads($0) && sees($0) } ?? embedders.first(where: reads) ?? embedders.first(where: sees)
-        if let embedding = selection.embedding, !sees(embedding) {
+        let chosen = preferred.flatMap { embedders.contains($0) ? $0 : nil }
+        selection.embedding = chosen.flatMap { reads($0) ? $0 : nil }
+            ?? embedders.first { reads($0) && sees($0) } ?? embedders.first(where: reads) ?? embedders.first(where: sees)
+        if let chosen, chosen != selection.embedding, sees(chosen) {
+            selection.visualEmbedding = chosen
+        } else if let embedding = selection.embedding, !sees(embedding) {
             selection.visualEmbedding = embedders.first(where: sees)
         }
         selection.reranker = installed.filter(\.reranks).map(\.id).sorted { rerankerRank($0) < rerankerRank($1) }.first
-        selection.speech = installed.filter(\.transcribes).map(\.id).filter(isMultilingualSpeech).sorted().first
+        let speech = installed.filter(\.transcribes).map(\.id)
+        selection.speech = preferredSpeech.flatMap { speech.contains($0) ? $0 : nil }
+            ?? speech.filter(isMultilingualSpeech).sorted().first
         return selection
     }
 

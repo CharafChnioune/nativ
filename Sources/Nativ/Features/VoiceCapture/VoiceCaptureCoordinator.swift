@@ -371,7 +371,7 @@ final class VoiceCaptureCoordinator {
         )
         try Task.checkCancellation()
         // A download does not fit in the confirmation window; dictation and recordings fetch the model.
-        guard !MeetingDiarizer.transcriptionModelIsMissing(modelID, cachePath: configuration.modelSearchPath) else {
+        guard LocalModelLibrary.hasPeerOffering(modelID) || !MeetingDiarizer.transcriptionModelIsMissing(modelID, cachePath: configuration.modelSearchPath) else {
             throw VoiceWakeWordModelError.invalidModel(String(localized: "Install a speech-to-text model to confirm wake words."))
         }
         let client = NativAudioClient(baseURL: configuration.serverBaseURL, apiKey: configuration.serverAPIKey, timeout: 15)

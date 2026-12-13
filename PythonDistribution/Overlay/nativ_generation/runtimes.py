@@ -325,13 +325,20 @@ class WorkerSupervisor:
         return self.execute(Path(installation['runtime_path'])/'python',manifest,payload,context,self.manager.codec_paths)
     @staticmethod
     def execute(prefix,manifest,payload,context,codecs=None):
+        from .memory import media_estimate, memory_budget
+        estimate=media_estimate(manifest,payload)
+        with memory_budget().reserve(payload['profile']['modality'],estimate['estimated_bytes']) as reservation:
+            return WorkerSupervisor._execute_reserved(prefix,manifest,payload,context,codecs,reservation)
+
+    @staticmethod
+    def _execute_reserved(prefix,manifest,payload,context,codecs,reservation):
         from .memory import MemoryGuard
-        memory=MemoryGuard()
+        memory=MemoryGuard(strict=True)
         # Library diagnostics (failures, mlx-video's own stage timings) stay in the private attempt folder.
         log=(Path(context.output_dir)/'worker.log').open('ab')
         parent_read,parent_write=os.pipe()
         lease_fd=getattr(context,'compute_lease_fd',None)
-        inherited=(parent_read,) if lease_fd is None else (parent_read,lease_fd)
+        inherited=tuple(fd for fd in (parent_read,lease_fd,reservation.file.fileno()) if fd is not None)
         command=[str(prefix/'bin/python3'),'-m','nativ_generation.worker_guardian','--parent-fd',str(parent_read),'--module',manifest['worker']['module'],'--',*manifest['worker'].get('args',[])]
         try:process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log,env=child_environment(prefix,codec_paths=codecs),cwd=prefix,start_new_session=True,bufsize=0,pass_fds=inherited)
         except BaseException:os.close(parent_read);os.close(parent_write);raise

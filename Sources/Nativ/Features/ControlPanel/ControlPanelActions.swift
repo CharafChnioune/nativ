@@ -118,7 +118,7 @@ extension ControlPanelView {
         }
 
         do {
-            let models = try await LocalModelDiscovery.scan(
+            let models = try await LocalModelLibrary.availableModels(
                 searchPaths: model.settings.localModelSearchPaths
             )
             guard let originalModel = models.first(where: {

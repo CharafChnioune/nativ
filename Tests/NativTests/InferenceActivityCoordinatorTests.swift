@@ -120,10 +120,12 @@ final class InferenceActivityCoordinatorTests: XCTestCase {
         await fulfillment(of: [didChange], timeout: 1)
     }
 
-    func testModelSwitchIsBlockedWhileInferenceIsActive() {
+    func testSelectingForTheNextRequestPreservesCurrentActivityAndServerState() {
         let coordinator = InferenceActivityCoordinator()
         let model = NativModel()
-        let originalModelID = model.settings.normalized().languageModelID
+        let originalSettings = model.settings
+        defer { model.settings = originalSettings }
+        let wasRunning = model.isRunning
         let resource = InferenceActivityCoordinator.Resource.chat(UUID())
         let operationID = UUID()
         model.observeInferenceActivity(coordinator)
@@ -135,9 +137,11 @@ final class InferenceActivityCoordinatorTests: XCTestCase {
         ))
         XCTAssertTrue(model.inferenceActivityInProgress)
 
-        model.switchLanguageModel(to: "nativ-tests/model-switch-must-stay-blocked")
+        model.switchLanguageModel(to: "nativ-tests/next-request")
 
-        XCTAssertEqual(model.settings.normalized().languageModelID, originalModelID)
+        XCTAssertEqual(model.settings.normalized().languageModelID, "nativ-tests/next-request")
+        XCTAssertEqual(model.isRunning, wasRunning)
+        XCTAssertTrue(model.inferenceActivityInProgress)
 
         coordinator.end(resource: resource, operationID: operationID)
         XCTAssertFalse(model.inferenceActivityInProgress)

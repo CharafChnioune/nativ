@@ -4,8 +4,14 @@ import Foundation
 public struct LFMRuntimeEndpoint: Sendable {
   public let baseURL: URL
   private let bearerToken: String
+  private var routedModel: String?
+  private var precision: String?
   public init(baseURL: URL, bearerToken: String) throws {
-    guard baseURL.scheme == "http", baseURL.host == "127.0.0.1",
+    try self.init(baseURL: baseURL, bearerToken: bearerToken, loopbackHosts: ["127.0.0.1"])
+  }
+
+  private init(baseURL: URL, bearerToken: String, loopbackHosts: Set<String>) throws {
+    guard baseURL.scheme == "http", let host = baseURL.host, loopbackHosts.contains(host.lowercased()),
       let port = baseURL.port, (1...65535).contains(port),
       baseURL.user == nil, baseURL.password == nil, baseURL.query == nil,
       baseURL.fragment == nil, ["", "/"].contains(baseURL.path),
@@ -17,15 +23,35 @@ public struct LFMRuntimeEndpoint: Sendable {
     self.baseURL = baseURL
     self.bearerToken = bearerToken
   }
+  /// Use the same speech protocol through the app’s authenticated loopback gateway.
+  public init(appServer: URL, bearerToken: String, model: String, precision: String) throws {
+    try self.init(baseURL: appServer, bearerToken: bearerToken, loopbackHosts: ["127.0.0.1", "localhost", "::1", "[::1]"])
+    guard !model.isEmpty, model.utf8.count <= 256,
+      model.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "-_./".contains($0)) }),
+      !model.contains(".."), !model.hasPrefix("/"),
+      ["8bit", "6bit", "5bit", "4bit", "bf16", "auto"].contains(precision)
+    else { throw lfmFailure(.invalidConfiguration, "Invalid translation model or precision.") }
+    self.routedModel = model
+    self.precision = precision
+  }
   public func request(path: String, websocket: Bool = false) throws -> URLRequest {
     guard path.hasPrefix("/"), !path.contains(".."), !path.contains("?") else {
       throw lfmFailure(.invalidConfiguration, "Invalid helper route.")
     }
     var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)!
-    components.path = path
+    if routedModel != nil {
+      guard path == "/tts" || path == "/v1/realtime" else {
+        throw lfmFailure(.invalidConfiguration, "Unsupported translation route.")
+      }
+      components.path = "/v1/amsi/translate/" + (websocket ? "realtime" : "tts")
+    } else {
+      components.path = path
+    }
     if websocket { components.scheme = "ws" }
     var request = URLRequest(url: components.url!)
     request.setValue("Bearer \(bearerToken)", forHTTPHeaderField: "Authorization")
+    request.setValue(routedModel, forHTTPHeaderField: "X-Amsi-Model")
+    request.setValue(precision, forHTTPHeaderField: "X-Amsi-Precision")
     request.timeoutInterval = 60
     return request
   }

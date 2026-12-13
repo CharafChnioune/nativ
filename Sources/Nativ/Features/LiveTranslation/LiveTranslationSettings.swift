@@ -24,11 +24,12 @@ final class LiveTranslationSettings: ObservableObject {
         var targetVoice: TranslationVoice = .female
         /// An omni model chosen from Hugging Face; nil is the model this build ships with.
         var model: TranslationModelManifest.Model?
+        var peerModelID: String?
 
         init() {}
         private enum CodingKeys: String, CodingKey {
             case sourceLanguage, targetLanguage, provider, source, output, quantization, inputDeviceID, outputDeviceID,
-                 headphones, overlay, shortcut, sourceVoice, targetVoice, model
+                 headphones, overlay, shortcut, sourceVoice, targetVoice, model, peerModelID
         }
         /// Older saves can hold routes and fields that no longer exist; they become Omni and the rest is kept.
         init(from decoder: any Decoder) throws {
@@ -49,6 +50,7 @@ final class LiveTranslationSettings: ObservableObject {
             shortcut = try values.decodeIfPresent(VoiceShortcut.self, forKey: .shortcut) ?? shortcut
             sourceVoice = (try? values.decodeIfPresent(TranslationVoice.self, forKey: .sourceVoice)) ?? sourceVoice
             targetVoice = (try? values.decodeIfPresent(TranslationVoice.self, forKey: .targetVoice)) ?? targetVoice
+            peerModelID = try values.decodeIfPresent(String.self, forKey: .peerModelID)
             model = try? values.decodeIfPresent(TranslationModelManifest.Model.self, forKey: .model)
         }
 
@@ -60,7 +62,7 @@ final class LiveTranslationSettings: ObservableObject {
         }
 
         /// A model download depends only on the chosen files.
-        func changesDownload(comparedTo other: Self) -> Bool { model != other.model || quantization != other.quantization }
+        func changesDownload(comparedTo other: Self) -> Bool { model != other.model || peerModelID != other.peerModelID || quantization != other.quantization }
 
         /// Only who speaks changed (languages or voices), so a running conversation can go straight on.
         func changesOnlySpeakers(comparedTo other: Self) -> Bool {

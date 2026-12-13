@@ -243,8 +243,8 @@ final class ChatKnowledgeTests: XCTestCase {
             Installed(id: "mlx-community/distil-whisper-large-v3", transcribes: true), Installed(id: "mlx-community/whisper-large-v3-turbo", transcribes: true),
             Installed(id: "mlx-community/Qwen4-35B", embeds: false),
         ], preferred: "nativ-community/Mistral-Multimodal-Embed-1B-bf16")
-        XCTAssertEqual(selection.embedding, vision, "one model for text and pictures goes before the user's picture-only choice")
-        XCTAssertNil(selection.visualEmbedding)
+        XCTAssertEqual(selection.embedding, vision, "text requests need a text-capable model")
+        XCTAssertEqual(selection.visualEmbedding, "nativ-community/Mistral-Multimodal-Embed-1B-bf16")
         XCTAssertEqual(selection.reranker, "mlx-community/Qwen3-VL-Reranker-2B-8bit")
         XCTAssertEqual(selection.speech, "mlx-community/whisper-large-v3-turbo", "an English-only speech model is not used for Dutch files")
 

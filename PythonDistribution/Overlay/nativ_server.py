@@ -112,6 +112,8 @@ class ModelLoadProgress:
 
 def model_load_aware_eval(*trees: Any) -> None:
     """Evaluate a loading model in bounded batches so byte progress is observable."""
+    from nativ_generation.host_admission import check_loading_memory
+    check_loading_memory()
     progress = _MODEL_LOAD_PROGRESS.get()
     if progress is None:
         _ORIGINAL_MX_EVAL(*trees)
@@ -137,6 +139,7 @@ def model_load_aware_eval(*trees: Any) -> None:
         if batch_bytes < MODEL_LOAD_EVAL_BATCH_BYTES:
             continue
 
+        check_loading_memory()
         _ORIGINAL_MX_EVAL(*batch)
         evaluated_bytes += batch_bytes
         progress.report(0.05 + 0.90 * evaluated_bytes / total_bytes)
@@ -144,6 +147,7 @@ def model_load_aware_eval(*trees: Any) -> None:
         batch_bytes = 0
 
     if batch:
+        check_loading_memory()
         _ORIGINAL_MX_EVAL(*batch)
         evaluated_bytes += batch_bytes
         progress.report(0.05 + 0.90 * evaluated_bytes / total_bytes)
@@ -1650,16 +1654,20 @@ from nativ_generation.api import install as install_generation_api
 install_fork_feature("generation", lambda: install_generation_api(base.app))
 
 import nativ_generation.host_admission as host_admission
-if not install_fork_feature("host-admission", lambda: host_admission.install(base)):
-    # Without memory arbitration local video and music would compete with chat models.
-    host_admission.UNAVAILABLE = "Local generation is disabled: this mlx-vlm version is not qualified for the fork's memory arbitration."
+# Every local workload depends on this guard. Refuse an unqualified runtime.
+host_admission.install(base)
 
 # After host admission: a speech preload is then admitted once, on the audio thread that loads it.
 install_fork_feature("speech-preload-thread", install_speech_preload)
 
 # Multi-Mac pipeline inference: node routes always, cluster loading only when configured.
 import nativ_cluster
-install_fork_feature("cluster", lambda: nativ_cluster.install(base, base_generation))
+nativ_cluster.install(base, base_generation)
+
+# Outermost: never reserve a whole local model for a forwarded request.
+if not (os.environ.get("NATIV_SPLIT_CHILD") == "1" or os.environ.get("NATIV_PRIVATE_TRANSLATION_RUNTIME") == "1"):
+    import nativ_peers
+    nativ_peers.install(base.app)
 
 if __name__ == "__main__":
     main()

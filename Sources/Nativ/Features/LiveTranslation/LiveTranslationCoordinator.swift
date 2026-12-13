@@ -35,12 +35,11 @@ final class LiveTranslationCoordinator: ObservableObject {
     let omniModels = TranslationOmniModels()
 
     var configurationProvider: (@MainActor () -> VoiceTranscriptionConfiguration?)?
-    private let runtime = TranslationRuntimeController()
+    var prepareServer: (@MainActor @Sendable () async throws -> Void)?
     private let capture = TranslationAudioCapture()
     private let systemCapture = TranslationSystemAudioCapture()
     private let playback = TranslationAudioPlayback()
     private var session: TranslationSession?
-    private var computeLease: GenerationComputeLease?
     private var segmenter: TranslationSpeechSegmenter?
     private var runID = UUID()
     private var inputEpoch = UUID()
@@ -98,7 +97,7 @@ final class LiveTranslationCoordinator: ObservableObject {
                 self.observedSettings = value
                 if requiresReset, [.running, .preparing, .paused].contains(self.state) {
                     let continues = self.state == .running && value.changesOnlySpeakers(comparedTo: previous)
-                    self.end(state: .paused, message: String(localized: "Settings changed. Resume to start a fresh context."), unload: false)
+                    self.end(state: .paused, message: String(localized: "Settings changed. Resume to start a fresh context."))
                     // The other person answers: keep listening without a second click.
                     if continues { self.start() }
                 } else if requiresReset, self.isPreparingModels, value.changesDownload(comparedTo: previous) {
@@ -128,6 +127,7 @@ final class LiveTranslationCoordinator: ObservableObject {
     /// Chooses an omni model (nil for the bundled one) and keeps the precision when the new model has it.
     func selectModel(_ model: TranslationModelManifest.Model?) {
         var value = settings.value
+        value.peerModelID = nil
         value.model = model == bundledModel ? nil : model
         let available = Set(((model ?? bundledModel)?.artifacts ?? [:]).keys)
         if !available.contains(value.quantization) {
@@ -135,6 +135,35 @@ final class LiveTranslationCoordinator: ObservableObject {
         }
         settings.value = value
     }
+    var selectedModelID: String? {
+        settings.value.peerModelID ?? settings.value.model?.repository ?? bundledModel?.repository
+    }
+
+    var peerModels: [AmsiCatalog.Model] {
+        AmsiNetwork.shared.devices.filter(\.online).flatMap { $0.catalog?.models ?? [] }
+            .filter { $0.capabilities.contains("translation") }
+    }
+
+    func peerPrecisions(for id: String) -> [String] {
+        let options = Set(peerModels.filter { $0.id == id }.flatMap(\.capabilities))
+        return TranslationOmniCatalog.quantizationOrder.filter { options.contains("translation:" + $0) }
+    }
+
+    var selectedPeerIsAvailable: Bool {
+        guard let id = selectedModelID else { return false }
+        let options = peerPrecisions(for: id)
+        return peerModels.contains { $0.id == id } && (options.isEmpty || options.contains(settings.value.quantization))
+    }
+
+    func selectPeerModel(_ id: String) {
+        var next = settings.value
+        next.peerModelID = id
+        next.model = nil
+        let precisions = peerPrecisions(for: id)
+        if let first = precisions.first, !precisions.contains(next.quantization) { next.quantization = first }
+        settings.value = next
+    }
+
     var spokenOutputRequested: Bool {
         settings.value.output == .speechAndCaptions && (settings.value.source != .systemAudio || settings.value.headphones)
     }
@@ -148,8 +177,8 @@ final class LiveTranslationCoordinator: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self, self.enabled else { return }
                 self.refreshResourceAssessment()
-                if self.memoryPressureMonitor?.data.contains(.critical) == true || !self.resourceAssessment.canAttemptLoad {
-                    self.pause(reason: String(localized: "Paused for critical memory pressure. Free model workloads or choose a lighter profile, then Resume."), unload: true)
+                if self.memoryPressureMonitor?.data.contains(.critical) == true || (!self.selectedPeerIsAvailable && !self.resourceAssessment.canAttemptLoad) {
+                    self.pause(reason: String(localized: "Paused for critical memory pressure. Free model workloads or choose a lighter profile, then Resume."))
                 }
             }
         }
@@ -157,11 +186,11 @@ final class LiveTranslationCoordinator: ObservableObject {
         monitor.resume()
         let center = NSWorkspace.shared.notificationCenter
         observers = [center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.pause(reason: String(localized: "Paused for sleep. Resume when ready."), unload: true) }
+            Task { @MainActor in self?.pause(reason: String(localized: "Paused for sleep. Resume when ready.")) }
         }]
         distributedObserver = DistributedNotificationCenter.default().addObserver(
             forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.pause(reason: String(localized: "Paused while locked. Resume when ready."), unload: true) }
+                Task { @MainActor in self?.pause(reason: String(localized: "Paused while locked. Resume when ready.")) }
             }
         installShortcut()
     }
@@ -207,23 +236,27 @@ final class LiveTranslationCoordinator: ObservableObject {
 
     private func prepareOmniRuntime(values: LiveTranslationSettings.Value, id: UUID) async throws -> LFMRuntimeEndpoint {
         try check(id)
-        let installation = try await modelStore.prepare(manifest: try selectedManifest(), cache: modelCacheURL,
-                                                         quantization: values.quantization, download: false)
+        guard let modelID = selectedModelID, let prepareServer else { throw TranslationModelStoreError.missingInstallation }
+        if !selectedPeerIsAvailable {
+            guard values.peerModelID == nil else { throw TranslationModelStoreError.missingInstallation }
+            _ = try await modelStore.prepare(manifest: try selectedManifest(), cache: modelCacheURL,
+                                             quantization: values.quantization, download: false)
+        }
         try check(id)
-        status = String(localized: "Loading the translation model…")
-        let endpoint = try await runtime.start(executable: TranslationRuntimeController.bundledExecutable(),
-                                               model: installation.directory)
+        try await prepareServer()
         try check(id)
-        await LFM3SpeechSynthesizer(endpoint: endpoint).warmUp(language: values.targetLanguage)
-        try check(id)
-        return endpoint
+        guard let configuration = configurationProvider?(), let key = configuration.serverAPIKey else {
+            throw TranslationFailure(code: .invalidConfiguration, message: String(localized: "Start the Amsi Nativ server to translate."))
+        }
+        return try LFMRuntimeEndpoint(appServer: configuration.serverBaseURL, bearerToken: key,
+                                      model: modelID, precision: values.quantization)
     }
 
     func start() {
         guard canStart else { return }
         refreshResourceAssessment()
-        guard resourceAssessment.canAttemptLoad else {
-            end(state: .paused, message: resourceAssessment.explanation, unload: true)
+        guard selectedPeerIsAvailable || resourceAssessment.canAttemptLoad else {
+            end(state: .paused, message: resourceAssessment.explanation)
             return
         }
         operation?.cancel()
@@ -245,10 +278,6 @@ final class LiveTranslationCoordinator: ObservableObject {
             await self.teardown?.value
             await previousSession?.stop()
             do {
-                try self.check(id)
-                let acquired = try GenerationComputeLease.acquire()
-                self.computeLease = acquired
-                try await acquired.prepareServerMemory(self.configurationProvider?())
                 try self.check(id)
                 let values = self.settings.value
                 let configuration = self.settings.configuration
@@ -296,18 +325,18 @@ final class LiveTranslationCoordinator: ObservableObject {
         }
     }
 
-    func pause(reason: String = String(localized: "Paused. Resume when ready."), unload: Bool = false) {
+    func pause(reason: String = String(localized: "Paused. Resume when ready.")) {
         guard state == .running || state == .preparing || state == .paused || isPreparingModels || modelStore.isPreparing else { return }
-        end(state: .paused, message: reason, unload: unload)
+        end(state: .paused, message: reason)
     }
-    func stop() { end(state: .stopped, message: String(localized: "Stopped"), unload: true) }
+    func stop() { end(state: .stopped, message: String(localized: "Stopped")) }
     func toggle() { state == .running || state == .preparing ? pause() : start() }
     func setShortcutCaptureActive(_ active: Bool) {
         capturingShortcut = active
         installShortcut()
     }
 
-    private func end(state next: TranslationSessionState, message: String, unload: Bool) {
+    private func end(state next: TranslationSessionState, message: String) {
         runID = UUID(); inputEpoch = UUID(); interrupting = true
         outputOperations.invalidate(); commandOperations.invalidate(); preparationOperations.invalidate(); inputOperations.invalidate()
         operation?.cancel(); operation = nil
@@ -322,14 +351,11 @@ final class LiveTranslationCoordinator: ObservableObject {
         state = next; status = message
         let old = session; session = nil; segmenter = nil
         let previous = teardown
-        let previousComputeLease = computeLease; computeLease = nil
-        teardown = Task { [capture, systemCapture, runtime] in
+        teardown = Task { [capture, systemCapture] in
             await previous?.value
             await capture.stopAndWait()
             await systemCapture.stopAndWait()
             await old?.stop()
-            if unload { await runtime.stop() }
-            previousComputeLease?.close()
         }
         updateOverlay()
     }
@@ -480,7 +506,7 @@ final class LiveTranslationCoordinator: ObservableObject {
     private func fail(_ error: Error, id: UUID) {
         guard runID == id else { return }
         let message = describe(error)
-        end(state: .failed, message: String(localized: "Translation stopped. Resolve the error and start again."), unload: true)
+        end(state: .failed, message: String(localized: "Translation stopped. Resolve the error and start again."))
         errorMessage = message
     }
     private func startPlaybackIfRequested(session: TranslationSession, id: UUID,

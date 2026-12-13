@@ -24,6 +24,29 @@ final class LocalModelDiscoveryTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    @MainActor
+    func testPeerInventoryUpdatesAllLibrariesAndPrefersAnInstalledReplica() async throws {
+        defer { LocalModelLibrary.setPeerModels([]) }
+        let first = LocalModelLibrary()
+        let second = LocalModelLibrary()
+        LocalModelLibrary.setPeerModels([
+            .peer(repoID: "test/peer", capabilities: [.text]),
+            .peer(repoID: "test/peer", capabilities: [.vision]),
+        ])
+        XCTAssertEqual(first.models, second.models)
+        XCTAssertEqual(first.models.count, 1)
+        XCTAssertEqual(first.models.first?.capabilities, [.text, .vision])
+        XCTAssertEqual(first.models.first?.isDeletable, false)
+        XCTAssertNil(first.models.first?.snapshotURL)
+        let local = makeModel(repoID: "test/peer", capabilities: [.text])
+        XCTAssertEqual(LocalModelLibrary.includingPeers([local]), [local])
+        let unavailable = try await LocalModelLibrary.availableModels(searchPaths: .init(primary: temporaryCache.appendingPathComponent("empty").path))
+        XCTAssertEqual(unavailable, first.models)
+        LocalModelLibrary.setPeerModels([])
+        XCTAssertTrue(first.models.isEmpty)
+        XCTAssertTrue(second.models.isEmpty)
+    }
+
     func testDiscoversMageFlowComponentLayoutAsImageGenerationModel() async throws {
         try makeMageFlowSnapshot(repoID: "microsoft/Mage-Flow-Turbo")
 
@@ -579,7 +602,7 @@ final class LocalModelDiscoveryTests: XCTestCase {
         )
     }
 
-    func testUsesSelectedSpeechModelOnlyWhenItIsInstalledAndCompatible() {
+    func testPreservesASelectedSpeechModelAcrossDiscoveryChanges() {
         let models = [
             makeModel(repoID: "owner/alpha-listener", capabilities: [.speechToText]),
             makeModel(repoID: "owner/user-choice", capabilities: [.speechToText]),
@@ -597,17 +620,17 @@ final class LocalModelDiscoveryTests: XCTestCase {
                 in: models,
                 selectedModelID: "owner/not-installed"
             ),
-            "mlx-community/parakeet-tdt-0.6b-v3"
+            "owner/not-installed"
         )
     }
 
-    func testDictationOnAMacWithoutAModelCacheUsesParakeet() async throws {
+    func testDictationWithoutLocalCacheStillAddressesTheSelectedModel() async throws {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("no-cache-" + UUID().uuidString).path
         let modelID = try await LocalModelDiscovery.speechToTextModelID(
             searchPaths: LocalModelSearchPaths(primary: missing, additional: []),
             selectedModelID: "owner/user-choice"
         )
-        XCTAssertEqual(modelID, "mlx-community/parakeet-tdt-0.6b-v3")
+        XCTAssertEqual(modelID, "owner/user-choice")
     }
 
     func testSpeechToTextPreloadIssueFlagsMissingPreprocessorConfig() throws {

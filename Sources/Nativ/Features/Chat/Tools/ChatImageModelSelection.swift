@@ -219,7 +219,7 @@ enum ChatImageModelSelection {
     ) async throws -> [ChatImageModelOption] {
         let models: [LocalModel]
         do {
-            models = try await LocalModelDiscovery.scan(
+            models = try await LocalModelLibrary.availableModels(
                 searchPaths: LocalModelSearchPaths(
                     primary: modelSearchPath,
                     additional: additionalModelSearchPaths

@@ -273,42 +273,11 @@ final class NativSettingsTests: XCTestCase {
         )
     }
 
-    func testLaunchArgumentsRouteEachPreloadedModelToItsOwnFlag() {
-        let settings = NativSettings(
-            languageModelID: "org/language",
-            imageGenerationModelID: "org/image",
-            textToSpeechModelID: "org/tts",
-            speechToTextModelID: "org/stt",
-            embeddingModelID: "org/embed"
-        )
-
-        XCTAssertEqual(
-            Array(settings.launchArguments.prefix(12)),
-            [
-                "--host", "127.0.0.1",
-                "--port", "8181",
-                "--max-tokens", "2048",
-                "--model", "org/language",
-                "--image-model", "org/image",
-                "--tts-model", "org/tts",
-            ]
-        )
-        XCTAssertTrue(
-            settings.launchArguments.containsAdjacent(
-                "--stt-model",
-                "org/stt"
-            )
-        )
-        if NativSettings.serverSupportsEmbeddingModelArgument {
-            XCTAssertTrue(
-                settings.launchArguments.containsAdjacent(
-                    "--embedding-model",
-                    "org/embed"
-                )
-            )
-        } else {
-            XCTAssertFalse(settings.launchArguments.contains("--embedding-model"))
-        }
+    func testSelectedModelsNeverLoadAtServerLaunch() {
+        let settings = NativSettings(languageModelID: "org/chat", imageGenerationModelID: "org/image",
+                                     textToSpeechModelID: "org/tts", speechToTextModelID: "org/stt", embeddingModelID: "org/embed")
+        XCTAssertEqual(settings.launchArguments, NativSettings().launchArguments)
+        XCTAssertTrue(settings.hasSameLaunchConfiguration(as: NativSettings()))
     }
 
     func testEmptyPreloadSelectionsAreOmitted() {
@@ -327,7 +296,7 @@ final class NativSettingsTests: XCTestCase {
         XCTAssertFalse(settings.launchArguments.contains("--embedding-model"))
     }
 
-    func testEmbeddingModelSlotRoundTripsAndRequiresRestart() throws {
+    func testEmbeddingModelSlotRoundTripsWithoutRestart() throws {
         var settings = NativSettings()
         settings.setModelID("org/embed", for: .embeddings)
         XCTAssertEqual(settings.modelID(for: .embeddings), "org/embed")
@@ -338,7 +307,7 @@ final class NativSettingsTests: XCTestCase {
             from: JSONEncoder().encode(settings)
         )
         XCTAssertEqual(decoded.embeddingModelID, "org/embed")
-        XCTAssertFalse(settings.hasSameLaunchConfiguration(as: NativSettings()))
+        XCTAssertTrue(settings.hasSameLaunchConfiguration(as: NativSettings()))
     }
 
     func testImageEditModelIsNotPassedToGenerationPreloadFlag() {
@@ -380,7 +349,7 @@ final class NativSettingsTests: XCTestCase {
         XCTAssertEqual(settings.serverHost, "127.0.0.1")
     }
 
-    func testClusterHostServesOneSequenceWithoutCachesThatNodesCannotReplay() throws {
+    func testSavedPeersDoNotRestrictOrdinaryLocalOrWholeModelRequests() throws {
         var settings = NativSettings()
         settings.prefixCachingEnabled = true
         settings.kvQuantizationEnabled = true
@@ -397,30 +366,29 @@ final class NativSettingsTests: XCTestCase {
         XCTAssertEqual(normalized.clusterNodeURLs, ["http://100.81.146.84:8080"])
         XCTAssertTrue(normalized.clusterHostActive)
         let arguments = settings.launchArguments
-        XCTAssertTrue(arguments.joined(separator: " ").contains("--max-num-seqs 1"))
-        XCTAssertFalse(arguments.contains("--kv-bits"))
-        XCTAssertFalse(arguments.contains("--draft-model"))
-        let environment = settings.launchEnvironment
-        XCTAssertEqual(environment["APC_ENABLED"], "0")
-        XCTAssertNil(environment["NATIV_CLUSTER_NODE"])
-        let config = try XCTUnwrap(environment["NATIV_CLUSTER_CONFIG"])
-        XCTAssertEqual(try JSONSerialization.jsonObject(with: Data(config.utf8)) as? [String: [String]],
-                       ["nodes": ["http://100.81.146.84:8080"]])
-        XCTAssertEqual(settings.runtimeSettings["apc_enabled"], .bool(false))
-        XCTAssertEqual(settings.runtimeSettings["draft_model"], .null)
+        XCTAssertFalse(arguments.contains("--max-num-seqs"))
+        XCTAssertTrue(arguments.contains("--kv-bits"))
+        XCTAssertTrue(arguments.containsAdjacent("--draft-model", "org/draft"))
+        XCTAssertEqual(settings.launchEnvironment["APC_ENABLED"], "1")
+        XCTAssertNil(settings.launchEnvironment["NATIV_CLUSTER_CONFIG"])
+        XCTAssertNil(settings.launchEnvironment["NATIV_CLUSTER_NODE"])
+        XCTAssertEqual(settings.runtimeSettings["apc_enabled"], .bool(true))
+        XCTAssertEqual(settings.runtimeSettings["kv_bits"], .number(settings.kvBits))
+        XCTAssertEqual(settings.runtimeSettings["draft_model"], .string("org/draft"))
+
     }
 
-    func testClusterRolesRestartTheServerAndSurviveEncoding() throws {
+    func testLegacyClusterRolesRemainDecodableWithoutOpeningAListener() throws {
         let original = NativSettings()
         XCTAssertFalse(original.clusterHostActive)
         XCTAssertNil(original.launchEnvironment["NATIV_CLUSTER_CONFIG"])
         var node = original
         node.clusterNodeEnabled = true
-        XCTAssertEqual(node.launchEnvironment["NATIV_CLUSTER_NODE"], "1")
-        XCTAssertFalse(original.hasSameLaunchConfiguration(as: node))
+        XCTAssertNil(node.launchEnvironment["NATIV_CLUSTER_NODE"])
+        XCTAssertTrue(original.hasSameLaunchConfiguration(as: node))
         var host = original
         host.clusterNodeURLs = ["http://100.81.146.84:8080"]
-        XCTAssertFalse(original.hasSameLaunchConfiguration(as: host))
+        XCTAssertTrue(original.hasSameLaunchConfiguration(as: host))
 
         let decoded = try PropertyListDecoder().decode(NativSettings.self, from: PropertyListEncoder().encode(host))
         XCTAssertEqual(decoded.clusterNodeURLs, host.clusterNodeURLs)
@@ -760,84 +728,18 @@ final class NativSettingsTests: XCTestCase {
         XCTAssertEqual(object["model"] as? String, "org/model")
     }
 
-    func testEveryPreloadSelectionRequiresServerRestart() {
+    func testEveryModelSelectionAppliesWithoutRestart() {
         let original = NativSettings()
 
         for slot in ModelPreloadSlot.allCases {
             var changed = original
             changed.setModelID("org/model", for: slot)
 
-            XCTAssertFalse(
+            XCTAssertTrue(
                 original.hasSameLaunchConfiguration(as: changed),
                 "\(slot.displayName) should participate in restart detection"
             )
         }
-    }
-
-    func testCrossKindSelectionWarnsWhenCombinedModelsExceedBudget() {
-        let warning = ModelPreloadMemoryWarning.evaluate(
-            candidateModelID: "org/image",
-            candidateSlot: .imageGeneration,
-            currentSelections: [.language: "org/language"],
-            workingSetBytesByModelID: [
-                "org/language": 60,
-                "org/image": 50,
-            ],
-            memoryBudgetBytes: 100,
-            totalMemoryBytes: 125
-        )
-
-        XCTAssertEqual(warning?.existingSlots, [.language])
-        XCTAssertEqual(warning?.estimatedWorkingSetBytes, 110)
-    }
-
-    func testSameKindReplacementDoesNotWarn() {
-        let warning = ModelPreloadMemoryWarning.evaluate(
-            candidateModelID: "org/new-language",
-            candidateSlot: .language,
-            currentSelections: [.language: "org/old-language"],
-            workingSetBytesByModelID: [
-                "org/old-language": 80,
-                "org/new-language": 80,
-            ],
-            memoryBudgetBytes: 100,
-            totalMemoryBytes: 125
-        )
-
-        XCTAssertNil(warning)
-    }
-
-    func testReplacementExcludesPreviousModelInSameSlot() {
-        let warning = ModelPreloadMemoryWarning.evaluate(
-            candidateModelID: "org/new-language",
-            candidateSlot: .language,
-            currentSelections: [
-                .language: "org/old-language",
-                .imageGeneration: "org/image",
-            ],
-            workingSetBytesByModelID: [
-                "org/old-language": 80,
-                "org/new-language": 50,
-                "org/image": 40,
-            ],
-            memoryBudgetBytes: 100,
-            totalMemoryBytes: 125
-        )
-
-        XCTAssertNil(warning)
-    }
-
-    func testModelSelectedForTwoKindsIsCountedOnce() {
-        let warning = ModelPreloadMemoryWarning.evaluate(
-            candidateModelID: "org/multimodal",
-            candidateSlot: .imageGeneration,
-            currentSelections: [.language: "org/multimodal"],
-            workingSetBytesByModelID: ["org/multimodal": 90],
-            memoryBudgetBytes: 80,
-            totalMemoryBytes: 100
-        )
-
-        XCTAssertEqual(warning?.estimatedWorkingSetBytes, 90)
     }
 
     func testChatFontScaleStepsClampAndReset() {

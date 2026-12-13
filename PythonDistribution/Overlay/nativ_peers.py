@@ -1,0 +1,421 @@
+"""Private, opt-in Tailscale listener. The embedded server never has to bind a LAN address."""
+from __future__ import annotations
+
+import asyncio
+import base64
+import contextlib
+import hashlib
+import hmac
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import time
+
+import httpx
+from starlette.requests import HTTPConnection, Request
+from starlette.responses import JSONResponse
+
+PORT = 32490
+REPO = re.compile(r"[\w.-]+/[\w.-]+")
+CLUSTER = {
+    "GET": {"status", "artifacts", "file"},
+    "POST": {"reserve", "join", "renew", "leave"},
+}
+NETWORKS = (ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_network("fd7a:115c:a1e0::/48"))
+_network = None
+
+
+def gateway_port():
+    return PORT
+
+
+def local_url(ipv6=False):
+    if not _network:
+        return None
+    addresses = sorted(_network.listeners, key=lambda a: (":" in a) != ipv6)
+    return url(addresses[0]) if addresses else None
+
+
+def accepting():
+    return bool(_network and _network.enabled and _network.listeners)
+
+
+def peers():
+    return [(v["url"], v["key"]) for v in _network.connected.values()] if accepting() else []
+
+
+def addresses_for(endpoint):
+    if not accepting() or not endpoint:
+        return []
+    endpoint = endpoint.rstrip("/")
+    for k in [None, *list(_network.connected)]:
+        node = _network.me if k is None else _network.nodes.get(k, {})
+        ips = node.get("ips", [])
+        if endpoint in {url(ip) for ip in ips}:
+            return list(ips)
+    return []
+
+
+def identity_for(endpoint):
+    endpoints = {url(a) for a in addresses_for(endpoint)}
+    if not endpoints:
+        return None
+    return next((identity for identity, pair in list(_network.connected.items()) if pair["url"] in endpoints), None)
+
+
+def key_for(endpoint):
+    identity = identity_for(endpoint)
+    return _network.connected.get(identity, {}).get("key") if identity else None
+
+
+def model_path(model_id):
+    return _network.models.get(model_id, {}).get("path") if _network else None
+
+
+def approved(repo, revision):
+    return bool(_network and _network.enabled and revision and _network.grants.get(repo) == revision)
+
+
+def tail_ip(value):
+    try:
+        addr = ipaddress.ip_address(value)
+        if addr in NETWORKS[0] or addr in NETWORKS[1]:
+            return str(addr)
+    except ValueError:
+        pass
+    return None
+
+
+def url(addr):
+    if not tail_ip(addr):
+        raise ValueError("Invalid tailnet address")
+    return f"http://[{addr}]:{PORT}" if ":" in addr else f"http://{addr}:{PORT}"
+
+
+def devices(data):
+    me = data["Self"]
+    if data["BackendState"] != "Running" or not me.get("UserID") or not me.get("ID"):
+        raise ValueError("Tailscale is offline")
+
+    def record(node):
+        return dict(id=node["ID"], name=node.get("HostName") or "Mac", online=bool(node.get("Online")),
+                    ips=[ip for s in node.get("TailscaleIPs") or [] if (ip := tail_ip(s))])
+
+    return record(me), {p["ID"]: record(p) for p in (data.get("Peer") or {}).values()
+                        if p.get("ID") and p["ID"] != me["ID"] and p.get("UserID") == me["UserID"]
+                        and p.get("OS") == "macOS" and not p.get("Expired")}
+
+
+def discover():
+    # The GUI distribution exposes the same status subcommand as the CLI.
+    for cli in ("/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale",
+                "/Applications/Tailscale.app/Contents/MacOS/Tailscale"):
+        if os.access(cli, os.X_OK):
+            raw = subprocess.check_output([cli, "status", "--json"], stderr=subprocess.DEVNULL,
+                                          timeout=4, env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home())})
+            return devices(json.loads(raw))
+    raise FileNotFoundError("Install Tailscale for macOS")
+
+
+def pair_key(private, remote_public, me, other):
+    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey
+    public = X25519PublicKey.from_public_bytes(bytes.fromhex(remote_public))
+    # Bind the derived credential to this pair of stable Tailscale device IDs.
+    context = json.dumps(["amsi-mlx-v1", *sorted((me, other))]).encode()
+    return hmac.new(private.exchange(public), context, hashlib.sha256).hexdigest()
+
+
+def memory(*, include_models=False):
+    from nativ_generation.host_admission import memory_status
+    status = memory_status()
+    # Do not export owners, file names, or prompt content to the other Mac.
+    if include_models:
+        return {k: v for k, v in status.items() if k != "reservations"}
+    return {k: v for k, v in status.items() if k in {
+        "capacity_bytes", "budget_bytes", "available_bytes", "reserved_bytes", "physical_bytes", "headroom_bytes",
+        "pressure", "active_count", "cache_bytes", "active_mlx_bytes", "idle_seconds", "idle_timeout_seconds"}}
+
+
+def resident(record, status):
+    names = {Path(record.get("path", "")).name, record["id"].split("/")[-1]}
+    return any(m["model"] in names for m in status.get("loaded_models", []))
+
+
+def public_models(models, status=None):
+    return [dict({k: m[k] for k in ("id", "capabilities", "bytes", "revision") if k in m},
+                 resident=resident(m, status or {})) for m in models.values()]
+
+
+def inventory(records):
+    models = {}
+    for item in records:
+        path = Path(item["path"])
+        if not path.is_absolute() or not path.is_dir():
+            continue
+        repo = item["id"]
+        if not REPO.fullmatch(repo):
+            # External directories have absolute local IDs. Only publish an opaque alias.
+            repo = "external/" + (re.sub(r"[^\w.-]+", "-", path.name)[:80] or "model") + "-" + hashlib.sha256(repo.encode()).hexdigest()[:8]
+        models[repo] = dict(id=repo, path=str(path), capabilities=item["capabilities"], bytes=item.get("bytes", 0))
+        if re.fullmatch("[0-9a-f]{40}", path.name):
+            models[repo]["revision"] = path.name
+    from nativ_generation import peer_translation
+    for repo, item in peer_translation.inventory().items():
+        if repo in models:
+            record = models[repo]
+            record["capabilities"] = sorted(set(record["capabilities"] + item["capabilities"]))
+            record["precisions"] = item["precisions"]
+        else:
+            models[repo] = item
+    return models
+
+
+def forbidden():
+    return JSONResponse({"detail": "This request is not authorized."}, 403)
+
+
+class Network:
+    def __init__(self, app, session):
+        self.app, self.session = app, session
+        self.enabled = False
+        self.target = "auto"
+        self.me, self.nodes = {}, {}
+        self.models, self.grants = {}, {}
+        self.private, self.connected, self.pending = {}, {}, {}
+        self.listeners, self.calls = {}, {}
+        self.issue = None
+        self.last_discovery = 0
+        self.sequence = 0
+        self.mutex = asyncio.Lock()
+
+    def catalog(self):
+        from nativ_generation.peer_media import profiles
+        service = getattr(self.app.state, "nativ_generations", None)
+        status = memory(include_models=True)
+        models = public_models(self.models, status)
+        status.pop("loaded_models", None)
+        return dict(protocol=1, id=self.me.get("id"), models=models, memory=status,
+                    media=profiles(service) if service else [], version=os.getenv("NATIV_APP_VERSION", ""))
+
+    async def configure(self, data):
+        from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+        enabled = data.get("enabled") is True
+        keys = {k: X25519PrivateKey.from_private_bytes(base64.b64decode(v, validate=True))
+                for k, v in data.get("keys", {}).items()} if enabled else {}
+        target = data.get("target", "auto")
+        if target not in {"auto", "local", "split", *keys}:
+            raise ValueError("Unknown device")
+        models = await asyncio.to_thread(inventory, data.get("models", [])) if enabled else {}
+        grants = {k: v for k, v in data.get("grants", {}).items()
+                  if REPO.fullmatch(k) and re.fullmatch("[0-9a-f]{40}", v)}
+        async with self.mutex:
+            # A cancelled Swift refresh can still arrive after a later revocation.
+            sequence = data.get("sequence", self.sequence + 1)
+            if type(sequence) != int or sequence <= self.sequence:
+                return
+            self.sequence = sequence
+            old = self.private
+            self.enabled, self.target, self.private = enabled, target, keys
+            self.models, self.grants = models, grants
+            revoked = {k for k in old if k not in keys or
+                       old[k].public_key().public_bytes_raw() != keys[k].public_key().public_bytes_raw()}
+            for identity in revoked:
+                self.revoke(identity)
+            if revoked:
+                import nativ_cluster
+                await asyncio.gather(*(asyncio.to_thread(nativ_cluster.revoke, k) for k in revoked))
+            await self.refresh(discovery=True)
+
+    def revoke(self, identity):
+        self.connected.pop(identity, None)
+        self.pending.pop(identity, None)
+        for task, owner in list(self.calls.items()):
+            if owner == identity:
+                task.cancel()
+
+    def source(self, addr):
+        if not self.enabled or not addr:
+            return None
+        return next((k for k, v in self.nodes.items() if k in self.private and addr in v["ips"]), None)
+
+    async def handshake(self, client, identity):
+        peer = self.nodes[identity]
+        ips = [ip for ip in peer["ips"] if any((":" in ip) == (":" in a) for a in self.listeners)]
+        for addr in ips:
+            endpoint = url(addr)
+            try:
+                public = self.private[identity].public_key().public_bytes_raw().hex()
+                reply = await client.get(endpoint + "/v1/amsi/pair", headers={"x-amsi-public": public})
+                reply.raise_for_status()
+                hello = reply.json()
+                if hello.get("id") != identity or hello.get("to") != self.me["id"]:
+                    continue
+                token = pair_key(self.private[identity], hello["public"], identity, self.me["id"])
+                response = await client.get(endpoint + "/v1/amsi/catalog", headers={"authorization": "Bearer " + token})
+                response.raise_for_status()
+                catalog = response.json()
+                if catalog.get("protocol") != 1 or catalog.get("id") != identity:
+                    continue
+                self.connected[identity] = dict(key=token, url=endpoint, catalog=catalog)
+                return
+            except (httpx.HTTPError, KeyError, TypeError, ValueError):
+                continue
+        self.connected.pop(identity, None)
+        self.pending.pop(identity, None)
+
+    async def listen(self, addr):
+        import uvicorn
+        sock = socket.socket(socket.AF_INET6 if ":" in addr else socket.AF_INET)
+        try:
+            if ":" in addr:
+                sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind((addr, PORT))
+            sock.listen(64)
+            server = uvicorn.Server(uvicorn.Config(self.gateway, interface="asgi3", lifespan="off", access_log=False,
+                log_config=None, proxy_headers=False, timeout_graceful_shutdown=2))
+            server.capture_signals = contextlib.nullcontext
+            task = asyncio.create_task(server.serve(sockets=[sock]))
+            self.listeners[addr] = server, task
+        except BaseException:
+            sock.close()
+            raise
+
+    async def bind(self, addresses):
+        for addr, (server, task) in list(self.listeners.items()):
+            if addr not in addresses or task.done():
+                server.should_exit = True
+                self.listeners.pop(addr)
+                await asyncio.gather(task, return_exceptions=True)
+        for addr in addresses:
+            if addr not in self.listeners:
+                try:
+                    await self.listen(addr)
+                except OSError:
+                    self.issue = "bind"
+
+    async def refresh(self, discovery=False):
+        if not self.enabled:
+            self.me, self.nodes, self.connected, self.pending = {}, {}, {}, {}
+            self.issue = None
+            await self.bind([])
+            return
+        if discovery or time.monotonic() - self.last_discovery > 12:
+            self.last_discovery = time.monotonic()
+            self.issue = None
+            try:
+                self.me, self.nodes = await asyncio.to_thread(discover)
+            except (KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
+                self.issue = "tailscale"
+                self.me, self.nodes = {}, {}
+            await self.bind(self.me.get("ips", []) if self.private else [])
+            for k, v in list(self.connected.items()):
+                if k not in self.nodes or v["url"] not in map(url, self.nodes[k]["ips"]):
+                    self.revoke(k)
+        if not self.private or not self.listeners:
+            self.connected.clear()
+            return
+        async with httpx.AsyncClient(trust_env=False, timeout=2.0) as client:
+            await asyncio.gather(*(self.handshake(client, k) for k in self.nodes if k in self.private))
+
+    async def watch(self):
+        while True:
+            await asyncio.sleep(6)
+            if self.enabled:
+                async with self.mutex:
+                    await self.refresh()
+
+    async def gateway(self, scope, receive, send):
+        import nativ_routing as routing
+        request = Request(scope, receive) if scope["type"] == "http" else HTTPConnection(scope)
+        identity = self.source(tail_ip(request.client.host) if request.client else None)
+        path, method = scope["path"], scope.get("method")
+        if identity and not request.headers.get("origin"):
+            if (method, path) == ("GET", "/v1/amsi/pair"):
+                try:
+                    secret = pair_key(self.private[identity], request.headers["x-amsi-public"], identity, self.me["id"])
+                except (KeyError, ValueError):
+                    return await forbidden()(scope, receive, send)
+                self.pending[identity] = dict(key=secret)
+                key = self.private[identity].public_key().public_bytes_raw().hex()
+                response = JSONResponse(dict(id=self.me["id"], to=identity, public=key))
+                return await response(scope, receive, send)
+            # Derive the inbound credential from the mutually advertised public keys.
+            pair = self.pending.get(identity) or self.connected.get(identity)
+            if pair and hmac.compare_digest(request.headers.get("authorization", "").encode(),
+                                             ("Bearer " + pair["key"]).encode()):
+                if (method, path) == ("GET", "/v1/amsi/catalog"):
+                    response = JSONResponse(await asyncio.to_thread(self.catalog))
+                    return await response(scope, receive, send)
+                if identity in self.connected and self.connected[identity]["key"] == pair["key"]:
+                    scope["amsi_peer"] = identity
+                    task = asyncio.current_task()
+                    self.calls[task] = identity
+                    try:
+                        if path.startswith("/v1/amsi/translate/"):
+                            from nativ_generation import peer_translation
+                            if peer_translation.matches(scope):
+                                return await peer_translation.dispatch(self, scope, receive, send, incoming=True)
+                        if method == "POST" and path == "/v1/amsi/media":
+                            from nativ_generation.peer_media import serve
+                            return await serve(self.app, request, send)
+                        if path in {"/v1/cluster/" + p for p in CLUSTER.get(method, ())}:
+                            routing.local_auth(scope)
+                            return await self.app(scope, receive, send)
+                        if method == "POST" and path in routing.INFERENCE:
+                            return await routing.incoming(self, request, send)
+                    finally:
+                        self.calls.pop(task, None)
+        if scope["type"] == "websocket":
+            return await send({"type": "websocket.close", "code": 1008})
+        return await forbidden()(scope, receive, send)
+
+    async def control(self, request):
+        if (not self.session or not request.client or not ipaddress.ip_address(request.client.host).is_loopback
+                or not hmac.compare_digest(request.headers.get("x-amsi-control", "").encode(), self.session.encode())):
+            return forbidden()
+        if request.scope["path"] == "/v1/amsi/preview":
+            import nativ_routing
+            payload = await request.json()
+            model = payload["model"]
+            manual = payload.get("manual") is True
+            context = payload.get("context", 4096)
+            if not isinstance(model, str) or not model or (manual and not REPO.fullmatch(model)):
+                raise ValueError()
+            decision = await asyncio.to_thread(nativ_routing.choose, self, model, "/v1/chat/completions",
+                                                context, manual=manual)
+            return JSONResponse(decision)
+        if request.method == "POST":
+            try:
+                await self.configure(await request.json())
+            except (ValueError, KeyError, TypeError):
+                return JSONResponse({"detail": "Invalid device configuration."}, 422)
+        records = [dict(p, catalog=self.connected.get(k, {}).get("catalog")) for k, p in self.nodes.items()]
+        return JSONResponse(dict(devices=records, issue=self.issue, memory=await asyncio.to_thread(memory),
+                                 models=public_models(self.models), listening=bool(self.listeners)))
+
+
+def install(app):
+    global _network
+    import nativ_routing
+    network = _network = Network(app, os.environ.pop("NATIV_PEER_SESSION", ""))
+    original = app.router.lifespan_context
+
+    @contextlib.asynccontextmanager
+    async def lifespan(application):
+        async with original(application):
+            watch = asyncio.create_task(network.watch())
+            try:
+                yield
+            finally:
+                watch.cancel()
+                await asyncio.gather(watch, return_exceptions=True)
+                network.enabled = False
+                await network.bind([])
+
+    app.router.lifespan_context = lifespan
+    app.add_middleware(nativ_routing.Router, network=network)

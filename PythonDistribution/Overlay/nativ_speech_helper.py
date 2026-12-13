@@ -3,7 +3,7 @@
     python3 -I -B -m nativ_speech_helper --model <folder>
 
 The app starts one helper per translation session and stops it afterwards. The bearer key arrives in
-NATIV_SPEECH_KEY. When the model is loaded and warm, "listening on http://127.0.0.1:<port>" goes to stderr.
+NATIV_SPEECH_KEY. The loopback port goes to stderr; the first real utterance loads the model on the worker.
 
 Routes: GET /health; WebSocket /v1/realtime, one utterance per socket, speech in and translated text (and
 speech, when asked) out, or a "no_speech" answer when Silero VAD hears no speech in it; POST /tts, text in and
@@ -13,6 +13,7 @@ import argparse
 import asyncio
 import base64
 import binascii
+import gc
 import hmac
 import json
 import os
@@ -31,6 +32,10 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
+
+from nativ_generation.contracts import GenerationError
+from nativ_generation.memory import IDLE_TIMEOUT_SECONDS, MemoryGuard, checkpoint_estimate, memory_budget
+from nativ_generation.model_memory import set_allocator_limits
 
 INPUT_RATE, OUTPUT_RATE = 16000, 24000
 MAX_INPUT_BYTES = 30 * INPUT_RATE * 2  # the app sends at most 12 seconds per utterance
@@ -116,11 +121,6 @@ class Engine:
         config = self.model.config
         self.speech_end = config.audio_eos_code
         self.stops = {*np.atleast_1d(config.eos_token_id).tolist(), config.text_end_token_id}
-        # The first run compiles the GPU kernels: pay for that here and not in the first sentence.
-        idle = threading.Event()
-        self.hears(np.zeros(INPUT_RATE // 2, np.float32))
-        list(self.respond("", np.zeros(INPUT_RATE // 2, np.float32), True, 8, idle))
-        list(self.speak("OK.", "en", "female", 4, SEED, idle))
 
     def hears(self, clip):
         """Whether an utterance holds speech, by Silero's own rule in mlx-audio: `get_speech_timestamps` with the
@@ -150,6 +150,8 @@ class Engine:
             ids, max_tokens=limit, generation_mode="interleaved" if speak else "text", temperature=0.0,
             **self.model.audio_sampling, **inputs,
         ):
+            if getattr(self, "memory_guard", None) is not None:
+                self.memory_guard.check()
             if stop.is_set():
                 return
             if codes is None:
@@ -175,6 +177,8 @@ class Engine:
         for _, codes in self.model.stream_slots(
             ids, max_tokens=limit, generation_mode="audio", **self.model.audio_sampling, **inputs
         ):
+            if getattr(self, "memory_guard", None) is not None:
+                self.memory_guard.check()
             if stop.is_set() or codes is None or codes[0].item() == self.speech_end:
                 break
             if (samples := decoder.push(codes)) is not None:
@@ -182,6 +186,75 @@ class Engine:
         if not stop.is_set() and (samples := decoder.finish()) is not None:
             yield samples
         mx.clear_cache()
+
+
+class SpeechResident:
+    """Owns the warmed engine and its RAM claim on the single speech executor."""
+
+    def __init__(self, folder, *, budget=None, factory=Engine, clock=time.monotonic):
+        self.folder = folder
+        self.budget = budget if budget is not None else memory_budget()
+        self.factory = factory
+        self.clock = clock
+        self.last_used = clock()
+        self.engine = self.reservation = None
+
+    def ready(self):
+        guard = MemoryGuard(read=self.budget.read, strict=True)
+        if self.engine is None:
+            # The input protocol is bounded to 32 KiB of text plus the generated
+            # slots. UTF-8 bytes bound input tokens even for byte-fallback tokenizers.
+            estimate = checkpoint_estimate(self.folder, "translation", context_tokens=32768 + MAX_SLOTS)
+            vad = checkpoint_estimate(VAD, "vad")
+            reserved = self.budget.reserve("translation", estimate["estimated_bytes"] + vad["estimated_bytes"])
+            try:
+                before = mx.get_active_memory()
+                engine = self.factory(self.folder)
+                mx.synchronize()
+                guard.check()
+                self.budget.validate(self.budget.status(), 0)
+                resident = min(estimate["weights_bytes"] + vad["weights_bytes"], max(0, mx.get_active_memory() - before))
+                reserved.mark_resident(resident)
+            except BaseException:
+                reserved.close()
+                raise
+            self.engine, self.reservation = engine, reserved
+        else:
+            self.budget.validate(self.budget.status(), 0)
+        self.engine.memory_guard = guard
+        self.last_used = self.clock()
+        return self.engine
+
+    def finish(self):
+        mx.synchronize()
+        self.last_used = self.clock()
+
+    def hears(self, clip):
+        try:
+            return self.ready().hears(clip)
+        finally:
+            self.finish()
+
+    def respond(self, *args):
+        try:
+            yield from self.ready().respond(*args)
+        finally:
+            self.finish()
+
+    def speak(self, *args):
+        try:
+            yield from self.ready().speak(*args)
+        finally:
+            self.finish()
+
+    def unload_if_idle(self):
+        if self.engine is not None and self.clock() - self.last_used >= IDLE_TIMEOUT_SECONDS:
+            mx.synchronize()
+            self.engine = None
+            gc.collect()
+            mx.clear_cache()
+            self.reservation.close()
+            self.reservation = None
 
 
 def stream(worker, produce):
@@ -236,6 +309,11 @@ def create_app(engine, worker, key):
             valid = False
         if not valid:
             return JSONResponse({"error": "invalid speech request"}, status_code=400)
+        if isinstance(engine, SpeechResident):
+            try:
+                await asyncio.wrap_future(worker.submit(engine.ready))
+            except GenerationError as error:
+                return JSONResponse({"error": error.public()}, status_code=error.status)
         chunks = stream(worker, lambda stop: engine.speak(text, language, voice, limit, seed, stop))
 
         async def samples():
@@ -310,7 +388,12 @@ def create_app(engine, worker, key):
                     instructions, pace = session["instructions"], Pace()
                     await websocket.send_json(
                         {"type": "response.created", "response": {"id": response, "status": "in_progress"}})
-                    if not await asyncio.wrap_future(worker.submit(engine.hears, clip)):
+                    try:
+                        has_speech = await asyncio.wrap_future(worker.submit(engine.hears, clip))
+                    except GenerationError as error:
+                        await fail(error.message, error.code)
+                        continue
+                    if not has_speech:
                         await websocket.send_json({"type": "response.done", "response": {
                             "id": response, "status": "completed",
                             "status_details": {"type": "completed", "reason": "no_speech"}}})
@@ -332,6 +415,9 @@ def create_app(engine, worker, key):
                                 completed = value
                     except WebSocketDisconnect:
                         raise
+                    except GenerationError as error:
+                        await fail(error.message, error.code)
+                        continue
                     except Exception:  # noqa: BLE001 - the app repeats the turn; details are not sent or logged
                         await fail("response.create: the model failed", "server_error")
                         continue
@@ -366,7 +452,13 @@ def main():
     os.environ["HF_HUB_OFFLINE"] = "1"  # the model is a local folder; nothing is fetched
     threading.Thread(target=exit_with_parent, args=(os.getppid(),), daemon=True).start()
     worker = ThreadPoolExecutor(max_workers=1)
-    engine = worker.submit(Engine, arguments.model).result()
+    engine = SpeechResident(arguments.model)
+    worker.submit(set_allocator_limits, engine.budget).result()
+    def unload_idle():
+        while True:
+            time.sleep(min(30, IDLE_TIMEOUT_SECONDS))
+            worker.submit(engine.unload_if_idle).result()
+    threading.Thread(target=unload_idle, daemon=True).start()
     listener = socket.socket()
     listener.bind(("127.0.0.1", 0))
     print(f"listening on http://127.0.0.1:{listener.getsockname()[1]}", file=sys.stderr, flush=True)

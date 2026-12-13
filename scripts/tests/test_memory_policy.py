@@ -1,0 +1,348 @@
+"""Local RAM admission with deterministic sensors, a real interprocess ledger and fake model work."""
+import asyncio
+import json
+import multiprocessing
+import os
+import queue
+from pathlib import Path
+import tempfile
+import threading
+import time
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "PythonDistribution/Overlay"))
+from nativ_generation import host_admission as host
+from nativ_generation.contracts import GenerationError
+from nativ_generation.memory import GIB, IDLE_TIMEOUT_SECONDS, MemoryBudget, MemoryGuard, checkpoint_estimate, media_estimate, memory_budget, model_estimate
+from nativ_generation.model_memory import ModelMemory, PendingRows, check_loading_memory, guarded
+from nativ_generation.workload_memory import audio_workspace, embedding_workspace
+from nativ_generation.resources import ComputeAdmission
+
+
+def sensor(physical=64, available=48, device=42, pressure="normal"):
+    return dict(physical_memory_bytes=physical * GIB, available_bytes=available * GIB,
+                device_limit_bytes=device * GIB, pressure=pressure, system_free_percent=55, system_swap_bytes=GIB)
+
+
+def contend(root, ready, start, release, result):
+    budget = MemoryBudget(root, read=sensor)
+    ready.put(True)
+    start.wait(8)
+    try:
+        lease = budget.reserve("worker", 24 * GIB)
+    except GenerationError as error:
+        result.put(error.code)
+    else:
+        result.put("acquired")
+        release.wait(8)
+        # Simulate SIGKILL: neither a destructor nor lease.close removes the record.
+        os._exit(0)
+
+
+class MemoryPolicyTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.value = sensor()
+        self.budget = MemoryBudget(self.root / "ledger", read=lambda: dict(self.value))
+        self.config = dict(num_hidden_layers=16, num_key_value_heads=4, num_attention_heads=16,
+                           hidden_size=1024, max_position_embeddings=16384)
+
+    def test_independent_device_physical_and_current_headroom_limits(self):
+        self.assertEqual(self.budget.capacity(), 32 * GIB)
+        self.value.update(sensor(physical=8, available=8, device=7))
+        self.assertEqual(self.budget.capacity(), 4 * GIB)
+        self.value.update(sensor(physical=128, available=96, device=40))
+        self.assertEqual(self.budget.capacity(), 40 * GIB)
+        self.value["available_bytes"] = 34 * GIB
+        self.assertEqual(self.budget.capacity(), 2 * GIB)
+
+    def test_unknown_telemetry_and_critical_or_drained_ram_refuse_cached_and_new_work(self):
+        for field in ("physical_memory_bytes", "available_bytes", "device_limit_bytes", "pressure"):
+            self.value = sensor()
+            del self.value[field]
+            with self.assertRaises(GenerationError) as failure:
+                self.budget.reserve("stt", GIB)
+            self.assertEqual(failure.exception.code, "memory_telemetry_unavailable")
+        self.value = sensor(available=10)
+        with self.assertRaises(GenerationError):
+            self.budget.validate(self.budget.status(), 0)
+        self.value = sensor(pressure="critical")
+        with self.assertRaises(GenerationError) as critical:
+            self.budget.reserve("embedding", 1)
+        self.assertEqual(critical.exception.code, "system_memory_pressure")
+
+    def test_allocated_weights_are_not_charged_twice_but_future_kv_is_still_reserved(self):
+        with self.budget.reserve("text", 20 * GIB) as lease:
+            self.assertEqual(self.budget.capacity(), 12 * GIB)
+            self.value["available_bytes"] -= 12 * GIB
+            lease.mark_resident(12 * GIB)
+            status = self.budget.status()
+            self.assertEqual(status["pending_bytes"], 8 * GIB)
+            self.assertEqual(status["capacity_bytes"], 12 * GIB)
+            self.assertEqual(status["reserved_bytes"], 20 * GIB)
+            self.assertNotIn("pid", status["reservations"][0])
+            self.value.update(active_mlx_bytes=30 * GIB, cache_bytes=4 * GIB)
+            self.assertEqual(self.budget.capacity(), 8 * GIB)
+        self.assertEqual(self.budget.status()["reserved_bytes"], 0)
+
+    def test_cross_process_compare_and_reserve_and_abnormal_exit(self):
+        ctx = multiprocessing.get_context("spawn")
+        ready, results = ctx.Queue(), ctx.Queue()
+        start, release = ctx.Event(), ctx.Event()
+        children = [ctx.Process(target=contend, args=(self.budget.root, ready, start, release, results))
+                    for _ in range(2)]
+        try:
+            for child in children:
+                child.start()
+            for _ in children:
+                ready.get(timeout=8)
+            start.set()
+            outcomes = sorted(results.get(timeout=8) for _ in children)
+            self.assertEqual(outcomes, ["acquired", "insufficient_memory"])
+            self.assertEqual(self.budget.status()["reserved_bytes"], 24 * GIB)
+        finally:
+            release.set()
+            for child in children:
+                child.join(8)
+                if child.is_alive():
+                    child.kill()
+                    child.join()
+            ready.close()
+            results.close()
+        self.assertEqual(self.budget.status()["reservations"], [])
+
+    def test_split_worker_checks_inherited_rank_claim_and_uses_the_canonical_ledger(self):
+        with patch.dict(os.environ, {"HOME":str(self.root),"NATIV_GENERATION_ROOT":str(self.root/"isolated"/"media")},clear=True):
+            self.assertEqual(memory_budget().root,self.root/"Library/Application Support/io.github.charafchnioune.nativ/memory-reservations")
+        job = dict(session="fixture",repo="local/test",rank=0,estimated_bytes=GIB,context_tokens=128)
+        (self.root/"job.json").write_text(json.dumps(job))
+        with self.budget.reserve("cluster:fixture",GIB) as lease, patch.dict(os.environ, {
+            "NATIV_SPLIT_CHILD":"1","NATIV_CLUSTER_DIR":str(self.root),"NATIV_CLUSTER_MEMORY_FD":str(lease.file.fileno())}):
+            self.assertTrue(self.budget.split_claim("local/test",128))
+            for model,context in [("local/other",10),("local/test",129)]:
+                with self.assertRaises(GenerationError):
+                    self.budget.split_claim(model,context)
+            with open(lease.file.name) as different:
+                os.environ["NATIV_CLUSTER_MEMORY_FD"]=str(different.fileno())
+                with self.assertRaises(GenerationError):
+                    self.budget.split_claim("local/test",10)
+
+    def test_model_estimate_uses_local_tensor_inventory_and_effective_context(self):
+        (self.root / "config.json").write_text(json.dumps(self.config))
+        (self.root / "model.safetensors").write_bytes(b"x" * 100)
+        one = checkpoint_estimate(self.root, "text_generation", context_tokens=10)
+        two = checkpoint_estimate(self.root, "text_generation", context_tokens=20)
+        self.assertEqual(one["weights_bytes"], 100)
+        self.assertEqual(one["kv_bytes"] * 2, two["kv_bytes"])
+        self.assertEqual(one["kv_bytes"], 2 * 2 * 16 * 4 * 64 * 10)
+        (self.root / "model.safetensors.index.json").write_text(json.dumps({"weight_map": {"a": "missing.safetensors"}}))
+        with self.assertRaises(GenerationError) as error:
+            checkpoint_estimate(self.root, "embedding")
+        self.assertEqual(error.exception.code, "memory_estimate_unknown")
+        with self.assertRaises(GenerationError):
+            model_estimate(1024, {}, context_tokens=12)
+
+    def test_video_budget_increases_with_frame_count_before_worker_dispatch(self):
+        (self.root / "model.safetensors").write_bytes(b"x" * 100)
+        payload = dict(profile={"modality": "video"}, prepared={"model_path": self.root},
+                       request=dict(width=1024,height=640,frame_count=17))
+        short = media_estimate({}, payload)
+        payload["request"]["frame_count"] = 97
+        longer = media_estimate({}, payload)
+        self.assertGreater(longer["workspace_bytes"], short["workspace_bytes"])
+        self.value["available_bytes"] = 16 * GIB
+        with self.assertRaises(GenerationError):
+            self.budget.reserve("video", longer["estimated_bytes"])
+
+    def test_pressure_guard_rechecks_actual_headroom_while_a_media_worker_runs(self):
+        now = [0]
+        guard = MemoryGuard(read=lambda: dict(self.value), clock=lambda: now[0], strict=True)
+        self.value["available_bytes"] = 15 * GIB
+        now[0] = 3
+        with self.assertRaises(GenerationError) as error:
+            guard.check()
+        self.assertEqual(error.exception.code, "insufficient_memory")
+
+    def test_audio_and_embedding_estimates_scale_with_actual_inputs(self):
+        pcm = SimpleNamespace(nbytes=2048)
+        task = SimpleNamespace(payload=SimpleNamespace(audio=pcm,request=SimpleNamespace(max_tokens=64)))
+        first = audio_workspace(task)
+        pcm.nbytes *= 4
+        self.assertGreater(audio_workspace(task),first)
+        model = SimpleNamespace(config=SimpleNamespace(hidden_size=1024))
+        processor = SimpleNamespace(model_max_length=128)
+        one = embedding_workspace(model,processor,["brief text"])
+        self.assertEqual(embedding_workspace(model,processor,["brief text"]*3),3*one)
+        self.assertGreater(embedding_workspace(model,processor,["x"*10000]),one)
+        self.assertEqual(embedding_workspace(model,processor,["x"*10000]),128*1024*16)
+
+    def test_auth_requires_known_launch_key_including_when_global_inference_is_open(self):
+        try:
+            import fastapi
+        except ImportError:
+            self.skipTest("Requires packaged FastAPI")
+        request = SimpleNamespace(headers={})
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(fastapi.HTTPException) as unavailable:
+                host._require_memory_key(request)
+            self.assertEqual(unavailable.exception.status_code, 503)
+            os.environ["NATIV_GENERATION_API_KEY"] = "launch"
+            with self.assertRaises(fastapi.HTTPException) as wrong:
+                host._require_memory_key(request)
+            self.assertEqual(wrong.exception.status_code, 401)
+            request.headers["authorization"] = "Bearer launch"
+            host._require_memory_key(request)
+
+
+class ModelLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.now = [0]
+        self.budget = MemoryBudget(root / "ledger", read=sensor)
+        self.policy = ModelMemory(self.budget, clock=lambda: self.now[0])
+        self.host = host.HostAdmission(ComputeAdmission(root / "compute"), models=self.policy)
+        def unload(group):
+            self.policy.release_group(group)
+            return True
+        self.policy.unload = unload
+
+    def add(self, group, touched=0):
+        lease = self.budget.reserve(group, GIB)
+        self.policy.models[group] = dict(lease=lease, identity=("model",), touched=touched,
+                                         estimate={"kv_bytes": 64, "weights_bytes": GIB})
+        self.addCleanup(lease.close)
+
+    def test_ttl_is_per_group_and_starts_after_actual_completion(self):
+        self.add("text_generation")
+        self.add("embedding")
+        started, release = threading.Event(), threading.Event()
+        def work():
+            with self.host.acquire(), self.policy.scope():
+                self.policy.pin("text_generation")
+                started.set()
+                release.wait(3)
+        thread = threading.Thread(target=work)
+        thread.start()
+        self.assertTrue(started.wait(3))
+        try:
+            self.now[0] = IDLE_TIMEOUT_SECONDS
+            self.assertTrue(host._unload_idle(self.host, due=True))
+            self.assertEqual(set(self.policy.models), {"text_generation"})
+        finally:
+            release.set()
+            thread.join(3)
+        self.assertFalse(host._unload_idle(self.host, due=True))
+        self.now[0] += IDLE_TIMEOUT_SECONDS - 1
+        self.assertFalse(host._unload_idle(self.host, due=True))
+        self.now[0] += 1
+        self.assertTrue(host._unload_idle(self.host, due=True))
+        self.assertFalse(self.policy.models)
+
+    def test_pressure_trims_idle_and_explicit_release_preserves_a_live_row(self):
+        self.add("text_generation")
+        self.add("embedding")
+        row = self.budget.reserve("text-request", GIB)
+        self.addCleanup(row.close)
+        owner = object()
+        self.policy.rows[1] = (owner,row)
+        self.assertTrue(host._unload_idle(self.host, due=True, pressure=True))
+        with patch("nativ_cluster.release_split_backend",return_value=True) as split:
+            self.assertTrue(host._unload_idle(self.host))
+            split.assert_called_once_with(idle_only=True)
+        self.assertIn("text_generation",self.policy.models)
+        with patch.object(host,"_synchronize"), patch("nativ_cluster.release_split_backend",return_value=False):
+            self.policy.reconcile_rows(owner,set())
+            self.assertTrue(host._unload_idle(self.host))
+
+    def test_status_and_empty_application_do_not_reset_the_idle_clock_or_poll_sensors(self):
+        self.add("embedding")
+        self.now[0] = 875
+        with patch.object(host,"_MANAGER",self.host),patch.object(host,"mlx_usage",return_value={}):
+            self.assertEqual(host.memory_status()["idle_seconds"],875)
+            self.assertEqual(self.policy.models["embedding"]["touched"],0)
+        self.policy.release_group("embedding")
+        stop = threading.Event()
+        self.budget.read = Mock(side_effect=RuntimeError("should sleep until a model loads"))
+        thread = threading.Thread(target=host._watch_idle,args=(self.host,stop))
+        thread.start()
+        try:
+            time.sleep(.025)
+            self.budget.read.assert_not_called()
+        finally:
+            stop.set()
+            self.policy.changed.set()
+            thread.join(2)
+        self.assertFalse(thread.is_alive())
+
+    def test_disconnected_executor_retains_model_pins_until_completion(self):
+        self.add("embedding")
+        async def run():
+            entered, finish = threading.Event(), threading.Event()
+            def worker():
+                self.policy.pin("embedding")
+                entered.set()
+                finish.wait(3)
+            async def app(*_):
+                await host.scoped_to_thread(self.host, worker)
+            wrapped = host.HostAdmissionMiddleware(app, self.host)
+            task = asyncio.create_task(wrapped({"type":"http","method":"POST","path":"/v1/embeddings"},None,None))
+            try:
+                await asyncio.to_thread(entered.wait,2)
+                task.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await task
+                self.assertFalse(host._unload_idle(self.host,due=True,pressure=True))
+            finally:
+                finish.set()
+                for _ in range(100):
+                    if self.host.idle():
+                        break
+                    await asyncio.sleep(.005)
+            self.assertTrue(host._unload_idle(self.host,due=True,pressure=True))
+        asyncio.run(run())
+
+    def test_active_stream_pressure_cooperatively_stops_at_next_eval_boundary(self):
+        sample = sensor()
+        self.budget.read = Mock(side_effect=lambda: dict(sample))
+        with guarded(self.policy.guard()):
+            check_loading_memory()
+            sample["pressure"] = "critical"
+            self.now[0] = 1
+            check_loading_memory()
+            self.assertEqual(self.budget.read.call_count,1)
+            self.now[0] = 2
+            with self.assertRaises(GenerationError) as failure:
+                check_loading_memory()
+            self.assertEqual(failure.exception.code,"system_memory_pressure")
+        # A detached or unrelated thread must not inherit the aborted request's guard.
+        check_loading_memory()
+
+    def test_queue_retries_after_other_row_can_finish_and_bounds_wait_time_and_length(self):
+        try:
+            import fastapi
+        except ImportError:
+            self.skipTest("Requires packaged FastAPI")
+        waiting = PendingRows(self.policy,clock=lambda:self.now[0])
+        error = GenerationError("insufficient_memory","Waiting for memory",status=409)
+        error.can_wait = True
+        requests = [SimpleNamespace(session=None,rqueue=queue.Queue()) for _ in range(9)]
+        for request in requests:
+            waiting.defer(request,None,error)
+        self.assertEqual(self.policy.waiting,8)
+        self.assertEqual(requests[8].rqueue.get(timeout=1).status_code,409)
+        self.assertEqual(waiting.take([],capacity=1),[])
+        self.now[0] = .25
+        released = waiting.take([],capacity=1)
+        self.assertIs(released[0][0],requests[0])
+        self.assertEqual(self.policy.waiting,7)
+        self.now[0] = 3
+        self.assertEqual(waiting.take([]),[])
+        self.assertEqual(self.policy.waiting,0)
+        self.assertEqual(requests[1].rqueue.get(timeout=1).status_code,409)

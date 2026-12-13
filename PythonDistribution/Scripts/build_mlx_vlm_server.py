@@ -32,6 +32,8 @@ PYTHON_DISTRIBUTION_ROOT = REPO_ROOT / "PythonDistribution"
 LAUNCHER_SOURCE = PYTHON_DISTRIBUTION_ROOT / "Launcher" / "mlx_vlm_server_launcher.c"
 OVERLAY_SERVER = PYTHON_DISTRIBUTION_ROOT / "Overlay" / "nativ_server.py"
 OVERLAY_CLUSTER = PYTHON_DISTRIBUTION_ROOT / "Overlay" / "nativ_cluster.py"
+OVERLAY_DISTRIBUTED = tuple(PYTHON_DISTRIBUTION_ROOT / "Overlay" / name for name in (
+    "nativ_cluster_plan.py", "nativ_cluster_transport.py", "nativ_cluster_assets.py", "nativ_peers.py", "nativ_routing.py"))
 OVERLAY_SPEECH = PYTHON_DISTRIBUTION_ROOT / "Overlay" / "nativ_speech_helper.py"
 OVERLAY_PACKAGES = tuple(PYTHON_DISTRIBUTION_ROOT / "Overlay" / name for name in (
     "nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad"))
@@ -321,6 +323,7 @@ def build_signature(
         "launcher_sha256": file_sha256(LAUNCHER_SOURCE),
         "overlay_server_sha256": file_sha256(OVERLAY_SERVER),
         "overlay_cluster_sha256": file_sha256(OVERLAY_CLUSTER),
+        "distributed_modules": {p.name: file_sha256(p) for p in OVERLAY_DISTRIBUTED},
         "overlay_speech_sha256": file_sha256(OVERLAY_SPEECH),
         "overlay_packages": {path.name: tree_fingerprint(path) for path in OVERLAY_PACKAGES},
         "runtime_resources": {path.name: tree_fingerprint(path) for path in RUNTIME_RESOURCES},
@@ -660,7 +663,7 @@ def replace_packaged_tree(source: Path, destination: Path) -> None:
 
 def install_overlay(output: Path) -> None:
     site = site_packages_dir(output)
-    for source in (OVERLAY_SERVER, OVERLAY_CLUSTER, OVERLAY_SPEECH):
+    for source in (OVERLAY_SERVER, OVERLAY_CLUSTER, OVERLAY_SPEECH, *OVERLAY_DISTRIBUTED):
         destination = site / source.name
         log(f"Installing runtime overlay {source.name}")
         shutil.copy2(source, destination)
@@ -744,7 +747,7 @@ def verify_distribution(output: Path, *, expect_mlx_vlm: bool) -> None:
                 "-c",
                 "import importlib.util; "
                 "raise SystemExit(0 if all(importlib.util.find_spec(name) for name in "
-                "('nativ_server','nativ_cluster','nativ_speech_helper','nativ_generation','nativ_music','nativ_video')) else 1)",
+                "('nativ_server','nativ_cluster','nativ_cluster_plan','nativ_cluster_transport','nativ_cluster_assets','nativ_peers','nativ_routing','nativ_speech_helper','nativ_generation','nativ_music','nativ_video')) else 1)",
             ]
         )
         env = os.environ.copy()

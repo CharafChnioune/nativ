@@ -17,5 +17,4 @@ class LocalVideoProvider(BaseVideoProvider):
         payload={'protocol':1,'type':'generate','provider':self.profile['provider'],
                  'request':job['request'],'profile':dict(job['profile']),'prepared':prepared,'output_dir':str(context.output_dir),
                  'job_id':job['job_id'],'attempt_id':job['attempt_id']}
-        context.begin_dispatch()
         return self.services.worker.run(self.profile['runtime'],payload,context)

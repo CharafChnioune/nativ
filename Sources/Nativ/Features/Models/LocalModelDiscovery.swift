@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import NativServerKit
 
@@ -34,6 +35,7 @@ enum LocalModelCapability: String, CaseIterable, Hashable, Sendable {
     case imageGeneration
     case imageEditing
     case speechToText
+    case translation
     case textToSpeech
     case embeddings
     case reranking
@@ -67,6 +69,8 @@ enum LocalModelCapability: String, CaseIterable, Hashable, Sendable {
             String(localized: "Reasoning")
         case .tools:
             String(localized: "Tool Calling")
+        case .translation:
+            String(localized: "Translate")
         case .drafter:
             String(localized: "Drafter")
         }
@@ -76,11 +80,13 @@ enum LocalModelCapability: String, CaseIterable, Hashable, Sendable {
 enum LocalModelSource: String, Equatable, Sendable {
     case huggingFaceCache
     case external
+    case peer
 
     var badgeLabel: String? {
         switch self {
         case .huggingFaceCache: nil
         case .external: String(localized: "External")
+        case .peer: String(localized: "Network peer")
         }
     }
 }
@@ -101,6 +107,13 @@ struct LocalModel: Identifiable, Equatable, Sendable {
     let drafterKind: String?
     let hiddenSize: Int?
     var source: LocalModelSource = .huggingFaceCache
+
+    static func peer(repoID: String, capabilities: Set<LocalModelCapability>) -> LocalModel {
+        LocalModel(repoID: repoID, snapshotURL: nil, modifiedAt: nil, sizeBytes: nil,
+                   parameterCount: nil, quantizationBits: nil, quantizationGroupSize: nil,
+                   contextSize: nil, provider: nil, capabilities: capabilities, drafterKind: nil,
+                   hiddenSize: nil, source: .peer)
+    }
 
     static func languagePickerModels(_ installed: [LocalModel], activeID: String?) -> [LocalModel] {
         var models = installed.filter(\.isEligibleForLanguageModelPicker)
@@ -125,6 +138,11 @@ struct LocalModel: Identifiable, Equatable, Sendable {
 
     static func displayTitle(for modelID: String) -> String {
         modelID.split(separator: "/").last.map(String.init) ?? modelID
+    }
+
+    func represents(_ modelID: String?) -> Bool {
+        guard let modelID else { return false }
+        return repoID == modelID || snapshotURL?.standardizedFileURL.path == modelID
     }
 
     var isDeletable: Bool {
@@ -1688,6 +1706,10 @@ enum LocalModelDiscovery {
             model: model, config: config, at: snapshotURL, fileManager: fileManager
         )
         var capabilities = Set<LocalModelCapability>()
+        if (config["model_type"] as? String)?.lowercased().contains("lfm") == true,
+           fileManager.fileExists(atPath: snapshotURL.appendingPathComponent("audio_tokenizer/config.json").path) {
+            capabilities.insert(.translation)
+        }
 
         let drafterConfiguration = DrafterModelConfiguration(config: config)
         if MLXDrafterModelResolver.shared.metadata(for: drafterConfiguration) != nil {
@@ -2045,9 +2067,10 @@ extension LocalModelDiscovery {
         in models: [LocalModel],
         selectedModelID: String?
     ) -> String {
-        guard let selectedModelID,
-              models.contains(where: { $0.repoID == selectedModelID && $0.capabilities.contains(.speechToText) })
-        else { return MeetingDiarizer.defaultTranscriptionModelID }
+        guard let selectedModelID, !selectedModelID.isEmpty else { return MeetingDiarizer.defaultTranscriptionModelID }
+        if let installed = models.first(where: { $0.repoID == selectedModelID }), !installed.capabilities.contains(.speechToText) {
+            return MeetingDiarizer.defaultTranscriptionModelID
+        }
         return selectedModelID
     }
 
@@ -2056,7 +2079,7 @@ extension LocalModelDiscovery {
     static func speechToTextModelID(searchPaths: LocalModelSearchPaths, selectedModelID: String?) async throws -> String {
         let models: [LocalModel]
         do {
-            models = try await scan(searchPaths: searchPaths)
+            models = try await LocalModelLibrary.availableModels(searchPaths: searchPaths)
         } catch LocalModelDiscoveryError.pathNotFound(_) {
             models = []
         }
@@ -2086,6 +2109,49 @@ final class LocalModelLibrary: ObservableObject {
     @Published private(set) var deletingModelIDs = Set<String>()
     @Published private(set) var error: String?
 
+    private static let peers = CurrentValueSubject<[LocalModel], Never>([])
+    private var peerSubscription: AnyCancellable?
+    private var diskModels: [LocalModel] = [] {
+        didSet { publishModels() }
+    }
+
+    init() {
+        peerSubscription = Self.peers.sink { [weak self] _ in self?.publishModels() }
+    }
+
+    static func setPeerModels(_ models: [LocalModel]) {
+        var unique: [String: Set<LocalModelCapability>] = [:]
+        for model in models where model.source == .peer && !model.repoID.isEmpty {
+            unique[model.repoID, default: []].formUnion(model.capabilities)
+        }
+        let next = unique.keys.sorted().map { LocalModel.peer(repoID: $0, capabilities: unique[$0] ?? []) }
+        guard next != peers.value else { return }
+        peers.send(next)
+        NotificationCenter.default.post(name: .localModelLibraryDidChange, object: nil)
+    }
+
+    static func hasPeerOffering(_ repoID: String) -> Bool {
+        peers.value.contains { $0.repoID == repoID }
+    }
+
+    static func includingPeers(_ local: [LocalModel]) -> [LocalModel] {
+        let localIDs = Set(local.map(\.repoID))
+        return local + peers.value.filter { !localIDs.contains($0.repoID) }
+    }
+
+    static func availableModels(searchPaths: LocalModelSearchPaths) async throws -> [LocalModel] {
+        do {
+            return includingPeers(try await LocalModelDiscovery.scan(searchPaths: searchPaths))
+        } catch LocalModelDiscoveryError.pathNotFound where !peers.value.isEmpty {
+            return peers.value
+        }
+    }
+
+    private func publishModels() {
+        let combined = Self.includingPeers(diskModels)
+        if models != combined { models = combined }
+    }
+
     private var scanTask: Task<Void, Never>?
 
     deinit {
@@ -2106,7 +2172,7 @@ final class LocalModelLibrary: ObservableObject {
                 guard !Task.isCancelled else {
                     return
                 }
-                self?.models = models
+                self?.diskModels = models
                 self?.incompleteDownloads = incompleteDownloads
                 self?.error = nil
             } catch is CancellationError {
@@ -2115,7 +2181,7 @@ final class LocalModelLibrary: ObservableObject {
                 guard !Task.isCancelled else {
                     return
                 }
-                self?.models = []
+                self?.diskModels = []
                 self?.incompleteDownloads = []
                 self?.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
@@ -2150,7 +2216,7 @@ final class LocalModelLibrary: ObservableObject {
                     path: path,
                     volumeIdentifier: volumeIdentifier
                 )
-                self?.models.removeAll { $0.repoID == repoID }
+                self?.diskModels.removeAll { $0.repoID == repoID }
                 self?.incompleteDownloads.removeAll { $0.repoID == repoID }
                 self?.deletingModelIDs.remove(repoID)
                 onCompletion()

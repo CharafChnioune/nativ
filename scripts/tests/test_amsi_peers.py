@@ -1,0 +1,204 @@
+"""Use two independent gateway instances. No live device, model download or Keychain required."""
+import asyncio
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch, Mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "PythonDistribution/Overlay"))
+import httpx
+import nativ_cluster
+import nativ_peers as net
+import nativ_routing as routing
+from nativ_generation import peer_media
+from nativ_generation.contracts import GenerationError
+from nativ_cluster_plan import ClusterError
+sys.path.pop(0)
+
+
+def record(name, addr):
+    return dict(id=name, name=name, ips=[addr], online=True)
+
+
+class PeerTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = self.temp.name
+        self.calls = []
+        self.network = net.Network(self.echo, "control")
+        self.network.nodes = {"b": record("b", "100.64.10.2")}
+        self.network.me = record("a", "100.64.10.1")
+        self.network.enabled = True
+        self.network.listeners = {"100.64.10.1": True}
+        self.network.private = {"b": object()}
+        self.network.models = {"local/test": {"id": "local/test", "capabilities": ["text"], "path": self.path}}
+        self.network.connected = {"b": dict(key="pair", url="http://100.64.10.2:32490", catalog={
+            "memory": {"capacity_bytes": 4 * 1024**3}, "models": [{"id": "remote/test", "bytes": 512}], "media": ["music-id"]})}
+        for change in (patch.object(net, "_network", self.network),
+                       patch.dict(os.environ, {"MLX_VLM_SERVER_API_KEY": "server-only"}),
+                       patch.object(net, "memory", return_value={"capacity_bytes": 8 * 1024**3})):
+            change.start()
+            self.addCleanup(change.stop)
+
+    async def echo(self, scope, receive, send):
+        from starlette.requests import Request
+        from starlette.responses import JSONResponse
+        req = Request(scope, receive)
+        self.calls.append(scope)
+        await JSONResponse(await req.json())(scope, receive, send)
+
+    def client(self, app, addr="100.64.10.2", token="pair"):
+        return httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=(addr, 123)),
+                                 base_url="http://test", headers={"authorization": "Bearer " + token})
+
+    def test_discovery_uses_same_tailnet_owner_and_exact_tailscale_ranges(self):
+        me = dict(ID="a", UserID=5, TailscaleIPs=["100.64.10.1"], OS="macOS")
+        other = dict(me, ID="b", TailscaleIPs=["192.168.0.4", "100.127.0.1", "fd7a:115c:a1e0::3"])
+        _, nodes = net.devices(dict(Self=me, BackendState="Running", Peer={
+            1: other, 2: dict(other, ID="c", UserID=6), 3: dict(other, ID="d", OS="linux"),
+            4: dict(other, ID="e", Expired=True)}))
+        self.assertEqual(list(nodes), ["b"])
+        self.assertEqual(nodes["b"]["ips"], ["100.127.0.1", "fd7a:115c:a1e0::3"])
+        self.assertEqual(net.url(nodes["b"]["ips"][1]), "http://[fd7a:115c:a1e0::3]:32490")
+        for addr in ["127.0.0.1", "0.0.0.0", "100.128.1.1", "fe80::1", "example.com"]:
+            with self.assertRaises(ValueError):
+                net.url(addr)
+
+    async def test_only_local_session_can_configure(self):
+        router = routing.Router(self.echo, self.network)
+        for ip, token, status in [("100.64.10.2", "control", 403), ("127.0.0.1", "", 403), ("::1", "control", 200)]:
+            async with self.client(router, ip) as c:
+                result = await c.get("/v1/amsi/network", headers={"x-amsi-control": token})
+                self.assertEqual(result.status_code, status)
+                self.assertNotIn(self.path, result.text)
+                self.assertNotIn('"key"', result.text)
+
+    @unittest.skipUnless(importlib.util.find_spec("cryptography"), "requires bundled MLX Python")
+    async def test_mutual_key_exchange_and_revocation(self):
+        from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+        from fastapi import FastAPI
+        a, b = self.network, net.Network(FastAPI(), "second")
+        a.app = FastAPI()
+        b.enabled = True
+        b.nodes = {"a": a.me}
+        b.me = a.nodes["b"]
+        b.listeners = {"100.64.10.2": True}
+        a.private = {"b": X25519PrivateKey.generate()}
+        b.private = {"a": X25519PrivateKey.generate()}
+        a.connected = {}
+        async with self.client(b.gateway, "100.64.10.1") as ca, self.client(a.gateway) as cb:
+            await asyncio.gather(a.handshake(ca, "b"), b.handshake(cb, "a"))
+            token = a.connected["b"]["key"]
+            self.assertEqual(token, b.connected["a"]["key"])
+            self.assertNotEqual(token, "server-only")
+            headers = dict(authorization="Bearer " + token)
+            self.assertEqual((await cb.get("/v1/amsi/catalog", headers=headers)).status_code, 200)
+            a.revoke("b")
+            self.assertEqual((await cb.get("/v1/amsi/catalog", headers=headers)).status_code, 403)
+
+    async def test_incoming_is_bound_to_source_and_installed_model(self):
+        body = {"model": "local/test", "messages": [{"role": "user", "content": "hi"}]}
+        for ip, token in [("100.64.10.2", "wrong"), ("100.64.10.3", "pair"), ("192.168.1.2", "pair")]:
+            async with self.client(self.network.gateway, ip, token) as c:
+                self.assertEqual((await c.post("/v1/chat/completions", json=body)).status_code, 403)
+        async with self.client(self.network.gateway) as c:
+            for path in ["/v1/cluster/start", "/v1/amsi/configure", "/v1/amsi/unload-idle", "/v1/music/configuration", "/unload"]:
+                self.assertEqual((await c.post(path, json=body)).status_code, 403)
+            for unsafe in [dict(body, model="/tmp/other"), dict(body, adapter_path="/tmp/adapter"),
+                           dict(body, input=[{"image_url": {"url": "file:///Users/other"}}])]:
+                self.assertGreaterEqual((await c.post("/v1/chat/completions", json=unsafe)).status_code, 400)
+            result = await c.post("/v1/chat/completions", json=body)
+            self.assertEqual(result.json()["model"], "local/test")
+            self.assertNotIn(self.path, result.text)
+            self.assertEqual(len(self.calls), 1)
+            self.assertEqual(self.calls[0]["amsi_peer"], "b")
+            self.assertEqual(dict(self.calls[0]["headers"])[b"authorization"], b"Bearer server-only")
+
+    async def test_binary_speech_response_is_preserved(self):
+        from starlette.responses import Response
+        samples = b"RIFF\x00\xff" + self.path.encode()
+        self.network.app = Response(samples, media_type="audio/wav")
+        async with self.client(self.network.gateway) as c:
+            response = await c.post("/v1/audio/speech", json={"model": "local/test", "input": "hi"})
+            self.assertEqual(response.content, samples)
+
+    def test_auto_and_explicit_routing(self):
+        for path in routing.INFERENCE:
+            self.assertEqual(routing.choose(self.network, "local/test", path, 128)["mode"], "local")
+            self.assertEqual(routing.choose(self.network, "remote/test", path, 128)["device"], "b")
+        self.network.target = "b"
+        with self.assertRaises(ClusterError):
+            routing.choose(self.network, "local/test", "/v1/embeddings", 512)
+        self.network.target = "local"
+        self.assertEqual(routing.choose(self.network, "local/test", "/v1/embeddings", 128)["mode"], "local")
+
+    def test_multipart_rewrites_only_model_field(self):
+        raw = b'--b\r\nContent-Disposition: form-data; name="model"\r\n\r\nlocal/test\r\n--b\r\nfile: local/test\r\n--b--\r\n'
+        request = routing.Invocation(raw, "multipart/form-data; boundary=b")
+        self.assertEqual(request.model, "local/test")
+        self.assertEqual(request.with_model("remote/test"), raw.replace(b"local/test", b"remote/test", 1))
+
+    async def test_proxy_forwards_only_pair_bearer_preserving_stream(self):
+        from starlette.responses import StreamingResponse
+        async def stream(scope, receive, send):
+            h = dict(scope["headers"])
+            self.assertEqual(h[b"authorization"], b"Bearer pair")
+            self.assertNotIn(b"x-amsi-control", h)
+            async def parts():
+                yield b"data: hello\n\n"
+                yield b"data: [DONE]\n\n"
+            await StreamingResponse(parts(), media_type="text/event-stream")(scope, receive, send)
+        router = routing.Router(self.echo, self.network)
+        async with self.client(router, "127.0.0.1", "server-only") as c:
+            original = httpx.AsyncClient
+            with patch.object(routing.Invocation, "context", return_value=4096), patch.object(httpx, "AsyncClient",
+                    side_effect=lambda **opts: original(transport=httpx.ASGITransport(app=stream), **opts)):
+                r = await c.post("/v1/chat/completions", json={"model": "remote/test", "stream": True},
+                                 headers={"x-amsi-control": "control"})
+                self.assertEqual(r.content, b"data: hello\n\ndata: [DONE]\n\n")
+                self.assertEqual(r.headers["x-amsi-route"], "peer")
+        self.assertFalse(self.calls)
+
+    async def test_disconnect_cancels_the_forwarded_task(self):
+        from starlette.requests import Request
+        stopped = asyncio.Event()
+        async def block():
+            try:
+                await asyncio.Event().wait()
+            finally:
+                stopped.set()
+        async def read():
+            return {"type": "http.disconnect"}
+        await routing.until_disconnect(Request({"type": "http"}, read), asyncio.create_task(block()))
+        self.assertTrue(stopped.is_set())
+
+    def test_paired_media_only_uses_qualified_local_profiles(self):
+        p = {"id": "music-id", "deployment": "local"}
+        self.assertIsNone(peer_media.select(p, True))
+        self.assertEqual(peer_media.select(p, False), "b")
+        self.assertIsNone(peer_media.select(dict(p, deployment="cloud"), False))
+        self.network.target = "b"
+        with self.assertRaises(GenerationError):
+            peer_media.select(dict(p, id="absent"), True)
+
+    def test_paired_media_stream_digest_and_cancel(self):
+        audio = b"audio-candidate"
+        context = Mock(output_dir=Path(self.path))
+        def stream():
+            for value in ({"stage": "generating"}, {"suffix": ".wav", "parameters": {},
+                                                    "sha256": hashlib.sha256(audio).hexdigest()}):
+                yield json.dumps(value).encode() + b"\n"
+            yield audio
+        worker = peer_media.PairedWorker("b")
+        pair = self.network.connected["b"]
+        result = worker.receive(stream(), context, "music", pair)
+        self.assertEqual(result.path.read_bytes(), audio)
+        self.network.revoke("b")
+        with self.assertRaises(GenerationError):
+            worker.receive(stream(), context, "music", pair)

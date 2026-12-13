@@ -52,6 +52,23 @@ final class LFM3WireProtocolTests: XCTestCase {
     XCTAssertEqual(try guardrail.append("not four."), "not four.")
     XCTAssertEqual(try guardrail.finish(), "Three seats, not four.")
   }
+  func testRoutedSpeechAndRealtimeUseOneAuthenticatedLoopbackOriginAndSelectedModel() throws {
+    let endpoint = try LFMRuntimeEndpoint(appServer: URL(string: "http://127.0.0.1:8082")!, bearerToken: "test",
+                                          model: "owner/omni", precision: "4bit")
+    let socket = try endpoint.request(path: "/v1/realtime", websocket: true)
+    XCTAssertEqual(socket.url?.absoluteString, "ws://127.0.0.1:8082/v1/amsi/translate/realtime")
+    let speech = try endpoint.request(path: "/tts")
+    XCTAssertEqual(speech.url?.absoluteString, "http://127.0.0.1:8082/v1/amsi/translate/tts")
+    for request in [socket, speech] {
+      XCTAssertEqual(request.value(forHTTPHeaderField: "X-Amsi-Model"), "owner/omni")
+      XCTAssertEqual(request.value(forHTTPHeaderField: "X-Amsi-Precision"), "4bit")
+      XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test")
+    }
+    XCTAssertThrowsError(try endpoint.request(path: "/health"))
+    XCTAssertThrowsError(try LFMRuntimeEndpoint(appServer: URL(string: "http://example.org:8082")!, bearerToken: "test",
+                                                model: "owner/omni", precision: "4bit"))
+  }
+
   func testEndpointRefusesNonLoopbackAndCredentialInURL() throws {
     XCTAssertThrowsError(
       try LFMRuntimeEndpoint(baseURL: URL(string: "https://example.com")!, bearerToken: "secret"))

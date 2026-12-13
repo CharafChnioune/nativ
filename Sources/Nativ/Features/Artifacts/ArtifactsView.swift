@@ -242,12 +242,14 @@ struct ArtifactsView: View {
                     Text("Runs on-device — results are fastest when your Mac isn’t busy generating.")
                         .legacyTextStyle(.metadata)
                         .foregroundStyle(.tertiary)
-                    Divider()
-                    Button("Remove Model", role: .destructive) {
-                        isConfirmingSemanticModelRemoval = true
+                    if config.canRemove {
+                        Divider()
+                        Button("Remove Model", role: .destructive) {
+                            isConfirmingSemanticModelRemoval = true
+                        }
+                        .controlSize(.small)
+                        .help("Deletes the model and turns Smart Search off")
                     }
-                    .controlSize(.small)
-                    .help("Deletes the model and turns Smart Search off")
                 } else if config.isDownloading {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.small)
@@ -303,12 +305,11 @@ struct ArtifactsView: View {
         }
     }
 
-    private func warmSemanticIndex() {
+    private func syncSearchSources() {
         guard smartSearchEnabled, let config = semanticSearch, config.isModelInstalled else {
             return
         }
         Task {
-            await Task.detached { config.prepareModel() }.value
             await searchIndex.index(artifacts: store.artifacts, fileURL: store.fileURL(for:))
         }
     }
@@ -480,7 +481,7 @@ struct ArtifactsView: View {
         .onKeyPress(action: handleKey)
         .task {
             store.rescan()
-            warmSemanticIndex()
+            syncSearchSources()
         }
         .task(id: ArtifactFileSearch.Request(query: search, revision: fileIndex.revision)) {
             await fileSearch.update(search, using: fileIndex.worker)
@@ -489,11 +490,11 @@ struct ArtifactsView: View {
             scheduleSemanticSearch()
         }
         .onChange(of: smartSearchActive) { _, _ in
-            warmSemanticIndex()
+            syncSearchSources()
             scheduleSemanticSearch()
         }
         .onChange(of: store.artifacts.count) { _, _ in
-            warmSemanticIndex()
+            syncSearchSources()
         }
         .onChange(of: searchIndex.indexedCount) { _, _ in
             scheduleSemanticSearch()
