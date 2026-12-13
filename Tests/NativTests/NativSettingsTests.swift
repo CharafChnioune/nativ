@@ -1343,10 +1343,10 @@ extension Array where Element == String {
 
 final class ServerPortProbeTests: XCTestCase {
     func testReservationsAdvancePastOccupiedPortsAndReleaseOnlyTheirOwnSockets() throws {
-        let owner = try makeLoopbackListener()
+        let owner = try makeListener()
         defer { close(owner.descriptor) }
         var held: [ReservedServerPort] = []
-        defer { held.forEach { try? $0.socket.close() } }
+        defer { held.forEach { $0.close() } }
         // Other listeners may already own some of the nearby ports on the test Mac.
         for _ in 0..<10 {
             do { held.append(try ServerPortProbe.reserve(host: "127.0.0.1", preferredPort: owner.port)) }
@@ -1358,18 +1358,37 @@ final class ServerPortProbeTests: XCTestCase {
             XCTAssertEqual($0 as? ServerEndpointAvailability, .addressInUse)
         }
         let released = try XCTUnwrap(held.popLast())
-        try released.socket.close()
+        released.close()
         let again = try ServerPortProbe.reserve(host: "127.0.0.1", preferredPort: released.port)
-        defer { try? again.socket.close() }
+        defer { again.close() }
         XCTAssertEqual(again.port, released.port)
         XCTAssertEqual(ServerPortProbe.availability(host: "127.0.0.1", port: owner.port), .addressInUse)
     }
 
+    func testWildcardAndLoopbackListenersConflictInBothOrders() throws {
+        for (wildcard, loopback) in [("0.0.0.0", "127.0.0.1"), ("::", "::1")] {
+            for (foreign, requested) in [(wildcard, loopback), (loopback, wildcard)] {
+                let other = try makeListener(host: foreign)
+                defer { close(other.descriptor) }
+                XCTAssertEqual(ServerPortProbe.availability(host: requested, port: other.port), .addressInUse)
+                let selected = try ServerPortProbe.reserve(host: requested, preferredPort: other.port)
+                defer { selected.close() }
+                XCTAssertNotEqual(selected.port, other.port)
+                // A wildcard session also owns the precise address every in-app client uses.
+                XCTAssertThrowsError(try makeListener(host: loopback, port: selected.port)) { error in
+                    guard case SocketTestError.operation(_, EADDRINUSE) = error else {
+                        return XCTFail("Expected EADDRINUSE, got \(error)")
+                    }
+                }
+            }
+        }
+    }
+
     func testUpperLimitAndInvalidAddresses() throws {
         let endpoint = try ServerPortProbe.reserve(host: "::1", preferredPort: 65_535)
-        defer { try? endpoint.socket.close() }
+        defer { endpoint.close() }
         let next = try ServerPortProbe.reserve(host: "::1", preferredPort: 65_535)
-        defer { try? next.socket.close() }
+        defer { next.close() }
         XCTAssertTrue((65_525..<endpoint.port).contains(next.port))
         for (host, port) in [("127.0.0.1", 0), ("::1", 65_536), ("[invalid", 8181)] {
             XCTAssertThrowsError(try ServerPortProbe.reserve(host: host, preferredPort: port)) {
@@ -1379,7 +1398,7 @@ final class ServerPortProbeTests: XCTestCase {
     }
 
     func testProbeDetectsActiveListener() throws {
-        let listener = try makeLoopbackListener()
+        let listener = try makeListener()
         defer { close(listener.descriptor) }
 
         XCTAssertEqual(
@@ -1389,7 +1408,7 @@ final class ServerPortProbeTests: XCTestCase {
     }
 
     func testProbeAllowsImmediateReuseAfterServerClosesConnection() throws {
-        let listener = try makeLoopbackListener()
+        let listener = try makeListener()
         let client = try connectToLoopback(port: listener.port)
         let accepted = accept(listener.descriptor, nil, nil)
         guard accepted >= 0 else {
@@ -1408,67 +1427,38 @@ final class ServerPortProbeTests: XCTestCase {
             ServerPortProbe.availability(host: "127.0.0.1", port: listener.port),
             .available
         )
+        XCTAssertEqual(ServerPortProbe.availability(host: "0.0.0.0", port: listener.port), .available)
     }
 
-    private func makeLoopbackListener() throws -> (descriptor: Int32, port: Int) {
-        let descriptor = socket(AF_INET, SOCK_STREAM, 0)
-        guard descriptor >= 0 else {
-            throw SocketTestError.operation("socket", errno)
+    private func makeListener(host: String = "127.0.0.1", port: Int = 0) throws -> (descriptor: Int32, port: Int) {
+        var hints = addrinfo()
+        hints.ai_family = host.contains(":") ? AF_INET6 : AF_INET
+        hints.ai_socktype = SOCK_STREAM
+        hints.ai_flags = AI_NUMERICHOST | AI_NUMERICSERV
+        var info: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(host, String(port), &hints, &info) == 0, let info else {
+            throw SocketTestError.operation("getaddrinfo", errno)
         }
-
-        var reuseAddress: Int32 = 1
-        guard
-            setsockopt(
-                descriptor,
-                SOL_SOCKET,
-                SO_REUSEADDR,
-                &reuseAddress,
-                socklen_t(MemoryLayout.size(ofValue: reuseAddress))
-            ) == 0
-        else {
-            let error = errno
-            close(descriptor)
-            throw SocketTestError.operation("setsockopt", error)
-        }
-
-        var address = sockaddr_in()
-        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        address.sin_family = sa_family_t(AF_INET)
-        address.sin_port = 0
-        address.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
-
-        let bindResult = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                Darwin.bind(
-                    descriptor,
-                    $0,
-                    socklen_t(MemoryLayout<sockaddr_in>.size)
-                )
-            }
-        }
-        guard bindResult == 0, listen(descriptor, 1) == 0 else {
+        defer { freeaddrinfo(info) }
+        let address = info.pointee
+        let descriptor = socket(address.ai_family, SOCK_STREAM, IPPROTO_TCP)
+        guard descriptor >= 0 else { throw SocketTestError.operation("socket", errno) }
+        var reuse: Int32 = 1
+        guard setsockopt(descriptor, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout<Int32>.size)) == 0,
+              Darwin.bind(descriptor, address.ai_addr, address.ai_addrlen) == 0, listen(descriptor, 1) == 0 else {
             let error = errno
             close(descriptor)
             throw SocketTestError.operation("bind/listen", error)
         }
-
-        var boundAddress = sockaddr_in()
-        var boundAddressLength = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let nameResult = withUnsafeMutablePointer(to: &boundAddress) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                getsockname(descriptor, $0, &boundAddressLength)
-            }
-        }
-        guard nameResult == 0 else {
-            let error = errno
+        var length = address.ai_addrlen
+        var service = [CChar](repeating: 0, count: Int(NI_MAXSERV))
+        guard getsockname(descriptor, address.ai_addr, &length) == 0,
+              getnameinfo(address.ai_addr, length, nil, 0, &service, socklen_t(service.count), NI_NUMERICSERV) == 0,
+              let boundPort = Int(String(decoding: service.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)) else {
             close(descriptor)
-            throw SocketTestError.operation("getsockname", error)
+            throw SocketTestError.operation("getsockname", errno)
         }
-
-        return (
-            descriptor,
-            Int(UInt16(bigEndian: boundAddress.sin_port))
-        )
+        return (descriptor, boundPort)
     }
 
     private func connectToLoopback(port: Int) throws -> Int32 {

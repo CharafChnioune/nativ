@@ -692,7 +692,7 @@ public final class NativProcessController: @unchecked Sendable {
     public func start(
         arguments: [String] = [],
         environment: [String: String] = [:],
-        listeningSocket: FileHandle? = nil
+        listenerHandoff: FileHandle? = nil
     ) throws -> Process {
         try lock.withLock {
             if process?.isRunning == true {
@@ -700,8 +700,8 @@ public final class NativProcessController: @unchecked Sendable {
             }
 
             let process = try Nativ.makeProcess(arguments: arguments, environment: environment)
-            process.environment?["NATIV_INHERITED_SERVER_SOCKET"] = listeningSocket == nil ? nil : "1"
-            if let listeningSocket { process.standardInput = listeningSocket }
+            process.environment?["NATIV_INHERITED_SERVER_SOCKET"] = listenerHandoff == nil ? nil : "1"
+            if let listenerHandoff { process.standardInput = listenerHandoff }
             let outputPipe = Pipe()
             let errorPipe = Pipe()
             process.standardOutput = outputPipe
