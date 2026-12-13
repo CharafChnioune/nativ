@@ -57,6 +57,17 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
         return httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=(addr, 123)),
                                  base_url="http://test", headers={"authorization": "Bearer " + token})
 
+    def test_discovery_forces_tailscale_cli_when_only_the_gui_is_installed(self):
+        executable = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+        def status(args, **options):
+            self.assertEqual(args, [executable, "status", "--json"])
+            self.assertEqual(options["env"].get("TAILSCALE_BE_CLI"), "1")
+            return json.dumps({"BackendState": "Running", "Self": {"ID": "mac", "UserID": 1}}).encode()
+
+        with patch.object(net.os, "access", side_effect=lambda path, mode: path == executable), \
+                patch.object(net.subprocess, "check_output", side_effect=status):
+            self.assertEqual(net.discover()[0]["id"], "mac")
+
     def test_discovery_uses_same_tailnet_owner_and_exact_tailscale_ranges(self):
         me = dict(ID="a", UserID=5, TailscaleIPs=["100.64.10.1"], OS="macOS")
         other = dict(me, ID="b", TailscaleIPs=["192.168.0.4", "100.127.0.1", "fd7a:115c:a1e0::3"])
