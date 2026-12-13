@@ -4,6 +4,14 @@ import XCTest
 
 @MainActor
 final class SoftwareUpdaterTests: XCTestCase {
+    func testLocalBuildProvidesXcodeGenWithTheCurrentAccountOutsideAShell() {
+        let environment = LocalForkUpdater.helperEnvironment
+        XCTAssertEqual(environment["USER"], NSUserName())
+        XCTAssertEqual(environment["LOGNAME"], NSUserName())
+        XCTAssertEqual(environment["HOME"], NSHomeDirectory())
+        XCTAssertNil(environment["GITHUB_TOKEN"])
+    }
+
     func testLocalUpdatesRequireForkIdentityAndExplicitMode() {
         let revision = String(repeating: "a", count: 40)
         var info: [String: Any] = ["NativForkRevision": revision, "NativLocalUpdates": true,
