@@ -195,9 +195,11 @@ class FitTests(unittest.TestCase):
         node=SimpleNamespace(lock=threading.Lock(),rank=None)
         request={k:record("org/a")[k] for k in ("repo","revision","files")}
         with patch.object(fit,"capacity_snapshot",return_value=snapshot()), \
+                patch.object(fit.cluster,"versions",return_value={"protocol":1,"mlx":"test","mlx-vlm":"test"}), \
                 patch.object(fit.assets,"cached_file",side_effect=lambda r,n:n=="config.json"):
             result=fit.peer_inventory({"models":[request]},node)
             self.assertEqual(result["present"],{"org/a":["config.json"]})
+            self.assertEqual(result["versions"]["mlx"],"test")
             request["files"]["../config.json"]=fileinfo(160)
             with self.assertRaises(fit.ClusterError):
                 fit.peer_inventory({"models":[request]},node)
