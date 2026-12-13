@@ -193,7 +193,7 @@ def validate_bundle_resources(app, *, verify_imports=False):
                 raise ValueError("Managed codec build provenance is missing")
         # Check source files omitted by the package-tree verifier as well.
         for name in ("nativ_server.py", "nativ_cluster.py", "nativ_speech_helper.py",
-                     "nativ_cluster_plan.py", "nativ_cluster_transport.py", "nativ_cluster_assets.py", "nativ_peers.py", "nativ_routing.py"):
+                     *(item.name for item in builder.OVERLAY_DISTRIBUTED)):
             if digest(inside(site / name)) != digest(source / "Overlay" / name):
                 raise ValueError("Packaged server overlay differs from validated source")
     except (SystemExit, OSError, KeyError, TypeError, ValueError) as error:

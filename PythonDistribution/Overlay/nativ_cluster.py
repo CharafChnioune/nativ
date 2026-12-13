@@ -401,12 +401,20 @@ def plan_model(model_path, nodes=None, *, context_tokens=4096, force_split=False
             meta = hub
     if not assets.valid_identifiers(repo, meta["revision"]) or not assets.complete(meta):
         raise ClusterError("cluster_invalid_checkpoint", "Cannot verify the pinned checkpoint layout.")
-    per, shared = layer_bytes(meta["sizes"])
     known = {None: set(local.get("present", [])) if local else set()}
     known.update({c["node"]: set(i.get("present", [])) if i and i["revision"] == meta["revision"] else set() for c, i in replies})
-    available = set().union(*known.values())
     disks = {c["node"]: c.get("disk") for c in candidates}
     disks[None] = assets.free_disk()
+    result = placement(meta, candidates, known, disks, model_estimate, context_tokens, force_split)
+    return _remember(result, meta, sources) if result["mode"] == "split" else result
+
+
+def placement(meta, candidates, known, disks, model_estimate, context_tokens, force_split):
+    """Compute ranks and required transfers without registering a runnable plan."""
+    repo = meta["repo"]
+    compact = meta.get("layout")
+    per, shared = (compact["layers"], compact["shared"]) if compact else layer_bytes(meta["sizes"])
+    available = set().union(*known.values())
     disk_error = None
     while candidates:
         result = decide(repo, meta["revision"], meta["config"], per, shared, candidates, model_estimate, context_tokens, force_split)
@@ -417,7 +425,12 @@ def plan_model(model_path, nodes=None, *, context_tokens=4096, force_split=False
         required, excluded = set(), []
         host_disk_error = None
         for rank in result["ranks"]:
-            names = shard_files(meta["weight_map"], rank["start_layer"], rank["end_layer"])
+            if compact:
+                names = set(compact["shared_files"])
+                for layer in range(rank["start_layer"], rank["end_layer"]):
+                    names.update(compact["layer_files"][layer])
+            else:
+                names = shard_files(meta["weight_map"], rank["start_layer"], rank["end_layer"])
             names.update(n for n in meta["files"] if n in assets.SIDECARS)
             required.update(names)
             dest = rank["node"]
@@ -436,7 +449,7 @@ def plan_model(model_path, nodes=None, *, context_tokens=4096, force_split=False
             continue
         result["download_bytes"] = sum(meta["files"][n]["size"] for n in required - available)
         result["peer_transfer_bytes"] = sum(r["transfer_bytes"] for r in result["ranks"])
-        return _remember(result, meta, sources)
+        return result
     if result["mode"] in ("local", "peer"):
         destination = next(c for c in candidates if c.get("node") == result.get("endpoint"))
         result["cached"] = destination.get("cached", False)
@@ -1069,6 +1082,15 @@ def install(base, base_generation):
         summary = {k: memory.get(k) for k in ("physical_bytes", "budget_bytes", "available_bytes", "reserved_bytes",
                                                "headroom_bytes", "capacity_bytes", "pressure")}
         return dict(state, capacity_bytes=summary["capacity_bytes"] or 0, disk_free_bytes=assets.free_disk(), memory=summary, versions=versions())
+
+    @base.app.post("/v1/cluster/discover-files", include_in_schema=False)
+    async def discover_files(request: Request):
+        authorized(request)
+        from nativ_discover_fit import remote_inventory
+        try:
+            return await remote_inventory(request, node)
+        except ClusterError as error:
+            http(error)
 
     @base.app.get("/v1/cluster/artifacts", include_in_schema=False)
     async def inventory(request: Request, repo: str, revision: str | None = None):

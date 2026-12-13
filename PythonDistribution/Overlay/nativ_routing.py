@@ -385,7 +385,7 @@ class Router:
         request = Request(scope, receive)
         network = self.network
         if (path, method) in {("/v1/amsi/network", "GET"), ("/v1/amsi/configure", "POST"),
-                              ("/v1/amsi/preview", "POST")}:
+                              ("/v1/amsi/preview", "POST"), ("/v1/amsi/discover-fit", "POST")}:
             try:
                 response = await network.control(request)
             except (ClusterError, GenerationError, ValueError) as error:

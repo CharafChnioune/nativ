@@ -16,6 +16,8 @@ struct HuggingFaceModelSupportConfiguration: Decodable, Equatable, Sendable {
     let hasAudioConfig: Bool
     let hasDFlashConfig: Bool
     let usesCustomCode: Bool
+    let quantizationBits: Double?
+    let quantizationMethod: String?
     /// The chat template can emit tool calls, the same marker `LocalModelDiscovery` looks for once a model is
     /// installed. The Hub's model summary carries the template as `chat_template_jinja` or in `tokenizer_config`.
     let templateSupportsTools: Bool
@@ -31,8 +33,14 @@ struct HuggingFaceModelSupportConfiguration: Decodable, Equatable, Sendable {
         case autoMap = "auto_map"
         case chatTemplate = "chat_template_jinja"
         case tokenizerConfig = "tokenizer_config"
+        case quantizationConfig = "quantization_config"
+        case quantization
     }
     private enum TokenizerKeys: String, CodingKey { case chatTemplate = "chat_template" }
+    private struct Quantization: Decodable {
+        var bits: Double?
+        var quant_method: String?
+    }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -61,6 +69,10 @@ struct HuggingFaceModelSupportConfiguration: Decodable, Equatable, Sendable {
         let modelFile = try? container.decode(String.self, forKey: .modelFile)
         let hasAutoMap = try container.hasNonNullValue(forKey: .autoMap)
         usesCustomCode = modelFile?.isEmpty == false || hasAutoMap
+        let quantizationConfig = try? container.decode(Quantization.self, forKey: .quantizationConfig)
+        let quantization = try? container.decode(Quantization.self, forKey: .quantization)
+        quantizationBits = quantizationConfig?.bits ?? quantization?.bits
+        quantizationMethod = quantizationConfig?.quant_method ?? quantization?.quant_method
         let template = (try? container.decode(String.self, forKey: .chatTemplate)) ?? ""
         let tokenizerTemplate = (try? container.nestedContainer(keyedBy: TokenizerKeys.self, forKey: .tokenizerConfig))
             .flatMap { try? $0.decode(String.self, forKey: .chatTemplate) } ?? ""

@@ -161,6 +161,7 @@ struct ModelsView: View {
     @State private var recentlyCompletedModelIDs = Set<String>()
     @State private var modelCacheErrorMessage = ""
     @State private var showsModelCacheError = false
+    @State private var splitChoice: DiscoverSplitChoice?
 
     init(
         model: NativModel,
@@ -288,7 +289,13 @@ struct ModelsView: View {
         .onChange(of: localLibrary.models.map(\.repoID)) { _, _ in
             selectFirstVisibleReadmeIfNeeded(in: .installed)
         }
-        .onChange(of: hubLibrary.models.map(\.id)) { _, _ in
+        .onChange(of: filteredHubModels.map(\.id)) { _, _ in
+            if let linked = page.linkedDetailsID,
+               let match = filteredHubModels.first(where: { $0.id.caseInsensitiveCompare(linked) == .orderedSame }) {
+                showReadme(repoID: match.id, provider: match.provider, localSnapshotURL: nil)
+                page.linkedDetailsID = nil
+                return
+            }
             selectFirstVisibleReadmeIfNeeded(in: .discover)
         }
         .onChange(of: page.searchQuery) { _, query in
@@ -300,6 +307,13 @@ struct ModelsView: View {
             guard searchTaskID != page.lastStartedHubSearchTaskID else { return }
             page.lastStartedHubSearchTaskID = searchTaskID
             searchHub()
+        }
+        .task(id: discoverFitQuery) {
+            guard let input = discoverFitQuery else {
+                page.fitChecks.reset()
+                return
+            }
+            await runFitChecks(input)
         }
         .task(id: page.readmeSelection?.repoID) {
             guard let selection = page.readmeSelection else {
@@ -313,6 +327,7 @@ struct ModelsView: View {
             )
         }
         .onDisappear {
+            page.fitChecks.reset()
             clearRecentlyCompletedModels()
             localLibrary.cancel()
         }
@@ -327,6 +342,8 @@ struct ModelsView: View {
             return
         }
         page.handledSpeechModelDiscoveryRequest = speechModelDiscoveryRequest
+        page.fitFilter = .all
+        page.quantizationBits = nil
         page.section = .discover
         page.typeFilter = .speech
         page.searchQuery = ""
@@ -339,6 +356,8 @@ struct ModelsView: View {
             return
         }
         page.handledImageModelDiscoveryRequest = imageModelDiscoveryRequest
+        page.fitFilter = .all
+        page.quantizationBits = nil
         page.section = .discover
         page.typeFilter = .image
         page.searchQuery = ""
@@ -358,7 +377,9 @@ struct ModelsView: View {
         page.section = .discover
         page.typeFilter = .all
         page.linkedDetailsID = modelDiscoveryRepositoryID
-        showReadme(repoID: modelDiscoveryRepositoryID, provider: nil, localSnapshotURL: nil)
+        page.readmeSelection = nil
+        page.fitFilter = .all
+        page.quantizationBits = nil
         page.searchQuery = modelDiscoveryRepositoryID
         page.hubCapabilityFilters = []
         page.hubAccessFilter = .all
@@ -371,6 +392,8 @@ struct ModelsView: View {
             return
         }
         page.handledDrafterModelDiscoveryRequest = drafterModelDiscoveryRequest
+        page.fitFilter = .all
+        page.quantizationBits = nil
         page.section = .discover
         page.typeFilter = .all
         page.searchQuery = DrafterModelCompatibility.discoveryQuery(
@@ -516,6 +539,7 @@ struct ModelsView: View {
                 }
             case .discover:
                 discoverFilterBar
+                discoverFitBar
             }
         }
     }
@@ -546,6 +570,22 @@ struct ModelsView: View {
                 .scrollPosition(id: $page.installedScrollID, anchor: .top)
             case .discover:
                 discoverScroller()
+                    .alert(item: $splitChoice) { choice in
+                        Alert(
+                            title: Text("Use distributed chat?"),
+                            message: Text(verbatim: choice.message),
+                            primaryButton: .default(Text("Allow and use distributed chat")) {
+                                let network = AmsiNetwork.shared
+                                guard network.enabled, network.listening,
+                                      filteredHubModels.contains(where: {
+                                          $0.id == choice.id && $0.revision == choice.revision
+                                      }), page.fitFilter == .split else { return }
+                                network.allow(repo: choice.id, revision: choice.revision, on: model)
+                                network.select("split", on: model)
+                            },
+                            secondaryButton: .cancel()
+                        )
+                    }
                     .task { await recommendations.refreshIfNeeded(token: modelState.effectiveHuggingFaceToken) }
             }
         }
@@ -787,7 +827,8 @@ struct ModelsView: View {
             direction: page.hubSortDirection,
             capabilities: page.hubCapabilityFilters,
             predicate: hubVisibilityPredicate,
-            token: modelState.effectiveHuggingFaceToken
+            token: modelState.effectiveHuggingFaceToken,
+            distributedOnly: page.fitFilter == .split
         )
     }
 
@@ -810,16 +851,17 @@ struct ModelsView: View {
                 recommendedBlock(installedIDs: installedModelIDs)
                 ModelsLoadingState(
                     title: page.searchQuery.isEmpty
-                        ? "Finding popular Safetensors models…" : "Searching Hugging Face Hub…")
+                        ? "Finding popular MLX models…" : "Searching Hugging Face Hub…")
                     .modelsListRow()
             }
         } else if hubLibrary.models.isEmpty {
             ScrollView {
                 recommendedBlock(installedIDs: installedModelIDs)
-                if page.hubCapabilityFilters.isEmpty && page.hubAccessFilter == .all {
+                if page.hubCapabilityFilters.isEmpty && page.hubAccessFilter == .all &&
+                    page.quantizationBits == nil && page.fitFilter == .all {
                     ModelsEmptyState(
                         systemImage: "magnifyingglass",
-                        title: "No Safetensors models found",
+                        title: "No MLX models found",
                         message: "Try a model family, provider, or repository name.",
                         actionTitle: nil,
                         action: {}
@@ -836,6 +878,9 @@ struct ModelsView: View {
                     )
                     .modelsListRow()
                 }
+                if hubLibrary.canGoToNextPage || hubLibrary.canGoToPreviousPage {
+                    discoverPagination.modelsListRow(top: 13)
+                }
             }
         } else {
             let installedIDs = installedModelIDs
@@ -846,6 +891,21 @@ struct ModelsView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     recommendedBlock(installedIDs: installedIDs)
+                    if models.isEmpty, let query = discoverFitQuery, query.blocker == nil {
+                        if page.fitChecks.query != query || page.fitChecks.checking {
+                            ModelsLoadingState(title: "Checking model sizes and memory…")
+                                .modelsListRow()
+                        } else {
+                            ModelsEmptyState(
+                                systemImage: "memorychip",
+                                title: "No confirmed matches on this page",
+                                message: "Try a different quantization, another page or all MLX models.",
+                                actionTitle: nil,
+                                action: {}
+                            )
+                            .modelsListRow()
+                        }
+                    }
                     ForEach(models) { hubModel in
                         hubRow(hubModel, installedIDs: installedIDs)
                             .id(hubModel.id)
@@ -876,6 +936,7 @@ struct ModelsView: View {
             isInstalled: installedIDs.contains(hubModel.id),
             isReadmeSelected: page.readmeSelection?.repoID == hubModel.id,
             badge: badge,
+            fit: page.fitFilter == .all ? nil : page.fitChecks.matches[DiscoverCandidate(hubModel)],
             onShowReadme: {
                 showReadme(
                     repoID: hubModel.id,
@@ -884,6 +945,10 @@ struct ModelsView: View {
                 )
             },
             onDownload: { downloadSizeBytes in
+                if page.fitFilter == .split {
+                    splitChoice = DiscoverSplitChoice(hubModel, estimate: page.fitChecks.matches[DiscoverCandidate(hubModel)])
+                    return
+                }
                 downloadManager.download(
                     repoID: hubModel.id,
                     sizeBytes: downloadSizeBytes,
@@ -917,7 +982,8 @@ struct ModelsView: View {
         let categories = ModelRecommendationCategory.allCases.filter {
             page.hubCapabilityFilters.isEmpty || page.hubCapabilityFilters.contains($0.capability)
         }
-        if page.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !categories.isEmpty {
+        if page.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !categories.isEmpty,
+           page.fitFilter == .all, page.quantizationBits == nil, page.hubAccessFilter == .all {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Recommended for this Mac")
                     .font(.headline)
@@ -937,7 +1003,7 @@ struct ModelsView: View {
                     .modelsListRow(top: 8)
                 } else {
                     ForEach(categories) { category in
-                        let items = recommendations.recommendations(for: category)
+                        let items = recommendations.recommendations(for: category).filter { hubVisibilityPredicate($0.model) }
                         Label(category.title, systemImage: category.systemImage)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
@@ -1293,6 +1359,112 @@ struct ModelsView: View {
         .fixedSize()
     }
 
+    private var discoverFitQuery: DiscoverFitQuery? {
+        guard page.renderedSection == .discover, page.fitFilter != .all else { return nil }
+        let network = AmsiNetwork.shared
+        let split = page.fitFilter == .split
+        let connected = split ? network.devices.filter {
+            $0.online && $0.catalog != nil && network.paired[$0.id] != nil
+        }.map(\.id).sorted() : []
+        return DiscoverFitQuery(
+            mode: page.fitFilter,
+            candidates: hubLibrary.models.filter(hubVisibilityPredicate).map(DiscoverCandidate.init),
+            peers: connected,
+            serverRunning: modelState.isRunning,
+            sharing: split && network.enabled && network.listening,
+            refresh: page.fitRefresh
+        )
+    }
+
+    private func runFitChecks(_ input: DiscoverFitQuery) async {
+        let network = AmsiNetwork.shared
+        while !Task.isCancelled {
+            if input.serverRunning { network.refresh(model, visible: true) }
+            await page.fitChecks.check(input) { batch, mode in
+                try await network.discoverFit(batch, mode: mode)
+            }
+            guard input.serverRunning, !input.candidates.isEmpty else { return }
+            do { try await Task.sleep(for: .seconds(30)) } catch { return }
+        }
+    }
+
+    private var discoverFitBar: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    fitPicker.pickerStyle(.segmented).fixedSize()
+                    precisionPicker
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 12) {
+                    fitPicker.pickerStyle(.menu)
+                    precisionPicker
+                }
+            }
+            if let query = discoverFitQuery {
+                HStack(spacing: 8) {
+                    if let blocker = query.blocker {
+                        Label(blocker, systemImage: "info.circle")
+                        if !query.serverRunning {
+                            Button("Start server") { model.startServer() }
+                        }
+                    } else {
+                        if page.fitChecks.checking {
+                            ProgressView().controlSize(.small)
+                        }
+                        if query.mode == .split {
+                            Label("\(query.peers.count + 1) Macs · per-layer estimate · 4,096 tokens",
+                                  systemImage: "point.3.connected.trianglepath.dotted")
+                        } else {
+                            Label("Estimated memory for 4,096 tokens", systemImage: "memorychip")
+                        }
+                        if !page.fitChecks.checking, page.fitChecks.unknown > 0 {
+                            Text("\(page.fitChecks.unknown) unverified variants hidden")
+                                .help("Model metadata or current capacity could not be verified.")
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if query.serverRunning {
+                        Button {
+                            AmsiNetwork.shared.refresh(model, configure: true)
+                            page.fitRefresh += 1
+                        } label: {
+                            Label("Recheck available memory", systemImage: "arrow.clockwise")
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Recheck available memory")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var fitPicker: some View {
+        Picker("Model fit", selection: $page.fitFilter) {
+            ForEach(DiscoverFitFilter.allCases) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .labelsHidden()
+    }
+
+    private var precisionPicker: some View {
+        Picker("Quantization", selection: $page.quantizationBits) {
+            Text("All quantizations").tag(Int?.none)
+            ForEach([2, 3, 4, 5, 6, 8, 16], id: \.self) { bits in
+                Text(verbatim: "\(bits)-bit").tag(Optional(bits))
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .fixedSize()
+    }
+
     private var discoverFilterBar: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
@@ -1432,27 +1604,19 @@ struct ModelsView: View {
     private var hubVisibilityPredicate: (HuggingFaceModel) -> Bool {
         let capabilities = page.hubCapabilityFilters
         let access = page.hubAccessFilter
+        let distributed = page.fitFilter == .split
+        let bits = page.quantizationBits
         return { hubModel in
-            guard !hubModel.isGGUFOnly else { return false }
-            let matchesCapability = HuggingFaceCapabilityFilter.matches(
-                hubModel,
-                capabilities: capabilities
-            )
-            let matchesAccess: Bool
-            switch access {
-            case .all:
-                matchesAccess = true
-            case .open:
-                matchesAccess = !hubModel.isGated && !hubModel.isPrivate
-            case .gated:
-                matchesAccess = hubModel.isGated
-            }
-            return matchesCapability && matchesAccess
+            hubModel.matchesDiscoverFilters(capabilities: capabilities, access: access, bits: bits,
+                                             distributed: distributed)
         }
     }
 
     private var filteredHubModels: [HuggingFaceModel] {
-        hubLibrary.models
+        guard page.renderedSection == .discover else { return [] }
+        if page.fitFilter == .all { return hubLibrary.models.filter(hubVisibilityPredicate) }
+        guard let input = discoverFitQuery, input.blocker == nil, page.fitChecks.query == input else { return [] }
+        return hubLibrary.models.filter { page.fitChecks.matches[DiscoverCandidate($0)] != nil }
     }
 
     private var installedFilterIsActive: Bool {
@@ -1596,6 +1760,8 @@ struct ModelsView: View {
             direction: page.hubSortDirection,
             capabilities: page.hubCapabilityFilters,
             access: page.hubAccessFilter,
+            bits: page.quantizationBits,
+            distributedOnly: page.fitFilter == .split,
             authenticationToken: modelState.effectiveHuggingFaceToken
         )
     }
@@ -2616,6 +2782,7 @@ private struct HubModelRow: View, @MainActor Equatable {
     let isInstalled: Bool
     let isReadmeSelected: Bool
     var badge: String?
+    let fit: DiscoverFitReply.Estimate?
     let isDownloading: Bool
     let downloadProgress: Double
     let isDownloadPaused: Bool
@@ -2635,6 +2802,7 @@ private struct HubModelRow: View, @MainActor Equatable {
             && lhs.isInstalled == rhs.isInstalled
             && lhs.isReadmeSelected == rhs.isReadmeSelected
             && lhs.badge == rhs.badge
+            && lhs.fit == rhs.fit
             && lhs.isDownloading == rhs.isDownloading
             && lhs.downloadProgress == rhs.downloadProgress
             && lhs.isDownloadPaused == rhs.isDownloadPaused
@@ -2642,6 +2810,7 @@ private struct HubModelRow: View, @MainActor Equatable {
     }
 
     private var memoryFitWarning: HubModelMemoryFitWarning? {
+        guard fit == nil else { return nil }
         guard let estimate = LocalModelMemoryEstimate(
             downloadSizeBytes: downloadSizeBytes,
             capabilities: model.capabilities
@@ -2660,6 +2829,15 @@ private struct HubModelRow: View, @MainActor Equatable {
             title: String(localized: "May not fit in memory"),
             message: String(localized: "Needs about \(required); this Mac has \(total). Try a smaller or quantized model.")
         )
+    }
+
+    private var fitLabel: String? {
+        guard let fit, let memory = fit.requiredBytes else { return nil }
+        let size = ByteCountFormatter.string(fromByteCount: memory, countStyle: .memory)
+        if let count = fit.rankCount, count > 1 {
+            return String(localized: "\(count) Macs · ~\(size) RAM")
+        }
+        return String(localized: "~\(size) RAM")
     }
 
     var body: some View {
@@ -2701,14 +2879,21 @@ private struct HubModelRow: View, @MainActor Equatable {
                                 .truncationMode(.middle)
 
                             HStack(spacing: 6) {
-                                ModelPill(
-                                    title: NativFormatting.compactCount(model.downloads).display,
-                                    systemImage: "arrow.down.circle"
-                                )
-                                ModelPill(
-                                    title: NativFormatting.compactCount(model.likes).display,
-                                    systemImage: "heart"
-                                )
+                                if let bits = model.quantizationBits {
+                                    ModelPill(title: "\(bits)-bit", systemImage: "cpu")
+                                }
+                                if let fitLabel {
+                                    ModelPill(title: fitLabel, systemImage: "memorychip", color: .green)
+                                } else {
+                                    ModelPill(
+                                        title: NativFormatting.compactCount(model.downloads).display,
+                                        systemImage: "arrow.down.circle"
+                                    )
+                                    ModelPill(
+                                        title: NativFormatting.compactCount(model.likes).display,
+                                        systemImage: "heart"
+                                    )
+                                }
                                 ModelPill(title: sizeLabel, systemImage: "internaldrive")
                                 if let memoryFitWarning {
                                     HubModelMemoryWarningBadge(warning: memoryFitWarning)
@@ -2742,9 +2927,13 @@ private struct HubModelRow: View, @MainActor Equatable {
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .help("Show README for \(model.id)")
                 .accessibilityLabel("Show details for \(model.id)")
-                .accessibilityValue(badge.map { "\($0), \(sizeLabel)" } ?? sizeLabel)
+                .accessibilityValue([badge, model.quantizationBits.map { "\($0)-bit" }, fitLabel, sizeLabel]
+                    .compactMap { $0 }.joined(separator: ", "))
 
-                if isInstalled {
+                if let fit, (fit.rankCount ?? 0) > 1, !isDownloading {
+                    Button("Use across Macs…", action: onDownload)
+                        .disabled(DiscoverSplitChoice(model, estimate: fit) == nil)
+                } else if isInstalled {
                     Label("Installed", systemImage: "checkmark.circle.fill")
                         .font(.callout.weight(.medium))
                         .foregroundStyle(.green)
@@ -2979,6 +3168,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
     let isInstalled: Bool
     let isReadmeSelected: Bool
     let badge: String?
+    let fit: DiscoverFitReply.Estimate?
     let onShowReadme: () -> Void
     let onDownload: (Int64?) -> Void
     let onPauseResume: () -> Void
@@ -2990,6 +3180,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
         isInstalled: Bool,
         isReadmeSelected: Bool,
         badge: String? = nil,
+        fit: DiscoverFitReply.Estimate? = nil,
         onShowReadme: @escaping () -> Void,
         onDownload: @escaping (Int64?) -> Void,
         onPauseResume: @escaping () -> Void,
@@ -3000,6 +3191,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
         self.isInstalled = isInstalled
         self.isReadmeSelected = isReadmeSelected
         self.badge = badge
+        self.fit = fit
         self.onShowReadme = onShowReadme
         self.onDownload = onDownload
         self.onPauseResume = onPauseResume
@@ -3020,6 +3212,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
             && lhs.isInstalled == rhs.isInstalled
             && lhs.isReadmeSelected == rhs.isReadmeSelected
             && lhs.badge == rhs.badge
+            && lhs.fit == rhs.fit
     }
 
     var body: some View {
@@ -3032,6 +3225,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
             isInstalled: isInstalled,
             isReadmeSelected: isReadmeSelected,
             badge: badge,
+            fit: fit,
             isDownloading: downloadSnapshot.isDownloading,
             downloadProgress: downloadSnapshot.progress,
             isDownloadPaused: downloadSnapshot.isPaused,

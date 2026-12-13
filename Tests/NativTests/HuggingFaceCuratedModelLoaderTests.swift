@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import XCTest
 
@@ -42,6 +43,88 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
         }
     }
 
+    func testMLXCatalogRequiresBothFormatAndAnMLXRelease() throws {
+        let fixtures: [(String, [String: Any], Bool)] = [
+            ("mlx-community/Ministral-3-3B-Instruct-2512-4bit", ["library_name": "vllm", "tags": ["safetensors", "mlx"]], true),
+            ("lmstudio-community/GLM-4.7-Flash-MLX-8bit", ["library_name": "transformers"], true),
+            ("independent/Voice", ["library_name": "mlx-audio"], true),
+            ("independent/Chat", ["tags": ["MLX-VLM"]], true),
+            ("independent/Chat-MLX-4bit", [:], true),
+            ("independent/Chat", ["tags": ["safetensors", "text-generation"], "config": ["model_type": "qwen3"]], false),
+            ("independent/Chat", ["tags": ["base_model:mlx-community/Chat"]], false),
+            ("independent/NotMLX", [:], false),
+            ("mlx-community/Chat-GGUF", ["tags": ["mlx", "safetensors"]], false),
+            ("independent/Chat-MLX", ["tags": ["gguf", "safetensors"]], false),
+            ("lmstudio-community/GLM-4.7-Flash-GGUF", ["tags": ["gguf"]], false),
+            ("mlx-community/Chat-ONNX", [:], false),
+            ("mlx-community/Chat-llama.cpp", [:], false),
+            ("mlx-community/Chat", ["config": ["quantization_config": ["quant_method": "gptq"]]], false),
+            ("independent/Chat-MLX", ["library_name": "openvino"], false),
+            ("independent/Chat-MLX", ["pipeline_tag": "text-generation", "config": ["model_type": "unsupported-fixture"]], false),
+            ("independent/Chat-MLX", ["siblings": [["rfilename": "pytorch_model.bin"]]], false),
+            ("independent/Chat-MLX", ["siblings": [["rfilename": "adapter_model.safetensors"]]], false),
+            ("mlx-community/Model-4bit", ["siblings": []], false),
+        ]
+        for (id, fields, expected) in fixtures {
+            var payload: [String: Any] = ["id": id, "siblings": [["rfilename": "model.safetensors"]]]
+            payload.merge(fields) { _, rhs in rhs }
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            let model = try JSONDecoder().decode(HuggingFaceModel.self, from: data)
+            XCTAssertEqual(model.isMLXCatalogEligible, expected, id)
+        }
+    }
+
+    func testQuantizationPrefersConfigurationAndPreservesFractionalUnknowns() throws {
+        let samples: [(String, [String: Any], Int?)] = [
+            ("Qwen-8bit", ["quantization_config": ["bits": 6], "quantization": ["bits": 4]], 6),
+            ("Qwen", ["quantization": ["bits": 5]], 5),
+            ("Qwen-4bit", ["quantization_config": ["bits": 3.5]], nil),
+            ("Qwen-3.5bit", [:], nil), ("Qwen-6-bit", [:], 6), ("Qwen-mxfp4", [:], 4),
+            ("Qwen-FP16", [:], 16), ("Qwen-bf16", [:], 16), ("Qwen-8B", [:], nil),
+        ]
+        for (name, config, expected) in samples {
+            let data = try JSONSerialization.data(withJSONObject: ["id": "test/\(name)", "config": config])
+            XCTAssertEqual(try JSONDecoder().decode(HuggingFaceModel.self, from: data).quantizationBits, expected, name)
+        }
+    }
+
+    func testSplitSearchAddsThreeTargetedSourcesOnlyWhenBrowsing() throws {
+        let normal = try HuggingFaceHubClient.searchURLs(query: "", sort: .trending, capabilities: [], distributedOnly: false)
+        let split = try HuggingFaceHubClient.searchURLs(query: "", sort: .trending, capabilities: [], distributedOnly: true)
+        let explicit = try HuggingFaceHubClient.searchURLs(query: "GLM", sort: .trending, capabilities: [], distributedOnly: true)
+        XCTAssertEqual(split.count, normal.count + 3)
+        XCTAssertEqual(explicit.count, normal.count)
+        XCTAssertTrue(split.contains { $0.absoluteString.contains("filter=glm4_moe_lite") })
+        XCTAssertTrue(split.contains { $0.absoluteString.contains("filter=deepseek_v2") })
+        XCTAssertTrue(explicit.allSatisfy { $0.absoluteString.contains("search=GLM") })
+    }
+
+    @MainActor
+    func testCatalogKeepsVisiblePagesStableAcrossFailedAndSparseSources() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [CatalogFixtureProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let client = HuggingFaceHubClient(session: session)
+        let library = HuggingFaceModelLibrary(client: client)
+        library.search(query: "", sort: .downloads, direction: .descending, capabilities: [],
+                       predicate: { _ in true }, token: nil)
+        for await searching in library.$isSearching.values where !searching { break }
+        let first = library.models.map(\.id)
+        XCTAssertEqual(first.count, 24)
+        XCTAssertTrue(library.canGoToNextPage)
+        library.goToNextPage(token: nil)
+        for await searching in library.$isSearching.values where !searching { break }
+        XCTAssertEqual(library.pageNumber, 2)
+        XCTAssertEqual(library.models.map(\.id), ["test/Later-MLX"])
+        XCTAssertFalse(library.canGoToNextPage)
+        library.goToPreviousPage()
+        XCTAssertEqual(library.models.map(\.id), first)
+
+        let direct = try await client.search(query: "test/Chat-GGUF", sort: .downloads, capabilities: [], token: nil)
+        XCTAssertTrue(direct.models.isEmpty)
+    }
+
     private func modelData(id: String) throws -> Data {
         try JSONSerialization.data(withJSONObject: [
             "id": id,
@@ -56,6 +139,41 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
                 "parameters": ["F16": 2_000_000]
             ]
         ])
+    }
+}
+
+private final class CatalogFixtureProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        guard let url = request.url else { return }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func model(_ name: String, _ downloads: Int) -> [String: Any] {
+            ["id": "test/\(name)", "tags": ["safetensors"], "downloads": downloads]
+        }
+        let body: Any
+        var status = 200
+        var headers = [String: String]()
+        if url.path.hasSuffix("/Chat-GGUF") {
+            body = model("Chat-GGUF", 100)
+        } else if items.contains(URLQueryItem(name: "cursor", value: "next")) {
+            body = [model("Later-MLX", 999), model("Chat-MLX-0", 99)]
+        } else if items.contains(URLQueryItem(name: "cursor", value: "sparse")) {
+            body = [model("Skip-GGUF", 1)]
+            headers["Link"] = "<https://huggingface.co/api/models?cursor=next>; rel=\"next\""
+        } else if items.contains(URLQueryItem(name: "filter", value: "mlx")) {
+            body = (0..<24).map { model("Chat-MLX-\($0)", $0) }
+            headers["Link"] = "<https://huggingface.co/api/models?cursor=sparse>; rel=\"next\""
+        } else {
+            status = 503
+            body = ["error": "Source unavailable"]
+        }
+        let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: try! JSONSerialization.data(withJSONObject: body))
+        client?.urlProtocolDidFinishLoading(self)
     }
 }
 
