@@ -128,6 +128,13 @@ final class LocalForkUpdater: ObservableObject {
         }
     }
 
+    static var helperEnvironment: [String: String] {
+        // XcodeGen needs the account name even when launched outside a login shell.
+        ["HOME": NSHomeDirectory(), "USER": NSUserName(), "LOGNAME": NSUserName(),
+         "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+         "TMPDIR": NSTemporaryDirectory(), "LANG": "en_US.UTF-8"]
+    }
+
     private func helper(_ arguments: [String], in job: URL) throws -> Process {
         guard let resource = Bundle.main.url(forResource: "local_update", withExtension: "py") else {
             throw CocoaError(.fileNoSuchFile)
@@ -135,8 +142,7 @@ final class LocalForkUpdater: ObservableObject {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/python3")
         process.arguments = ["-I", "-B", resource.path] + arguments
-        process.environment = ["HOME": NSHomeDirectory(), "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-                               "TMPDIR": NSTemporaryDirectory(), "LANG": "en_US.UTF-8"]
+        process.environment = Self.helperEnvironment
         process.currentDirectoryURL = job
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
