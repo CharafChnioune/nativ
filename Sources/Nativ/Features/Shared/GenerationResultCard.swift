@@ -59,7 +59,9 @@ struct GenerationResultCard: View {
                         }
                     }
                 }.font(.caption).foregroundStyle(.secondary).padding(.top, 8)
-            }.font(.caption)
+            }
+            .font(.caption)
+            .textSelection(.disabled) // Keep the disclosure label readable by VoiceOver. Its details opt into selection above.
         }
         .padding(18)
         .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
