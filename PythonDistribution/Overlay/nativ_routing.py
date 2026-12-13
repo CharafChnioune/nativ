@@ -3,11 +3,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import hmac
 import ipaddress
 import json
 import os
 import re
+import tempfile
+import threading
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -27,6 +30,43 @@ INFERENCE = CHAT | {"/v1/embeddings", "/v1/rerank", "/v1/images/generations", "/
 PASSTHROUGH = {b"content-type", b"accept", b"anthropic-version", b"anthropic-beta"}
 MODEL_FIELD = re.compile(br'(?i)Content-Disposition: form-data; name="model"\r\n\r\n([^\r\n]+)\r\n')
 MAX_BODY = 128 * 1024**2
+
+
+_AUDIO_ALIAS_DIR = None
+_AUDIO_ALIAS_LOCK = threading.Lock()
+DIARIZATION_FIELD = re.compile(br'(?i)Content-Disposition: form-data; name="diarization_model"\r\n\r\n([^\r\n]+)\r\n')
+
+
+def local_model_argument(repo, record, route):
+    """mlx-audio identifies some supported families by the last path component."""
+    path = Path(record["path"])
+    if not route.startswith("/v1/audio/"):
+        return str(path)
+    if path.parent.name == "snapshots" and path.parent.parent.name.startswith("models--"):
+        name = path.parent.parent.name.split("--", 2)[-1]
+    elif repo.startswith("external/"):
+        name = path.name
+    else:
+        name = repo.split("/")[-1]
+    if path.name == name:
+        return str(path)
+    if not name or name in (".", "..") or "/" in name:
+        raise ValueError("Invalid catalog model name")
+    global _AUDIO_ALIAS_DIR
+    with _AUDIO_ALIAS_LOCK:
+        if _AUDIO_ALIAS_DIR is None:
+            _AUDIO_ALIAS_DIR = tempfile.TemporaryDirectory(prefix="amsi-audio-")
+        try:
+            target = path.resolve(strict=True)
+            identity = hashlib.sha256(os.fsencode(target)).hexdigest()
+            parent = Path(_AUDIO_ALIAS_DIR.name) / identity
+            parent.mkdir(exist_ok=True)
+            alias = parent / name
+            if not alias.is_symlink():
+                alias.symlink_to(target, target_is_directory=True)
+        except OSError as error:
+            raise ClusterError("model_unavailable", "The installed audio checkpoint is unavailable.", status=503) from error
+        return str(alias)
 
 
 def local_auth(scope):
@@ -118,12 +158,29 @@ async def incoming(network, request, send):
             raise ClusterError("model_unavailable", "This model is no longer available on the selected Mac.")
         if request.scope["query_string"] or not allowed_media(call.data):
             raise ValueError()
+        local_name = local_model_argument(call.model, model, request.scope["path"])
+        private_names = {local_name: call.model, model["path"]: call.model}
+        body = call.with_model(local_name)
         if call.field:
             async with Request(request.scope, receive=single_body(call.raw)).form() as form:
                 if form.getlist("model") != [call.model]:
                     raise ValueError()
                 if any(k.endswith(("_model", "_path")) and v not in network.models for k, v in form.multi_items()):
                     raise ValueError()
+                if "diarization_model" in form:
+                    secondary = form.get("diarization_model")
+                    if not isinstance(secondary, str) or form.getlist("diarization_model") != [secondary]:
+                        raise ValueError()
+                    record = network.models.get(secondary)
+                    if not record or not Path(record["path"]).is_dir():
+                        raise ClusterError("model_unavailable", "The requested diarization model is unavailable on this Mac.")
+                    spans = list(DIARIZATION_FIELD.finditer(body))
+                    if len(spans) != 1 or spans[0][1].decode() != secondary:
+                        raise ValueError()
+                    argument = local_model_argument(secondary, record, request.scope["path"])
+                    private_names.update({argument: secondary, record["path"]: secondary})
+                    start, end = spans[0].span(1)
+                    body = body[:start] + argument.encode() + body[end:]
         local_auth(request.scope)
         textual = False
         async def public_response(message):
@@ -135,9 +192,10 @@ async def incoming(network, request, send):
                 message["headers"] = [(k, v) for k, v in message["headers"] if k.lower() not in
                                       {b"content-length", b"set-cookie", b"server", b"location"}]
             elif textual and message["type"] == "http.response.body" and message.get("body"):
-                message["body"] = message["body"].replace(model["path"].encode(), call.model.encode())
+                for private, public in private_names.items():
+                    message["body"] = message["body"].replace(private.encode(), public.encode())
             await send(message)
-        return await replay(network.app, request, public_response, call.with_model(model["path"]))
+        return await replay(network.app, request, public_response, body)
     except (ValueError, ClusterError) as error:
         return await failure(request.scope, request.receive, send, error)
 

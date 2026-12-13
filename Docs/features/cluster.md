@@ -5,7 +5,7 @@ Amsi Nativ can use one Mac as the client and another as the inference server, or
 ## Pair Macs
 
 1. Connect the Macs to the same Tailscale account. Start the local Nativ server on each Mac.
-2. On each Mac, open **Developer → MLX over Tailscale**, enable **Share models with my paired Macs**, and pair the other Mac. Its card shows the model inventory and current memory budget once both sides agree.
+2. On each Mac, open **Developer → MLX over Tailscale**, enable **Share models with my paired Macs**, and pair the other Mac. If you land on the integrations screen, press the second **Developer** button at the top. In Dutch the controls are **Ontwikkelaar → MLX via Tailscale → Modellen delen met mijn gekoppelde Macs → Koppelen**. The device card shows its inventory and current memory budget once both sides agree.
 3. Choose **Automatic** under **Run inference on** and use Chat normally. The normal Chat Completions and Responses APIs remain the client interface.
 4. To check a specific distributed model, expand **Plan a distributed chat model**, enter its Hugging Face repository and run the test. The preview uses a context of 4,096 tokens. The plan reports which consecutive layers each Mac would load, estimated RAM, file bytes and missing downloads. A forward pass only starts when a request uses the model.
 
@@ -14,6 +14,7 @@ The paired gateway listens on the Mac's Tailscale address, on TCP port 32490. Bo
 ## Placement, files and memory
 
 - Each Mac reports RAM currently available for new work after its memory reserve and current allocations. Installed physical RAM and free disk space have separate fields. A rank reserves memory for its weights, its part of the KV cache and its working buffers.
+- The reserve is the larger of 4 GiB and 25% of physical RAM. Admission also checks the MLX recommended working set and current macOS memory pressure. Selection and inventory checks do not load model weights. At runtime, estimates, live allocations and pressure checks reduce risk. A running Metal kernel may have to finish before work can stop.
 - Nativ reads the checkpoint configuration, weight index and safetensors headers. It considers the local Mac and reachable compatible peers, chooses the smallest viable rank count for the selected hosts, and assigns each decoder layer once. Each Mac also holds a copy of the embeddings, output head and other shared weights. A mixed safetensors file may contain weights from several ranks. File transfer estimates therefore differ from resident weight estimates.
 - Each rank checks disk space for its missing files, reuses local files and requests any remaining files from paired peers by exact repository, commit and filename. When two nodes are paired only with the coordinator, the coordinator can relay a cached file. Receivers verify the pinned file size and digest before publishing it to their cache.
 - If Hub files are still missing, the coordinator needs approval for that exact revision. The grant applies to the assigned files in that session. An automatic offline preview can use cached metadata; a manual lookup can read metadata from the Hub. Sparse rank downloads stay in the dedicated `nativ-cluster` cache alongside the regular Hub cache, so a partially staged model cannot appear as a complete new local download.
@@ -52,7 +53,7 @@ Run the planner and lifecycle suite with the system Python. The trillion-paramet
 python3 -m unittest discover -s scripts/tests -p 'test_cluster*.py'
 ```
 
-With the built runtime's `python3`, opt into the offline integration tests. They generate a small three-layer Ministral model with the bundled founder library, run separate processes, and compare the normal greedy chat response with distributed chat and streaming. The gateway test starts two full embedded servers, with the checkpoint initially on just one.
+With the built runtime's `python3`, opt into the offline integration tests. They generate a small three-layer Ministral model with the bundled founder library and compare the normal greedy chat response with distributed chat and streaming on two and three ranks. In the three-rank test the planner receives a smaller capacity per node to exercise a one-layer allocation. All ranks run MLX in separate processes on the same Mac. The gateway test starts two full embedded servers, with the checkpoint initially on just one.
 
 ```sh
 NATIV_CLUSTER_MLX_TEST=1 "$runtime_python" scripts/tests/test_cluster_runtime.py

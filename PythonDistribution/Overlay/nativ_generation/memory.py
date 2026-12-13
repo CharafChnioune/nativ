@@ -157,7 +157,10 @@ def local_checkpoint(model, revision=None):
     if isinstance(model, str) and not path.is_absolute():
         try:
             from huggingface_hub import snapshot_download
-            return Path(snapshot_download(model, revision=revision, local_files_only=True))
+            # Nativ downloads selected files. Hub also checks unrelated files (e.g. the
+            # Parakeet README) unless we scope its offline check to memory inputs.
+            return Path(snapshot_download(model, revision=revision, local_files_only=True,
+                                          allow_patterns=["config.json", "*.safetensors", "*.safetensors.index.json", "*.npz"]))
         except (ImportError, ValueError, OSError):
             pass
     raise _unknown("The local checkpoint is unavailable for memory estimation. Download it before loading it.")

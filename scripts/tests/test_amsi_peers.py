@@ -128,6 +128,50 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
             response = await c.post("/v1/audio/speech", json={"model": "local/test", "input": "hi"})
             self.assertEqual(response.content, samples)
 
+    async def test_paired_audio_preserves_family_revision_and_public_ids(self):
+        from starlette.requests import Request
+        from starlette.responses import JSONResponse
+        root = Path(self.path)
+        stt = "mlx-community/parakeet-tdt-0.6b-v3"
+        diarizer = "nativ-community/Nemotron-3-Diarization"
+        tts = "mlx-community/chatterbox-fp16"
+        speaker = "nativ-community/SpeechBrain-ECAPA-VoxCeleb-20M"
+        for repo in (stt, diarizer, tts, speaker):
+            snapshot = root / ("models--" + repo.replace("/", "--")) / "snapshots" / ("a" * 40)
+            snapshot.mkdir(parents=True)
+            self.network.models[repo] = dict(id=repo, path=str(snapshot))
+        seen = []
+        async def receive_audio(scope, receive, send):
+            request = Request(scope, receive)
+            if request.headers["content-type"].startswith("multipart"):
+                async with request.form() as form:
+                    selected = {k: v for k, v in form.items() if k in ("model", "diarization_model")}
+                    self.assertEqual(await form["file"].read(), b"test PCM")
+            else:
+                selected = {"model": (await request.json())["model"]}
+            seen.append(selected)
+            return await JSONResponse(selected)(scope, receive, send)
+        self.network.app = receive_audio
+        async with self.client(self.network.gateway) as client:
+            for endpoint, repo in (("transcriptions", stt), ("translations", stt), ("diarizations", diarizer),
+                                  ("speaker_embeddings", speaker), ("speech", tts)):
+                fields = {"model": repo}
+                if endpoint == "transcriptions":
+                    fields["diarization_model"] = diarizer
+                data = {"data": fields, "files": {"file": ("sample.pcm", b"test PCM")}}
+                if endpoint == "speech":
+                    data = {"json": fields}
+                response = await client.post("/v1/audio/" + endpoint, **data)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json(), fields)
+                for key, alias in seen[-1].items():
+                    expected = fields[key]
+                    self.assertEqual(Path(alias).name, expected.split("/")[-1])
+                    self.assertEqual(Path(alias).resolve(), Path(self.network.models[expected]["path"]).resolve())
+                    self.assertFalse(Path(alias).is_relative_to(root))
+        self.assertEqual(seen[0]["model"], seen[1]["model"])
+        self.assertEqual(seen[0]["diarization_model"], seen[2]["model"])
+
     def test_auto_and_explicit_routing(self):
         for path in routing.INFERENCE:
             self.assertEqual(routing.choose(self.network, "local/test", path, 128)["mode"], "local")
