@@ -162,6 +162,9 @@ private final class ModelMenuRowView: NSView {
             case .tools:
                 symbolName = "hammer.fill"
                 description = capability.displayName
+            case .translation:
+                symbolName = "translate"
+                description = capability.displayName
             case .drafter:
                 symbolName = "hare.fill"
                 description = capability.displayName
@@ -452,6 +455,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         requestLanguageModelSwitch(to: localModel)
     }
 
+    @objc private func unloadIdleModels(_ sender: Any?) {
+        model.unloadIdleModels()
+    }
+
     @objc private func refreshModelsFromMenu(_ sender: Any?) {
         refreshLocalModels()
     }
@@ -740,7 +747,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             submenu.addItem(.separator())
         }
 
-        submenu.addItem(modelOptionMenuItem(title: String(localized: "Load on Demand"), modelID: nil))
+        submenu.addItem(modelOptionMenuItem(title: String(localized: "No model selected"), modelID: nil))
 
         let selectedModelID = model.settings.normalized().languageModelID
         let pickerModels = localModels.filter { localModel in
@@ -778,6 +785,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         }
 
         submenu.addItem(.separator())
+        let unload = NSMenuItem(title: String(localized: "Unload idle models on this Mac"),
+                                action: #selector(unloadIdleModels(_:)), keyEquivalent: "")
+        unload.target = self
+        unload.isEnabled = model.isRunning && !model.isUnloadingIdleModels
+        submenu.addItem(unload)
         let refreshItem = NSMenuItem(
             title: modelScanInProgress ? String(localized: "Refreshing Models…") : String(localized: "Refresh Models"),
             action: #selector(refreshModelsFromMenu(_:)),
@@ -830,19 +842,12 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
 
     private func requestLanguageModelSwitch(to localModel: LocalModel) {
-        let requiresConfirmation = model.requestPreloadedModelSwitch(
-            to: localModel,
-            for: .language,
-            availableModels: localModels
-        )
-        if requiresConfirmation {
-            performWindowIntent(.activate)
-        }
+        model.selectModel(localModel.repoID, for: .language)
     }
 
     private var selectedModelMenuTitle: String {
         guard let modelID = model.settings.normalized().languageModelID else {
-            return String(localized: "On demand")
+            return String(localized: "No model selected")
         }
         let shortName = modelID.split(separator: "/").last.map(String.init) ?? modelID
         return NativFormatting.truncateModelName(shortName, maxLength: 28)
@@ -958,7 +963,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             }
 
             do {
-                let models = try await LocalModelDiscovery.scan(searchPaths: searchPaths)
+                let models = try await LocalModelLibrary.availableModels(searchPaths: searchPaths)
                 guard !Task.isCancelled else {
                     return
                 }

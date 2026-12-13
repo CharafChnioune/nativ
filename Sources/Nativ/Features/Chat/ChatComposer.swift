@@ -509,6 +509,7 @@ struct ChatComposer<ContextHeader: View>: View {
                                 .equatable()
                         }
 
+                        if let selectedModelID { AmsiRouteBadge(modelID: selectedModelID) }
                         modelPicker
                             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { modelPickerWidth = $0 }
 
@@ -714,8 +715,8 @@ struct ChatComposer<ContextHeader: View>: View {
             shortcutLabel: "⌃⇧M",
             emptyStateActionTitle: nil,
             onEmptyStateAction: nil,
-            onUnloadModel: model.isRunning && (selectedModelID != nil || model.metrics?.server.loadedModel != nil)
-                ? { model.switchLanguageModel(to: nil) } : nil,
+            onUnloadModel: model.isRunning && !model.isUnloadingIdleModels
+                ? { model.unloadIdleModels() } : nil,
             onSelectModel: select,
             onSwitchModel: { model.switchLanguageModel(to: $0) }
         )
@@ -1158,11 +1159,7 @@ struct ChatComposer<ContextHeader: View>: View {
     }
 
     private func select(_ localModel: LocalModel) {
-        model.requestPreloadedModelSwitch(
-            to: localModel,
-            for: .language,
-            availableModels: localLibrary.models
-        ) {}
+        model.selectModel(localModel.repoID, for: .language)
     }
 
     private func selectDrafter(_ drafterID: String) {
@@ -1188,11 +1185,7 @@ struct ChatComposer<ContextHeader: View>: View {
             settings.structuredOutputEnabled = false
             settings.thinkingBudgetEnabled = false
         }
-        let requiresRestart = !model.settings.hasSameLaunchConfiguration(as: settings)
         model.settings = settings
-        if requiresRestart {
-            model.restartServer()
-        }
     }
 
     private func availableReasoningLevels(
@@ -2112,7 +2105,7 @@ private struct ComposerModelPickerMenuControl: NSViewRepresentable {
 
             if parent.onUnloadModel != nil {
                 menu.addItem(.separator())
-                let unload = NSMenuItem(title: String(localized: "Unload model"), action: #selector(unloadModel), keyEquivalent: "")
+                let unload = NSMenuItem(title: String(localized: "Unload idle models on this Mac"), action: #selector(unloadModel), keyEquivalent: "")
                 unload.target = self
                 menu.addItem(unload)
             }

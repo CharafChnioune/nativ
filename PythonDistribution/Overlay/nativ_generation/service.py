@@ -13,6 +13,7 @@ from .assets import AssetStore
 from .contracts import GenerationCancelled,GenerationError,ProviderContext,ProviderServices
 from .repository import GenerationRepository,encode,fingerprint,TERMINAL
 from .resources import ComputeAdmission
+from . import peer_media
 
 CONFIG_BOOLEANS={'enabled','experimental_enabled','license_accepted','allow_local_http','account_eligible','separate_license_approved'}
 CONFIG_TEXT={'endpoint','account_id','region'}
@@ -107,7 +108,7 @@ class GenerationService:
         p=self.profiles.get(pid)
         if p is None or (modality and p['modality']!=modality):raise GenerationError('model_not_found','Choose an advertised generation profile.',field='model',status=404)
         return p
-    def readiness(self,p):
+    def readiness(self,p,*,local_only=False):
         cfg=self._config(p['id']);reason=None
         if p['provider']=='acestep':reason='ACE-Step is disabled in this build: its runtime runs PyTorch on MPS instead of MLX.'
         elif not cfg.get('enabled'):reason='Enable this provider explicitly in generation settings.'
@@ -118,6 +119,11 @@ class GenerationService:
             if host_admission.UNAVAILABLE:reason=host_admission.UNAVAILABLE
             elif not cfg.get('license_accepted'):reason='Review and accept the model license before installing or executing it.'
             elif p['provider']=='minimax_h3_mlx' and (not cfg.get('separate_license_approved') or self.runtimes is None or not self.runtimes.manifests.get(p['id'],{}).get('manifest',{}).get('qualified_hardware')):reason='MiniMax H3 execution is blocked until separate license eligibility and reviewed hardware qualification are established.'
+            elif not local_only and peer_media.network() and peer_media.network().enabled:
+                local=self.readiness(p,local_only=True)
+                try:device=peer_media.select(p,local['readiness']=='ready')
+                except GenerationError as error:return {'readiness':'unavailable','unavailable_reason':error.message}
+                return dict(local,readiness='ready',unavailable_reason=None,device=device) if device else local
             elif p.get('runtime') and (self.runtimes is None or not self.runtimes.ready(p['id'])):reason='Install or repair the isolated runtime and its pinned model components.'
             elif p.get('runtime') and self.runtimes.outdated(p['id']):reason='Repair this runtime: it holds worker code from another Nativ build.'
             elif p['provider']=='minimax_h3_mlx' and not cfg.get('separate_license_approved'):reason='This model requires separate license and geographic eligibility approval.'
@@ -135,6 +141,8 @@ class GenerationService:
     def models(self,modality):return {'items':[dict(p,**self.readiness(p)) for p in self.profiles.values() if p['modality']==modality and self.runnable(p)],'next_cursor':None}
     def _services(self,p,identity=None):
         cfg=copy.deepcopy(identity or self._config(p['id']))
+        if p['deployment']=='local' and cfg.get('_amsi_device'):
+            return ProviderServices(worker=peer_media.PairedWorker(cfg['_amsi_device']),configuration={p['id']:cfg})
         if p['deployment']=='local' and self.runtimes:
             frozen=cfg.get('_runtime_manifest_sha256')
             current=fingerprint(self.runtimes.manifests[p['id']]['manifest'])
@@ -163,7 +171,8 @@ class GenerationService:
             profile=copy.deepcopy(self.profile(request['model'],modality));ready=self.readiness(profile)
             if ready['readiness']!='ready':raise GenerationError('provider_unavailable',ready['unavailable_reason'],field='model',status=409)
             cfg=self._config(profile['id'])
-            if profile['deployment']=='local' and self.runtimes:cfg['_runtime_manifest_sha256']=fingerprint(self.runtimes.manifests[profile['id']]['manifest'])
+            if ready.get('device'):cfg['_amsi_device']=ready['device']
+            elif profile['deployment']=='local' and self.runtimes:cfg['_runtime_manifest_sha256']=fingerprint(self.runtimes.manifests[profile['id']]['manifest'])
             provider=self.factory(profile,self._services(profile,cfg))
             accepted=provider.normalize(request)
             for item in accepted.get('inputs',[]):self.assets.input(item['input_id'])
@@ -217,7 +226,9 @@ class GenerationService:
                     if reconcile and (job['state'] not in {'retrieval_pending','submission_unknown'} or job['cancel_requested']):
                         self._reconcile.discard(job['job_id']);continue
                     if job['job_id'] in self._active:continue
-                    local=job['profile']['deployment']=='local';lane='local' if local else job['modality']
+                    device=(job['configuration_identity'] or {}).get('_amsi_device')
+                    local=job['profile']['deployment']=='local' and not device
+                    lane='paired:'+device if device else 'local' if local else job['modality']
                     if any(a['lane']==lane for a in self._active.values()):continue
                     lease=self.admission.try_acquire('generation:'+job['job_id']) if local else None
                     if local and lease is None:continue

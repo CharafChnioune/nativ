@@ -14,6 +14,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -94,6 +95,36 @@ class SpeechHelperProtocolTests(unittest.TestCase):
     def tearDown(self):
         self.client.close()
         self.worker.shutdown()
+
+    def test_idle_translation_weights_reload_only_for_real_speech(self):
+        from nativ_generation.memory import GIB, IDLE_TIMEOUT_SECONDS, MemoryBudget
+        now = [0]
+        system = dict(physical_memory_bytes=64*GIB, available_bytes=48*GIB, device_limit_bytes=48*GIB,
+                      system_free_percent=60, system_swap_bytes=0, pressure="normal")
+        with tempfile.TemporaryDirectory() as root:
+            budget = MemoryBudget(root, read=lambda: dict(system))
+            created = []
+            def factory(folder):
+                created.append(folder)
+                return FakeEngine()
+            holder = helper.SpeechResident(root,budget=budget,factory=factory,clock=lambda:now[0])
+            with patch.object(helper,"checkpoint_estimate",return_value=dict(estimated_bytes=1024,weights_bytes=512)), \
+                    patch.object(helper.mx,"get_active_memory",return_value=0),patch.object(helper.mx,"synchronize"), \
+                    patch.object(helper.mx,"clear_cache"):
+                self.assertEqual(created,[])
+                self.assertTrue(holder.hears(np.zeros(50)))
+                self.assertEqual(budget.status()["reserved_bytes"],2048)
+                now[0] = IDLE_TIMEOUT_SECONDS-1
+                holder.unload_if_idle()
+                self.assertIsNotNone(holder.engine)
+                now[0] += 1
+                holder.unload_if_idle()
+                self.assertIsNone(holder.engine)
+                self.assertEqual(budget.status()["reservations"],[])
+                self.assertTrue(holder.hears(np.zeros(50)))
+                self.assertEqual(len(created),2)
+                now[0] += IDLE_TIMEOUT_SECONDS
+                holder.unload_if_idle()
 
     def connect(self, headers=None):
         return self.client.websocket_connect("/v1/realtime", headers=self.headers if headers is None else headers)

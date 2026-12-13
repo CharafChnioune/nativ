@@ -318,6 +318,22 @@
         }
       }
     },
+    "%@ available for new work · %@ reserved · %@ MLX limit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ available for new work · %2$@ reserved · %3$@ MLX limit"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ beschikbaar voor nieuwe taken · %@ gereserveerd · MLX-limiet %@"
+          }
+        }
+      }
+    },
     "%@ completed" : {
       "localizations" : {
         "nl" : {
@@ -439,11 +455,22 @@
       }
     },
     "%@ has no supported preload role" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ heeft geen ondersteunde rol om vooraf te laden"
+          }
+        }
+      }
+    },
+    "%@ has no supported selection role" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ heeft geen ondersteunde modelrol"
           }
         }
       }
@@ -460,6 +487,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ invoer · %@ uitvoer"
+          }
+        }
+      }
+    },
+    "%@ installed · %lld active · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ installed · %2$lld active · %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ geïnstalleerd · %lld actief · %@"
           }
         }
       }
@@ -546,6 +589,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ gekoppelde meetings"
+          }
+        }
+      }
+    },
+    "%@ minimum weights · %@ available across connected Macs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ minimum weights · %2$@ available across connected Macs"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimaal %@ aan gewichten · %@ beschikbaar op de verbonden Macs"
           }
         }
       }
@@ -791,6 +850,7 @@
       }
     },
     "%@ · %@ free" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -886,6 +946,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · Niet beschikbaar"
+          }
+        }
+      }
+    },
+    "%@ · layers %lld–%lld · %@ RAM · %@ files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · layers %2$lld–%3$lld · %4$@ RAM · %5$@ files"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · lagen %lld–%lld · %@ RAM · %@ aan bestanden"
+          }
+        }
+      }
+    },
+    "%@ · up to %@ of model files. Approval stays active for this revision until revoked." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · up to %2$@ of model files. Approval stays active for this revision until revoked."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · maximaal %@ aan modelbestanden. Toestemming voor deze versie blijft geldig tot je die intrekt."
           }
         }
       }
@@ -1712,6 +1804,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld modellen · %@"
+          }
+        }
+      }
+    },
+    "%lld models · Amsi Nativ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld models · Amsi Nativ %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld modellen · Amsi Nativ %@"
           }
         }
       }
@@ -2863,6 +2971,16 @@
         }
       }
     },
+    "A Tailscale address could not listen on port 32490." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poort 32490 is niet beschikbaar op een Tailscale-adres."
+          }
+        }
+      }
+    },
     "A clear match: %@." : {
       "localizations" : {
         "nl" : {
@@ -3317,6 +3435,7 @@
       }
     },
     "Accept model layers from other Macs (node)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -3519,6 +3638,7 @@
       }
     },
     "Active model" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -4186,6 +4306,16 @@
         }
       }
     },
+    "Allow download" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download toestaan"
+          }
+        }
+      }
+    },
     "Allow microphone access in System Settings, then try again." : {
       "localizations" : {
         "nl" : {
@@ -4202,6 +4332,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sta toegang tot de microfoon toe in Systeeminstellingen."
+          }
+        }
+      }
+    },
+    "Allow missing files on first use…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontbrekende bestanden bij eerste gebruik toestaan…"
           }
         }
       }
@@ -4234,6 +4374,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allow remote moet een booleaanse waarde zijn."
+          }
+        }
+      }
+    },
+    "Allow this revision from Hugging Face?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze versie van Hugging Face toestaan?"
           }
         }
       }
@@ -4933,6 +5083,17 @@
         }
       }
     },
+    "Approve missing files for this revision in MLX over Tailscale." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta de ontbrekende bestanden voor deze versie toe in MLX via Tailscale."
+          }
+        }
+      }
+    },
     "Arabic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5040,6 +5201,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Assistent"
+          }
+        }
+      }
+    },
+    "At least %@ more memory needed." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is minstens %@ extra geheugen nodig."
           }
         }
       }
@@ -5402,6 +5573,16 @@
         }
       }
     },
+    "Automatic tries this Mac, then a paired Mac, then a layer split. Only supported chat models can split. Other tasks run on one Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch probeert eerst deze Mac, dan een gekoppelde Mac en daarna een verdeling over meerdere Macs. Alleen ondersteunde chatmodellen kunnen worden verdeeld. Andere taken draaien op één Mac."
+          }
+        }
+      }
+    },
     "Automatic · e.g. C major" : {
       "localizations" : {
         "nl" : {
@@ -5428,6 +5609,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beschikbaar"
+          }
+        }
+      }
+    },
+    "Available on a network peer" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschikbaar op een gekoppelde Mac"
           }
         }
       }
@@ -5644,6 +5835,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Naast camera"
+          }
+        }
+      }
+    },
+    "Billions" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miljarden"
+          }
+        }
+      }
+    },
+    "Billions of parameters" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miljarden parameters"
+          }
+        }
+      }
+    },
+    "Bits" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bits"
           }
         }
       }
@@ -6582,6 +6803,16 @@
         }
       }
     },
+    "Check split" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verdeling controleren"
+          }
+        }
+      }
+    },
     "Check this device’s CPU, GPU, memory, and disk usage." : {
       "localizations" : {
         "nl" : {
@@ -6624,6 +6855,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Systeemstatistieken gecontroleerd"
+          }
+        }
+      }
+    },
+    "Checking Macs…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macs controleren…"
           }
         }
       }
@@ -6714,6 +6955,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Controleren…"
+          }
+        }
+      }
+    },
+    "Checks 4,096 tokens using checkpoint metadata. No model weights are loaded." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleert 4.096 tokens via de modelgegevens. De modelgewichten blijven op schijf."
           }
         }
       }
@@ -7658,6 +7909,22 @@
         }
       }
     },
+    "Clear %@ selection for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clear %1$@ selection for %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selectie van %@ voor %@ wissen"
+          }
+        }
+      }
+    },
     "Clear All" : {
       "localizations" : {
         "nl" : {
@@ -8068,6 +8335,7 @@
       }
     },
     "Cluster" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -8078,6 +8346,7 @@
       }
     },
     "Cluster node is off on that Mac" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -9281,6 +9550,7 @@
       }
     },
     "Could not load %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -9621,6 +9891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kan bewerking niet versturen"
+          }
+        }
+      }
+    },
+    "Couldn’t unload idle models" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongebruikte modellen konden niet uit het geheugen worden gehaald"
           }
         }
       }
@@ -11253,6 +11533,26 @@
         }
       }
     },
+    "Distributed chat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verdeelde chat"
+          }
+        }
+      }
+    },
+    "Distributed · %lld Macs" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verdeeld · %lld Macs"
+          }
+        }
+      }
+    },
     "Document" : {
       "localizations" : {
         "nl" : {
@@ -12729,6 +13029,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escape"
+          }
+        }
+      }
+    },
+    "Estimate model capacity" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelcapaciteit schatten"
           }
         }
       }
@@ -15500,6 +15810,16 @@
         }
       }
     },
+    "Hugging Face model ID" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model-ID op Hugging Face"
+          }
+        }
+      }
+    },
     "Hugging Face rejected the authentication request (HTTP %lld)." : {
       "localizations" : {
         "nl" : {
@@ -15597,6 +15917,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inactief"
+          }
+        }
+      }
+    },
+    "Idle models leave memory after 15 minutes. Files stay on disk." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na 15 minuten inactiviteit verdwijnt het model uit het geheugen. Bestanden blijven op schijf."
           }
         }
       }
@@ -15724,6 +16054,7 @@
       }
     },
     "Image model" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -17835,6 +18166,7 @@
       }
     },
     "Load Anyway" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -17845,6 +18177,7 @@
       }
     },
     "Load a model before sending a request." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -17901,6 +18234,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geladen model"
+          }
+        }
+      }
+    },
+    "Loaded on this Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geladen op deze Mac"
           }
         }
       }
@@ -17979,6 +18322,7 @@
       }
     },
     "Loading image model" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -18009,6 +18353,7 @@
       }
     },
     "Loading model · %lld%%" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -18039,6 +18384,7 @@
       }
     },
     "Loading the translation model…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -18185,6 +18531,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uitloggen bij Hugging Face?"
+          }
+        }
+      }
+    },
+    "Look up the pinned checkpoint metadata before placing this model." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer eerst de modelgegevens van de vastgelegde versie."
           }
         }
       }
@@ -18425,6 +18782,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MEM"
+          }
+        }
+      }
+    },
+    "MLX over Tailscale" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MLX via Tailscale"
           }
         }
       }
@@ -19810,6 +20177,7 @@
       }
     },
     "Models May Not Fit in Memory" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -20368,6 +20736,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nemotron 3 Diarization"
+          }
+        }
+      }
+    },
+    "Network peer" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gekoppelde Mac"
           }
         }
       }
@@ -20983,6 +21361,17 @@
         }
       }
     },
+    "No compatible group has room for all layers, caches and workspace." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De beschikbare Macs hebben samen onvoldoende ruimte voor alle lagen, caches en werkgeheugen."
+          }
+        }
+      }
+    },
     "No compatible image models" : {
       "localizations" : {
         "nl" : {
@@ -21405,6 +21794,16 @@
         }
       }
     },
+    "No other Macs found on this Tailscale account." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen andere Macs gevonden op dit Tailscale-account."
+          }
+        }
+      }
+    },
     "No output yet" : {
       "localizations" : {
         "nl" : {
@@ -21777,6 +22176,7 @@
       }
     },
     "Nodes for this Mac's chat model" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -22230,6 +22630,7 @@
       }
     },
     "On demand" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -22658,6 +23059,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Systeeminstellingen"
+          }
+        }
+      }
+    },
+    "Open Tailscale and connect this Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Tailscale en verbind deze Mac."
           }
         }
       }
@@ -23210,6 +23621,16 @@
         }
       }
     },
+    "Other Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Mac"
+          }
+        }
+      }
+    },
     "Output" : {
       "localizations" : {
         "nl" : {
@@ -23354,6 +23775,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pagina lezen"
+          }
+        }
+      }
+    },
+    "Pair" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppelen"
+          }
+        }
+      }
+    },
+    "Pair and connect at least one other Mac to split a model." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel en verbind minstens één andere Mac om een model te verdelen."
+          }
+        }
+      }
+    },
+    "Pair on both Macs. Inference sends the requested input to the selected Macs. They can use your installed models and request the files needed for their layers." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel op beide Macs. Je invoer gaat naar de geselecteerde Macs. Zij kunnen je geïnstalleerde modellen gebruiken en de bestanden voor hun lagen opvragen."
           }
         }
       }
@@ -23933,12 +24385,33 @@
         }
       }
     },
+    "Pinned model metadata is unavailable in the caches, peers and Hub." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De modelgegevens zijn niet beschikbaar op deze Mac, de gekoppelde Macs of de Hub."
+          }
+        }
+      }
+    },
     "Pinned summary" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vastgezette samenvatting"
+          }
+        }
+      }
+    },
+    "Plan a distributed chat model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een chatmodel over Macs verdelen"
           }
         }
       }
@@ -24263,6 +24736,7 @@
       }
     },
     "Preload %@ for %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -27022,6 +27496,7 @@
       }
     },
     "Request access on Hugging Face Hub" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -27958,6 +28433,26 @@
         }
       }
     },
+    "Revoke" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intrekken"
+          }
+        }
+      }
+    },
+    "Revoke download" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloadtoestemming intrekken"
+          }
+        }
+      }
+    },
     "Right side" : {
       "localizations" : {
         "nl" : {
@@ -28039,6 +28534,16 @@
         }
       }
     },
+    "Run inference on" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitvoeren op"
+          }
+        }
+      }
+    },
     "Run npx @deepseek-ai/dsh web (or dsh from a source checkout), then open Settings → Models → Add a custom provider." : {
       "localizations" : {
         "nl" : {
@@ -28050,6 +28555,7 @@
       }
     },
     "Run one chat model across several Macs over Tailscale (plain LAN addresses are refused: cluster traffic is unencrypted). Every Mac needs this same Amsi Nativ build and the same server API token." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -29357,6 +29863,22 @@
         }
       }
     },
+    "Select %@ for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Select %1$@ for %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ selecteren voor %@"
+          }
+        }
+      }
+    },
     "Select All" : {
       "localizations" : {
         "nl" : {
@@ -29373,6 +29895,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selecteer meerdere"
+          }
+        }
+      }
+    },
+    "Select a model and start the server before sending a request." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecteer een model en start de server voordat je een verzoek verstuurt."
           }
         }
       }
@@ -29538,12 +30070,32 @@
         }
       }
     },
+    "Selected for %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geselecteerd voor %@"
+          }
+        }
+      }
+    },
     "Selected manually for all voice dictation." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Handmatig geselecteerd voor al het dicteren."
+          }
+        }
+      }
+    },
+    "Selected model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geselecteerd model"
           }
         }
       }
@@ -29948,6 +30500,7 @@
       }
     },
     "Set Host to 0.0.0.0 or this Mac's Tailscale address so other Macs can reach it." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -29978,6 +30531,7 @@
       }
     },
     "Set a server API token first; nodes refuse work without one." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -30113,6 +30667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deel"
+          }
+        }
+      }
+    },
+    "Share models with my paired Macs" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modellen delen met mijn gekoppelde Macs"
           }
         }
       }
@@ -31294,6 +31858,17 @@
         }
       }
     },
+    "Splitting requires a pinned Hugging Face model." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor de verdeling is een vastgelegde modelversie op Hugging Face nodig."
+          }
+        }
+      }
+    },
     "Spoken Return" : {
       "localizations" : {
         "nl" : {
@@ -31492,6 +32067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start de Amsi Nativ-server en neem daarna opnieuw op om de audio te transcriberen."
+          }
+        }
+      }
+    },
+    "Start the local server to view memory and paired Macs." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start de lokale server om geheugen en gekoppelde Macs te bekijken."
           }
         }
       }
@@ -33004,6 +33589,16 @@
         }
       }
     },
+    "The actual requirement also includes quantization scales, shared layers, context and temporary buffers." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is ook geheugen nodig voor kwantisatieschalen, gedeelde lagen, context en tijdelijke buffers."
+          }
+        }
+      }
+    },
     "The agent wants to work in this chat’s side pane. Review the action and arguments below before allowing it." : {
       "localizations" : {
         "nl" : {
@@ -33361,6 +33956,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De registratie van de checkout is gewijzigd. De checkout is behouden."
+          }
+        }
+      }
+    },
+    "The chosen Mac is no longer connected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gekozen Mac is niet meer verbonden."
+          }
+        }
+      }
+    },
+    "The chosen Mac or model is unavailable." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gekozen Mac of het model is niet beschikbaar."
           }
         }
       }
@@ -33796,6 +34413,17 @@
         }
       }
     },
+    "The host cannot hold its smallest rank." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zelfs het kleinste modeldeel past niet op deze Mac."
+          }
+        }
+      }
+    },
     "The host or IP address the local server binds to. Changes restart a running server after 3 seconds." : {
       "localizations" : {
         "nl" : {
@@ -34213,6 +34841,17 @@
         }
       }
     },
+    "The missing pinned model files exceed free disk space on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op deze Mac is te weinig schijfruimte voor de ontbrekende modelbestanden."
+          }
+        }
+      }
+    },
     "The model README couldn’t be loaded (HTTP %lld)." : {
       "localizations" : {
         "nl" : {
@@ -34274,6 +34913,7 @@
       }
     },
     "The model is not supported and is not loaded." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -34676,6 +35316,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het vastgepinde runtimemanifest ontbreekt, is ongeldig of is niet eenduidig. Herstel het applicatiepakket."
+          }
+        }
+      }
+    },
+    "The pinned snapshot has an incomplete layer map." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De laagindeling van deze modelversie is onvolledig."
           }
         }
       }
@@ -35490,6 +36141,17 @@
         }
       }
     },
+    "The selected Mac disconnected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De verbinding met de gekozen Mac is verbroken."
+          }
+        }
+      }
+    },
     "The selected account region and endpoint differ." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -35758,6 +36420,7 @@
       }
     },
     "The server returned HTTP %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -35778,6 +36441,7 @@
       }
     },
     "The server returned an invalid response." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -36425,6 +37089,7 @@
       }
     },
     "This Mac is the host: its chat model loads split across these nodes by free memory. Cluster mode serves one request at a time without prefix caching, KV quantization or draft models. Supported families include DeepSeek, GLM, Kimi and Ministral 3." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -37046,6 +37711,17 @@
         }
       }
     },
+    "This mlx-vlm model family has no qualified pipeline." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze modelfamilie ondersteunt nog geen verdeling via mlx-vlm."
+          }
+        }
+      }
+    },
     "This model can’t be deleted while it is in use" : {
       "localizations" : {
         "nl" : {
@@ -37092,6 +37768,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dit model heeft geen verzoeken in de geselecteerde periode."
+          }
+        }
+      }
+    },
+    "This model is not installed on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit model is niet op deze Mac geïnstalleerd."
           }
         }
       }
@@ -39008,6 +39695,7 @@
       }
     },
     "Unload %@ from %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -39023,7 +39711,28 @@
         }
       }
     },
+    "Unload idle models" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongebruikte modellen vrijgeven"
+          }
+        }
+      }
+    },
+    "Unload idle models on this Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongebruikte modellen op deze Mac vrijgeven"
+          }
+        }
+      }
+    },
     "Unload model" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -39034,6 +39743,7 @@
       }
     },
     "Unloading model…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -40391,6 +41101,16 @@
         }
       }
     },
+    "Waiting for pairing" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachten op koppeling"
+          }
+        }
+      }
+    },
     "Waiting for server…" : {
       "localizations" : {
         "nl" : {
@@ -41737,6 +42457,7 @@
       }
     },
     "http://100.x.y.z:8080" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {

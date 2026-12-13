@@ -1135,7 +1135,7 @@ final class AudioCaptureLibrary: ObservableObject {
             modelID = configuration.selectedModelID ?? MeetingDiarizer.defaultTranscriptionModelID
             // Fork: the server fetched a missing model inside this request, without progress and with a raw
             // network error when it broke off. The app's downloader shows progress and resumes.
-            for repoID in MeetingDiarizer.missingModels(transcriptionModelID: modelID, cachePath: configuration.modelSearchPath) {
+            for repoID in MeetingDiarizer.missingModels(transcriptionModelID: modelID, cachePath: configuration.modelSearchPath) where !LocalModelLibrary.hasPeerOffering(repoID) {
                 downloadingModelByRecordID[recordID] = repoID
                 defer { downloadingModelByRecordID[recordID] = nil }
                 try await HuggingFaceDownloadManager.shared.downloadIfNeeded(
@@ -1233,16 +1233,14 @@ final class AudioCaptureLibrary: ObservableObject {
         else {
             throw AudioCaptureLibraryError.serverNotRunning
         }
-        let installedModels = try await LocalModelDiscovery.scan(
+        let installedModels = try await LocalModelLibrary.availableModels(
             searchPaths: LocalModelSearchPaths(
                 primary: configuration.modelSearchPath,
                 additional: configuration.additionalModelSearchPaths
             )
         )
         let languageModels = installedModels.filter(\.isEligibleForLanguageModelPicker)
-        let modelID = configuration.languageModelID.flatMap { selectedID in
-            languageModels.first { $0.repoID == selectedID }?.repoID
-        } ?? languageModels.first?.repoID
+        let modelID = configuration.languageModelID ?? languageModels.first?.repoID
         guard let modelID else {
             throw AudioCaptureLibraryError.missingLanguageModel
         }

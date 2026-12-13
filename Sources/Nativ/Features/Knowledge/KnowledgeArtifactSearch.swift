@@ -33,8 +33,7 @@ final class KnowledgeArtifactSearch: ObservableObject {
         let keep = Set(inputs.map(\.key))
         let known = (try? await store.sources(in: collection)) ?? []
         try? await indexer.remove(known.map(\.key).filter { !keep.contains($0) }, from: collection)
-        try? await indexer.add(inputs, to: collection)
-        followProgress()
+        try? await indexer.add(inputs, to: collection, priority: .discovery)
     }
 
     /// Artifact IDs that match the search, best first; `nil` when Knowledge is not running.
@@ -44,6 +43,7 @@ final class KnowledgeArtifactSearch: ObservableObject {
         var request = KnowledgeQuery(text: query, collections: [KnowledgeCollection.artifactsID], limit: min(limit, 60), neighbours: 0)
         request.textFloor = Self.similarityFloor
         let results = await retriever.search(request)
+        if results.notes.contains(.indexing) { followProgress() }
         let reranked = results.hits.contains(where: \.isReranked)
         var seen = Set<UUID>()
         return results.hits
@@ -55,7 +55,7 @@ final class KnowledgeArtifactSearch: ObservableObject {
     private func followProgress() {
         progressTask?.cancel()
         progressTask = Task { [weak self] in
-            while !Task.isCancelled {
+            while !Task.isCancelled, self != nil {
                 let progress = try? await KnowledgeHub.shared.store?.progress(
                     of: KnowledgeCollection.artifactsID, textTag: KnowledgeHub.shared.models.textTag, imageTag: KnowledgeHub.shared.models.imageTag)
                 guard let progress else { return }

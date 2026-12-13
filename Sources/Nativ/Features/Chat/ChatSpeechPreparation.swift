@@ -1,7 +1,7 @@
 import Foundation
 import NativServerKit
 
-/// Resolves read-aloud independently of the server's model preload selections.
+/// Resolves read-aloud for an explicit speech request.
 @MainActor
 struct ChatSpeechPreparation {
     /// Multilingual Chatterbox with its built-in voice; it loads its speech tokenizer from a second repository.
@@ -20,15 +20,21 @@ struct ChatSpeechPreparation {
 
     /// The chosen voice when it is installed, otherwise the default, which the app downloads on first use.
     static func selectModel(preferredModelID: String?, installedModels: [LocalModel]) -> Model {
-        let speechModels = installedModels.filter { $0.capabilities.contains(.textToSpeech) }.map(\.repoID)
-        let id = preferredModelID.flatMap { speechModels.contains($0) ? $0 : nil } ?? defaultModelID
-        return Model(id: id, isInstalled: speechModels.contains(id))
+        let id: String
+        if let preferredModelID, !preferredModelID.isEmpty,
+           installedModels.first(where: { $0.repoID == preferredModelID })?.capabilities.contains(.textToSpeech) != false {
+            id = preferredModelID
+        } else {
+            id = defaultModelID
+        }
+        let installed = installedModels.contains { $0.repoID == id && $0.capabilities.contains(.textToSpeech) }
+        return Model(id: id, isInstalled: installed)
     }
 
     static func resolveModel(for settings: NativSettings) async throws -> Model {
         let installed: [LocalModel]
         do {
-            installed = try await LocalModelDiscovery.scan(searchPaths: settings.localModelSearchPaths)
+            installed = try await LocalModelLibrary.availableModels(searchPaths: settings.localModelSearchPaths)
         } catch LocalModelDiscoveryError.pathNotFound(_) {
             // A new cache is created by the downloader when no voice is installed.
             installed = []
@@ -41,7 +47,8 @@ struct ChatSpeechPreparation {
         Self(
             resolveModel: resolveModel(for:),
             downloadModel: { model, settings in
-                for repoID in model.id == defaultModelID ? [model.id, defaultModelTokenizerID] : [model.id] {
+                guard model.id == defaultModelID, !LocalModelLibrary.hasPeerOffering(model.id) else { return }
+                for repoID in [model.id, defaultModelTokenizerID] {
                     try await HuggingFaceDownloadManager.shared.downloadIfNeeded(
                         repoID: repoID,
                         sizeBytes: nil,

@@ -45,7 +45,7 @@ struct ChatModelLibraryToolExecutor {
             throw ChatImageToolError.unsupportedTool(call.function?.name ?? "unknown")
         }
 
-        let models = try await LocalModelDiscovery.scan(
+        let models = try await LocalModelLibrary.availableModels(
             searchPaths: LocalModelSearchPaths(
                 primary: context.modelSearchPath,
                 additional: context.additionalModelSearchPaths

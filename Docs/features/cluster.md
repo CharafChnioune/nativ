@@ -1,52 +1,66 @@
-# Cluster: one chat model across several Macs
+# Run one chat model on several Macs
 
-Nativ can split a chat model's layers across several Macs that each run Nativ, so a model can use their combined memory. The Macs talk over plain TCP inside your tailnet, so Thunderbolt is not required. Cluster traffic (the API token and the MLX ring) is unencrypted by itself, so Nativ only allows Tailscale addresses (100.64.0.0/10, fd7a:115c:a1e0::/48) or loopback. Over plain http the node address must be such a literal IP; hostnames such as `*.ts.net` need https. A plain LAN address is refused with `cluster_untrusted_network`.
+Amsi Nativ can use one Mac as the client and another as the inference server, or divide a single chat model's decoder layers between Macs. In automatic mode, a whole model that fits on one available Mac takes priority. Splitting increases the amount of usable model memory. It also introduces network traffic at every decoding step.
 
-The host Mac keeps serving the normal APIs (Chat, Responses, Chat Completions, tools). Each decoder step on the host is mirrored to the nodes, which run their own layers in lockstep (MLX ring backend, pipeline parallel). Tokens are only sampled on the host.
+## Pair Macs
 
-## When it helps
+1. Connect the Macs to the same Tailscale account. Start the local Nativ server on each Mac.
+2. On each Mac, open **Developer → MLX over Tailscale**, enable **Share models with my paired Macs**, and pair the other Mac. Its card shows the model inventory and current memory budget once both sides agree.
+3. Choose **Automatic** under **Run inference on** and use Chat normally. The normal Chat Completions and Responses APIs remain the client interface.
+4. To check a specific distributed model, expand **Plan a distributed chat model**, enter its Hugging Face repository and run the test. The preview uses a context of 4,096 tokens. The plan reports which consecutive layers each Mac would load, estimated RAM, file bytes and missing downloads. A forward pass only starts when a request uses the model.
 
-Splitting buys memory, not speed. Every token crosses the network once per node, so a split model generates more slowly than the same model on one Mac. Use the cluster for models that do not fit on the host alone.
+The paired gateway listens on the Mac's Tailscale address, on TCP port 32490. Both the control requests and file transfers use the credential for that particular pair. The ring uses a dynamically allocated TCP port on each participating Mac's Tailscale address. Tailnet ACLs and host firewalls must permit connections between those Macs. The global server API key can remain different on each machine.
 
-Measured on 2026-11-10 (M3 Max 128 GB host, MacBook Air M5 16 GB node, Tailscale direct path, 25 ms round trip):
+## Placement, files and memory
 
-| Model | One Mac | Host + Air over Tailscale |
-|---|---|---|
-| GLM-4.7-Flash 4-bit (mlx-vlm, this feature) | ~75 tok/s | 12.5–14.3 tok/s, output token-identical to one Mac |
-| Qwen3.8-27B 8-bit (mlx-lm probe, 52+12 layers) | 12.85 tok/s | 6.72 tok/s |
+- Each Mac reports RAM currently available for new work after its memory reserve and current allocations. Installed physical RAM and free disk space have separate fields. A rank reserves memory for its weights, its part of the KV cache and its working buffers.
+- Nativ reads the checkpoint configuration, weight index and safetensors headers. It considers the local Mac and reachable compatible peers, chooses the smallest viable rank count for the selected hosts, and assigns each decoder layer once. Each Mac also holds a copy of the embeddings, output head and other shared weights. A mixed safetensors file may contain weights from several ranks. File transfer estimates therefore differ from resident weight estimates.
+- Each rank checks disk space for its missing files, reuses local files and requests any remaining files from paired peers by exact repository, commit and filename. When two nodes are paired only with the coordinator, the coordinator can relay a cached file. Receivers verify the pinned file size and digest before publishing it to their cache.
+- If Hub files are still missing, the coordinator needs approval for that exact revision. The grant applies to the assigned files in that session. An automatic offline preview can use cached metadata; a manual lookup can read metadata from the Hub. Sparse rank downloads stay in the dedicated `nativ-cluster` cache alongside the regular Hub cache, so a partially staged model cannot appear as a complete new local download.
+- A dedicated local MLX server serves a split model. The coordinating Mac samples the tokens and mirrors decoder steps through the MLX ring. This server permits one sequence and disables prefix caching, KV quantization and speculative decoding. Ordinary single-Mac loads retain their configured settings.
+- A warm split is held for 15 minutes after the last completed request. An active stream keeps its ranks. Increased memory pressure can evict an idle split earlier. Releasing a session stops its owned workers and frees their reservations. Removing a peer pairing stops a cluster that depends on that peer. A node also releases its own worker when its coordinator disappears.
 
-When the Air was stopped mid-generation, the request failed within a second with `cluster_node_lost`. The host stayed up, and loading the model again reconnects the nodes.
+## Model support
 
-## Setup
+The pinned `mlx-vlm` 0.8.4 supplies pipeline implementations for DeepSeek V2, V3, V3.2 and V4, GLM4-MoE and GLM4-MoE-Lite (including GLM-4.7-Flash), GLM-MoE-DSA, Kimi K2.5, Ministral 3 text, Muse Spark and Xing4. Actual placement also requires a complete pinned tensor layout, compatible forward arguments, enough memory on every rank and enough disk for the missing files. Each model and quantization needs its own hardware qualification.
 
-Every Mac needs the same Nativ build: the node checks the protocol, MLX and mlx-vlm versions. Every Mac also needs the same server API token.
+Qwen, Gemma, Llama and Mistral 3 vision have no qualified pipeline in this version. They can still use a single Mac that supports and fits the model. Arbitrary local model directories can likewise be used on one Mac; a split needs a verifiable Hub-style repository and commit. Distributed chat currently targets text prompts. Vision, audio and other large inputs have separate inference and memory requirements.
 
-1. **On every Mac:** Developer → Server API token: set the same token everywhere.
-2. **On each node (for example the Air):**
-   - Developer → Host: `0.0.0.0` or the Mac's Tailscale address (for example `100.81.146.84`).
-   - Developer → Cluster: turn on *Accept model layers from other Macs*.
-   - The server restarts and answers `GET /v1/cluster/status`.
-3. **On the host:**
-   - Developer → Cluster: add each node as `http://<tailscale-address>:<port>`. The panel shows each node's state and free memory.
-   - Then choose the chat model as usual. It loads split by free memory: the host takes the most layers, and every Mac also holds the embeddings and output head.
+## Failure and recovery
 
-Nodes download only the safetensors files that contain their layers, directly from Hugging Face. The model must therefore come from the Hub, and each node needs internet access on the first load.
+The planning API returns a decision with `mode`, `repo`, `revision` and available rank details. Unavailable decisions include an actionable `code` and `reason`. Node routes return typed error details.
 
-## Limits
+| Code | Recovery |
+| --- | --- |
+| `cluster_metadata_required`, `cluster_revision_mismatch` | Review the pinned revision and request a metadata lookup, or supply matching cached copies. |
+| `cluster_model_unsupported` | Run this model on one Mac, or choose a supported pipeline model. |
+| `cluster_insufficient_memory`, `insufficient_memory` | Reduce the context, free memory, or add suitable Macs. |
+| `cluster_insufficient_disk` | Free storage on the named Mac or include a different node. |
+| `cluster_download_approval_required` | Review the missing bytes and approve that revision, or make its files available on a paired Mac. |
+| `compute_busy`, `cluster_busy` | Wait for the active job to finish or select another Mac. |
+| `cluster_node_unreachable`, `cluster_node_lost`, `cluster_desync` | Check node status and connectivity, then retry with a fresh session. An interrupted generation ends with the original session. |
 
-- **Model families:** only those with pipeline support in the bundled mlx-vlm 0.8.4. That includes DeepSeek V2/V3/V3.2/V4, GLM4-MoE (including GLM-4.7-Flash), GLM-MoE-DSA, Kimi K2.5, Ministral 3 (text), Muse Spark and Xing4. Qwen, Gemma, Llama and the Mistral 3 vision models are not supported yet; loading one fails with `cluster_model_unsupported`.
-- **One request at a time:** the host runs with `--max-num-seqs 1`, without prefix caching, KV quantization or draft models. Nodes can only replay that cache lifecycle, and every replayed call checks that the cache offsets agree (`cluster_desync` otherwise).
-- **Node GPU:** while a node serves, it holds its Mac's compute lease, so local generation and Live Translate on that Mac wait.
-- **Lost node:** if a node drops out, requests fail with `cluster_node_lost`. Load the model again to reconnect the remaining Macs; there is no silent fallback to one Mac.
+A partial startup releases every reservation it attempted. A second coordinator cannot replace an owned rank. The session renews its leases and uses fresh, private MLX processes when the topology changes. Rank connections use a per-session authenticator and verify the source address. The pinned MLX ring accepts IPv4 literals on loopback; a separate relay process carries the same ring traffic over IPv4 or IPv6 Tailscale.
 
-## Security
+## Validation
 
-- The node routes (`/v1/cluster/status`, `/join`, `/leave`) need cluster node mode and the server API token.
-- The ring connections (ports 32400 and up) have no authentication of their own. Tailscale authenticates and encrypts them, which is why only tailnet and loopback addresses are accepted. Nodes also refuse arrays with an unknown dtype or more than 2^28 elements.
-- Binding the server to `0.0.0.0` also exposes it to the local network, protected by the token.
+The original November 2026 two-Mac trial used an M3 Max with 128 GB, an M5 Air with 16 GB and a direct Tailscale path with 25 ms round-trip time. GLM-4.7-Flash 4-bit generated matching tokens at roughly 75 tokens/s on the host alone and 12.5–14.3 tokens/s across both Macs. These measurements predate protocol 2. A separate Qwen3.8 measurement used an mlx-lm probe outside Nativ's supported pipeline.
 
-## Implementation
+Run the planner and lifecycle suite with the system Python. The trillion-parameter simulations model 500 billion bytes of four-bit weights, then add shared weights, KV cache and per-rank workspaces for 3, 4, 8 and 16 Macs. They exercise planning without allocating the simulated checkpoint.
 
-- `PythonDistribution/Overlay/nativ_cluster.py`: planning (memory-weighted split, shard file selection), node routes, the worker process, and the host-side decoder mirror. Unit tests are in `scripts/tests/test_cluster_planning.py`.
-- `Sources/Nativ/NativSettings.swift`: `clusterNodeEnabled` and `clusterNodeURLs`, and cluster mode in the launch arguments, environment and runtime settings.
-- `Sources/Nativ/Features/Developer/ClusterPanel.swift`: the Developer card.
+```sh
+python3 -m unittest discover -s scripts/tests -p 'test_cluster*.py'
+```
+
+With the built runtime's `python3`, opt into the offline integration tests. They generate a small three-layer Ministral model with the bundled founder library, run separate processes, and compare the normal greedy chat response with distributed chat and streaming. The gateway test starts two full embedded servers, with the checkpoint initially on just one.
+
+```sh
+NATIV_CLUSTER_MLX_TEST=1 "$runtime_python" scripts/tests/test_cluster_runtime.py
+NATIV_CLUSTER_MLX_TEST=1 "$runtime_python" scripts/tests/test_amsi_gateway.py
+```
+
+For a physical trial, generate the same fixture once and copy the resulting `models--nativ-qa--tiny-ministral` folder, preserving its relative symlinks, into the test Mac's Hugging Face cache. Use a fresh export location. Pair a second Mac with an empty fixture cache, select `nativ-qa/tiny-ministral` and compare the same temperature-zero request on one Mac and in split mode. Check the planned peer-transfer and Hub-download byte counts, stream a reply, then unload idle models and check both Macs' reservations.
+
+```sh
+"$runtime_python" scripts/tests/test_cluster_runtime.py --export ./cluster-fixture
+```

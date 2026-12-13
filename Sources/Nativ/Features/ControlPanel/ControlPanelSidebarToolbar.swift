@@ -107,7 +107,7 @@ extension ControlPanelView {
                 footerIcon(systemName: chromeState.isRunning ? "stop.circle" : "play.circle")
             }
             .buttonStyle(.plain)
-            .disabled(chromeState.modelSwitchInProgress)
+            .disabled(chromeState.isUnloadingIdleModels)
         }
     }
 

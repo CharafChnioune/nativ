@@ -588,13 +588,15 @@ final class ChatResponseSpeechTests: XCTestCase {
             ChatSpeechPreparation.selectModel(preferredModelID: preferred.repoID, installedModels: [first, preferred, language]),
             .init(id: preferred.repoID, isInstalled: true)
         )
-        for preference in [nil, "removed/voice", "a/chat"] {
+        XCTAssertEqual(ChatSpeechPreparation.selectModel(preferredModelID: "removed/voice", installedModels: [chatterbox]),
+                       .init(id: "removed/voice", isInstalled: false))
+        for preference: String? in [nil, "a/chat"] {
             XCTAssertEqual(
                 ChatSpeechPreparation.selectModel(preferredModelID: preference, installedModels: [preferred, language, first]),
                 .init(id: "mlx-community/chatterbox-fp16", isInstalled: false)
             )
             XCTAssertEqual(
-                ChatSpeechPreparation.selectModel(preferredModelID: preference, installedModels: [first, chatterbox]),
+                ChatSpeechPreparation.selectModel(preferredModelID: preference, installedModels: [first, chatterbox, language]),
                 .init(id: "mlx-community/chatterbox-fp16", isInstalled: true)
             )
         }

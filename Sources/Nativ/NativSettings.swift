@@ -227,90 +227,6 @@ enum ModelPreloadSlot: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-struct ModelPreloadMemoryWarning: Equatable, Identifiable, Sendable {
-    var id: String {
-        "\(candidateSlot.rawValue):\(candidateModelID)"
-    }
-
-    let candidateModelID: String
-    let candidateSlot: ModelPreloadSlot
-    let existingSlots: [ModelPreloadSlot]
-    let estimatedWorkingSetBytes: UInt64
-    let memoryBudgetBytes: UInt64
-    let totalMemoryBytes: UInt64
-
-    var message: String {
-        let candidateName =
-            candidateModelID.split(separator: "/").last.map(String.init)
-            ?? candidateModelID
-        let estimated = Self.byteCount(estimatedWorkingSetBytes)
-        let budget = Self.byteCount(memoryBudgetBytes)
-        let total = Self.byteCount(totalMemoryBytes)
-        let existingKinds = existingSlots.map(\.displayName).formatted(.list(type: .and))
-        let selectionDescription =
-            existingSlots.count == 1
-            ? String(localized: "Loading \(candidateName) for \(candidateSlot.displayName) alongside the selected \(existingKinds) model is estimated to require \(estimated).")
-            : String(localized: "Loading \(candidateName) for \(candidateSlot.displayName) alongside the selected \(existingKinds) models is estimated to require \(estimated).")
-        let budgetDescription = String(localized: "That exceeds this Mac’s \(budget) usable unified-memory budget (\(total) total), which reserves memory for KV cache and runtime headroom.")
-        return "\(selectionDescription) \(budgetDescription)"
-    }
-
-    static func evaluate(
-        candidateModelID: String,
-        candidateSlot: ModelPreloadSlot,
-        currentSelections: [ModelPreloadSlot: String],
-        workingSetBytesByModelID: [String: UInt64],
-        memoryBudgetBytes: UInt64,
-        totalMemoryBytes: UInt64
-    ) -> Self? {
-        guard currentSelections[candidateSlot] != candidateModelID,
-            workingSetBytesByModelID[candidateModelID] != nil
-        else {
-            return nil
-        }
-
-        let existingSlots = ModelPreloadSlot.allCases.filter {
-            $0 != candidateSlot && currentSelections[$0] != nil
-        }
-        guard !existingSlots.isEmpty else {
-            return nil
-        }
-
-        var modelIDs = Set(
-            existingSlots.compactMap {
-                currentSelections[$0]
-            })
-        modelIDs.insert(candidateModelID)
-
-        let estimatedWorkingSetBytes = modelIDs.reduce(UInt64(0)) { total, modelID in
-            guard let modelBytes = workingSetBytesByModelID[modelID] else {
-                return total
-            }
-            let sum = total.addingReportingOverflow(modelBytes)
-            return sum.overflow ? UInt64.max : sum.partialValue
-        }
-        guard estimatedWorkingSetBytes > memoryBudgetBytes else {
-            return nil
-        }
-
-        return Self(
-            candidateModelID: candidateModelID,
-            candidateSlot: candidateSlot,
-            existingSlots: existingSlots,
-            estimatedWorkingSetBytes: estimatedWorkingSetBytes,
-            memoryBudgetBytes: memoryBudgetBytes,
-            totalMemoryBytes: totalMemoryBytes
-        )
-    }
-
-    private static func byteCount(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: Int64(clamping: bytes),
-            countStyle: .memory
-        )
-    }
-}
-
 struct ModelConfigProfile: Codable, Equatable {
     var thinkingEnabled: Bool
     var thinkingBudgetEnabled: Bool
@@ -588,8 +504,6 @@ struct NativSettings: Codable, Equatable {
     }
 
     static let defaultServerHost = "127.0.0.1"
-
-    static let serverSupportsEmbeddingModelArgument = false
 
     var modelSearchPath: String
     var externalModelCache: ExternalModelCacheReference?
@@ -1382,20 +1296,13 @@ struct NativSettings: Codable, Equatable {
         let rhsSpeculativeDecodingActive = rhs.speculativeDecodingActive
         return lhs.modelSearchPath == rhs.modelSearchPath
             && lhs.externalModelCache?.volumeIdentifier == rhs.externalModelCache?.volumeIdentifier
-            && lhs.languageModelID == rhs.languageModelID
             && lhs.mcpServers == rhs.mcpServers
             && lhs.disabledToolNames == rhs.disabledToolNames
             && lhs.skills == rhs.skills
-            && lhs.imageGenerationModelID == rhs.imageGenerationModelID
-            && lhs.textToSpeechModelID == rhs.textToSpeechModelID
-            && lhs.speechToTextModelID == rhs.speechToTextModelID
-            && lhs.embeddingModelID == rhs.embeddingModelID
             && lhs.serverAPIKey == rhs.serverAPIKey
             && lhs.huggingFaceToken == rhs.huggingFaceToken
             && lhs.serverHost == rhs.serverHost
             && lhs.serverPort == rhs.serverPort
-            && lhs.clusterNodeEnabled == rhs.clusterNodeEnabled
-            && lhs.clusterNodeURLs == rhs.clusterNodeURLs
             // The engine has no live setting for draft block size yet.
             && (lhsSpeculativeDecodingActive ? lhs.draftBlockSize : 0)
                 == (rhsSpeculativeDecodingActive ? rhs.draftBlockSize : 0)
@@ -1405,17 +1312,16 @@ struct NativSettings: Codable, Equatable {
     /// optional overrides; zero restores the model's full context window.
     var runtimeSettings: [String: MLXJSONValue] {
         let settings = normalized()
-        let cluster = settings.clusterHostActive
         return [
-            "apc_enabled": .bool(settings.prefixCachingEnabled && !cluster),
+            "apc_enabled": .bool(settings.prefixCachingEnabled),
             "apc_num_blocks": .number(Double(settings.prefixCacheBlocks)),
             "apc_block_size": .number(Double(settings.prefixCacheBlockSize)),
             "max_kv_size": .number(Double(settings.maxKVSize)),
-            "kv_bits": settings.kvQuantizationEnabled && !cluster ? .number(settings.kvBits) : .null,
+            "kv_bits": settings.kvQuantizationEnabled ? .number(settings.kvBits) : .null,
             "kv_quant_scheme": .string(settings.kvQuantizationEnabled && settings.turboQuantEnabled ? "turboquant" : "uniform"),
             "kv_group_size": settings.kvQuantizationEnabled ? .number(Double(settings.kvGroupSize)) : .null,
             "quantized_kv_start": settings.kvQuantizationEnabled ? .number(Double(settings.quantizedKVStart)) : .null,
-            "draft_model": settings.speculativeDecodingActive && !cluster ? .string(settings.draftModelID) : .null,
+            "draft_model": settings.speculativeDecodingActive ? .string(settings.draftModelID) : .null,
             "draft_kind": settings.speculativeDecodingActive && settings.draftKind != "auto" ? .string(settings.draftKind) : .null,
         ]
     }
@@ -1435,7 +1341,7 @@ struct NativSettings: Codable, Equatable {
         if let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
             environment["NATIV_APP_VERSION"] = appVersion
         }
-        let prefixCaching = settings.prefixCachingEnabled && !settings.clusterHostActive
+        let prefixCaching = settings.prefixCachingEnabled
         environment["APC_ENABLED"] = prefixCaching ? "1" : "0"
         if let serverAPIKey = settings.serverAPIKey {
             environment["MLX_VLM_SERVER_API_KEY"] = serverAPIKey
@@ -1452,15 +1358,6 @@ struct NativSettings: Codable, Equatable {
         }
         if let modelConfigsJSON = encodedModelConfigs {
             environment["NATIV_MODEL_CONFIGS"] = modelConfigsJSON
-        }
-        if settings.clusterNodeEnabled {
-            environment["NATIV_CLUSTER_NODE"] = "1"
-        }
-        if settings.clusterHostActive,
-            let data = try? JSONSerialization.data(withJSONObject: ["nodes": settings.clusterNodeURLs]),
-            let config = String(data: data, encoding: .utf8)
-        {
-            environment["NATIV_CLUSTER_CONFIG"] = config
         }
         environment.merge(GenerationProviderCredentials.launchEnvironment()) { _, new in new }
         return environment
@@ -1558,33 +1455,12 @@ struct NativSettings: Codable, Equatable {
             "--max-tokens", "\(settings.maxTokens)",
         ]
 
-        if let languageModelID = settings.languageModelID {
-            arguments.append(contentsOf: ["--model", languageModelID])
-        }
-        if let imageGenerationModelID = settings.imageGenerationModelID {
-            arguments.append(contentsOf: ["--image-model", imageGenerationModelID])
-        }
-        if let textToSpeechModelID = settings.textToSpeechModelID {
-            arguments.append(contentsOf: ["--tts-model", textToSpeechModelID])
-        }
-        if let speechToTextModelID = settings.speechToTextModelID {
-            arguments.append(contentsOf: ["--stt-model", speechToTextModelID])
-        }
-        if Self.serverSupportsEmbeddingModelArgument,
-            let embeddingModelID = settings.embeddingModelID
-        {
-            arguments.append(contentsOf: ["--embedding-model", embeddingModelID])
-        }
-
+        // Model choices travel with inference requests, never with the server process.
         if settings.maxKVSize > 0 {
             arguments.append(contentsOf: ["--max-kv-size", "\(settings.maxKVSize)"])
         }
 
-        if settings.clusterHostActive {
-            // Every Mac replays the host's decoder calls; that needs one sequence at a time.
-            arguments.append(contentsOf: ["--max-num-seqs", "1"])
-        }
-        if settings.kvQuantizationEnabled && !settings.clusterHostActive {
+        if settings.kvQuantizationEnabled {
             arguments.append(contentsOf: ["--kv-bits", Self.numberString(settings.kvBits)])
             arguments.append(contentsOf: [
                 "--kv-quant-scheme", settings.turboQuantEnabled ? "turboquant" : "uniform",
@@ -1593,7 +1469,7 @@ struct NativSettings: Codable, Equatable {
             ])
         }
 
-        if settings.speculativeDecodingActive && !settings.clusterHostActive {
+        if settings.speculativeDecodingActive {
             arguments.append(contentsOf: ["--draft-model", settings.draftModelID])
             if settings.draftKind != "auto" {
                 arguments.append(contentsOf: ["--draft-kind", settings.draftKind])

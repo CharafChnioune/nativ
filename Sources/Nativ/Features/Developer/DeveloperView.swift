@@ -48,7 +48,7 @@ struct DeveloperView: View {
                                     runtimeGrid
                                     serverEndpointsPanel
                                     authenticationPanels
-                                    ClusterPanel(settings: $model.settings)
+                                    ClusterPanel(model: model)
                                     MeetingSnapshotPanel()
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)

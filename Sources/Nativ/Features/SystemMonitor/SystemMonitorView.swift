@@ -49,6 +49,7 @@ private enum SystemMonitorDestination: String, CaseIterable, Identifiable {
 }
 
 struct SystemMonitorView: View {
+    let model: NativModel
     var store: SystemMonitorStore
     @ObservedObject var menuBarPreferences: SystemMenuBarPreferences
     var titleLeadingInset: CGFloat = 0
@@ -85,6 +86,10 @@ struct SystemMonitorView: View {
             }
 
             Spacer()
+
+            if let selected = model.settings.normalized().languageModelID {
+                AmsiRouteBadge(modelID: selected)
+            }
 
             menuBarControl
 

@@ -6,16 +6,22 @@ observation; worker and shielded thread claims persist until actual MLX work end
 """
 from __future__ import annotations
 import asyncio
+from contextlib import asynccontextmanager, contextmanager, nullcontext
 import contextvars
 import functools
 import fcntl
 import importlib
 import json
+import hmac
+import logging
 import os
 from pathlib import Path
 import threading
 from .contracts import GenerationError
+from .memory import IDLE_TIMEOUT_SECONDS, MIB, memory_budget
+from .model_memory import ModelMemory, PendingRows, check_loading_memory, guarded, mlx_usage, set_allocator_limits
 from .resources import ComputeAdmission
+from .workload_memory import install_embeddings, protect_audio
 
 _request_host=contextvars.ContextVar('nativ_host_admission',default=None)
 # Set on a thread that already owns the exclusive lease (the Images executor); nested host calls reuse it.
@@ -34,10 +40,14 @@ class HostClaim:
     def __exit__(self,*args):self.close()
 
 class HostAdmission:
-    def __init__(self,admission,*,borrowed_fd=None):
+    def __init__(self,admission,*,borrowed_fd=None,models=None):
         self.admission=admission;self.borrowed_fd=borrowed_fd;self.lock=threading.RLock();self.active=0;self.lease=None
+        self.models=models
+        self.maintenance=False
     def acquire(self):
         with self.lock:
+            if self.maintenance:
+                raise GenerationError('compute_busy','Idle models are being unloaded. Retry after cleanup.',status=409,retryable=True)
             if self.active==0 and self.borrowed_fd is None:
                 self.lease=self.admission.try_acquire('host-inference')
                 if self.lease is None:raise GenerationError('compute_busy','Another local generation or Live Translate owns compute. Wait or explicitly stop it.',status=409,retryable=True)
@@ -50,14 +60,38 @@ class HostAdmission:
     def idle(self):
         with self.lock:return self.active==0
 
+    @contextmanager
+    def idle_access(self):
+        lease=None
+        with self.lock:
+            if self.active or self.maintenance:
+                raise GenerationError('compute_busy','A local request still owns compute.',status=409,retryable=True)
+            if self.borrowed_fd is None:
+                lease=self.admission.try_acquire('unload-idle')
+                if lease is None:
+                    raise GenerationError('compute_busy','A local worker still owns compute.',status=409,retryable=True)
+            self.maintenance=True
+        try:
+            yield
+        finally:
+            with self.lock:
+                self.maintenance=False
+                if lease:lease.close()
+
 async def scoped_to_thread(host,func,*args,**kwargs):
     """Shield executor scheduling, retaining its claim even if the awaiter leaves."""
     claim=host.acquire();context=contextvars.copy_context()
+    work=host.models.retain_work() if host.models else None
+    def release():
+        if work:work.close()
+        claim.close()
     def run():
-        try:return func(*args,**kwargs)
-        finally:claim.close()
+        try:
+            with guarded(host.models.guard()) if host.models else nullcontext():
+                return func(*args,**kwargs)
+        finally:release()
     try:future=asyncio.get_running_loop().run_in_executor(None,context.run,run)
-    except BaseException:claim.close();raise
+    except BaseException:release();raise
     try:return await asyncio.shield(future)
     except asyncio.CancelledError:
         def drain(done):
@@ -70,18 +104,24 @@ class HostAdmissionMiddleware:
     @staticmethod
     def heavy(scope):
         path=scope.get('path','')
-        if path.startswith(('/v1/music/','/v1/video/','/images','/v1/images','/routines/','/v1/routines/','/v1/cluster/')) or path=='/v1/generation/prepare-compute':return False
+        if path.startswith(('/v1/music/','/v1/video/','/images','/v1/images','/routines/','/v1/routines/','/v1/cluster/','/v1/amsi/')) or path=='/v1/generation/prepare-compute':return False
         return scope['type']=='websocket' or (scope['type']=='http' and scope.get('method') in ('POST','PUT','PATCH','DELETE'))
     async def __call__(self,scope,receive,send):
         if scope['type'] not in ('http','websocket') or not self.heavy(scope):return await self.app(scope,receive,send)
-        try:claim=self.host.acquire()
+        try:
+            if scope.get('path')=='/unload':
+                with self.host.idle_access():
+                    return await self.app(scope,receive,send)
+            claim=self.host.acquire()
         except GenerationError as error:
             if scope['type']=='websocket':return await send({'type':'websocket.close','code':1013,'reason':error.message})
             data=json.dumps({'error':error.public()}).encode()
             await send({'type':'http.response.start','status':409,'headers':[(b'content-type',b'application/json'),(b'retry-after',b'1'),(b'content-length',str(len(data)).encode())]})
             return await send({'type':'http.response.body','body':data})
         token=_request_host.set(self.host)
-        try:return await self.app(scope,receive,send)
+        try:
+            with self.host.models.scope() if self.host.models else nullcontext():
+                return await self.app(scope,receive,send)
         finally:_request_host.reset(token);claim.close()
 
 def _synchronize():
@@ -94,7 +134,7 @@ def _sync_wrapper(original,host):
     @functools.wraps(original)
     def wrapped(*args,**kwargs):
         if exclusive_owner.get():return original(*args,**kwargs)
-        with host.acquire():
+        with host.acquire(), host.models.scope() if host.models else nullcontext(), guarded(host.models.guard()) if host.models else nullcontext():
             try:return original(*args,**kwargs)
             finally:_synchronize()
     return wrapped
@@ -102,11 +142,190 @@ def _sync_wrapper(original,host):
 def unload_idle_host_models():
     """Caller owns the exclusive cross-process lease; never unload live host work."""
     if _MANAGER is None:return
-    with _MANAGER.lock:
-        if _MANAGER.active:raise GenerationError('compute_busy','Host inference still owns its model; wait for completion.',status=409)
-        app=importlib.import_module('mlx_vlm.server.app')
-        app.unload_model_sync()
-        _synchronize()
+    if not _MANAGER.idle():
+        raise GenerationError('compute_busy','Host inference still owns its model; wait for completion.',status=409)
+    app=importlib.import_module('mlx_vlm.server.app')
+    unloaded=app.unload_model_sync()
+    _synchronize()
+    return bool(unloaded)
+
+def memory_status():
+    host=_MANAGER
+    models=host.models if host else None
+    status=(models.budget if models else memory_budget()).status()
+    status.update(mlx_usage(),idle_timeout_seconds=IDLE_TIMEOUT_SECONDS,active_count=0,idle_seconds=None,loaded_models=[])
+    if models:
+        with models.lock:
+            status['idle_seconds']=max(0,int(models.clock()-models.last_used))
+            status['active_count']=max(sum(bool(work.groups) for work in models.work),len(models.rows))
+            status['waiting_count']=models.waiting
+            status['loaded_models']=[dict(kind=group,model=Path(str(entry['identity'][0])).name,
+                                           idle_seconds=max(0,int(models.clock()-entry['touched'])),
+                                           cache_budget_bytes=entry.get('cache_budget_bytes',0),
+                                           **entry['estimate']) for group,entry in models.models.items()]
+            managers=[entry['apc'] for entry in models.models.values() if entry.get('apc')]
+        status['prefix_cache_bytes']=sum(manager.resident_bytes() for manager in managers)
+        if host.active:
+            status['active_count']=max(1,status['active_count'])
+    return status
+
+def notify_translation(resident):
+    models=_MANAGER.models if _MANAGER else None
+    if models:
+        with models.lock:
+            if models.translation_resident != resident:
+                models.translation_resident=resident
+                models.changed.set()
+
+@contextmanager
+def image_memory(args):
+    """Runs on the Images worker for the entire synchronized operation."""
+    host=_MANAGER
+    if host is None:
+        yield
+        return
+    request,width,height=args[:3]
+    count=int(getattr(request,'n',1))
+    pixels=int(width)*int(height)
+    if pixels<=0 or count<1:
+        raise GenerationError('memory_estimate_unknown','Positive image dimensions and count are required.',status=409)
+    # The pinned handler generates sequentially, then retains all encoded results.
+    size=max(64*MIB,pixels*(1024+8*count))
+    with host.models.scope(),host.models._reserve('image-request',size),guarded(host.models.guard()):
+        yield
+
+class _AudioCleanup:
+    def __init__(self, models, group, cutoff):
+        self.models, self.group, self.cutoff = models, group, cutoff
+        self.unloaded = False
+
+    def run(self):
+        self.unloaded = self.models.retire(self.group, self.cutoff)
+
+
+def _retire_group(models, group, cutoff):
+    if group in {"image_generation", "image_edit"}:
+        if exclusive_owner.get():
+            return models.retire(group,cutoff)
+        images = importlib.import_module("nativ_image_execution")
+        if images.has_active_work():
+            return False
+        return images.retire_idle_image(models.retire, group, cutoff)
+    if group in {"tts", "stt", "audio", "audio_diarization", "audio_speaker_embedding"}:
+        app = importlib.import_module("mlx_vlm.server.app")
+        queue = app.runtime.audio_queue
+        if queue is not None and not queue.is_worker_thread():
+            with queue._admission:
+                if queue._outstanding:
+                    return False
+            cleanup = _AudioCleanup(models, group, cutoff)
+            handle = queue.submit(kind="tts", model_name="", payload=cleanup)
+            while True:
+                chunk = handle.result_queue.get()
+                if chunk.kind == "error":
+                    raise chunk.error
+                if chunk.kind == "done":
+                    return cleanup.unloaded
+    return models.retire(group, cutoff)
+
+
+def _unload_idle(host, *, due=False, pressure=False):
+    split_released = False
+    if not due:
+        import nativ_cluster
+        split_released = nativ_cluster.release_split_backend(idle_only=True)
+    models = host.models
+    with models.lock:
+        translate = models.translation_resident
+    if translate:
+        from .peer_translation import unload_idle
+        split_released = unload_idle(force=not due or pressure) or split_released
+    cutoff = models.clock() - IDLE_TIMEOUT_SECONDS if due and not pressure else None
+    with models.lock:
+        candidates = sorted((group for group, entry in models.models.items()
+                             if cutoff is None or entry["touched"] <= cutoff),
+                            key=lambda group: models.models[group]["touched"])
+    if not candidates:
+        return bool(split_released)
+    # Share the host lease when a different model is working. An exclusive
+    # translate/media/cluster worker retains its own cleanup boundary.
+    with host.acquire():
+        released = split_released
+        for group in candidates:
+            if not models.in_use(group):
+                released = _retire_group(models, group, cutoff) or released
+        return bool(released)
+
+
+def _watch_idle(host, stop):
+    models = host.models
+    while not stop.is_set():
+        # Clear before taking the snapshot. A load occurring after the snapshot
+        # wakes the empty-host wait and shutdown always sets the same event.
+        models.changed.clear()
+        if stop.is_set():
+            return
+        with models.lock:
+            oldest = min((entry["touched"] for entry in models.models.values()), default=None)
+            translate = models.translation_resident
+        if oldest is None and not translate:
+            models.changed.wait()
+            continue
+        try:
+            pressure = (models.pressure_sample() or {}).get("pressure") in {"warning", "critical"}
+            remaining = oldest + IDLE_TIMEOUT_SECONDS - models.clock() if oldest is not None else 30
+            if pressure or remaining <= 0 or translate:
+                _unload_idle(host, due=True, pressure=pressure)
+        except GenerationError:
+            pass
+        except Exception:
+            logging.getLogger(__name__).exception("Idle model cleanup failed")
+        with models.lock:
+            oldest = min((entry["touched"] for entry in models.models.values()), default=None)
+        if oldest is not None:
+            remaining = oldest + IDLE_TIMEOUT_SECONDS - models.clock()
+            with models.lock:
+                interval = 2 if models.work or models.rows else 30
+            models.changed.wait(min(interval, remaining) if remaining > 0 else min(interval, 15))
+        elif translate:
+            models.changed.wait(30)
+
+
+def _require_memory_key(request):
+    from fastapi import HTTPException
+    key=os.environ.get('MLX_VLM_SERVER_API_KEY') or os.environ.get('NATIV_GENERATION_API_KEY')
+    if not key:
+        raise HTTPException(503,'Memory management authentication is unavailable.')
+    supplied=request.headers.get('authorization','').encode('utf-8')
+    if not hmac.compare_digest(supplied,('Bearer '+key).encode('utf-8')):
+        raise HTTPException(401,'A valid server bearer credential is required.')
+
+def _install_memory_routes(base,host):
+    from fastapi import Request
+    globals()['Request']=Request
+    @base.app.get('/v1/amsi/memory',include_in_schema=False)
+    async def memory(request:Request):
+        _require_memory_key(request)
+        return await _original_to_thread(memory_status)
+
+    @base.app.post('/v1/amsi/unload-idle',include_in_schema=False)
+    async def unload(request:Request):
+        _require_memory_key(request)
+        unloaded=await _original_to_thread(_unload_idle,host)
+        return dict(await _original_to_thread(memory_status),unloaded=unloaded)
+
+    original=base.app.router.lifespan_context
+    @asynccontextmanager
+    async def lifespan(app):
+        stop=threading.Event()
+        async with original(app):
+            task=asyncio.create_task(_original_to_thread(_watch_idle,host,stop))
+            try:yield
+            finally:
+                stop.set()
+                host.models.changed.set()
+                await task
+    base.app.router.lifespan_context=lifespan
 
 def configure_admission(admission):
     if _MANAGER is not None:
@@ -131,7 +350,8 @@ def install(base):
             borrowed=0
         except (OSError,ValueError):raise RuntimeError('Private Translate requires its inherited compute lease') from None
     if str(base.__version__)!='0.8.4':raise RuntimeError('Host compute hooks require qualification for this mlx-vlm version')
-    host=HostAdmission(admission,borrowed_fd=borrowed);_MANAGER=host
+    host=HostAdmission(admission,borrowed_fd=borrowed,models=ModelMemory(memory_budget()));_MANAGER=host
+    host.models.retire_on_owner=_retire_group
     base.app.add_middleware(HostAdmissionMiddleware,host=host)
     async def protected_to_thread(func,*args,**kwargs):
         current=_request_host.get()
@@ -142,30 +362,87 @@ def install(base):
     cls=generation.ResponseGenerator
     cls._initialize_model=_sync_wrapper(cls._initialize_model,host)
     original_collect=cls._collect_pending_requests
+    original_step=cls._step
+    def step(self,*args,**kwargs):
+        monitor=getattr(self,'_nativ_pressure_guard',None)
+        if monitor is None:return original_step(self,*args,**kwargs)
+        with guarded(monitor):
+            check_loading_memory()
+            return original_step(self,*args,**kwargs)
+    cls._step=step
+    original_diffusion=cls._generate_diffusion
+    def diffusion(self,*args,**kwargs):
+        iterator=original_diffusion(self,*args,**kwargs)
+        try:
+            while True:
+                with guarded(self._nativ_pressure_guard):
+                    check_loading_memory()
+                    try:value=next(iterator)
+                    except StopIteration:return
+                yield value
+        finally:
+            iterator.close()
+    cls._generate_diffusion=diffusion
     def collect(self,*args,**kwargs):
-        if not kwargs.get('active',False):
+        active=kwargs.get('active',False)
+        if not active and not getattr(self,'_nativ_suspended',False):
+            if not getattr(self,'_nativ_batch_scheduler',False):
+                # Diffusion retains a paused iterator after its HTTP reader detaches.
+                sessions=getattr(self,'_nativ_diffusion_sessions',{})
+                sessions={key:session for key,session in sessions.items() if not session.finished and session.error is None}
+                self._nativ_diffusion_sessions=sessions
+                host.models.reconcile_rows(self,set(sessions))
             existing=getattr(self,'_nativ_compute_claim',None)
-            if existing:_synchronize();existing.close();self._nativ_compute_claim=None
+            if existing and not getattr(self,'_nativ_diffusion_sessions',{}):
+                _synchronize();existing.close();self._nativ_compute_claim=None
+                self._nativ_pressure_guard=None
         if kwargs.get('active',False) and getattr(self,'_nativ_compute_claim',None) is None:
             self._nativ_compute_claim=host.acquire()
         pending,stop=original_collect(self,*args,**kwargs)
+        waiting=getattr(self,'_nativ_waiting_rows',None)
+        if waiting is None:
+            waiting=self._nativ_waiting_rows=PendingRows(host.models)
+        pending=waiting.take(pending,kwargs.get('capacity'))
         if pending and getattr(self,'_nativ_compute_claim',None) is None:
             try:self._nativ_compute_claim=host.acquire()
             except GenerationError as error:
-                for request in pending:
-                    request.rqueue.put(error);request.rqueue.put(None)
+                for request,_ in pending:waiting.reject(request,error)
                 return [],stop
-        return pending,stop
+        accepted=[]
+        for request,deadline in pending:
+            try:
+                if getattr(self,'_nativ_pressure_guard',None) is None:
+                    self._nativ_pressure_guard=host.models.guard()
+                host.models.reserve_row(self,request)
+            except GenerationError as error:
+                waiting.defer(request,deadline,error)
+                continue
+            if request.session is not None and not getattr(self,'_nativ_batch_scheduler',False):
+                sessions=getattr(self,'_nativ_diffusion_sessions',{})
+                sessions[id(request.session)]=request.session
+                self._nativ_diffusion_sessions=sessions
+            accepted.append(request)
+        return accepted,stop
     cls._collect_pending_requests=collect
     original_schedule=cls._schedule_continuations
     def schedule(self,*args,**kwargs):
         suspended=args[1] if len(args)>1 else kwargs.get('suspended',{})
-        if not suspended:return original_schedule(self,*args,**kwargs)
+        groups=args[0] if args else kwargs.get('groups',{})
+        self._nativ_batch_scheduler=True
+        def finish():
+            self._nativ_suspended=bool(suspended)
+            live={id(info['rqueue']) for _,active in groups.values() for info in active.values()}
+            live.update(id(session) for session in suspended)
+            host.models.reconcile_rows(self,live)
+        if not suspended:
+            result=original_schedule(self,*args,**kwargs)
+            finish()
+            return result
         try:claim=host.acquire()
         except GenerationError:return None  # paused internal continuations wait behind exclusive work
         try:
             result=original_schedule(self,*args,**kwargs)
-            groups=args[0] if args else kwargs.get('groups',{})
+            finish()
             if any(active for _,active in groups.values()) and getattr(self,'_nativ_compute_claim',None) is None:
                 self._nativ_compute_claim=host.acquire()
             return result
@@ -175,6 +452,9 @@ def install(base):
     def run(self):
         try:return original_run(self)
         finally:
+            waiting=getattr(self,'_nativ_waiting_rows',None)
+            if waiting:waiting.close()
+            host.models.reconcile_rows(self,set())
             claim=getattr(self,'_nativ_compute_claim',None)
             if claim:_synchronize();claim.close();self._nativ_compute_claim=None
     cls._run=run
@@ -182,7 +462,22 @@ def install(base):
         module=importlib.import_module('mlx_vlm.server.'+module_name)
         for name in names:
             if not hasattr(module,name):raise RuntimeError('Pinned host inference contract changed: '+module_name+'.'+name)
-            setattr(module,name,_sync_wrapper(getattr(module,name),host))
+            setattr(module,name,_sync_wrapper(protect_audio(getattr(module,name),host.models),host))
+    install_embeddings(importlib.import_module('mlx_vlm.server.embeddings'),host.models)
+    audio=importlib.import_module('mlx_vlm.server.audio')
+    for name in ('check_cancelled','emit_data'):
+        original=getattr(audio.AudioInferenceRequest,name)
+        @functools.wraps(original)
+        def guarded_audio(self,*args,_original=original,**kwargs):
+            check_loading_memory()
+            return _original(self,*args,**kwargs)
+        setattr(audio.AudioInferenceRequest,name,guarded_audio)
+    original_tts=audio._run_tts_request
+    def tts_or_cleanup(request):
+        if isinstance(request.payload,_AudioCleanup):
+            return request.payload.run()
+        return original_tts(request)
+    audio._run_tts_request=tts_or_cleanup
     meshes=importlib.import_module('mlx_vlm.server.meshes')
     mesh_class=getattr(meshes,'MeshJobManager',None) or getattr(meshes,'MeshJobStore',None)
     if mesh_class is None:
@@ -190,9 +485,12 @@ def install(base):
     if mesh_class is None:raise RuntimeError('Pinned mesh worker contract changed')
     mesh_class._run=_sync_wrapper(mesh_class._run,host)
     app=importlib.import_module('mlx_vlm.server.app')
+    host.models.install(app)
+    set_allocator_limits(host.models.budget)
     original_cached=app.get_cached_model
     app.get_cached_model=_sync_wrapper(original_cached,host)
     base.get_cached_model=app.get_cached_model
+    _install_memory_routes(base,host)
     from fastapi import Request,HTTPException
     globals()['Request']=Request
     @base.app.post('/v1/generation/prepare-compute',include_in_schema=False)
@@ -211,9 +509,9 @@ def install(base):
             images=importlib.import_module('nativ_image_execution')
             if images.has_active_work():raise HTTPException(409,'Image inference is still active')
         except ImportError:pass
-        await _original_to_thread(unload_idle_host_models)
         try:
             if images is not None:await _original_to_thread(images.unload_idle_images)
         except ImportError:pass
+        await _original_to_thread(unload_idle_host_models)
         return {'status':'idle_models_released'}
     return host

@@ -7,7 +7,7 @@ enum ChatSwitchModelToolRegistry {
     static func definitions() -> [MLXChatToolDefinition] {
         [MLXChatToolDefinition(function: MLXChatFunctionDefinition(
             name: toolName,
-            description: "Switch the active local language model. User confirmation follows the chat’s access mode.",
+            description: "Select the language model for subsequent requests. User confirmation follows the chat’s access mode.",
             parameters: .object([
                 "type": .string("object"),
                 "additionalProperties": .bool(false),
@@ -51,8 +51,6 @@ struct ChatSwitchModelToolResultPayload: Encodable {
 
 enum ChatSwitchModelToolError: LocalizedError {
     case invalidArguments
-    case timedOut
-    case switchFailed
     case mismatchedModel(requested: String, active: String?)
     case appModelUnavailable
 
@@ -60,10 +58,6 @@ enum ChatSwitchModelToolError: LocalizedError {
         switch self {
         case .invalidArguments:
             return "The switch_model arguments were not valid JSON."
-        case .timedOut:
-            return "The model switch did not finish in time."
-        case .switchFailed:
-            return "The server failed to start with the requested model."
         case .mismatchedModel(let requested, let active):
             return "Requested \(requested) but the active model is now \(active ?? "unknown")."
         case .appModelUnavailable:
@@ -75,8 +69,6 @@ enum ChatSwitchModelToolError: LocalizedError {
 @MainActor
 protocol ChatModelSwitchingSurface {
     var settings: NativSettings { get }
-    var modelSwitchInProgress: Bool { get }
-    var isRunning: Bool { get }
     func switchLanguageModel(to modelID: String?)
 }
 
@@ -106,17 +98,6 @@ struct ChatSwitchModelToolExecutor {
         }
 
         appModel.switchLanguageModel(to: requestedModelID)
-
-        let deadline = Date().addingTimeInterval(60)
-        while appModel.modelSwitchInProgress, Date() < deadline {
-            try await Task.sleep(nanoseconds: 200_000_000)
-        }
-        guard !appModel.modelSwitchInProgress else {
-            throw ChatSwitchModelToolError.timedOut
-        }
-        guard appModel.isRunning else {
-            throw ChatSwitchModelToolError.switchFailed
-        }
 
         let activeModelID = appModel.settings.normalized().languageModelID
         guard activeModelID == requestedModelID else {

@@ -92,6 +92,24 @@ final class KnowledgeEngineTests: XCTestCase {
 
     // MARK: - Indexing
 
+    func testDiscoveryAndConfigurationLeavePersistedVectorsPendingUntilARequest() async throws {
+        let (store, indexer, log, library) = try await engine()
+        try await indexer.add([text("report", finance)], to: library, priority: .discovery)
+        let other = KnowledgeModelSelection(embedding: "test/harrier-oss-v1-0.6b")
+        let reopened = KnowledgeIndexer(store: store)
+        await reopened.configure(embedder: TopicEmbedder(log: log), transcriber: nil, models: other)
+        await reopened.setPaused(false)
+        try await Task.sleep(for: .milliseconds(100))
+        let unsolicited = await log.texts
+        XCTAssertTrue(unsolicited.isEmpty)
+        let due = try await store.pendingCollections()
+        XCTAssertEqual(due, [library])
+        let progress = await reopened.wait(for: library, timeout: .seconds(5))
+        XCTAssertEqual(progress?.embedded, 1)
+        let requested = await log.texts
+        XCTAssertEqual(requested.count, 1)
+    }
+
     func testTextIsFoundByItsWordsAtOnceAndByItsMeaningOnceEmbedded() async throws {
         let (store, indexer, log, library) = try await engine(models: KnowledgeModelSelection())
         try await indexer.add([text("Financien.md", finance), text("Feest.md", party)], to: library)

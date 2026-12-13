@@ -53,7 +53,7 @@ final class IntegrationsViewModel: ObservableObject {
     }
 
     var loadedModelID: String? {
-        serverModel.metrics?.server.loadedModel ?? serverModel.settings.normalized().languageModelID
+        serverModel.metrics?.server.loadedModel
     }
 
     var selectedModel: IntegrationModelDescriptor? {
@@ -107,8 +107,8 @@ final class IntegrationsViewModel: ObservableObject {
         if let selectedModelID, eligibleModels.contains(where: { $0.id == selectedModelID }) {
             return
         }
-        if let loadedModelID, eligibleModels.contains(where: { $0.id == loadedModelID }) {
-            selectedModelID = loadedModelID
+        if let preferred = serverModel.settings.normalized().languageModelID, eligibleModels.contains(where: { $0.id == preferred }) {
+            selectedModelID = preferred
         } else {
             selectedModelID = eligibleModels.first?.id
         }
@@ -178,7 +178,7 @@ final class IntegrationsViewModel: ObservableObject {
         activeOperation = tool
         Task {
             do {
-                try await prepareServer(modelID: selectedModelID)
+                try await prepareServer()
                 try configureProfile(tool: tool, selectedModelID: selectedModelID)
                 var status = statuses[tool] ?? .unavailable
                 status.isConfigured = true
@@ -260,10 +260,8 @@ final class IntegrationsViewModel: ObservableObject {
         )
     }
 
-    private func prepareServer(modelID: String) async throws {
-        // Keep the process alive and hot-swap its text-generation cache through
-        // the management endpoint. The harness also sends this model on every
-        // inference request, so subsequent responses stay on the selection.
+    private func prepareServer() async throws {
+        // The integration sends the selected model with its first inference request.
         if !serverModel.isRunning {
             serverModel.startServer()
         }
@@ -272,7 +270,6 @@ final class IntegrationsViewModel: ObservableObject {
         var stoppedPolls = 0
         while Date() < deadline {
             if await inferenceEndpointIsReady() {
-                try await loadModelThroughEndpoint(modelID)
                 return
             }
 
@@ -304,58 +301,6 @@ final class IntegrationsViewModel: ObservableObject {
         } catch {
             return false
         }
-    }
-
-    private func loadModelThroughEndpoint(_ modelID: String) async throws {
-        guard let baseURL = serverModel.activeServerBaseURL else { throw IntegrationServiceError.serverUnavailable }
-        var request = URLRequest(url: baseURL.appendingPathComponent("v1/models/load"))
-        request.httpMethod = "POST"
-        request.timeoutInterval = 300
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        NativServerAuthorization.authorize(&request, apiKey: serverAPIKey)
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["model": modelID])
-
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse else {
-                throw IntegrationServiceError.modelLoadFailed(modelID, String(localized: "The server returned an invalid response."))
-            }
-            if (200..<300).contains(http.statusCode) {
-                return
-            }
-
-            // Older bundled servers do not expose the management endpoint.
-            // Every harness request still includes the selected model, so the
-            // inference server will load it on demand and stream the response.
-            if http.statusCode == 404 {
-                return
-            }
-
-            throw IntegrationServiceError.modelLoadFailed(
-                modelID,
-                serverErrorMessage(from: data) ?? String(localized: "The server returned HTTP \(String(http.statusCode)).")
-            )
-        } catch let error as IntegrationServiceError {
-            throw error
-        } catch let error as URLError where error.code == .timedOut {
-            throw IntegrationServiceError.modelLoadTimedOut(modelID)
-        } catch {
-            throw IntegrationServiceError.modelLoadFailed(modelID, error.localizedDescription)
-        }
-    }
-
-    private func serverErrorMessage(from data: Data) -> String? {
-        let text = String(decoding: data, as: UTF8.self)
-        if let detail = NativServerErrorMessage.detail(from: text) {
-            return detail
-        }
-        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedText.isEmpty
-        else {
-            return nil
-        }
-        return trimmedText
     }
 
     private func workingDirectoryKey(for tool: IntegrationTool) -> String {

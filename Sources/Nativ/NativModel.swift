@@ -13,15 +13,8 @@ struct SessionTokenActivitySample: Equatable, Sendable {
     }
 }
 
-private struct PendingModelPreloadSwitch {
-    let modelID: String
-    let slot: ModelPreloadSlot
-    let onSelectionAccepted: () -> Void
-}
-
 private enum RequestedServerStopReason: String {
     case stopRequest = "a stop request"
-    case modelSwitch = "a model switch"
     case configurationRestart = "a configuration restart"
     case externalStorageUnavailable = "external model storage became unavailable"
     case appTermination = "app termination"
@@ -81,18 +74,12 @@ final class NativModel: ChatModelSwitchingSurface {
     private(set) var lastMetricsFetchAt: Date?
     private(set) var allTimeStats = NativAllTimeStats.empty
     private(set) var sessionTokenActivity: [SessionTokenActivitySample] = []
-    /// How long a model switch may stay unconfirmed before the controls unlock.
-    nonisolated static let modelSwitchTimeout: TimeInterval = 180
-
-    private(set) var modelSwitchInProgress = false
-    private(set) var modelSwitchTargetID: String?
-    private var modelSwitchWatchdog: Task<Void, Never>?
+    private(set) var isUnloadingIdleModels = false
     @ObservationIgnored private var inferenceActivity: InferenceActivityCoordinator?
     private(set) var modelLoadingProgress: Double?
     private(set) var prefillProgress = NativPrefillProgressState()
     private var prefillCompletionTask: Task<Void, Never>?
     private(set) var modelLoadFailure: ModelLoadFailure?
-    private(set) var modelPreloadMemoryWarning: ModelPreloadMemoryWarning?
     private(set) var metricsLoading = false
     private(set) var systemHuggingFaceCredential =
         HuggingFaceAuthentication.systemCredential()
@@ -128,9 +115,7 @@ final class NativModel: ChatModelSwitchingSurface {
     private var previousSessionGeneratedTokenCount: Int?
     private var preservedSessionMetrics: NativMetrics?
     private var preservedSessionTokenActivity: [SessionTokenActivitySample] = []
-    private var isStoppingForModelSwitch = false
     private var requestedServerStopReason: RequestedServerStopReason?
-    private var pendingModelPreloadSwitch: PendingModelPreloadSwitch?
     private var pendingServerRestartID: UUID?
     private var serverRestartTask: Task<Void, Never>?
     private var currentServerOutput = ""
@@ -317,19 +302,7 @@ final class NativModel: ChatModelSwitchingSurface {
     }
 
     var isModelLoading: Bool {
-        modelSwitchInProgress
-            || (settings.normalized().languageModelID != nil
-                && (metricsLoading || modelLoadingProgress != nil))
-    }
-
-    var modelLoadingID: String? {
-        if modelSwitchInProgress {
-            return modelSwitchTargetID
-        }
-        guard metricsLoading || modelLoadingProgress != nil else {
-            return nil
-        }
-        return settings.normalized().languageModelID
+        modelLoadingProgress != nil
     }
 
     var modelLoadingPercentage: Int? {
@@ -344,7 +317,6 @@ final class NativModel: ChatModelSwitchingSurface {
 
     var modelLoadingStatusText: String? {
         guard isModelLoading else { return nil }
-        if modelSwitchInProgress && modelSwitchTargetID == nil { return String(localized: "Unloading model…") }
         if let modelLoadingPercentageText {
             return String(localized: "Loading model · \(modelLoadingPercentageText)")
         }
@@ -364,7 +336,7 @@ final class NativModel: ChatModelSwitchingSurface {
     }
 
     var selectedModelDisplay: String {
-        settings.normalized().languageModelID ?? "On demand"
+        settings.normalized().languageModelID ?? String(localized: "No model selected")
     }
 
     var analyticsDatabaseURL: URL {
@@ -449,41 +421,8 @@ final class NativModel: ChatModelSwitchingSurface {
             notifyMenuStateChanged()
             return
         }
-        modelLoadingProgress = settings.normalized().languageModelID == nil ? nil : 0
+        modelLoadingProgress = nil
         var launchArguments = settings.launchArguments
-        if let languageModelID = settings.normalized().languageModelID,
-           LocalModelDiscovery.isKnownNonLanguageModel(
-               repoID: languageModelID, searchPaths: settings.normalized().modelSearchRoots
-           ),
-           let modelFlagIndex = launchArguments.firstIndex(of: "--model"),
-           modelFlagIndex + 1 < launchArguments.count {
-            // A stale, non-chat selection (e.g. a BERT encoder) would make the
-            // server abort while pre-loading it. Start on-demand instead so it
-            // still comes up.
-            launchArguments.removeSubrange(modelFlagIndex...(modelFlagIndex + 1))
-            modelLoadingProgress = nil
-            settings.languageModelID = nil
-            let modelName = languageModelID.split(separator: "/").last.map(String.init)
-                ?? languageModelID
-            setModelLoadFailure(
-                modelID: languageModelID,
-                message: String(localized: "The model is not supported and is not loaded."),
-                title: String(localized: "Could not load \(modelName)"),
-                logMessage: "\(languageModelID) is not a text-generation model — "
-                    + "starting the server without pre-loading it. "
-                    + "Choose a language model to load one."
-            )
-        }
-        if let speechToTextModelID = settings.normalized().speechToTextModelID,
-           let speechIssue = LocalModelDiscovery.speechToTextPreloadIssue(
-               repoID: speechToTextModelID,
-               path: settings.modelSearchPath
-           ),
-           let speechFlagIndex = launchArguments.firstIndex(of: "--stt-model"),
-           speechFlagIndex + 1 < launchArguments.count {
-            launchArguments.removeSubrange(speechFlagIndex...(speechFlagIndex + 1))
-            appendLog("\n\(speechIssue) Starting the server without it — dictation stays unavailable until that model is replaced or repaired.\n")
-        }
         do {
             let preferred = settings.normalized()
             let endpoint = try ServerPortProbe.reserve(host: preferred.serverHost, preferredPort: preferred.serverPort)
@@ -496,6 +435,7 @@ final class NativModel: ChatModelSwitchingSurface {
                 appendLog("\nRemoved \(ByteCountFormatter.string(fromByteCount: freed, countStyle: .file)) of prompt cache that was not used recently.\n")
             }
             var launchEnvironment = settings.launchEnvironment
+            launchEnvironment["NATIV_PEER_SESSION"] = AmsiNetwork.shared.session
             launchEnvironment["MLX_PLATFORM_ANALYTICS_DB_PATH"] = currentAnalyticsDatabaseURL().path
             let generationKey = ServerAPIAuthentication.generateToken()
             launchEnvironment["NATIV_GENERATION_API_KEY"] = generationKey
@@ -568,8 +508,6 @@ final class NativModel: ChatModelSwitchingSurface {
         if preserveSessionStats {
             preserveCurrentSessionStats()
         } else {
-            modelSwitchInProgress = false
-            modelSwitchTargetID = nil
             clearPreservedSessionStats()
         }
 
@@ -587,6 +525,8 @@ final class NativModel: ChatModelSwitchingSurface {
 
         isRunning = server.isRunning
         if !isRunning {
+            AmsiNetwork.shared.stop()
+            isUnloadingIdleModels = false
             reservedServerPort = nil
             generationKeyAppliedAtServerStart = nil
             settingsAppliedAtServerStart = nil
@@ -701,174 +641,55 @@ final class NativModel: ChatModelSwitchingSurface {
     }
 
     func switchLanguageModel(to modelID: String?) {
-        switchPreloadedModel(to: modelID, for: .language)
+        selectModel(modelID, for: .language)
     }
 
-    @discardableResult
-    func requestPreloadedModelSwitch(
-        to localModel: LocalModel,
-        for slot: ModelPreloadSlot,
-        availableModels: [LocalModel],
-        onSelectionAccepted: @escaping () -> Void = {}
-    ) -> Bool {
-        guard !modelSwitchInProgress, !inferenceActivityInProgress else {
-            return false
-        }
-
-        if let warning = preloadMemoryWarning(
-            for: localModel,
-            slot: slot,
-            availableModels: availableModels
-        ) {
-            pendingModelPreloadSwitch = PendingModelPreloadSwitch(
-                modelID: localModel.repoID,
-                slot: slot,
-                onSelectionAccepted: onSelectionAccepted
-            )
-            modelPreloadMemoryWarning = warning
-            return true
-        }
-
-        onSelectionAccepted()
-        switchPreloadedModel(to: localModel.repoID, for: slot)
-        return false
-    }
-
-    func confirmPendingModelPreloadSwitch() {
-        guard !inferenceActivityInProgress else {
-            return
-        }
-        guard let pendingModelPreloadSwitch else {
-            modelPreloadMemoryWarning = nil
-            return
-        }
-
-        self.pendingModelPreloadSwitch = nil
-        modelPreloadMemoryWarning = nil
-        pendingModelPreloadSwitch.onSelectionAccepted()
-        switchPreloadedModel(
-            to: pendingModelPreloadSwitch.modelID,
-            for: pendingModelPreloadSwitch.slot
-        )
-    }
-
-    func cancelPendingModelPreloadSwitch() {
-        pendingModelPreloadSwitch = nil
-        modelPreloadMemoryWarning = nil
-    }
-
-    func switchPreloadedModel(
-        to modelID: String?,
-        for slot: ModelPreloadSlot
-    ) {
-        guard !modelSwitchInProgress, !inferenceActivityInProgress else {
-            return
-        }
+    /// Requests already in flight use the selection captured when they were submitted.
+    func selectModel(_ modelID: String?, for slot: ModelPreloadSlot) {
+        var next = settings
+        next.setModelID(modelID, for: slot)
+        guard next != settings else { return }
+        settings = next
         clearModelLoadFailure()
-
-        var nextSettings = settings
-        nextSettings.setModelID(modelID, for: slot)
-        nextSettings = nextSettings.normalized()
-        let normalizedModelID = nextSettings.modelID(for: slot)
-        let selectionIsAlreadyApplied = settings.normalized().modelID(for: slot)
-            == normalizedModelID
-            && server.isRunning
-            && !settingsRequireRestart
-            && !(slot == .language && normalizedModelID == nil && metrics?.server.loadedModel != nil)
-        guard !selectionIsAlreadyApplied else {
-            return
-        }
-
-        modelSwitchInProgress = true
-        modelSwitchTargetID = normalizedModelID
-        armModelSwitchWatchdog()
         notifyMenuStateChanged()
-
-        Task { @MainActor [weak self] in
-            guard let self else {
-                return
-            }
-
-            if self.server.isRunning {
-                if let preflight = self.generationStopPreflight, !(await preflight(String(localized: "Switch Model"))) {
-                    self.modelSwitchInProgress = false; self.modelSwitchTargetID = nil
-                    self.modelSwitchWatchdog?.cancel(); self.modelSwitchWatchdog = nil
-                    self.notifyMenuStateChanged()
-                    return
-                }
-                self.isStoppingForModelSwitch = true
-                self.stopServer(preserveSessionStats: true, reason: .modelSwitch)
-                await Task.yield()
-                self.isStoppingForModelSwitch = false
-            }
-
-            guard !self.server.isRunning else {
-                self.appendLog("\nCould not stop the current server to switch models.\n")
-                self.modelSwitchInProgress = false
-                self.modelSwitchTargetID = nil
-                self.clearPreservedSessionStats()
-                self.notifyMenuStateChanged()
-                return
-            }
-            var updatedSettings = self.settings
-            updatedSettings.setModelID(normalizedModelID, for: slot)
-            self.settings = updatedSettings.normalized()
-            self.startServer()
-            if !self.server.isRunning {
-                self.modelSwitchInProgress = false
-                self.modelSwitchTargetID = nil
-                self.clearPreservedSessionStats()
-                self.notifyMenuStateChanged()
-            }
-        }
     }
 
-    private func preloadMemoryWarning(
-        for candidate: LocalModel,
-        slot: ModelPreloadSlot,
-        availableModels: [LocalModel]
-    ) -> ModelPreloadMemoryWarning? {
-        // Split across cluster nodes; the server checks the combined memory when it plans the split.
-        if slot == .language && settings.normalized().clusterHostActive {
-            return nil
-        }
-        let totalMemoryBytes = ProcessInfo.processInfo.physicalMemory
-        guard let candidateEstimate = candidate.memoryEstimate(
-            totalMemoryBytes: totalMemoryBytes
-        ) else {
-            return nil
-        }
-
-        let workingSetBytesByModelID = availableModels.reduce(
-            into: [String: UInt64]()
-        ) { estimates, localModel in
-            guard let estimate = localModel.memoryEstimate(
-                totalMemoryBytes: totalMemoryBytes
-            ) else {
-                return
+    func unloadIdleModels() {
+        guard !isUnloadingIdleModels, let connection = generationConnection() else { return }
+        isUnloadingIdleModels = true
+        notifyMenuStateChanged()
+        Task {
+            defer {
+                if generationConnection() == connection {
+                    isUnloadingIdleModels = false
+                    notifyMenuStateChanged()
+                }
             }
-            estimates[localModel.repoID] = max(
-                estimates[localModel.repoID] ?? 0,
-                estimate.workingSetBytes
-            )
+            do {
+                var request = URLRequest(url: connection.baseURL.appendingPathComponent("v1/amsi/unload-idle"))
+                request.httpMethod = "POST"
+                request.httpBody = Data("{}".utf8)
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                request.setValue("Bearer \(connection.apiKey)", forHTTPHeaderField: "Authorization")
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard generationConnection() == connection else { return }
+                guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                    throw URLError(.badServerResponse)
+                }
+                struct Result: Decodable { let unloaded: Bool }
+                let result = try JSONDecoder().decode(Result.self, from: data)
+                appendLog(result.unloaded ? "\nUnloaded idle models on this Mac.\n" : "\nNo idle models to unload on this Mac.\n")
+                refreshMetricsIfRunning(force: true)
+            } catch {
+                guard generationConnection() == connection else { return }
+                setModelLoadFailure(modelID: nil, message: error.localizedDescription,
+                                    title: String(localized: "Couldn’t unload idle models"))
+            }
         }
-        var currentSelections = [ModelPreloadSlot: String]()
-        let normalizedSettings = settings.normalized()
-        for selectionSlot in ModelPreloadSlot.allCases {
-            currentSelections[selectionSlot] = normalizedSettings.modelID(for: selectionSlot)
-        }
-
-        return ModelPreloadMemoryWarning.evaluate(
-            candidateModelID: candidate.repoID,
-            candidateSlot: slot,
-            currentSelections: currentSelections,
-            workingSetBytesByModelID: workingSetBytesByModelID,
-            memoryBudgetBytes: candidateEstimate.memoryBudgetBytes,
-            totalMemoryBytes: candidateEstimate.totalMemoryBytes
-        )
     }
 
     func applicationWillTerminate() {
+        AmsiNetwork.shared.stop()
         stopObservingExternalModelCacheVolume()
         allTimeStatsLoadTask?.cancel()
         allTimeStatsLoadTask = nil
@@ -928,7 +749,7 @@ final class NativModel: ChatModelSwitchingSurface {
         guard HuggingFaceDownloadManager.shared.activeCount == 0 else {
             throw ExternalModelCacheReference.SwitchError.downloadsInProgress
         }
-        guard !modelSwitchInProgress else {
+        guard !isUnloadingIdleModels else {
             throw ExternalModelCacheReference.SwitchError.modelSwitchInProgress
         }
     }
@@ -945,11 +766,6 @@ final class NativModel: ChatModelSwitchingSurface {
             }
         }
 
-        cancelPendingModelPreloadSwitch()
-        modelSwitchWatchdog?.cancel()
-        modelSwitchWatchdog = nil
-        modelSwitchInProgress = false
-        modelSwitchTargetID = nil
         modelLoadingProgress = nil
         clearPreservedSessionStats()
         stopMetricsPolling(clearSession: true)
@@ -1184,17 +1000,14 @@ final class NativModel: ChatModelSwitchingSurface {
                 guard !self.server.isRunning else {
                     return
                 }
-                let wasLoadingModel = self.modelSwitchInProgress
-                    || self.metricsLoading
-                    || self.modelLoadingProgress != nil
+                let wasLoadingModel = self.modelLoadingProgress != nil
                 if wasLoadingModel,
                    status != 0,
-                   !self.isStoppingForModelSwitch,
                    let message = NativServerErrorMessage.modelLoadFailure(
                        in: self.currentServerOutput
                     ) {
                     self.setModelLoadFailure(
-                        modelID: self.modelSwitchTargetID,
+                        modelID: nil,
                         message: message
                     )
                 }
@@ -1220,11 +1033,9 @@ final class NativModel: ChatModelSwitchingSurface {
                 self.stopMetricsPolling(clearSession: true)
                 self.metricsLoading = false
                 self.modelLoadingProgress = nil
-                if !self.isStoppingForModelSwitch {
-                    self.modelSwitchInProgress = false
-                    self.modelSwitchTargetID = nil
-                    self.clearPreservedSessionStats()
-                }
+                self.isUnloadingIdleModels = false
+                AmsiNetwork.shared.stop()
+                self.clearPreservedSessionStats()
                 self.notifyMenuStateChanged()
             }
         }
@@ -1323,8 +1134,7 @@ final class NativModel: ChatModelSwitchingSurface {
             generatedTokenCount: fetchedMetrics.summary.generatedTokensTotal
         )
         metrics = fetchedMetrics
-        modelSwitchInProgress = false
-        modelSwitchTargetID = nil
+        refreshPeerModels()
         clearPreservedSessionStats()
         refreshAllTimeStats(runtimePath: fetchedMetrics.server.analyticsDatabasePath)
 
@@ -1482,43 +1292,5 @@ final class NativModel: ChatModelSwitchingSurface {
 
     private func notifyMenuStateChanged() {
         onMenuStateChanged?()
-    }
-
-    /// Unlocks the model controls if a switch never reports back.
-    ///
-    /// `modelSwitchInProgress` normally clears once metrics confirm the newly
-    /// started server. When that server comes up but never serves metrics, the
-    /// flag used to stay set forever, disabling the model picker and the
-    /// start/stop buttons with no way to recover short of relaunching.
-    ///
-    /// Each switch replaces the previous watchdog, so only the newest one can
-    /// fire. Comparing the target alone is not enough: switching away from a
-    /// model and back again would otherwise let the first watchdog time out the
-    /// second switch early.
-    private func armModelSwitchWatchdog(
-        timeout: TimeInterval = NativModel.modelSwitchTimeout
-    ) {
-        modelSwitchWatchdog?.cancel()
-        let targetID = modelSwitchTargetID
-        modelSwitchWatchdog = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(timeout))
-            // `try?` swallows the cancellation error, so check explicitly rather
-            // than acting on a watchdog that has already been replaced.
-            guard !Task.isCancelled,
-                  let self,
-                  self.modelSwitchInProgress,
-                  self.modelSwitchTargetID == targetID
-            else {
-                return
-            }
-            self.appendLog(
-                "\nModel switch did not confirm within \(Int(timeout))s; "
-                    + "unlocking model controls.\n"
-            )
-            self.modelSwitchInProgress = false
-            self.modelSwitchTargetID = nil
-            self.clearPreservedSessionStats()
-            self.notifyMenuStateChanged()
-        }
     }
 }

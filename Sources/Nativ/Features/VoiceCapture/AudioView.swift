@@ -1860,10 +1860,6 @@ struct AudioView: View {
 
                 Spacer(minLength: 12)
 
-                if model.modelSwitchInProgress {
-                    ProgressView()
-                        .controlSize(.small)
-                }
             }
             .padding(.horizontal, 4)
             .frame(maxWidth: .infinity, minHeight: 28)
@@ -1871,7 +1867,6 @@ struct AudioView: View {
         .menuStyle(.button)
         .controlSize(.large)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .disabled(model.modelSwitchInProgress)
     }
 
     private var diarizationModelPanel: some View {
@@ -1915,7 +1910,7 @@ struct AudioView: View {
                     .padding(.top, 5)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(model.modelSwitchInProgress ? "Switching model…" : "Active model")
+                    Text("Selected model")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(effectiveSpeechModel.displayName)
@@ -3074,17 +3069,7 @@ struct AudioView: View {
                 guard newValue != selectedModelID ?? "" else {
                     return
                 }
-                if newValue.isEmpty {
-                    model.switchPreloadedModel(to: nil, for: .speechToText)
-                } else if let localModel = speechModels.first(where: {
-                    $0.repoID == newValue
-                }) {
-                    model.requestPreloadedModelSwitch(
-                        to: localModel,
-                        for: .speechToText,
-                        availableModels: localLibrary.models
-                    )
-                }
+                model.selectModel(newValue.isEmpty ? nil : newValue, for: .speechToText)
             }
         )
     }

@@ -84,7 +84,7 @@ struct LiveTranslationView: View {
                     Text(coordinator.status).legacyTextStyle(.cardTitle)
                     Text(verbatim: coordinator.providerTitle + " · " + (preferences.value.source == .microphone ? String(localized: "Microphone") : String(localized: "System audio")))
                         .legacyTextStyle(.metadata).foregroundStyle(.secondary)
-                    Text(verbatim: (currentModel?.repository ?? "—") + " · " + preferences.value.quantization)
+                    Text(verbatim: (coordinator.selectedModelID ?? "—") + " · " + preferences.value.quantization)
                         .legacyTextStyle(.metadata).foregroundStyle(.secondary).textSelection(.enabled)
                 }
                 Spacer()
@@ -95,7 +95,7 @@ struct LiveTranslationView: View {
                     Button("Pause", systemImage: "pause.fill") { coordinator.pause() }
                 } else {
                     Button(coordinator.state == .paused ? "Resume" : "Start", systemImage: "play.fill", action: coordinator.start)
-                        .buttonStyle(.borderedProminent).disabled(!coordinator.canStart || !isDownloaded)
+                        .buttonStyle(.borderedProminent).disabled(!coordinator.canStart || !(isDownloaded || coordinator.selectedPeerIsAvailable))
                 }
                 Button("Stop", systemImage: "stop.fill", action: coordinator.stop)
                     .disabled(coordinator.state == .idle || coordinator.state == .stopped)
@@ -103,7 +103,7 @@ struct LiveTranslationView: View {
                 Spacer()
                 Button("Interrupt speech") { coordinator.interruptSpeech() }.disabled(coordinator.state != .running)
             }
-            if !isDownloaded && coordinator.state != .running {
+            if !isDownloaded && !coordinator.selectedPeerIsAvailable && coordinator.state != .running {
                 Text("Download the model below to start.").legacyTextStyle(.supporting).foregroundStyle(.secondary)
             }
             HStack(spacing: 18) {
@@ -184,13 +184,18 @@ struct LiveTranslationView: View {
         }
         return choices
     }
-    private var currentModel: TranslationModelManifest.Model? { preferences.value.model ?? coordinator.bundledModel }
+    private var currentModel: TranslationModelManifest.Model? { preferences.value.peerModelID == nil ? (preferences.value.model ?? coordinator.bundledModel) : nil }
     private var isDownloaded: Bool {
         currentModel?.isDownloaded(in: coordinator.modelCacheURL, quantization: preferences.value.quantization) ?? false
     }
     private var modelSelection: Binding<String> {
-        Binding(get: { currentModel?.repository ?? "" },
-                set: { id in coordinator.selectModel(modelChoices.first { $0.id == id }?.model) })
+        Binding(get: { coordinator.selectedModelID ?? "" }, set: { id in
+            if let choice = modelChoices.first(where: { $0.id == id }) {
+                coordinator.selectModel(choice.model)
+            } else {
+                coordinator.selectPeerModel(id)
+            }
+        })
     }
     private func choiceLabel(_ choice: ModelChoice) -> String {
         var parts = [choice.model.repository,
@@ -219,16 +224,22 @@ struct LiveTranslationView: View {
             }
             Picker("Model", selection: modelSelection) {
                 ForEach(modelChoices) { Text(verbatim: choiceLabel($0)).tag($0.id) }
+                ForEach(Set(coordinator.peerModels.map(\.id) + [preferences.value.peerModelID].compactMap { $0 })
+                    .subtracting(modelChoices.map(\.id)).sorted(), id: \.self) { id in
+                    Text(verbatim: id).tag(id)
+                }
             }
             Picker("Precision", selection: $preferences.value.quantization) {
-                ForEach(TranslationOmniCatalog.quantizationOrder.filter { currentModel?.artifacts[$0] != nil }, id: \.self) {
+                ForEach(TranslationOmniCatalog.quantizationOrder.filter { currentModel?.artifacts[$0] != nil || coordinator.peerPrecisions(for: coordinator.selectedModelID ?? "").contains($0) }, id: \.self) {
                     Text(verbatim: precisionLabel($0)).tag($0)
                 }
             }
             HStack {
-                if isDownloaded {
+                if coordinator.selectedPeerIsAvailable {
+                    Label("Available on a network peer", systemImage: "network").foregroundStyle(.secondary)
+                } else if isDownloaded {
                     Label("Downloaded", systemImage: "checkmark.circle").foregroundStyle(.secondary)
-                } else {
+                } else if currentModel != nil {
                     Button("Download", systemImage: "arrow.down.circle", action: coordinator.prepareModels)
                         .disabled(coordinator.isPreparingModels || modelStore.isPreparing || coordinator.state == .running || coordinator.state == .preparing)
                 }

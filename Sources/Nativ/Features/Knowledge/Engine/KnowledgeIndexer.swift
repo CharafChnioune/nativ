@@ -10,6 +10,8 @@ actor KnowledgeIndexer {
         /// A chat is waiting for this collection: it goes first and ignores `setPaused`.
         case interactive
         case background
+        /// Sources found by a window, startup scan or file watcher. Defer inference until a request.
+        case discovery
     }
 
     static let textBatch = 16
@@ -47,8 +49,13 @@ actor KnowledgeIndexer {
         self.embedder = embedder
         self.transcriber = transcriber
         self.models = models
-        if changed { try? await store.setAllPending() }
-        await wake()
+        guard changed else { return }
+        // Already-requested work must not start a new model just because a preference changed.
+        worker?.cancel()
+        queue.removeAll()
+        queued.removeAll()
+        interactive.removeAll()
+        try? await store.setAllPending()
     }
 
     func observeProgress(_ observer: (@Sendable (UUID, KnowledgeProgress) -> Void)?) {
@@ -61,7 +68,7 @@ actor KnowledgeIndexer {
         if !paused { start() }
     }
 
-    /// Picks up everything that is still due: after launch, and when the server is back.
+    /// Explicitly resumes all pending collections.
     func wake() async {
         serverIsDown = false
         for collection in (try? await store.pendingCollections()) ?? [] where !queue.contains(collection) {
@@ -126,6 +133,8 @@ actor KnowledgeIndexer {
 
     private func enqueue(_ collection: UUID, priority: Priority) async throws {
         try await store.setPending(true, for: collection)
+        guard priority != .discovery else { return }
+        serverIsDown = false
         queued[collection, default: 0] += 1
         if !queue.contains(collection) { queue.append(collection) }
         if priority == .interactive { interactive.insert(collection) }
@@ -142,8 +151,11 @@ actor KnowledgeIndexer {
     }
 
     private func run() async {
-        defer { worker = nil }
-        while let collection = next() {
+        defer {
+            worker = nil
+            start()
+        }
+        while !Task.isCancelled, let collection = next() {
             do {
                 let mark = queued[collection]
                 if try await step(collection) {
@@ -151,6 +163,7 @@ actor KnowledgeIndexer {
                     continue
                 }
                 // Nothing left that can be done now. What waits for the server stays marked as due.
+                try Task.checkCancellation()
                 if !serverIsDown { try await store.setPending(false, for: collection) }
                 if queued[collection] != mark {
                     // Sources arrived while this pass was finishing.
@@ -271,6 +284,7 @@ actor KnowledgeIndexer {
     static func whenFree<T: Sendable>(_ firstDelay: Duration, _ work: @Sendable () async throws -> T) async throws -> T {
         var delay = firstDelay
         while true {
+            try Task.checkCancellation()
             do {
                 return try await work()
             } catch KnowledgeServerError.busy {

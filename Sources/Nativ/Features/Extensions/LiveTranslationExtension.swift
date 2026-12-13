@@ -27,10 +27,12 @@ final class LiveTranslationExtension: NativHostExtension {
     func activate(context: NativExtensionHostContext) {
         // The chat server's model search path is where Translate keeps its own model files too.
         coordinator.configurationProvider = context.transcriptionConfiguration
+        coordinator.prepareServer = { _ = try await context.audioServer() }
         coordinator.activate()
     }
     func deactivate() {
         coordinator.deactivate()
+        coordinator.prepareServer = nil
         coordinator.configurationProvider = nil
     }
     func makePage(id: String, context: NativExtensionPageContext) -> AnyView? {

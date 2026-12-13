@@ -10,11 +10,8 @@ private final class ModelsNativState: ObservableObject {
     private struct Snapshot: Equatable {
         var settings: NativSettings
         var isRunning: Bool
-        var modelSwitchInProgress: Bool
+        var isUnloadingIdleModels: Bool
         var inferenceActivityInProgress: Bool
-        var modelSwitchTargetID: String?
-        var modelLoadingProgress: Double?
-        var metricsLoading: Bool
         var modelLoadFailure: ModelLoadFailure?
         var systemHuggingFaceCredential: HuggingFaceCredential?
         var loadedModelID: String?
@@ -29,11 +26,8 @@ private final class ModelsNativState: ObservableObject {
         snapshot = Snapshot(
             settings: model.settings,
             isRunning: model.isRunning,
-            modelSwitchInProgress: model.modelSwitchInProgress,
+            isUnloadingIdleModels: model.isUnloadingIdleModels,
             inferenceActivityInProgress: model.inferenceActivityInProgress,
-            modelSwitchTargetID: model.modelSwitchTargetID,
-            modelLoadingProgress: model.modelLoadingProgress,
-            metricsLoading: model.metricsLoading,
             modelLoadFailure: model.modelLoadFailure,
             systemHuggingFaceCredential: model.systemHuggingFaceCredential,
             loadedModelID: model.metrics?.server.loadedModel,
@@ -55,11 +49,8 @@ private final class ModelsNativState: ObservableObject {
         update {
             $0.settings = model.settings
             $0.isRunning = model.isRunning
-            $0.modelSwitchInProgress = model.modelSwitchInProgress
+            $0.isUnloadingIdleModels = model.isUnloadingIdleModels
             $0.inferenceActivityInProgress = model.inferenceActivityInProgress
-            $0.modelSwitchTargetID = model.modelSwitchTargetID
-            $0.modelLoadingProgress = model.modelLoadingProgress
-            $0.metricsLoading = model.metricsLoading
             $0.modelLoadFailure = model.modelLoadFailure
             $0.systemHuggingFaceCredential = model.systemHuggingFaceCredential
             $0.loadedModelID = model.metrics?.server.loadedModel
@@ -76,11 +67,8 @@ private final class ModelsNativState: ObservableObject {
 
     var settings: NativSettings { snapshot.settings }
     var isRunning: Bool { snapshot.isRunning }
-    var modelSwitchInProgress: Bool { snapshot.modelSwitchInProgress }
+    var isUnloadingIdleModels: Bool { snapshot.isUnloadingIdleModels }
     var inferenceActivityInProgress: Bool { snapshot.inferenceActivityInProgress }
-    var modelSwitchTargetID: String? { snapshot.modelSwitchTargetID }
-    var modelLoadingProgress: Double? { snapshot.modelLoadingProgress }
-    var metricsLoading: Bool { snapshot.metricsLoading }
     var modelLoadFailure: ModelLoadFailure? { snapshot.modelLoadFailure }
     var systemHuggingFaceCredential: HuggingFaceCredential? {
         snapshot.systemHuggingFaceCredential
@@ -95,22 +83,6 @@ private final class ModelsNativState: ObservableObject {
             customToken: settings.huggingFaceToken,
             environmentToken: systemHuggingFaceCredential?.token
         )
-    }
-
-    var modelLoadingID: String? {
-        if modelSwitchInProgress {
-            return modelSwitchTargetID
-        }
-        guard metricsLoading || modelLoadingProgress != nil else {
-            return nil
-        }
-        return settings.normalized().languageModelID
-    }
-
-    var modelLoadingPercentage: Int? {
-        modelLoadingProgress.map { progress in
-            min(max(Int((progress * 100).rounded()), 0), 100)
-        }
     }
 }
 
@@ -693,30 +665,20 @@ struct ModelsView: View {
                     preferredPreloadSlot: preferredPreloadSlot(
                         among: preloadSlots
                     ),
-                    isSelectionDisabled: modelState.modelSwitchInProgress
+                    isSelectionDisabled: modelState.isUnloadingIdleModels
                         || modelState.inferenceActivityInProgress,
-                    isModelLoading: modelState.modelLoadingID
-                        == localModel.repoID,
-                    modelLoadingPercentage: modelState.modelLoadingPercentage,
+                    isResident: localModel.represents(modelState.loadedModelID),
                     isReadmeSelected: page.readmeSelection?.repoID == localModel.repoID,
                     isNew: recentlyCompletedModelIDs.contains(localModel.repoID),
                     isDeleting: localLibrary.deletingModelIDs.contains(
                         localModel.repoID),
-                    canDelete: localModel.isDeletable && !modelState.modelSwitchInProgress
+                    canDelete: localModel.isDeletable && !modelState.isUnloadingIdleModels
                         && !isModelInUse(localModel.repoID),
                     isSelecting: installedModelSelection.isActive,
                     isSelectedForDeletion: installedModelSelection.contains(localModel.repoID),
                     isPinned: pinnedIDs.contains(localModel.repoID),
                     onSetPreload: { slot, isEnabled in
-                        if isEnabled {
-                            model.requestPreloadedModelSwitch(
-                                to: localModel,
-                                for: slot,
-                                availableModels: localLibrary.models
-                            )
-                        } else {
-                            model.switchPreloadedModel(to: nil, for: slot)
-                        }
+                        model.selectModel(isEnabled ? localModel.repoID : nil, for: slot)
                     },
                     onShowReadme: {
                         showReadme(
@@ -1010,34 +972,11 @@ struct ModelsView: View {
         }
     }
 
-    /// After a recommended helper model downloads: an embedding model gets the configuration Knowledge
-    /// reads, and a speech or read-aloud model becomes active when nothing is chosen for it yet.
     private func finishRecommendedDownload(_ pick: ModelRecommendation) {
-        let settings = model.settings.normalized()
-        switch pick.category {
-        case .embeddings:
-            EmbeddingModelPreparer.prepare(repoID: pick.repoID, searchPath: settings.modelSearchPath)
-            NotificationCenter.default.post(name: .localModelLibraryDidChange, object: nil)
-        case .speechToText, .textToSpeech:
-            let slot: ModelPreloadSlot = pick.category == .speechToText ? .speechToText : .textToSpeech
-            guard settings.modelID(for: slot) == nil else { return }
-            guard model.isRunning else {
-                model.settings.setModelID(pick.repoID, for: slot)
-                return
-            }
-            Task { @MainActor in
-                let installed = (try? await LocalModelDiscovery.scan(searchPaths: settings.localModelSearchPaths)) ?? []
-                guard model.settings.normalized().modelID(for: slot) == nil else { return }
-                if let local = installed.first(where: { $0.repoID == pick.repoID }) {
-                    // Same path as choosing it in Audio: it warns first when the preloads would not fit.
-                    model.requestPreloadedModelSwitch(to: local, for: slot, availableModels: installed)
-                } else {
-                    model.switchPreloadedModel(to: pick.repoID, for: slot)
-                }
-            }
-        default:
-            break
+        if pick.category == .embeddings {
+            EmbeddingModelPreparer.prepare(repoID: pick.repoID, searchPath: model.settings.modelSearchPath)
         }
+        NotificationCenter.default.post(name: .localModelLibraryDidChange, object: nil)
     }
 
     private var discoverPagination: some View {
@@ -1071,15 +1010,9 @@ struct ModelsView: View {
 
     private func isModelInUse(_ repoID: String) -> Bool {
         guard modelState.isRunning else { return false }
-        let settings = modelState.settings.normalized()
-        let configuredModelIDs = [
-            settings.languageModelID,
-            settings.imageGenerationModelID,
-            settings.textToSpeechModelID,
-            settings.speechToTextModelID,
-            modelState.loadedModelID,
-        ]
-        return configuredModelIDs.contains(repoID)
+        let local = localLibrary.models.first { $0.repoID == repoID }
+        if local?.represents(modelState.loadedModelID) == true { return true }
+        return modelState.inferenceActivityInProgress
     }
 
     private func showReadme(
@@ -1232,7 +1165,7 @@ struct ModelsView: View {
     }
 
     private func canDeleteModel(_ repoID: String) -> Bool {
-        !modelState.modelSwitchInProgress && !isModelInUse(repoID)
+        !modelState.isUnloadingIdleModels && !isModelInUse(repoID)
     }
 
     private func toggleInstalledModelSelection(_ localModel: LocalModel) {
@@ -1932,8 +1865,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
     let selectedPreloadSlots: Set<ModelPreloadSlot>
     let preferredPreloadSlot: ModelPreloadSlot?
     let isSelectionDisabled: Bool
-    let isModelLoading: Bool
-    let modelLoadingPercentage: Int?
+    let isResident: Bool
     let isReadmeSelected: Bool
     let isNew: Bool
     let isDeleting: Bool
@@ -1957,8 +1889,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
             && lhs.selectedPreloadSlots == rhs.selectedPreloadSlots
             && lhs.preferredPreloadSlot == rhs.preferredPreloadSlot
             && lhs.isSelectionDisabled == rhs.isSelectionDisabled
-            && lhs.isModelLoading == rhs.isModelLoading
-            && lhs.modelLoadingPercentage == rhs.modelLoadingPercentage
+            && lhs.isResident == rhs.isResident
             && lhs.isReadmeSelected == rhs.isReadmeSelected
             && lhs.isNew == rhs.isNew
             && lhs.isDeleting == rhs.isDeleting
@@ -1966,14 +1897,6 @@ private struct InstalledModelRow: View, @MainActor Equatable {
             && lhs.isSelecting == rhs.isSelecting
             && lhs.isSelectedForDeletion == rhs.isSelectedForDeletion
             && lhs.isPinned == rhs.isPinned
-    }
-
-    private var isSelected: Bool {
-        !selectedPreloadSlots.isEmpty
-    }
-
-    private var isLoading: Bool {
-        isModelLoading
     }
 
     var body: some View {
@@ -2020,13 +1943,8 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                                     color: .green
                                 )
                             }
-                            if isLoading {
-                                ModelPill(
-                                    title: modelLoadingPercentage.map { String(localized: "Loading model · \($0)%") }
-                                        ?? String(localized: "Loading model"),
-                                    systemImage: "arrow.triangle.2.circlepath",
-                                    color: .orange
-                                )
+                            if isResident {
+                                ModelPill(title: String(localized: "Loaded on this Mac"), systemImage: "memorychip", color: .green)
                             }
                             if runtimeConfigurationError != nil {
                                 ModelPill(title: String(localized: "Support unknown"), systemImage: "questionmark.circle")
@@ -2038,7 +1956,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                                     systemImage: "photo.on.rectangle.angled",
                                     color: .accentColor
                                 )
-                            } else if preloadSlots.isEmpty {
+                            } else if preloadSlots.isEmpty && !localModel.capabilities.contains(.translation) {
                                 ModelPill(
                                     title: String(localized: "Not supported"),
                                     systemImage: "exclamationmark.triangle",
@@ -2049,7 +1967,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                                 preloadSlots.filter(selectedPreloadSlots.contains)
                             ) { slot in
                                 ModelPill(
-                                    title: slot.displayName,
+                                    title: String(localized: "Selected for \(slot.displayName)"),
                                     systemImage: slot.systemImage,
                                     color: .accentColor
                                 )
@@ -2213,18 +2131,18 @@ private struct InstalledModelRow: View, @MainActor Equatable {
     @ViewBuilder
     private var loadButton: some View {
         if let preferredPreloadSlot, runtimeConfigurationError == nil {
-            let isLoaded = selectedPreloadSlots.contains(preferredPreloadSlot)
+            let isSelected = selectedPreloadSlots.contains(preferredPreloadSlot)
             Button {
                 guard !isSelectionDisabled else { return }
-                onSetPreload(preferredPreloadSlot, !isLoaded)
+                onSetPreload(preferredPreloadSlot, !isSelected)
             } label: {
-                Image(systemName: isLoaded ? "stop.fill" : "play.fill")
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 30)
                 .background(
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(isLoaded ? Color.red : Color.accentColor)
+                        .fill(isSelected ? Color.accentColor : Color.secondary)
                 )
                 .contentShape(Rectangle())
             }
@@ -2258,12 +2176,12 @@ private struct InstalledModelRow: View, @MainActor Equatable {
         if let preferredPreloadSlot,
             selectedPreloadSlots.contains(preferredPreloadSlot)
         {
-            return String(localized: "Unload \(localModel.repoID) from \(preferredPreloadSlot.displayName)")
+            return String(localized: "Clear \(localModel.repoID) selection for \(preferredPreloadSlot.displayName)")
         }
         if let preferredPreloadSlot {
-            return String(localized: "Preload \(localModel.repoID) for \(preferredPreloadSlot.displayName)")
+            return String(localized: "Select \(localModel.repoID) for \(preferredPreloadSlot.displayName)")
         }
-        return String(localized: "\(localModel.repoID) has no supported preload role")
+        return String(localized: "\(localModel.repoID) has no supported selection role")
     }
 }
 
@@ -3523,6 +3441,7 @@ extension LocalModelCapability {
         case .reranking: "arrow.up.arrow.down.circle"
         case .reasoning: "brain.fill"
         case .tools: "hammer"
+        case .translation: "translate"
         case .drafter: "hare"
         }
     }

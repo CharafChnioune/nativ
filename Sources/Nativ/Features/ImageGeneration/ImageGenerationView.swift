@@ -104,11 +104,7 @@ struct ImageGenerationView: View {
                 if viewModel.turns.isEmpty {
                     ImageGenerationEmptyView(
                         isRunning: model.isRunning,
-                        selectedModelID: selectedModelID,
-                        modelLoadingProgress: model.isModelLoading
-                            && model.modelLoadingID == selectedModelID
-                            ? model.modelLoadingProgress
-                            : nil
+                        selectedModelID: selectedModelID
                     )
                         .frame(maxWidth: .infinity)
                         .padding(.top, 120)
@@ -357,11 +353,9 @@ private struct ImageGenerationComposer: View {
             showsFastIndicator: false,
             secondarySections: [],
             secondarySectionsForModel: nil,
-            isModelLoading: isSelectedModelLoading,
-            modelLoadingPercentage: isSelectedModelLoading
-                ? model.modelLoadingPercentage
-                : nil,
-            isDisabled: model.isModelLoading || model.inferenceActivityInProgress,
+            isModelLoading: false,
+            modelLoadingPercentage: nil,
+            isDisabled: viewModel.isGenerating,
             statusLabel: localModelStatusLabel,
             helpText: modelPickerHelp,
             accessibilityValue: modelLabel,
@@ -410,10 +404,6 @@ private struct ImageGenerationComposer: View {
         })?.provider
     }
 
-    private var isSelectedModelLoading: Bool {
-        model.isModelLoading && model.modelLoadingID == viewModel.modelID
-    }
-
     private var localModelStatusLabel: String {
         if isScanningForModels {
             return String(localized: "Scanning for models…")
@@ -424,9 +414,6 @@ private struct ImageGenerationComposer: View {
     private var modelPickerHelp: String {
         if viewModel.isGenerating || model.inferenceActivityInProgress {
             return String(localized: "Models can’t be changed while a response is being generated.")
-        }
-        if model.isModelLoading {
-            return model.modelLoadingStatusText ?? String(localized: "Loading \(modelLabel)")
         }
         if selectedModelIsEditOnly {
             return String(localized: "This model loads on demand when you edit an image")
@@ -475,13 +462,8 @@ private struct ImageGenerationComposer: View {
             viewModel.applyDefaultModel(localModel.repoID)
             return
         }
-        model.requestPreloadedModelSwitch(
-            to: localModel,
-            for: .imageGeneration,
-            availableModels: localModels
-        ) {
-            viewModel.applyDefaultModel(localModel.repoID)
-        }
+        model.selectModel(localModel.repoID, for: .imageGeneration)
+        viewModel.applyDefaultModel(localModel.repoID)
     }
 
     private func selectImageModel(_ modelID: String) {
@@ -489,7 +471,7 @@ private struct ImageGenerationComposer: View {
         guard !MLXImageModelResolver.isKnownImageEditOnlyModelID(modelID) else {
             return
         }
-        model.switchPreloadedModel(to: modelID, for: .imageGeneration)
+        model.selectModel(modelID, for: .imageGeneration)
     }
 
     private func action() {
@@ -850,7 +832,6 @@ private struct ImageAttachmentPreview: View {
 private struct ImageGenerationEmptyView: View {
     let isRunning: Bool
     let selectedModelID: String?
-    let modelLoadingProgress: Double?
 
     var body: some View {
         VStack(spacing: 16) {
@@ -860,12 +841,6 @@ private struct ImageGenerationEmptyView: View {
                 .scaledToFit()
                 .frame(width: 64)
                 .foregroundStyle(.secondary)
-
-            if let modelLoadingProgress {
-                ProgressView(value: modelLoadingProgress)
-                    .progressViewStyle(.linear)
-                    .frame(width: 180)
-            }
 
             VStack(spacing: 7) {
                 Text(title)
@@ -878,9 +853,6 @@ private struct ImageGenerationEmptyView: View {
     }
 
     private var title: String {
-        if modelLoadingProgress != nil {
-            return String(localized: "Loading image model")
-        }
         if !isRunning {
             return String(localized: "Server is stopped")
         }
@@ -891,10 +863,6 @@ private struct ImageGenerationEmptyView: View {
     }
 
     private var detail: String {
-        if let modelLoadingProgress {
-            let percentage = Int((modelLoadingProgress * 100).rounded())
-            return "\(selectedModelID ?? String(localized: "Image model")) · \(percentage)%"
-        }
         if !isRunning {
             return String(localized: "Start the server to create images.")
         }

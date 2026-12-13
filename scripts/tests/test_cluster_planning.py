@@ -1,11 +1,10 @@
-import importlib.util
+import sys
 import unittest
 from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[2] / "PythonDistribution/Overlay/nativ_cluster.py"
-spec = importlib.util.spec_from_file_location("nativ_cluster", MODULE)
-cluster = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(cluster)
+sys.path.insert(0, str(MODULE.parent))
+import nativ_cluster as cluster
 GB = 1 << 30
 
 

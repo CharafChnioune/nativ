@@ -69,7 +69,12 @@ final class KnowledgeHub {
     /// A search over the index with the models and server of this moment; `nil` before `start`.
     var retriever: KnowledgeRetriever? {
         guard let store else { return nil }
-        return KnowledgeRetriever(store: store, embedder: server, reranker: models.reranker == nil ? nil : server, models: models)
+        return KnowledgeRetriever(store: store, embedder: server, reranker: models.reranker == nil ? nil : server,
+                                  models: models, prepareCollections: { [indexer] collections in
+            for collection in collections {
+                _ = await indexer?.wait(for: collection, timeout: .milliseconds(500))
+            }
+        })
     }
 
     func collection(_ id: UUID) -> KnowledgeCollection? {
@@ -135,7 +140,7 @@ final class KnowledgeHub {
                     continue
                 }
                 try? await store.addFolder(url.path, to: library)
-                await syncFolder(url.path, in: [library])
+                await syncFolder(url.path, in: [library], priority: .background)
             } else {
                 files.append(KnowledgeSourceInput(key: url.path, title: url.lastPathComponent, content: .file(url)))
             }
@@ -184,7 +189,7 @@ final class KnowledgeHub {
     }
 
     /// Looks at a linked folder again and brings the libraries that link it up to date.
-    func syncFolder(_ folder: String, in libraries: [UUID]? = nil) async {
+    func syncFolder(_ folder: String, in libraries: [UUID]? = nil, priority: KnowledgeIndexer.Priority = .discovery) async {
         guard let store, let indexer else { return }
         var linking: [UUID] = []
         for library in libraries ?? collections.map(\.id) where (try? await store.folders(in: library))?.contains(folder) == true {
@@ -201,7 +206,7 @@ final class KnowledgeHub {
             try? await indexer.remove(changes.remove, from: library)
             try? await indexer.add(changes.read.map {
                 KnowledgeSourceInput(key: $0.path, title: $0.lastPathComponent, folder: folder, content: .file($0))
-            }, to: library)
+            }, to: library, priority: priority)
         }
     }
 
@@ -242,7 +247,7 @@ final class KnowledgeHub {
         guard let model, let indexer else { return }
         let settings = model.settings.normalized()
         let paths = settings.localModelSearchPaths
-        if paths != searchPaths, let found = try? await LocalModelDiscovery.scan(searchPaths: paths) {
+        if paths != searchPaths, let found = try? await LocalModelLibrary.availableModels(searchPaths: paths) {
             searchPaths = paths
             installed = found.map {
                 // The server's Whisper cannot run without its tokenizer files, which some copies lack.
@@ -257,9 +262,9 @@ final class KnowledgeHub {
             KnowledgeServer(baseURL: $0, apiKey: model.generationConnection()?.apiKey)
         }
         self.server = server
-        models = KnowledgeModelCatalog.select(from: installed, preferred: settings.embeddingModelID)
+        models = KnowledgeModelCatalog.select(from: installed, preferred: settings.embeddingModelID, preferredSpeech: settings.speechToTextModelID)
         // Indexing shares the computer with the chat model: it steps aside while an answer is being written.
-        await indexer.setPaused(model.inferenceActivityInProgress || model.modelSwitchInProgress)
+        await indexer.setPaused(model.inferenceActivityInProgress || model.isUnloadingIdleModels)
         await indexer.configure(embedder: server, transcriber: server, models: models)
     }
 
@@ -269,7 +274,7 @@ final class KnowledgeHub {
             _ = model.activeServerBaseURL
             _ = model.settings
             _ = model.inferenceActivityInProgress
-            _ = model.modelSwitchInProgress
+            _ = model.isUnloadingIdleModels
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 self?.follow()

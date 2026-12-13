@@ -248,7 +248,7 @@ final class DashboardViewModel: ObservableObject {
 
         modelScanTask = Task {
             do {
-                let models = try await LocalModelDiscovery.scan(searchPaths: searchPaths)
+                let models = try await LocalModelLibrary.availableModels(searchPaths: searchPaths)
                 guard !Task.isCancelled else {
                     return
                 }

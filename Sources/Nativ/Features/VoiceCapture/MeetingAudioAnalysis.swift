@@ -21,7 +21,7 @@ enum MeetingDiarizer {
     /// the first request, as meetings do. A model the user picked comes from the list of installed models.
     @MainActor
     static func downloadTranscriptionModelIfNeeded(_ modelID: String, cachePath: String) async throws {
-        guard transcriptionModelIsMissing(modelID, cachePath: cachePath) else { return }
+        guard !LocalModelLibrary.hasPeerOffering(modelID), transcriptionModelIsMissing(modelID, cachePath: cachePath) else { return }
         try await HuggingFaceDownloadManager.shared.downloadIfNeeded(
             repoID: modelID, sizeBytes: nil, cachePath: cachePath, volumeIdentifier: nil, token: nil)
     }
