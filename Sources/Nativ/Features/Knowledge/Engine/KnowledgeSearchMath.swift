@@ -79,8 +79,10 @@ enum KnowledgeFTSQuery {
 }
 
 enum KnowledgeFusion {
-    /// Reciprocal rank fusion of best-first lists. Ties keep the order of first appearance.
-    static func rank<ID: Hashable>(_ lists: [[ID]], weights: [Double]? = nil, k: Double = 60) -> [(id: ID, score: Double)] {
+    /// Reciprocal rank fusion. Ties prefer greater word coverage, then first appearance.
+    static func rank<ID: Hashable>(
+        _ lists: [[ID]], weights: [Double]? = nil, k: Double = 60, coverage: [ID: Double] = [:]
+    ) -> [(id: ID, score: Double)] {
         var scores: [ID: Double] = [:]
         var firstSeen: [ID: Int] = [:]
         for (index, list) in lists.enumerated() {
@@ -91,7 +93,12 @@ enum KnowledgeFusion {
             }
         }
         return scores
-            .sorted { ($0.value, firstSeen[$1.key]!) > ($1.value, firstSeen[$0.key]!) }
+            .sorted { left, right in
+                if left.value != right.value { return left.value > right.value }
+                let a = coverage[left.key, default: 0], b = coverage[right.key, default: 0]
+                if a != b { return a > b }
+                return firstSeen[left.key]! < firstSeen[right.key]!
+            }
             .map { (id: $0.key, score: $0.value) }
     }
 }

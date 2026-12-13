@@ -68,6 +68,15 @@ final class KnowledgeSearchMathTests: XCTestCase {
         XCTAssertEqual(KnowledgeFusion.rank([["x"], ["y"]]).map(\.id), ["x", "y"])
     }
 
+    func testPartialWordMatchesBreakTextAndScanTiesWithoutChangingRanksOrAdmittingWeakHits() {
+        let lists = [[String](), ["report", "appendix"], ["scan", "photo"]]
+        let partial = ["report": 0.01, "scan": 0.43, "appendix": 0.49, "unrelated": 0.48]
+        let results = KnowledgeFusion.rank(lists, coverage: partial)
+        XCTAssertEqual(results.map(\.id), ["scan", "report", "appendix", "photo"])
+        XCTAssertEqual(results.map(\.score), KnowledgeFusion.rank(lists).map(\.score))
+        XCTAssertEqual(KnowledgeFusion.rank(lists, coverage: ["report": 0.2, "scan": 0.2]).first?.id, "report")
+    }
+
     func testMatrixReturnsTheClosestRowsAboveTheFloor() {
         var matrix = KnowledgeMatrix(dimensions: 2)
         matrix.append(id: 10, vector: [1, 0])

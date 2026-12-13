@@ -87,18 +87,20 @@ struct KnowledgeRetriever: Sendable {
         passages.sort { $0.score > $1.score }
         pictures.sort { $0.score > $1.score }
         var found = words.prefix(Self.candidates).map(\.ref)
+        var coverage = [KnowledgeChunkRef: Double]()
         if !passages.isEmpty || query.textFloor > -.infinity {
             // Vector search judges a question asked in sentences better; only a solid word match adds to it.
             let weights = tokenCounts.map { KnowledgeFTSQuery.weight(matches: $0, of: passageCount) }
-            let solid = Set(await load(found.map { (ref: $0, score: 0) }).filter {
-                KnowledgeFTSQuery.coverage(of: tokens, weights: weights, in: $0.chunk.header + "\n" + $0.chunk.text) >= Self.wordCoverage
-            }.map(\.chunk.ref))
-            found = found.filter(solid.contains)
+            for candidate in await load(found.map { (ref: $0, score: 0) }) {
+                let chunk = candidate.chunk
+                coverage[chunk.ref] = KnowledgeFTSQuery.coverage(of: tokens, weights: weights, in: chunk.header + "\n" + chunk.text)
+            }
+            found = found.filter { coverage[$0, default: 0] >= Self.wordCoverage }
         }
-        // A tie goes to the word match: it holds the very words that were asked for.
+        // Text and picture ranks often tie. A partial OCR match can settle a tie without adding a vote.
         let fused = KnowledgeFusion.rank([
             found, passages.prefix(Self.candidates).map(\.ref), pictures.prefix(Self.pictureCandidates).map(\.ref),
-        ])
+        ], coverage: coverage)
 
         var ranked = await load(fused.prefix(max(Self.rerankDepth, query.limit * 4)).map { (ref: $0.id, score: $0.score) })
         if query.rerank, ranked.count > 1, let reranker, let model = models.reranker {
