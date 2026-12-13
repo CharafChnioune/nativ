@@ -68,6 +68,7 @@ final class ControlPanelDependencies: ObservableObject {
     lazy var musicGeneration = MusicGenerationViewModel(library: musicLibrary, playback: generationPlayback)
     lazy var videoGeneration = VideoGenerationViewModel(library: videoLibrary, playback: generationPlayback)
     lazy var artifacts = ArtifactStore(persistedDataChanges: persistedDataChanges, fileIndex: fileIndex, trash: artifactTrash, generationLibraries: [musicLibrary, videoLibrary])
+    lazy var modelsPage = ModelsPageState()
     lazy var dashboard = DashboardViewModel()
     lazy var downloads = HuggingFaceDownloadManager.shared
     lazy var embeddingLibrary = LocalModelLibrary()

@@ -78,7 +78,7 @@ final class RoutineRunner {
         )
         store.recordRun(run)
 
-        let settings = model.settings.normalized()
+        let settings = model.clientSettings
         let kitResolution = NativKitRuntimeResolver.resolve(
             kitIDs: routine.capabilities.compactMap { capability in
                 guard case .kit(let id) = capability else { return nil }
@@ -439,7 +439,7 @@ final class RoutineRunner {
         }
         let healthURL = baseURL.appendingPathComponent("v1/models")
         while Date() < deadline {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, model.activeServerBaseURL == baseURL else { return }
             if await Self.isReachable(healthURL) {
                 return
             }

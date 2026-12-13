@@ -118,6 +118,9 @@ final class NativModel: ChatModelSwitchingSurface {
     private var metricsTimer: Timer?
     private var metricsStartupGraceUntil: Date?
     private var settingsAppliedAtServerStart: NativSettings?
+    private var serverRunID = UUID()
+    private var boundServerPort: Int?
+    private(set) var serverEndpointError: String?
     /// Opens the embedded server's music and video API to this app alone when no server API key is set.
     private var generationKeyAppliedAtServerStart: String?
     private var huggingFaceTokenAppliedAtServerStart: String?
@@ -140,7 +143,6 @@ final class NativModel: ChatModelSwitchingSurface {
     init(kitLibrary: NativKitLibrary? = nil) {
         self.kitLibrary = kitLibrary ?? NativKitLibrary()
         NativAllTimeStats.removeLegacyStorage()
-        configureServerCallbacks()
         observeExternalModelCacheVolume()
         refreshExternalModelCacheState()
         isRunning = server.isRunning
@@ -342,6 +344,7 @@ final class NativModel: ChatModelSwitchingSurface {
 
     var modelLoadingStatusText: String? {
         guard isModelLoading else { return nil }
+        if modelSwitchInProgress && modelSwitchTargetID == nil { return String(localized: "Unloading model…") }
         if let modelLoadingPercentageText {
             return String(localized: "Loading model · \(modelLoadingPercentageText)")
         }
@@ -380,26 +383,22 @@ final class NativModel: ChatModelSwitchingSurface {
             || effectiveHuggingFaceToken != huggingFaceTokenAppliedAtServerStart
     }
 
-    var activeServerPort: Int? {
-        guard isRunning, let settingsAppliedAtServerStart else {
-            return nil
+    var activeServerPort: Int? { isRunning ? boundServerPort : nil }
+
+    var activeServerHost: String? { isRunning ? settingsAppliedAtServerStart?.serverHost : nil }
+
+    /// Use current feature preferences with the address and credential of the actual process.
+    var clientSettings: NativSettings {
+        var result = settings.normalized()
+        if let activeServerHost, let activeServerPort {
+            result.serverHost = activeServerHost
+            result.serverPort = activeServerPort
+            result.serverAPIKey = settingsAppliedAtServerStart?.serverAPIKey
         }
-        return settingsAppliedAtServerStart.normalized().serverPort
+        return result
     }
 
-    var activeServerHost: String? {
-        guard isRunning, let settingsAppliedAtServerStart else {
-            return nil
-        }
-        return settingsAppliedAtServerStart.normalized().serverHost
-    }
-
-    var activeServerBaseURL: URL? {
-        guard isRunning, let settingsAppliedAtServerStart else {
-            return nil
-        }
-        return settingsAppliedAtServerStart.serverBaseURL
-    }
+    var activeServerBaseURL: URL? { activeServerPort == nil ? nil : clientSettings.serverBaseURL }
 
     /// Snapshot the applied launch settings, never pending preference edits.
     func generationConnection() -> GenerationConnection? {
@@ -414,17 +413,17 @@ final class NativModel: ChatModelSwitchingSurface {
     func prepareAudioAnalysisServer() async throws -> NativAudioClient {
         try Task.checkCancellation()
         if !isRunning { startServer() }
-        guard isRunning, let launched = settingsAppliedAtServerStart else {
+        guard isRunning, let baseURL = activeServerBaseURL, let launched = settingsAppliedAtServerStart else {
             throw NativAudioAnalysisError.serverNotRunning
         }
-        let client = NativAudioClient(baseURL: launched.serverBaseURL, apiKey: launched.serverAPIKey, timeout: 7_200)
+        let client = NativAudioClient(baseURL: baseURL, apiKey: launched.serverAPIKey, timeout: 7_200)
         let deadline = Date().addingTimeInterval(120)
         let session = URLSession(configuration: .ephemeral)
         defer { session.invalidateAndCancel() }
         while Date() < deadline {
             try Task.checkCancellation()
-            guard isRunning else { throw NativAudioAnalysisError.serverNotRunning }
-            var request = URLRequest(url: launched.serverBaseURL.appendingPathComponent("health"))
+            guard activeServerBaseURL == baseURL else { throw NativAudioAnalysisError.serverNotRunning }
+            var request = URLRequest(url: baseURL.appendingPathComponent("health"))
             request.timeoutInterval = 2
             if let key = launched.serverAPIKey, !key.isEmpty {
                 request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
@@ -439,6 +438,8 @@ final class NativModel: ChatModelSwitchingSurface {
     }
 
     func startServer() {
+        guard !server.isRunning else { return }
+        serverEndpointError = nil
         var shouldStartMetrics = false
         clearModelLoadFailure()
         currentServerOutput = ""
@@ -447,7 +448,6 @@ final class NativModel: ChatModelSwitchingSurface {
             notifyMenuStateChanged()
             return
         }
-        metricsClient = NativMetricsClient(baseURL: settings.serverBaseURL)
         modelLoadingProgress = settings.normalized().languageModelID == nil ? nil : 0
         var launchArguments = settings.launchArguments
         if let languageModelID = settings.normalized().languageModelID,
@@ -484,15 +484,15 @@ final class NativModel: ChatModelSwitchingSurface {
             appendLog("\n\(speechIssue) Starting the server without it — dictation stays unavailable until that model is replaced or repaired.\n")
         }
         do {
-            if !server.isRunning {
-                let target = settings.normalized()
-                if ServerPortProbe.availability(host: target.serverHost, port: target.serverPort) == .addressInUse {
-                    throw NativError.portInUse(host: target.serverHost, port: target.serverPort)
-                }
-                let freed = NativSettings.sweepPromptCache()
-                if freed > 0 {
-                    appendLog("\nRemoved \(ByteCountFormatter.string(fromByteCount: freed, countStyle: .file)) of prompt cache that was not used recently.\n")
-                }
+            let preferred = settings.normalized()
+            let endpoint = try ServerPortProbe.reserve(host: preferred.serverHost, preferredPort: preferred.serverPort)
+            defer { try? endpoint.socket.close() }
+            if let index = launchArguments.firstIndex(of: "--port") {
+                launchArguments[index + 1] = String(endpoint.port)
+            }
+            let freed = NativSettings.sweepPromptCache()
+            if freed > 0 {
+                appendLog("\nRemoved \(ByteCountFormatter.string(fromByteCount: freed, countStyle: .file)) of prompt cache that was not used recently.\n")
             }
             var launchEnvironment = settings.launchEnvironment
             launchEnvironment["MLX_PLATFORM_ANALYTICS_DB_PATH"] = currentAnalyticsDatabaseURL().path
@@ -501,33 +501,39 @@ final class NativModel: ChatModelSwitchingSurface {
             if let effectiveHuggingFaceToken {
                 launchEnvironment[HuggingFaceAuthentication.environmentVariableName] = effectiveHuggingFaceToken
             }
+            serverRunID = UUID()
+            requestedServerStopReason = nil
+            configureServerCallbacks(for: serverRunID)
             try server.start(
                 arguments: launchArguments,
-                environment: launchEnvironment
+                environment: launchEnvironment,
+                listeningSocket: endpoint.socket
             )
             isRunning = true
-            settingsAppliedAtServerStart = settings.normalized()
+            settingsAppliedAtServerStart = preferred
+            boundServerPort = endpoint.port
+            metricsClient = NativMetricsClient(baseURL: clientSettings.serverBaseURL)
             generationKeyAppliedAtServerStart = generationKey
             huggingFaceTokenAppliedAtServerStart = effectiveHuggingFaceToken
-            appendLog("\nStarted mlx-vlm-server.\n")
+            appendLog("\nStarted mlx-vlm-server at \(clientSettings.serverBaseURL.absoluteString).\n")
             shouldStartMetrics = true
-        } catch NativError.alreadyRunning {
-            isRunning = true
-            settingsAppliedAtServerStart = settings.normalized()
-            huggingFaceTokenAppliedAtServerStart = effectiveHuggingFaceToken
-            appendLog("\nmlx-vlm-server is already running.\n")
-            shouldStartMetrics = true
-        } catch NativError.portInUse(let host, let port) {
+        } catch let failure as ServerEndpointAvailability {
             modelLoadingProgress = nil
-            appendLog("\nCan't start mlx-vlm-server: \(host):\(port) is already in use by another process. Stop that process or choose a different port in Settings, then try again.\n")
+            let requested = settings.normalized()
+            let address = "\(requested.serverHost):\(requested.serverPort)"
+            let message = failure == .addressInUse
+                ? String(localized: "No available server port near \(address). Change the preferred port and try again.")
+                : String(localized: "Cannot bind the server to \(address). Check the configured host and port.")
+            serverEndpointError = message
+            appendLog("\n\(message)\n")
         } catch {
             modelLoadingProgress = nil
             appendLog("\nFailed to start mlx-vlm-server: \(error)\n")
         }
 
         if shouldStartMetrics {
-            if let launched = settingsAppliedAtServerStart {
-                let client = NativRuntimeSettingsClient(baseURL: launched.serverBaseURL, apiKey: launched.serverAPIKey)
+            if let launched = settingsAppliedAtServerStart, let baseURL = activeServerBaseURL {
+                let client = NativRuntimeSettingsClient(baseURL: baseURL, apiKey: launched.serverAPIKey)
                 runtimeSettings.start(applied: launched.runtimeSettings) { values in
                     try await client.update(values)
                 }
@@ -580,6 +586,8 @@ final class NativModel: ChatModelSwitchingSurface {
 
         isRunning = server.isRunning
         if !isRunning {
+            boundServerPort = nil
+            generationKeyAppliedAtServerStart = nil
             settingsAppliedAtServerStart = nil
             huggingFaceTokenAppliedAtServerStart = nil
         }
@@ -629,7 +637,7 @@ final class NativModel: ChatModelSwitchingSurface {
 
         let scheduledSettings = settings.normalized()
         let endpointHasChanged = scheduledSettings.serverHost != activeServerHost
-            || scheduledSettings.serverPort != activeServerPort
+            || scheduledSettings.serverPort != settingsAppliedAtServerStart?.serverPort
         guard endpointHasChanged else {
             return
         }
@@ -665,7 +673,7 @@ final class NativModel: ChatModelSwitchingSurface {
             }
 
             let endpointStillNeedsRestart = currentSettings.serverHost != self.activeServerHost
-                || currentSettings.serverPort != self.activeServerPort
+                || currentSettings.serverPort != self.settingsAppliedAtServerStart?.serverPort
             guard endpointStillNeedsRestart else {
                 return
             }
@@ -765,11 +773,11 @@ final class NativModel: ChatModelSwitchingSurface {
             == normalizedModelID
             && server.isRunning
             && !settingsRequireRestart
+            && !(slot == .language && normalizedModelID == nil && metrics?.server.loadedModel != nil)
         guard !selectionIsAlreadyApplied else {
             return
         }
 
-        settings = nextSettings
         modelSwitchInProgress = true
         modelSwitchTargetID = normalizedModelID
         armModelSwitchWatchdog()
@@ -801,6 +809,9 @@ final class NativModel: ChatModelSwitchingSurface {
                 self.notifyMenuStateChanged()
                 return
             }
+            var updatedSettings = self.settings
+            updatedSettings.setModelID(normalizedModelID, for: slot)
+            self.settings = updatedSettings.normalized()
             self.startServer()
             if !self.server.isRunning {
                 self.modelSwitchInProgress = false
@@ -866,6 +877,8 @@ final class NativModel: ChatModelSwitchingSurface {
             try? server.stop(timeout: 2)
         }
         isRunning = false
+        boundServerPort = nil
+        generationKeyAppliedAtServerStart = nil
         settingsAppliedAtServerStart = nil
         huggingFaceTokenAppliedAtServerStart = nil
     }
@@ -1146,10 +1159,10 @@ final class NativModel: ChatModelSwitchingSurface {
         }
     }
 
-    private func configureServerCallbacks() {
+    private func configureServerCallbacks(for runID: UUID) {
         server.onPrefillProgress = { [weak self] events in
             Task { @MainActor [weak self] in
-                guard let self, self.server.isRunning else { return }
+                guard let self, self.serverRunID == runID, self.server.isRunning else { return }
                 for event in events {
                     self.prefillProgress.apply(event)
                 }
@@ -1158,14 +1171,13 @@ final class NativModel: ChatModelSwitchingSurface {
         }
         server.onOutput = { [weak self] text in
             Task { @MainActor [weak self] in
-                self?.handleServerOutput(text)
+                guard let self, self.serverRunID == runID else { return }
+                self.handleServerOutput(text)
             }
         }
         server.onTermination = { [weak self] status in
             Task { @MainActor [weak self] in
-                guard let self else {
-                    return
-                }
+                guard let self, self.serverRunID == runID else { return }
                 let stopReason = self.requestedServerStopReason
                 self.requestedServerStopReason = nil
                 guard !self.server.isRunning else {
@@ -1200,6 +1212,8 @@ final class NativModel: ChatModelSwitchingSurface {
                     )
                 }
                 self.isRunning = false
+                self.boundServerPort = nil
+                self.generationKeyAppliedAtServerStart = nil
                 self.settingsAppliedAtServerStart = nil
                 self.huggingFaceTokenAppliedAtServerStart = nil
                 self.stopMetricsPolling(clearSession: true)

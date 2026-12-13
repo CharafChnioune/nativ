@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   merge:
-    if: github.repository == 'CharafChnioune/nativ'
+    if: github.repository == 'CharafChnioune/nativ' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -22,6 +22,7 @@ jobs:
       status: ${{ steps.merge.outputs.status }}
       candidate: ${{ steps.merge.outputs.candidate }}
       base: ${{ steps.merge.outputs.base }}
+      branch: ${{ steps.merge.outputs.branch }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -37,6 +38,9 @@ jobs:
           echo "base=$base" >> "$GITHUB_OUTPUT"
           git fetch --no-tags https://github.com/Neywa-Labs/nativ.git main
           upstream=$(git rev-parse FETCH_HEAD)
+          previous=$(python3 -c 'import json; print(json.load(open("Configuration/UpstreamBaseline.json"))["integrated_sha"])')
+          git merge-base --is-ancestor "$previous" "$base"
+          git merge-base --is-ancestor "$previous" "$upstream"
           if git merge-base --is-ancestor "$upstream" HEAD; then
             echo "Fork already contains upstream $upstream." >> "$GITHUB_STEP_SUMMARY"
             echo "status=noop" >> "$GITHUB_OUTPUT"; exit 0
@@ -54,7 +58,7 @@ jobs:
             exit 1
           fi
           # GITHUB_TOKEN may not push workflow changes; those need a manual merge.
-          if git diff --name-only "$base" HEAD | grep -q '^\.github/workflows/'; then
+          if ! git diff --quiet "$base" HEAD -- .github/workflows; then
             echo "## Upstream changed workflow files: merge this update by hand." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
@@ -66,8 +70,10 @@ jobs:
           open(path, "w").write(json.dumps(data, indent=2) + "\n")
           PY
           git commit --amend --no-edit -- Configuration/UpstreamBaseline.json
-          branch="sync/upstream-${upstream:0:12}"
+          # Retries never overwrite a failed candidate, even when only main has moved.
+          branch="sync/upstream-${upstream:0:12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git push origin "HEAD:refs/heads/$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
           echo "candidate=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "status=ready" >> "$GITHUB_OUTPUT"
           echo "Candidate $branch validated next." >> "$GITHUB_STEP_SUMMARY"
@@ -92,10 +98,14 @@ jobs:
         env:
           BASE: ${{ needs.merge.outputs.base }}
           CANDIDATE: ${{ needs.merge.outputs.candidate }}
+          BRANCH: ${{ needs.merge.outputs.branch }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          test "$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)" = "$CANDIDATE"
           # Plain push without force: GitHub refuses it if main moved since the merge.
           git push origin "$CANDIDATE:refs/heads/main"
-          git push origin --delete "sync/upstream-$(git rev-parse --short=12 HEAD^2)" || true
+          git push origin --delete "$BRANCH" || true
           echo "Main now includes upstream (validated $CANDIDATE)." >> "$GITHUB_STEP_SUMMARY"

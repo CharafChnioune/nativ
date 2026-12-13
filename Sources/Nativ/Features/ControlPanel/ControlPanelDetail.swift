@@ -132,6 +132,7 @@ extension ControlPanelView {
             )
         case .models:
             ModelsViewHost(
+                page: dependencies.modelsPage,
                 model: model,
                 showsConfiguration: $isModelConfigurationVisible,
                 titleLeadingInset: 0,
@@ -339,9 +340,6 @@ struct ArtifactsPageHost: View {
         guard ProcessInfo.processInfo.physicalMemory >= 16_000_000_000 else {
             return nil
         }
-        let baseURL =
-            URL(string: "http://127.0.0.1:\(settings.serverPort)")
-            ?? URL(string: "http://127.0.0.1:8080")!
         let modelID = smartSearchModelID
         let modelSearchPath = settings.modelSearchPath
         let insufficientReason = downloads.capacityBlocker(
@@ -351,7 +349,7 @@ struct ArtifactsPageHost: View {
         return ArtifactSemanticSearchConfig(
             modelID: modelID,
             sizeBytes: Self.embeddingModelSize,
-            client: NativEmbeddingsClient(baseURL: baseURL, apiKey: settings.serverAPIKey),
+            client: model.activeServerBaseURL.map { NativEmbeddingsClient(baseURL: $0, apiKey: settings.serverAPIKey) },
             isModelInstalled: embeddingLibrary.models.contains { $0.repoID == modelID },
             isDownloading: downloads.isDownloading(modelID),
             downloadProgress: downloads.progress(for: modelID),

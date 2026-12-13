@@ -50,6 +50,8 @@ final class NativWindowRegistry {
             return
         }
 
+        // Launch Services can send a generic reopen while a model link is waiting for its window.
+        if pendingIntent != nil && intent == .activate { return }
         pendingIntent = intent
         openWindow?()
         NSApplication.shared.activate()

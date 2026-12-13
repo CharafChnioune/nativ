@@ -1342,6 +1342,42 @@ extension Array where Element == String {
 }
 
 final class ServerPortProbeTests: XCTestCase {
+    func testReservationsAdvancePastOccupiedPortsAndReleaseOnlyTheirOwnSockets() throws {
+        let owner = try makeLoopbackListener()
+        defer { close(owner.descriptor) }
+        var held: [ReservedServerPort] = []
+        defer { held.forEach { try? $0.socket.close() } }
+        // Other listeners may already own some of the nearby ports on the test Mac.
+        for _ in 0..<10 {
+            do { held.append(try ServerPortProbe.reserve(host: "127.0.0.1", preferredPort: owner.port)) }
+            catch ServerEndpointAvailability.addressInUse { break }
+        }
+        XCTAssertEqual(Set(held.map(\.port)).count, held.count)
+        XCTAssertFalse(held.contains { $0.port == owner.port || abs($0.port - owner.port) > 10 })
+        XCTAssertThrowsError(try ServerPortProbe.reserve(host: "127.0.0.1", preferredPort: owner.port)) {
+            XCTAssertEqual($0 as? ServerEndpointAvailability, .addressInUse)
+        }
+        let released = try XCTUnwrap(held.popLast())
+        try released.socket.close()
+        let again = try ServerPortProbe.reserve(host: "127.0.0.1", preferredPort: released.port)
+        defer { try? again.socket.close() }
+        XCTAssertEqual(again.port, released.port)
+        XCTAssertEqual(ServerPortProbe.availability(host: "127.0.0.1", port: owner.port), .addressInUse)
+    }
+
+    func testUpperLimitAndInvalidAddresses() throws {
+        let endpoint = try ServerPortProbe.reserve(host: "::1", preferredPort: 65_535)
+        defer { try? endpoint.socket.close() }
+        let next = try ServerPortProbe.reserve(host: "::1", preferredPort: 65_535)
+        defer { try? next.socket.close() }
+        XCTAssertTrue((65_525..<endpoint.port).contains(next.port))
+        for (host, port) in [("127.0.0.1", 0), ("::1", 65_536), ("[invalid", 8181)] {
+            XCTAssertThrowsError(try ServerPortProbe.reserve(host: host, preferredPort: port)) {
+                XCTAssertEqual($0 as? ServerEndpointAvailability, .invalidAddress)
+            }
+        }
+    }
+
     func testProbeDetectsActiveListener() throws {
         let listener = try makeLoopbackListener()
         defer { close(listener.descriptor) }

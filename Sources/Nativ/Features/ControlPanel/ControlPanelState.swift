@@ -10,7 +10,6 @@ import UniformTypeIdentifiers
 @MainActor
 final class ControlPanelChromeState: ObservableObject {
     struct ArtifactSettings: Equatable {
-        let serverPort: Int
         let serverAPIKey: String?
         let modelSearchPath: String
         let modelCacheVolumeIdentifier: String?
@@ -44,7 +43,7 @@ final class ControlPanelChromeState: ObservableObject {
 
     init(model: NativModel) {
         self.model = model
-        let settings = Self.settingsProjection(model.settings)
+        let settings = Self.settingsProjection(model.clientSettings)
         snapshot = Snapshot(
             isRunning: model.isRunning,
             modelSwitchInProgress: model.modelSwitchInProgress,
@@ -71,7 +70,7 @@ final class ControlPanelChromeState: ObservableObject {
     }
 
     private func captureModelSnapshot() {
-        let settings = Self.settingsProjection(model.settings)
+        let settings = Self.settingsProjection(model.clientSettings)
         update {
             $0.isRunning = model.isRunning
             $0.modelSwitchInProgress = model.modelSwitchInProgress
@@ -127,7 +126,6 @@ final class ControlPanelChromeState: ObservableObject {
             sidebarProjectsCollapsed: settings.sidebarProjectsCollapsed,
             sidebarSessionsCollapsed: settings.sidebarSessionsCollapsed,
             artifactSettings: ArtifactSettings(
-                serverPort: settings.serverPort,
                 serverAPIKey: settings.serverAPIKey,
                 modelSearchPath: settings.modelSearchPath,
                 modelCacheVolumeIdentifier: settings.externalModelCache?.volumeIdentifier,

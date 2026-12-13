@@ -175,7 +175,8 @@ final class VoiceAudioRecorder {
     @discardableResult
     func start(
         outputURL requestedOutputURL: URL? = nil,
-        deviceUniqueID: String? = nil
+        deviceUniqueID: String? = nil,
+        timeline: MeetingRecordingTimeline? = nil
     ) async throws -> URL {
         if let recordingURL, isRecording {
             return recordingURL
@@ -203,7 +204,7 @@ final class VoiceAudioRecorder {
         do {
             try await inputSession.start(
                 deviceUniqueID: deviceUniqueID,
-                tap: Self.makeTap(writer: writer, realtimeMeter: realtimeMeter)
+                tap: Self.makeTap(writer: writer, realtimeMeter: realtimeMeter, timeline: timeline)
             ) { [weak self] error in
                 guard let self, self.recordingID == id else { return }
                 self.recordingFailed(error)
@@ -255,6 +256,8 @@ final class VoiceAudioRecorder {
         return recordingURL
     }
 
+    func setPaused(_ paused: Bool) { recordingWriter?.setPaused(paused) }
+
     func stopAndWait() async -> URL? {
         let url = stop()
         await inputSession.stopAndWait()
@@ -299,9 +302,15 @@ final class VoiceAudioRecorder {
 
     nonisolated static func makeTap(
         writer: any VoiceAudioBufferWriting,
-        realtimeMeter: RealtimeAudioMeter
+        realtimeMeter: RealtimeAudioMeter,
+        timeline: MeetingRecordingTimeline? = nil
     ) -> @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void {
-        { buffer, _ in
+        { buffer, time in
+            if let timeline, time.isHostTimeValid {
+                let start = AVAudioTime.seconds(forHostTime: time.hostTime)
+                let duration = Double(buffer.frameLength) / buffer.format.sampleRate
+                guard timeline.offsetForSample(start: start, duration: duration) != nil else { return }
+            }
             let measurement = writer.append(buffer)
             realtimeMeter.submit(
                 level: measurement.level,
@@ -325,6 +334,9 @@ final class VoiceAudioRecordingWriter: VoiceAudioBufferWriting, @unchecked Senda
     private let lock = NSLock()
     private var writtenFrames: AVAudioFramePosition = 0
     private var isFinished = false
+    private var isPaused = false
+
+    func setPaused(_ paused: Bool) { lock.withLock { isPaused = paused } }
     private let onFailure: @Sendable (Error) -> Void
     private var failure: Error?
     private var converter: AVAudioConverter?
@@ -369,13 +381,13 @@ final class VoiceAudioRecordingWriter: VoiceAudioBufferWriting, @unchecked Senda
     func append(_ buffer: AVAudioPCMBuffer) -> VoiceAudioBufferMeasurement {
         let (measurement, newFailure) = lock.withLock {
             let hadFailure = failure != nil
-            if !isFinished, failure == nil, buffer.frameLength > 0 {
+            if !isFinished, !isPaused, failure == nil, buffer.frameLength > 0 {
                 do { try write(buffer) }
                 catch { reportFailure(error) }
             }
 
             var peak: Float = 0
-            if let channelData = buffer.floatChannelData {
+            if !isPaused, let channelData = buffer.floatChannelData {
                 let channelCount = Int(buffer.format.channelCount)
                 let frameCount = Int(buffer.frameLength)
                 for channel in 0..<channelCount {

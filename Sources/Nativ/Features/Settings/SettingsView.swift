@@ -117,7 +117,7 @@ struct SettingsView: View {
                     description: "Check for a newer version of Amsi Nativ.",
                     systemImage: "arrow.triangle.2.circlepath"
                 ) {
-                    CheckForUpdatesCommand(updater: softwareUpdater.updater)
+                    CheckForUpdatesCommand(softwareUpdater: softwareUpdater)
                         .buttonStyle(.bordered)
                 }
 
@@ -256,21 +256,21 @@ struct SettingsView: View {
                     chatResponseTimeoutControl
                 }
 
-                Divider()
-                    .padding(.leading, 52)
-
-                settingsRow(
-                    title: "Allow Beta Updates",
-                    description: softwareUpdater.channelDescription,
-                    systemImage: "sun.horizon"
-                ) {
-                    Toggle("Allow Beta Updates", isOn: Binding(
-                        get: { softwareUpdater.channel == .releaseCandidates },
-                        set: { softwareUpdater.setChannel($0 ? .releaseCandidates : .stable) }
-                    ))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .disabled(!softwareUpdater.canChangeChannel)
+                if softwareUpdater.local == nil {
+                    Divider().padding(.leading, 52)
+                    settingsRow(
+                        title: "Allow Beta Updates",
+                        description: softwareUpdater.channelDescription,
+                        systemImage: "sun.horizon"
+                    ) {
+                        Toggle("Allow Beta Updates", isOn: Binding(
+                            get: { softwareUpdater.channel == .releaseCandidates },
+                            set: { softwareUpdater.setChannel($0 ? .releaseCandidates : .stable) }
+                        ))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .disabled(!softwareUpdater.canChangeChannel)
+                    }
                 }
             }
             .background(Color(nsColor: .controlBackgroundColor))

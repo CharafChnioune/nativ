@@ -130,7 +130,11 @@ struct GenerationComposer: View {
         }.buttonStyle(.bordered)
     }
     @ViewBuilder private var advancedControls: some View {
-        if viewModel.profile == nil {
+        if viewModel.profile == nil && viewModel.library.profiles.isEmpty {
+            Text("No models are available. Check the server connection and set up a provider to see advanced options.")
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Button("Manage providers and runtimes…", action: onSetup)
+        } else if viewModel.profile == nil {
             Text(viewModel.modality == .music
                  ? "Choose a model in the menu above to see the options it supports, such as duration, seed or tempo."
                  : "Choose a model in the menu above to see the options it supports, such as duration or seed.")

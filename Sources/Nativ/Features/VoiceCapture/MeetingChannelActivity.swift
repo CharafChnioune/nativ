@@ -133,11 +133,10 @@ final class MeetingTrackActivityMeter: Sendable {
         state.withLock { $0 = State() }
     }
 
-    func note(_ sampleBuffer: CMSampleBuffer, isSystem: Bool) {
+    func note(_ sampleBuffer: CMSampleBuffer, isSystem: Bool, uptime: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         let time = sampleBuffer.presentationTimeStamp
         guard time.isValid, time.isNumeric else { return }
         let level = Self.decibels(of: sampleBuffer)
-        let uptime = ProcessInfo.processInfo.systemUptime
         state.withLock { state in
             if state.origin == nil {
                 // The writer starts its session at this same first buffer, so bin 0 is WAV time zero.

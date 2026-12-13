@@ -20,10 +20,10 @@ final class MeetingCaptureSession {
     }
 
     /// `meter` is set for recordings that include system audio, i.e. online meetings.
-    func begin(knownNames: [String], meter: MeetingTrackActivityMeter?) {
+    func begin(knownNames: [String], meter: MeetingTrackActivityMeter?, timeline: MeetingRecordingTimeline) {
         isActive = true
         calendarEvent = MeetingNamingPreferences.useCalendar ? MeetingCalendar.currentEvent() : nil
-        observation.start(knownNames: knownNames)
+        observation.start(knownNames: knownNames, timeline: timeline)
         endWatch?.cancel()
         endWatch = meter.map { meter in
             Task { [weak self] in
@@ -31,11 +31,12 @@ final class MeetingCaptureSession {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(5))
                     guard !Task.isCancelled, MeetingNamingPreferences.stopWhenMeetingEnds else { continue }
+                    if timeline.isPaused { detector = MeetingEndDetector(); continue }
                     let usesMicrophone = NSWorkspace.shared.runningApplications.contains { application in
                         application.bundleIdentifier.flatMap(MeetingHost.app(bundleID:)) != nil
                             && MeetingJoinMonitor.isInputRunning(forProcessIdentifier: application.processIdentifier)
                     }
-                    if detector.update(now: ProcessInfo.processInfo.systemUptime, meetingAppUsesMicrophone: usesMicrophone,
+                    if detector.update(now: timeline.activeTime(at: ProcessInfo.processInfo.systemUptime), meetingAppUsesMicrophone: usesMicrophone,
                                        systemSilentSeconds: meter.systemSilentSeconds()) {
                         self?.onMeetingEnded?()
                         return
@@ -44,6 +45,8 @@ final class MeetingCaptureSession {
             }
         }
     }
+
+    func pause() { observation.pause() }
 
     /// Stores the meeting's context next to the recording. Returns nil when there is nothing worth keeping.
     func finish(recordID: String, levels: MeetingTrackActivityMeter.Snapshot?, duration: TimeInterval?) async -> MeetingContext? {

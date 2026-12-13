@@ -68,6 +68,28 @@ final class RealtimeAudioMeterTests: XCTestCase {
         XCTAssertEqual(snapshot.elapsed, 0.25, accuracy: 0.0001)
     }
 
+    func testPausedMicrophoneBuffersAreAbsentFromTheSavedFile() throws {
+        let directory = try makeTemporaryDirectory()
+        let url = directory.appendingPathComponent("paused.wav")
+        let writer = VoiceAudioRecordingWriter(outputURL: url)
+        let format = Self.makeFormat()
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 256))
+        let samples = try XCTUnwrap(buffer.floatChannelData?[0])
+        buffer.frameLength = 256
+        for (paused, amplitude) in [(false, Float(0.1)), (true, Float(0.9)), (false, Float(0.2))] {
+            writer.setPaused(paused)
+            for index in 0..<256 { samples[index] = amplitude }
+            _ = writer.append(buffer)
+        }
+        writer.finish()
+        let file = try AVAudioFile(forReading: url)
+        XCTAssertEqual(file.length, 512)
+        let saved = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 512))
+        try file.read(into: saved)
+        XCTAssertEqual(saved.floatChannelData?[0][0] ?? 0, 0.1, accuracy: 0.001)
+        XCTAssertEqual(saved.floatChannelData?[0][256] ?? 0, 0.2, accuracy: 0.001)
+    }
+
     func testRecordingWriterPersistsFramesFromNonMainQueue() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

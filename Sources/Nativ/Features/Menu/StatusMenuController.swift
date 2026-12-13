@@ -480,6 +480,20 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         performWindowIntent(.openTab(.models))
     }
 
+    @objc private func recordMeetingFromMenu(_ sender: Any?) {
+        guard let library = extensionManager.meetingRecordingLibrary else { return }
+        Task { await library.startMeeting() }
+    }
+
+    @objc private func toggleMeetingPause(_ sender: Any?) {
+        extensionManager.meetingRecordingLibrary?.toggleRecordingPause()
+    }
+
+    @objc private func stopMeetingFromMenu(_ sender: Any?) {
+        guard let library = extensionManager.meetingRecordingLibrary else { return }
+        Task { await library.stop() }
+    }
+
     @objc private func openVoiceRecordingsFromMenu(_ sender: Any?) {
         extensionManager.performCommand(
             id: VoiceDictationExtension.showRecordingsCommandID
@@ -608,6 +622,16 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         if extensionManager.isEnabled(
             extensionID: NativExtensionManager.voiceDictationID
         ) {
+            if let library = extensionManager.meetingRecordingLibrary {
+                if library.phase == .recording, library.activeKind == .meeting {
+                    let pause = menu.addItem(withTitle: library.isRecordingPaused ? String(localized: "Resume recording") : String(localized: "Pause recording"),
+                                             action: #selector(toggleMeetingPause(_:)), keyEquivalent: "")
+                    pause.target = self
+                    menu.addItem(withTitle: String(localized: "Stop recording"), action: #selector(stopMeetingFromMenu(_:)), keyEquivalent: "").target = self
+                } else if !library.isBusy {
+                    menu.addItem(withTitle: String(localized: "Record Meeting"), action: #selector(recordMeetingFromMenu(_:)), keyEquivalent: "").target = self
+                }
+            }
             let recordingsMenuItem = NSMenuItem(
                 title: String(localized: "Show Voice Recordings"),
                 action: #selector(openVoiceRecordingsFromMenu(_:)),

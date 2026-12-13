@@ -54,6 +54,25 @@ final class WindowCommandRoutingTests: XCTestCase {
         XCTAssertEqual(navigation.drafterModelDiscoveryRequest, 1)
     }
 
+    func testModelLinksRouteOnlyValidatedRepositoryIDs() throws {
+        let url = try XCTUnwrap(URL(string: "amsi-nativ://model/mlx-community/Some.Model_4-bit"))
+        XCTAssertEqual(NativWindowIntent(modelURL: url), .openModel("mlx-community/Some.Model_4-bit"))
+        let navigation = ControlPanelNavigation()
+        navigation.openChatSession(UUID())
+        navigation.perform(try XCTUnwrap(NativWindowIntent(modelURL: url)))
+        XCTAssertNil(navigation.requestedChatSessionID)
+        XCTAssertEqual(navigation.requestedTab, .models)
+        XCTAssertEqual(navigation.modelDiscoveryRepositoryID, "mlx-community/Some.Model_4-bit")
+        for value in [
+            "nativ://model/a/b", "amsi-nativ://other/a/b", "amsi-nativ://model/a",
+            "amsi-nativ://model/a/b/c", "amsi-nativ://model/a/%2e%2e",
+            "amsi-nativ://model/a/b%2Fc", "amsi-nativ://model/a/b?run=1",
+            "amsi-nativ://user@model/a/b", "amsi-nativ://model:3/a/b"
+        ] {
+            XCTAssertNil(NativWindowIntent(modelURL: try XCTUnwrap(URL(string: value))), value)
+        }
+    }
+
     func testActivateDoesNotChangeNavigation() {
         let navigation = ControlPanelNavigation()
 

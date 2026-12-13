@@ -253,9 +253,9 @@ final class KnowledgeHub {
             }
         }
         isServerRunning = model.isRunning
-        let server = KnowledgeServer(
-            baseURL: model.activeServerBaseURL ?? settings.serverBaseURL,
-            apiKey: model.generationConnection()?.apiKey ?? settings.serverAPIKey)
+        let server = model.activeServerBaseURL.map {
+            KnowledgeServer(baseURL: $0, apiKey: model.generationConnection()?.apiKey)
+        }
         self.server = server
         models = KnowledgeModelCatalog.select(from: installed, preferred: settings.embeddingModelID)
         // Indexing shares the computer with the chat model: it steps aside while an answer is being written.
@@ -266,7 +266,7 @@ final class KnowledgeHub {
     private func follow() {
         guard let model else { return }
         withObservationTracking {
-            _ = model.isRunning
+            _ = model.activeServerBaseURL
             _ = model.settings
             _ = model.inferenceActivityInProgress
             _ = model.modelSwitchInProgress

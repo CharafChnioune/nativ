@@ -2,66 +2,6 @@ import AppKit
 import Combine
 import SwiftUI
 
-private enum ModelsPageSection: String, CaseIterable, Identifiable {
-    case installed = "Installed"
-    case discover = "Discover"
-
-    var id: String { rawValue }
-}
-
-private enum HubAccessFilter: String, CaseIterable, Identifiable {
-    case all = "All access"
-    case open = "Open models"
-    case gated = "Gated models"
-
-    var id: String { rawValue }
-}
-
-private enum ModelsTypeFilter: String, CaseIterable, Identifiable {
-    case all = "All"
-    case language = "Language"
-    case image = "Image"
-    case speech = "Speech"
-    case embeddings = "Embeddings"
-    case reranking = "Reranking"
-
-    var id: String { rawValue }
-
-    func matches(_ capabilities: Set<LocalModelCapability>) -> Bool {
-        switch self {
-        case .all:
-            true
-        case .language:
-            capabilities.contains(.text) && !capabilities.contains(.reranking)
-        case .image:
-            !capabilities.isDisjoint(with: [.imageGeneration, .imageEditing])
-        case .speech:
-            !capabilities.isDisjoint(with: [.audio, .speechToText, .textToSpeech])
-        case .embeddings:
-            capabilities.contains(.embeddings)
-        case .reranking:
-            capabilities.contains(.reranking)
-        }
-    }
-
-}
-
-private struct HubSearchTaskID: Hashable {
-    let section: ModelsPageSection
-    let query: String
-    let sort: HuggingFaceModelSort
-    let direction: HuggingFaceSortDirection
-    let capabilities: Set<LocalModelCapability>
-    let access: HubAccessFilter
-    let authenticationToken: String?
-}
-
-private struct ModelReadmeSelection: Equatable {
-    let repoID: String
-    let provider: LocalModelProvider?
-    let localSnapshotURL: URL?
-}
-
 /// Filters the app-wide model publisher down to values that can actually
 /// change the Models page. In particular, the one-second server metrics poll
 /// must not invalidate the full Discover list just because uptime changed.
@@ -178,6 +118,7 @@ private final class ModelsNativState: ObservableObject {
 /// walking the Models subtree. Relevant model changes arrive through
 /// `ModelsNativState` instead.
 struct ModelsViewHost: View, @MainActor Equatable {
+    let page: ModelsPageState
     let model: NativModel
     @Binding var showsConfiguration: Bool
     var titleLeadingInset: CGFloat = 0
@@ -190,7 +131,8 @@ struct ModelsViewHost: View, @MainActor Equatable {
     var drafterModelDiscoveryTargetID: String?
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.model === rhs.model
+        lhs.page === rhs.page
+            && lhs.model === rhs.model
             && lhs.showsConfiguration == rhs.showsConfiguration
             && lhs.titleLeadingInset == rhs.titleLeadingInset
             && lhs.speechModelDiscoveryRequest == rhs.speechModelDiscoveryRequest
@@ -205,6 +147,7 @@ struct ModelsViewHost: View, @MainActor Equatable {
     var body: some View {
         ModelsView(
             model: model,
+            page: page,
             showsConfiguration: $showsConfiguration,
             titleLeadingInset: titleLeadingInset,
             speechModelDiscoveryRequest: speechModelDiscoveryRequest,
@@ -230,28 +173,15 @@ struct ModelsView: View {
     var drafterModelDiscoveryRequest = 0
     var drafterModelDiscoveryTargetID: String?
     @StateObject private var modelState: ModelsNativState
-    @StateObject private var localLibrary = LocalModelLibrary()
-    @StateObject private var hubLibrary = HuggingFaceModelLibrary()
-    @StateObject private var readmeStore = HuggingFaceModelReadmeStore()
+    @Bindable private var page: ModelsPageState
+    @ObservedObject private var localLibrary: LocalModelLibrary
+    @ObservedObject private var hubLibrary: HuggingFaceModelLibrary
+    @ObservedObject private var readmeStore: HuggingFaceModelReadmeStore
     @ObservedObject private var recommendations = ModelRecommendationStore.shared
     // Keep download progress observation in the banner and individual rows.
     // Observing the manager here invalidates the entire Models view for every
     // progress tick, which makes Discover scroll janky during downloads.
     private var downloadManager: HuggingFaceDownloadManager { .shared }
-    @State private var section: ModelsPageSection = .installed
-    @State private var renderedSection: ModelsPageSection = .installed
-    @State private var typeFilter: ModelsTypeFilter = .all
-    @State private var searchQuery = ""
-    @State private var hubSort: HuggingFaceModelSort = .trending
-    @State private var hubSortDirection: HuggingFaceSortDirection = .descending
-    @State private var hubCapabilityFilters = Set<LocalModelCapability>()
-    @State private var hubAccessFilter: HubAccessFilter = .all
-    @State private var handledSpeechModelDiscoveryRequest = 0
-    @State private var handledImageModelDiscoveryRequest = 0
-    @State private var handledModelDiscoveryRequest = 0
-    @State private var handledDrafterModelDiscoveryRequest = 0
-    @State private var lastStartedHubSearchTaskID: HubSearchTaskID?
-    @State private var readmeSelection: ModelReadmeSelection?
     @State private var installedModelSelection = NativBulkSelection<String>()
     @State private var pendingInstalledModelDeletion: [LocalModel] = []
     @State private var isConfirmingInstalledModelDeletion = false
@@ -262,6 +192,7 @@ struct ModelsView: View {
 
     init(
         model: NativModel,
+        page: ModelsPageState,
         showsConfiguration: Binding<Bool>,
         titleLeadingInset: CGFloat = 0,
         speechModelDiscoveryRequest: Int = 0,
@@ -273,6 +204,10 @@ struct ModelsView: View {
         drafterModelDiscoveryTargetID: String? = nil
     ) {
         self.model = model
+        self.page = page
+        localLibrary = page.localLibrary
+        hubLibrary = page.hubLibrary
+        readmeStore = page.readmeStore
         _showsConfiguration = showsConfiguration
         self.titleLeadingInset = titleLeadingInset
         self.speechModelDiscoveryRequest = speechModelDiscoveryRequest
@@ -356,7 +291,8 @@ struct ModelsView: View {
         .onChange(of: drafterModelDiscoveryRequest) { _, _ in
             openDrafterModelDiscoveryIfRequested()
         }
-        .onChange(of: section) { _, newSection in
+        .onChange(of: page.section) { _, newSection in
+            if newSection == .installed { page.linkedDetailsID = nil }
             if newSection != .installed {
                 installedModelSelection.finish()
                 pendingInstalledModelDeletion = []
@@ -368,12 +304,12 @@ struct ModelsView: View {
             // and active rows. This queues one main-loop turn with no fixed
             // delay and keeps only one section's content mounted at a time.
             DispatchQueue.main.async {
-                guard section == newSection else { return }
+                guard page.section == newSection else { return }
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
                 withTransaction(transaction) {
-                    renderedSection = newSection
-                    selectFirstReadme(in: newSection)
+                    page.renderedSection = newSection
+                    if page.linkedDetailsID == nil { selectFirstReadme(in: newSection) }
                 }
             }
         }
@@ -383,29 +319,30 @@ struct ModelsView: View {
         .onChange(of: hubLibrary.models.map(\.id)) { _, _ in
             selectFirstVisibleReadmeIfNeeded(in: .discover)
         }
+        .onChange(of: page.searchQuery) { _, query in
+            if query != page.linkedDetailsID { page.linkedDetailsID = nil }
+        }
         .task(id: hubSearchTaskID) {
-            guard renderedSection == .discover else { return }
+            guard page.renderedSection == .discover else { return }
             let searchTaskID = hubSearchTaskID
-            guard searchTaskID != lastStartedHubSearchTaskID else { return }
-            lastStartedHubSearchTaskID = searchTaskID
+            guard searchTaskID != page.lastStartedHubSearchTaskID else { return }
+            page.lastStartedHubSearchTaskID = searchTaskID
             searchHub()
         }
-        .task(id: readmeSelection?.repoID) {
-            guard let readmeSelection else {
+        .task(id: page.readmeSelection?.repoID) {
+            guard let selection = page.readmeSelection else {
                 readmeStore.clearSelection()
                 return
             }
             await readmeStore.load(
-                repoID: readmeSelection.repoID,
-                localSnapshotURL: readmeSelection.localSnapshotURL,
+                repoID: selection.repoID,
+                localSnapshotURL: selection.localSnapshotURL,
                 token: modelState.effectiveHuggingFaceToken
             )
         }
         .onDisappear {
             clearRecentlyCompletedModels()
             localLibrary.cancel()
-            hubLibrary.cancel()
-            lastStartedHubSearchTaskID = nil
         }
         .alert("Couldn’t Change Model Storage", isPresented: $showsModelCacheError) {
         } message: {
@@ -414,61 +351,63 @@ struct ModelsView: View {
     }
 
     private func openSpeechModelDiscoveryIfRequested() {
-        guard speechModelDiscoveryRequest > handledSpeechModelDiscoveryRequest else {
+        guard speechModelDiscoveryRequest > page.handledSpeechModelDiscoveryRequest else {
             return
         }
-        handledSpeechModelDiscoveryRequest = speechModelDiscoveryRequest
-        section = .discover
-        typeFilter = .speech
-        searchQuery = ""
-        hubCapabilityFilters = [.speechToText]
-        hubAccessFilter = .all
+        page.handledSpeechModelDiscoveryRequest = speechModelDiscoveryRequest
+        page.section = .discover
+        page.typeFilter = .speech
+        page.searchQuery = ""
+        page.hubCapabilityFilters = [.speechToText]
+        page.hubAccessFilter = .all
     }
 
     private func openImageModelDiscoveryIfRequested() {
-        guard imageModelDiscoveryRequest > handledImageModelDiscoveryRequest else {
+        guard imageModelDiscoveryRequest > page.handledImageModelDiscoveryRequest else {
             return
         }
-        handledImageModelDiscoveryRequest = imageModelDiscoveryRequest
-        section = .discover
-        typeFilter = .image
-        searchQuery = ""
-        hubSort = .downloads
-        hubSortDirection = .descending
-        hubCapabilityFilters = [imageModelDiscoveryCapability]
-        hubAccessFilter = .all
+        page.handledImageModelDiscoveryRequest = imageModelDiscoveryRequest
+        page.section = .discover
+        page.typeFilter = .image
+        page.searchQuery = ""
+        page.hubSort = .downloads
+        page.hubSortDirection = .descending
+        page.hubCapabilityFilters = [imageModelDiscoveryCapability]
+        page.hubAccessFilter = .all
     }
 
     private func openModelDiscoveryIfRequested() {
-        guard modelDiscoveryRequest > handledModelDiscoveryRequest,
+        guard modelDiscoveryRequest > page.handledModelDiscoveryRequest,
             let modelDiscoveryRepositoryID
         else {
             return
         }
-        handledModelDiscoveryRequest = modelDiscoveryRequest
-        section = .discover
-        typeFilter = .all
-        searchQuery = modelDiscoveryRepositoryID
-        hubCapabilityFilters = []
-        hubAccessFilter = .all
+        page.handledModelDiscoveryRequest = modelDiscoveryRequest
+        page.section = .discover
+        page.typeFilter = .all
+        page.linkedDetailsID = modelDiscoveryRepositoryID
+        showReadme(repoID: modelDiscoveryRepositoryID, provider: nil, localSnapshotURL: nil)
+        page.searchQuery = modelDiscoveryRepositoryID
+        page.hubCapabilityFilters = []
+        page.hubAccessFilter = .all
     }
 
     private func openDrafterModelDiscoveryIfRequested() {
-        guard drafterModelDiscoveryRequest > handledDrafterModelDiscoveryRequest,
+        guard drafterModelDiscoveryRequest > page.handledDrafterModelDiscoveryRequest,
               let drafterModelDiscoveryTargetID
         else {
             return
         }
-        handledDrafterModelDiscoveryRequest = drafterModelDiscoveryRequest
-        section = .discover
-        typeFilter = .all
-        searchQuery = DrafterModelCompatibility.discoveryQuery(
+        page.handledDrafterModelDiscoveryRequest = drafterModelDiscoveryRequest
+        page.section = .discover
+        page.typeFilter = .all
+        page.searchQuery = DrafterModelCompatibility.discoveryQuery(
             for: drafterModelDiscoveryTargetID
         )
-        hubSort = .downloads
-        hubSortDirection = .descending
-        hubCapabilityFilters = [.drafter]
-        hubAccessFilter = .all
+        page.hubSort = .downloads
+        page.hubSortDirection = .descending
+        page.hubCapabilityFilters = [.drafter]
+        page.hubAccessFilter = .all
     }
 
     @ViewBuilder
@@ -550,7 +489,7 @@ struct ModelsView: View {
         // whole scroller here made a card click wait for the visible rows to
         // be rebuilt before SwiftUI could present the README loading state.
         VStack(spacing: 0) {
-            if renderedSection == .installed {
+            if page.renderedSection == .installed {
                 installedResultsHeader
                     .modelsListRow(top: 0)
             }
@@ -559,12 +498,12 @@ struct ModelsView: View {
                 HStack(spacing: 0) {
                     sectionScroller(showsResultsHeader: false)
 
-                    if let readmeSelection, section == renderedSection {
+                    if let selection = page.readmeSelection, page.section == page.renderedSection {
                         Divider()
                         ModelReadmePanel(
-                            selection: readmeSelection,
+                            selection: selection,
                             store: readmeStore,
-                            onClose: { self.readmeSelection = nil }
+                            onClose: { page.linkedDetailsID = nil; page.readmeSelection = nil }
                         )
                         .frame(width: geometry.size.width * 0.4)
                         .frame(maxHeight: .infinity, alignment: .top)
@@ -579,22 +518,22 @@ struct ModelsView: View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 DebouncedModelsSearchField(
-                    prompt: renderedSection == .installed
+                    prompt: page.renderedSection == .installed
                         ? String(localized: "Search installed models") : String(localized: "Search models on Hugging Face Hub"),
-                    text: $searchQuery,
-                    identity: renderedSection,
-                    debounceMilliseconds: renderedSection == .installed ? 100 : 350
+                    text: $page.searchQuery,
+                    identity: page.renderedSection,
+                    debounceMilliseconds: page.renderedSection == .installed ? 100 : 350
                 )
                 .frame(height: 32)
 
-                if renderedSection == .discover, hubLibrary.isSearching {
+                if page.renderedSection == .discover, hubLibrary.isSearching {
                     ProgressView()
                         .controlSize(.small)
                         .frame(width: 28)
                 }
             }
 
-            switch renderedSection {
+            switch page.renderedSection {
             case .installed:
                 installedFilterBar
                     .onChange(of: eligibleVisibleModelIDs) { _, visibleIDs in
@@ -611,16 +550,16 @@ struct ModelsView: View {
 
     @ViewBuilder
     private func sectionScroller(showsResultsHeader: Bool) -> some View {
-        if section != renderedSection {
+        if page.section != page.renderedSection {
             ScrollView {
-                Text("Opening \(section.rawValue.uiLocalized)…")
+                Text("Opening \(page.section.rawValue.uiLocalized)…")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 120)
                     .modelsListRow(top: 0)
             }
         } else {
-            switch renderedSection {
+            switch page.renderedSection {
             case .installed:
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -630,7 +569,9 @@ struct ModelsView: View {
                             .frame(height: 12)
                             .modelsListRow(top: 0, bottom: 0)
                     }
+                    .scrollTargetLayout()
                 }
+                .scrollPosition(id: $page.installedScrollID, anchor: .top)
             case .discover:
                 discoverScroller()
                     .task { await recommendations.refreshIfNeeded(token: modelState.effectiveHuggingFaceToken) }
@@ -672,7 +613,7 @@ struct ModelsView: View {
                     download: download,
                     provider: provider,
                     failure: downloadManager.errorByModelID[download.repoID],
-                    isReadmeSelected: readmeSelection?.repoID == download.repoID,
+                    isReadmeSelected: page.readmeSelection?.repoID == download.repoID,
                     isDeleting: localLibrary.deletingModelIDs.contains(download.repoID),
                     canDelete: canDeleteModel(download.repoID),
                     onShowReadme: {
@@ -720,7 +661,7 @@ struct ModelsView: View {
                     ? "Try a different search or model type."
                     : "Discover an MLX model on Hugging Face Hub and download it to this cache.",
                 actionTitle: installedFilterIsActive ? nil : "Open Models",
-                action: { section = .discover }
+                action: { page.section = .discover }
             )
             .modelsListRow()
         } else {
@@ -757,7 +698,7 @@ struct ModelsView: View {
                     isModelLoading: modelState.modelLoadingID
                         == localModel.repoID,
                     modelLoadingPercentage: modelState.modelLoadingPercentage,
-                    isReadmeSelected: readmeSelection?.repoID == localModel.repoID,
+                    isReadmeSelected: page.readmeSelection?.repoID == localModel.repoID,
                     isNew: recentlyCompletedModelIDs.contains(localModel.repoID),
                     isDeleting: localLibrary.deletingModelIDs.contains(
                         localModel.repoID),
@@ -790,6 +731,7 @@ struct ModelsView: View {
                 )
                 .equatable()
                 .modelsListRow()
+                .id(localModel.repoID)
             }
         }
     }
@@ -822,7 +764,7 @@ struct ModelsView: View {
     private var installedBulkSelectionButton: some View {
         Button {
             if !installedModelSelection.isActive {
-                readmeSelection = nil
+                page.readmeSelection = nil
             }
             installedModelSelection.toggleMode()
         } label: {
@@ -878,10 +820,10 @@ struct ModelsView: View {
 
     private func searchHub() {
         hubLibrary.search(
-            query: searchQuery,
-            sort: hubSort,
-            direction: hubSortDirection,
-            capabilities: hubCapabilityFilters,
+            query: page.searchQuery,
+            sort: page.hubSort,
+            direction: page.hubSortDirection,
+            capabilities: page.hubCapabilityFilters,
             predicate: hubVisibilityPredicate,
             token: modelState.effectiveHuggingFaceToken
         )
@@ -905,14 +847,14 @@ struct ModelsView: View {
             ScrollView {
                 recommendedBlock(installedIDs: installedModelIDs)
                 ModelsLoadingState(
-                    title: searchQuery.isEmpty
+                    title: page.searchQuery.isEmpty
                         ? "Finding popular Safetensors models…" : "Searching Hugging Face Hub…")
                     .modelsListRow()
             }
         } else if hubLibrary.models.isEmpty {
             ScrollView {
                 recommendedBlock(installedIDs: installedModelIDs)
-                if hubCapabilityFilters.isEmpty && hubAccessFilter == .all {
+                if page.hubCapabilityFilters.isEmpty && page.hubAccessFilter == .all {
                     ModelsEmptyState(
                         systemImage: "magnifyingglass",
                         title: "No Safetensors models found",
@@ -944,6 +886,7 @@ struct ModelsView: View {
                     recommendedBlock(installedIDs: installedIDs)
                     ForEach(models) { hubModel in
                         hubRow(hubModel, installedIDs: installedIDs)
+                            .id(hubModel.id)
                     }
 
                     discoverPagination
@@ -953,7 +896,9 @@ struct ModelsView: View {
                         .frame(height: 12)
                         .modelsListRow(top: 0, bottom: 0)
                 }
+                .scrollTargetLayout()
             }
+            .scrollPosition(id: $page.discoverScrollID, anchor: .top)
         }
     }
 
@@ -967,7 +912,7 @@ struct ModelsView: View {
             model: hubModel,
             token: modelState.effectiveHuggingFaceToken,
             isInstalled: installedIDs.contains(hubModel.id),
-            isReadmeSelected: readmeSelection?.repoID == hubModel.id,
+            isReadmeSelected: page.readmeSelection?.repoID == hubModel.id,
             badge: badge,
             onShowReadme: {
                 showReadme(
@@ -1008,9 +953,9 @@ struct ModelsView: View {
     @ViewBuilder
     private func recommendedBlock(installedIDs: Set<String>) -> some View {
         let categories = ModelRecommendationCategory.allCases.filter {
-            hubCapabilityFilters.isEmpty || hubCapabilityFilters.contains($0.capability)
+            page.hubCapabilityFilters.isEmpty || page.hubCapabilityFilters.contains($0.capability)
         }
-        if searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !categories.isEmpty {
+        if page.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !categories.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Recommended for this Mac")
                     .font(.headline)
@@ -1147,25 +1092,25 @@ struct ModelsView: View {
             provider: provider,
             localSnapshotURL: localSnapshotURL
         )
-        if readmeSelection == selection {
+        if page.readmeSelection == selection {
             return
         }
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            readmeSelection = selection
+            page.readmeSelection = selection
         }
     }
 
     private func selectFirstVisibleReadmeIfNeeded(in targetSection: ModelsPageSection) {
-        guard renderedSection == targetSection else { return }
+        guard page.renderedSection == targetSection, page.linkedDetailsID == nil else { return }
         let visibleIDs: [String] = switch targetSection {
         case .installed:
             filteredLocalModels.map(\.repoID)
         case .discover:
             filteredHubModels.map(\.id)
         }
-        guard readmeSelection == nil || !visibleIDs.contains(readmeSelection?.repoID ?? "") else {
+        guard page.readmeSelection == nil || !visibleIDs.contains(page.readmeSelection?.repoID ?? "") else {
             return
         }
         selectFirstReadme(in: targetSection)
@@ -1175,7 +1120,7 @@ struct ModelsView: View {
         switch targetSection {
         case .installed:
             guard let model = filteredLocalModels.first else {
-                readmeSelection = nil
+                page.readmeSelection = nil
                 return
             }
             showReadme(
@@ -1185,7 +1130,7 @@ struct ModelsView: View {
             )
         case .discover:
             guard let model = filteredHubModels.first else {
-                readmeSelection = nil
+                page.readmeSelection = nil
                 return
             }
             showReadme(
@@ -1220,7 +1165,7 @@ struct ModelsView: View {
         among slots: [ModelPreloadSlot]
     ) -> ModelPreloadSlot? {
         let preferredSlot: ModelPreloadSlot? =
-            switch typeFilter {
+            switch page.typeFilter {
             case .all:
                 nil
             case .language:
@@ -1329,7 +1274,7 @@ struct ModelsView: View {
     }
 
     private var filteredLocalModels: [LocalModel] {
-        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = page.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         var models =
             query.isEmpty
             ? localLibrary.models
@@ -1339,7 +1284,7 @@ struct ModelsView: View {
                     || $0.provider?.displayName.localizedCaseInsensitiveContains(query) == true
             }
 
-        models = models.filter { typeFilter.matches($0.capabilities) }
+        models = models.filter { page.typeFilter.matches($0.capabilities) }
 
         let settings = modelState.settings.normalized()
         let pinOrder = Dictionary(
@@ -1388,7 +1333,7 @@ struct ModelsView: View {
     }
 
     private var sectionPicker: some View {
-        Picker("Section", selection: $section) {
+        Picker("Section", selection: $page.section) {
             ForEach(ModelsPageSection.allCases) { section in
                 Text(section.rawValue.uiLocalized).tag(section)
             }
@@ -1406,7 +1351,7 @@ struct ModelsView: View {
     }
 
     private var typeFilterPicker: some View {
-        Picker("Filter", selection: $typeFilter) {
+        Picker("Filter", selection: $page.typeFilter) {
             ForEach(ModelsTypeFilter.allCases) { filter in
                 Text(filter.rawValue.uiLocalized).tag(filter)
             }
@@ -1444,7 +1389,7 @@ struct ModelsView: View {
     }
 
     private var hubSortPicker: some View {
-        Picker("Sort by", selection: $hubSort) {
+        Picker("Sort by", selection: $page.hubSort) {
             ForEach(HuggingFaceModelSort.allCases) { sort in
                 Label(sort.displayName, systemImage: sort.systemImage)
                     .tag(sort)
@@ -1455,7 +1400,7 @@ struct ModelsView: View {
     }
 
     private var hubSortDirectionPicker: some View {
-        Picker("Order", selection: $hubSortDirection) {
+        Picker("Order", selection: $page.hubSortDirection) {
             ForEach(HuggingFaceSortDirection.allCases) { direction in
                 Label(direction.displayName, systemImage: direction.systemImage)
                     .tag(direction)
@@ -1471,9 +1416,9 @@ struct ModelsView: View {
 
             Menu {
                 Button {
-                    hubCapabilityFilters.removeAll()
+                    page.hubCapabilityFilters.removeAll()
                 } label: {
-                    if hubCapabilityFilters.isEmpty {
+                    if page.hubCapabilityFilters.isEmpty {
                         Label("All capabilities", systemImage: "checkmark")
                     } else {
                         Text("All capabilities")
@@ -1509,13 +1454,13 @@ struct ModelsView: View {
     }
 
     private var capabilityFilterTitle: String {
-        switch hubCapabilityFilters.count {
+        switch page.hubCapabilityFilters.count {
         case 0:
             String(localized: "All capabilities")
         case 1:
-            hubCapabilityFilters.first?.displayName ?? String(localized: "All capabilities")
+            page.hubCapabilityFilters.first?.displayName ?? String(localized: "All capabilities")
         default:
-            String(localized: "\(hubCapabilityFilters.count) selected")
+            String(localized: "\(page.hubCapabilityFilters.count) selected")
         }
     }
 
@@ -1523,19 +1468,19 @@ struct ModelsView: View {
         for capability: LocalModelCapability
     ) -> Binding<Bool> {
         Binding(
-            get: { hubCapabilityFilters.contains(capability) },
+            get: { page.hubCapabilityFilters.contains(capability) },
             set: { isSelected in
                 if isSelected {
-                    hubCapabilityFilters.insert(capability)
+                    page.hubCapabilityFilters.insert(capability)
                 } else {
-                    hubCapabilityFilters.remove(capability)
+                    page.hubCapabilityFilters.remove(capability)
                 }
             }
         )
     }
 
     private var hubAccessPicker: some View {
-        Picker("Access", selection: $hubAccessFilter) {
+        Picker("Access", selection: $page.hubAccessFilter) {
             ForEach(HubAccessFilter.allCases) { filter in
                 Text(filter.rawValue.uiLocalized).tag(filter)
             }
@@ -1552,8 +1497,8 @@ struct ModelsView: View {
     }
 
     private var hubVisibilityPredicate: (HuggingFaceModel) -> Bool {
-        let capabilities = hubCapabilityFilters
-        let access = hubAccessFilter
+        let capabilities = page.hubCapabilityFilters
+        let access = page.hubAccessFilter
         return { hubModel in
             guard !hubModel.isGGUFOnly else { return false }
             let matchesCapability = HuggingFaceCapabilityFilter.matches(
@@ -1578,8 +1523,8 @@ struct ModelsView: View {
     }
 
     private var installedFilterIsActive: Bool {
-        typeFilter != .all
-            || !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        page.typeFilter != .all
+            || !page.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var modelScanPath: String {
@@ -1712,12 +1657,12 @@ struct ModelsView: View {
 
     private var hubSearchTaskID: HubSearchTaskID {
         HubSearchTaskID(
-            section: renderedSection,
-            query: searchQuery,
-            sort: hubSort,
-            direction: hubSortDirection,
-            capabilities: hubCapabilityFilters,
-            access: hubAccessFilter,
+            section: page.renderedSection,
+            query: page.searchQuery,
+            sort: page.hubSort,
+            direction: page.hubSortDirection,
+            capabilities: page.hubCapabilityFilters,
+            access: page.hubAccessFilter,
             authenticationToken: modelState.effectiveHuggingFaceToken
         )
     }
@@ -1758,17 +1703,19 @@ private struct DebouncedModelsSearchField: NSViewRepresentable {
 
     func updateNSView(_ searchField: NSSearchField, context: Context) {
         let identityChanged = context.coordinator.identity != identity
-        if identityChanged {
+        let externalChange = context.coordinator.lastSynchronizedText != text
+        if identityChanged || externalChange {
             context.coordinator.cancelPendingCommit()
             context.coordinator.identity = identity
         }
         context.coordinator.text = $text
+        context.coordinator.lastSynchronizedText = text
         context.coordinator.debounceMilliseconds = debounceMilliseconds
         searchField.placeholderString = prompt
 
         // Do not overwrite an in-progress AppKit edit when an unrelated parent
         // update arrives before the query's debounce interval has elapsed.
-        if identityChanged {
+        if identityChanged || externalChange {
             searchField.stringValue = text
             searchField.currentEditor()?.string = text
         } else if searchField.currentEditor() == nil, searchField.stringValue != text {
@@ -1777,13 +1724,14 @@ private struct DebouncedModelsSearchField: NSViewRepresentable {
     }
 
     static func dismantleNSView(_ searchField: NSSearchField, coordinator: Coordinator) {
-        coordinator.cancelPendingCommit()
+        coordinator.finishPendingEdit(searchField.stringValue)
     }
 
     @MainActor
     final class Coordinator: NSObject, NSSearchFieldDelegate {
         var text: Binding<String>
         var identity: ModelsPageSection
+        var lastSynchronizedText: String
         var debounceMilliseconds: Int
         private var pendingCommit: Task<Void, Never>?
 
@@ -1793,6 +1741,7 @@ private struct DebouncedModelsSearchField: NSViewRepresentable {
             debounceMilliseconds: Int
         ) {
             self.text = text
+            lastSynchronizedText = text.wrappedValue
             self.identity = identity
             self.debounceMilliseconds = debounceMilliseconds
         }
@@ -1809,6 +1758,11 @@ private struct DebouncedModelsSearchField: NSViewRepresentable {
 
         @objc func commitFromAction(_ searchField: NSSearchField) {
             commit(searchField.stringValue)
+        }
+
+        func finishPendingEdit(_ value: String) {
+            guard pendingCommit != nil, lastSynchronizedText == text.wrappedValue else { cancelPendingCommit(); return }
+            commit(value)
         }
 
         func cancelPendingCommit() {
@@ -1836,6 +1790,7 @@ private struct DebouncedModelsSearchField: NSViewRepresentable {
 
         private func commit(_ value: String) {
             cancelPendingCommit()
+            lastSynchronizedText = value
             guard text.wrappedValue != value else { return }
             text.wrappedValue = value
         }
@@ -2736,6 +2691,8 @@ private struct HubModelMemoryFitWarning: Equatable {
 
 private struct HubModelRow: View, @MainActor Equatable {
     let model: HuggingFaceModel
+    let token: String?
+    @State private var showsAccessForm = false
     let downloadSizeBytes: Int64?
     let isResolvingSize: Bool
     let isInstalled: Bool
@@ -2754,6 +2711,7 @@ private struct HubModelRow: View, @MainActor Equatable {
         // Actions are intentionally excluded: they do not affect rendering,
         // while closures are recreated whenever the parent view is rebuilt.
         lhs.model == rhs.model
+            && lhs.token == rhs.token
             && lhs.downloadSizeBytes == rhs.downloadSizeBytes
             && lhs.isResolvingSize == rhs.isResolvingSize
             && lhs.isInstalled == rhs.isInstalled
@@ -2889,9 +2847,16 @@ private struct HubModelRow: View, @MainActor Equatable {
                 }
             }
 
+            if model.isGated, !isInstalled {
+                Button("Request model access") { showsAccessForm = true }
+                    .buttonStyle(.link)
+            }
             if let downloadError {
                 downloadErrorView(downloadError)
             }
+        }
+        .sheet(isPresented: $showsAccessForm) {
+            GatedModelAccessSheet(modelURL: modelHubURL, token: token)
         }
         .padding(14)
         .modelRowBackground(isHighlighted: isReadmeSelected)
@@ -2914,9 +2879,8 @@ private struct HubModelRow: View, @MainActor Equatable {
                 Text("Request access, then add or update the approved account’s token in Developer and retry.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Link(destination: modelHubURL) {
-                    Label("Request access on Hugging Face Hub", systemImage: "arrow.up.right")
-                        .font(.caption.weight(.semibold))
+                if !model.isGated {
+                    Button("Request model access") { showsAccessForm = true }.buttonStyle(.link)
                 }
             }
         case let .insufficientSpace(required, available, reservedByOtherDownloads):
@@ -3144,6 +3108,7 @@ private struct HubModelRowContainer: View, @MainActor Equatable {
         let downloadSizeBytes = resolvedRequest == sizeRequest ? resolvedSize : nil
         HubModelRow(
             model: model,
+            token: token,
             downloadSizeBytes: downloadSizeBytes,
             isResolvingSize: resolvedRequest != sizeRequest || isResolvingSize,
             isInstalled: isInstalled,
@@ -3644,6 +3609,6 @@ private func compactContextSize(_ value: Int) -> String {
 }
 
 #Preview {
-    ModelsView(model: .init(), showsConfiguration: .constant(true))
+    ModelsView(model: .init(), page: ModelsPageState(), showsConfiguration: .constant(true))
         .frame(width: 850, height: 680)
 }

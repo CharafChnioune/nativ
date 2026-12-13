@@ -4,7 +4,7 @@ import NativServerKit
 struct ArtifactSemanticSearchConfig: Sendable {
     let modelID: String
     let sizeBytes: Int64
-    let client: NativEmbeddingsClient
+    let client: NativEmbeddingsClient?
     let isModelInstalled: Bool
     let isDownloading: Bool
     let downloadProgress: Double

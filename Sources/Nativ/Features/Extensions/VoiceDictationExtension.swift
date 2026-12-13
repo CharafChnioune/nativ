@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Combine
 import NativExtensionSDK
@@ -11,7 +12,7 @@ final class VoiceDictationExtension: NativHostExtension {
     let manifest: NativExtensionManifest
 
     private let coordinator = VoiceCaptureCoordinator()
-    private let audioCaptureLibrary = AudioCaptureLibrary()
+    let audioCaptureLibrary = AudioCaptureLibrary()
     private var isActive = false
     private var audioActivityObservation: AnyCancellable?
 
@@ -19,6 +20,28 @@ final class VoiceDictationExtension: NativHostExtension {
         manifest =
             Self.loadBundledManifest(bundle: bundle)
             ?? Self.fallbackManifest
+        audioCaptureLibrary.presentStartFailure = { message, permission in
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Audio Capture")
+            alert.informativeText = message
+            if permission != nil {
+                alert.addButton(withTitle: String(localized: "Open System Settings"))
+                alert.addButton(withTitle: String(localized: "Not Now"))
+            } else {
+                alert.addButton(withTitle: String(localized: "OK"))
+            }
+            NSApp.activate()
+            let respond: (NSApplication.ModalResponse) -> Void = { response in
+                if response == .alertFirstButtonReturn, let permission {
+                    NativSystemPermissionController.openSettings(for: permission)
+                }
+            }
+            if let window = NSApp.mainWindow, window.isVisible, window.attachedSheet == nil {
+                alert.beginSheetModal(for: window, completionHandler: respond)
+            } else {
+                respond(alert.runModal())
+            }
+        }
         audioActivityObservation = audioCaptureLibrary.$phase
             .combineLatest(audioCaptureLibrary.$playingRecordID, audioCaptureLibrary.$isPlaybackPaused)
             .map { phase, playingRecordID, isPlaybackPaused in

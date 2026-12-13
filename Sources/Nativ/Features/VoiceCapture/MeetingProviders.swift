@@ -358,6 +358,20 @@ enum MeetingLocator {
         return nil
     }
 
+    static func inputBundle(_ bundleID: String, belongsTo appID: String) -> Bool {
+        let bundle = bundleID.lowercased()
+        let app = appID.lowercased()
+        if bundle == app || bundle.hasPrefix(app + ".") { return true }
+        if app == "com.apple.facetime" { return ["com.apple.avconferenced", "com.apple.avconference"].contains(bundle) }
+        return app.hasPrefix("com.apple.safari") && ["com.apple.webkit.gpu", "com.apple.webkit.webcontent"].contains(bundle)
+    }
+
+    /// The foreground may be Notes while a call is running. An open meeting
+    /// page alone is insufficient to offer recording.
+    static func suggestion(for candidates: [MeetingWindowCandidate]) -> MeetingTarget? {
+        choose(candidates.filter(\.usesMicrophone))
+    }
+
     /// The window most likely to be the call the user is in.
     static func choose(_ candidates: [MeetingWindowCandidate], overrides: String? = nil) -> MeetingTarget? {
         candidates.compactMap { candidate -> (score: Int, target: MeetingTarget)? in

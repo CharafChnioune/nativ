@@ -4,6 +4,27 @@ import XCTest
 
 @MainActor
 final class SoftwareUpdaterTests: XCTestCase {
+    func testLocalUpdatesRequireForkIdentityAndExplicitMode() {
+        let revision = String(repeating: "a", count: 40)
+        var info: [String: Any] = ["NativForkRevision": revision, "NativLocalUpdates": true,
+                                   "NativForkRepository": NativBuildIdentity.repository,
+                                   "CFBundleIdentifier": NativBuildIdentity.namespace]
+        XCTAssertEqual(LocalForkUpdater(info: info)?.installed, revision)
+        info["NativLocalUpdates"] = false
+        XCTAssertNil(LocalForkUpdater(info: info))
+        info["NativLocalUpdates"] = true
+        info["NativForkRepository"] = "Neywa-Labs/nativ"
+        XCTAssertNil(LocalForkUpdater(info: info))
+    }
+
+    func testLocalUpdatesRejectDirtyAndUnpinnedRevisions() {
+        let sha = String(repeating: "a0", count: 20)
+        XCTAssertTrue(LocalForkUpdater.validRevision(sha))
+        for value in [sha + "-dirty", "main", "development", String(sha.prefix(12)), sha.uppercased()] {
+            XCTAssertFalse(LocalForkUpdater.validRevision(value))
+        }
+    }
+
     private func defaults() -> UserDefaults {
         let name = "SoftwareUpdaterTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!

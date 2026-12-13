@@ -5,7 +5,7 @@ import SwiftUI
 private enum VoiceIslandLayoutMetrics {
     static let sideWidth: CGFloat = 48
     static let shelfSideWidth: CGFloat = 56
-    static let audioCaptureSideWidth: CGFloat = 106
+    static let audioCaptureSideWidth: CGFloat = 132
 }
 
 private let voiceCaptureDismissalDuration: TimeInterval = NativAudioOverlayLayout.dismissalDuration
@@ -70,6 +70,8 @@ final class VoiceCaptureOverlayModel: ObservableObject {
     @Published var presentation: Presentation = .dictation
     @Published var visibleSurface: VisibleSurface?
 
+    @Published var isAudioCapturePaused = false
+    var toggleAudioCapturePause: (() -> Void)?
     var completeAudioCapture: (() -> Void)?
     var restartAudioCapture: (() -> Void)?
     var deleteAudioCapture: (() -> Void)?
@@ -78,6 +80,7 @@ final class VoiceCaptureOverlayModel: ObservableObject {
     func beginActivation(presentation: Presentation = .dictation) {
         let now = Date()
         self.presentation = presentation
+        isAudioCapturePaused = false
         state = .preparing
         stateChangedAt = now
         activationStartedAt = now
@@ -96,8 +99,8 @@ final class VoiceCaptureOverlayModel: ObservableObject {
 final class VoiceCaptureOverlayController {
     private static let waveformPanelSize = NSSize(width: 210, height: 58)
     private static let floatingIslandPanelSize = NSSize(width: 140, height: 52)
-    private static let floatingAudioCapturePanelSize = NSSize(width: 226, height: 52)
-    private static let verticalAudioCapturePanelSize = NSSize(width: 72, height: 258)
+    private static let floatingAudioCapturePanelSize = NSSize(width: 252, height: 52)
+    private static let verticalAudioCapturePanelSize = NSSize(width: 72, height: 286)
     private let model: VoiceCaptureOverlayModel
     private let animationPreferences: VoiceAnimationPreferences
     private let soundPreferences: VoiceSoundPreferences
@@ -129,11 +132,19 @@ final class VoiceCaptureOverlayController {
         )
     }
 
+    func setAudioCapturePaused(_ paused: Bool, elapsed: TimeInterval) {
+        model.isAudioCapturePaused = paused
+        model.elapsed = elapsed
+        model.level = 0
+    }
+
     func setAudioCaptureActions(
+        togglePause: @escaping () -> Void,
         complete: @escaping () -> Void,
         restart: @escaping () -> Void,
         delete: @escaping () -> Void
     ) {
+        model.toggleAudioCapturePause = togglePause
         model.completeAudioCapture = complete
         model.restartAudioCapture = restart
         model.deleteAudioCapture = delete
@@ -1506,7 +1517,7 @@ private struct VoiceCaptureIslandView: View {
             }
             .padding(.horizontal, model.presentation.audioCaptureKind == nil ? 15 : 12)
             .frame(
-                width: model.presentation.audioCaptureKind == nil ? 140 : 226,
+                width: model.presentation.audioCaptureKind == nil ? 140 : 252,
                 height: 46
             )
             .background {
@@ -1639,6 +1650,9 @@ private struct VoiceCaptureVerticalRecorderView: View {
                     .padding(.bottom, 8)
 
                 VStack(spacing: 6) {
+                    if model.presentation.audioCaptureKind == .meeting {
+                        VoiceCapturePauseButton(model: model)
+                    }
                     VoiceCaptureActionButton(
                         title: "Restart recording",
                         systemImage: "arrow.counterclockwise",
@@ -1656,7 +1670,7 @@ private struct VoiceCaptureVerticalRecorderView: View {
                 .opacity(model.state == .recording ? 1 : 0.45)
             }
             .padding(.vertical, 10)
-            .frame(width: 66, height: 252)
+            .frame(width: 66, height: 280)
             .background {
                 RoundedRectangle(cornerRadius: 31, style: .continuous)
                     .fill(Color.black.opacity(0.96))
@@ -1745,6 +1759,9 @@ struct VoiceCaptureNotchIslandView: View {
                 orb
 
                 if model.presentation.audioCaptureKind != nil {
+                    if model.presentation.audioCaptureKind == .meeting {
+                        VoiceCapturePauseButton(model: model)
+                    }
                     VoiceCaptureActionButton(
                         title: "Restart recording",
                         systemImage: "arrow.counterclockwise",
@@ -1949,6 +1966,9 @@ private struct VoiceCaptureWideNotchView: View {
                     .frame(width: 22, height: 22)
 
                 if model.presentation.audioCaptureKind != nil {
+                    if model.presentation.audioCaptureKind == .meeting {
+                        VoiceCapturePauseButton(model: model)
+                    }
                     VoiceCaptureActionButton(
                         title: "Restart recording",
                         systemImage: "arrow.counterclockwise",
@@ -2004,11 +2024,24 @@ private struct VoiceCaptureWideNotchView: View {
     }
 }
 
+private struct VoiceCapturePauseButton: View {
+    @ObservedObject var model: VoiceCaptureOverlayModel
+    var body: some View {
+        VoiceCaptureActionButton(title: model.isAudioCapturePaused ? "Resume recording" : "Pause recording",
+                                 systemImage: model.isAudioCapturePaused ? "play.fill" : "pause.fill",
+                                 tint: .white, action: model.toggleAudioCapturePause)
+            .disabled(model.state != .recording)
+    }
+}
+
 private struct VoiceCaptureRecordingControls: View {
     @ObservedObject var model: VoiceCaptureOverlayModel
 
     var body: some View {
         HStack(spacing: 5) {
+            if model.presentation.audioCaptureKind == .meeting {
+                VoiceCapturePauseButton(model: model)
+            }
             VoiceCaptureActionButton(
                 title: "Restart recording",
                 systemImage: "arrow.counterclockwise",

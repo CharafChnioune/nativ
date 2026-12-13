@@ -3,6 +3,63 @@ import CoreMedia
 import Foundation
 import ScreenCaptureKit
 
+/// Capture and speaker observations use the same host clock, with pauses removed.
+final class MeetingRecordingTimeline: @unchecked Sendable {
+    private let lock = NSLock()
+    private var pauses: [Range<TimeInterval>] = []
+    private var pausedAt: TimeInterval?
+
+    func reset() { lock.withLock { pauses = []; pausedAt = nil } }
+
+    func setPaused(_ paused: Bool, at time: TimeInterval) {
+        lock.withLock {
+            if paused {
+                if pausedAt == nil { pausedAt = time }
+            } else if let start = pausedAt {
+                pauses.append(start..<max(start, time))
+                pausedAt = nil
+            }
+        }
+    }
+
+    var isPaused: Bool { lock.withLock { pausedAt != nil } }
+
+    private func removed(before time: TimeInterval) -> TimeInterval {
+        pauses.reduce(0) { $0 + max(0, min(time, $1.upperBound) - $1.lowerBound) }
+            + (pausedAt.map { max(0, time - $0) } ?? 0)
+    }
+
+    func activeTime(at time: TimeInterval) -> TimeInterval {
+        lock.withLock { time - removed(before: time) }
+    }
+
+    /// Buffers from the hardware can arrive after the button press that ended
+    /// a pause. Check when they were captured rather than when they arrived.
+    func offsetForSample(start: TimeInterval, duration: TimeInterval) -> TimeInterval? {
+        guard start.isFinite else { return nil }
+        let end = start + (duration.isFinite ? max(0, duration) : 0)
+        return lock.withLock {
+            if let pausedAt, start >= pausedAt || end > pausedAt { return nil }
+            if pauses.contains(where: { start < $0.upperBound && (start >= $0.lowerBound || end > $0.lowerBound) }) { return nil }
+            return removed(before: start)
+        }
+    }
+
+    func recordingSample(_ buffer: CMSampleBuffer) -> CMSampleBuffer? {
+        guard let offset = offsetForSample(start: buffer.presentationTimeStamp.seconds, duration: buffer.duration.seconds) else { return nil }
+        guard offset > 0 else { return buffer }
+        let adjustment = CMTime(seconds: offset, preferredTimescale: 1_000_000_000)
+        guard var timings = try? buffer.sampleTimingInfos() else { return nil }
+        for index in timings.indices {
+            timings[index].presentationTimeStamp = timings[index].presentationTimeStamp - adjustment
+            if timings[index].decodeTimeStamp.isNumeric {
+                timings[index].decodeTimeStamp = timings[index].decodeTimeStamp - adjustment
+            }
+        }
+        return try? CMSampleBuffer(copying: buffer, withNewTiming: timings)
+    }
+}
+
 enum SystemAudioMeetingRecorderError: LocalizedError {
     case noDisplayAvailable
     case recordingDidNotFinish
@@ -50,6 +107,7 @@ final class SystemAudioMeetingRecorder: NSObject {
     private var destinationAudioURL: URL?
     private nonisolated let audioWriter = MeetingAudioWriter()
     /// Fork: which track was loud when, so speech can be attributed to this Mac's microphone later.
+    nonisolated let timeline = MeetingRecordingTimeline()
     nonisolated let trackActivity = MeetingTrackActivityMeter()
     private var captureFailure: Error?
     private var isSavingInterruptedAudio = false
@@ -130,6 +188,7 @@ final class SystemAudioMeetingRecorder: NSObject {
             try? FileManager.default.removeItem(at: outputURL)
 
             try audioWriter.prepare(outputURL: temporaryURL)
+            timeline.reset()
             trackActivity.reset()
             captureFailure = nil
             // Recognize delegate failures while capture startup is suspended.
@@ -456,16 +515,17 @@ extension SystemAudioMeetingRecorder: SCStreamOutput {
         didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
         of outputType: SCStreamOutputType
     ) {
-        guard sampleBuffer.isValid, sampleBuffer.dataReadiness == .ready else {
+        guard sampleBuffer.isValid, sampleBuffer.dataReadiness == .ready,
+              let sampleBuffer = timeline.recordingSample(sampleBuffer) else {
             return
         }
         switch outputType {
         case .audio:
             audioWriter.append(sampleBuffer, track: .system)
-            trackActivity.note(sampleBuffer, isSystem: true)
+            trackActivity.note(sampleBuffer, isSystem: true, uptime: timeline.activeTime(at: ProcessInfo.processInfo.systemUptime))
         case .microphone:
             audioWriter.append(sampleBuffer, track: .microphone)
-            trackActivity.note(sampleBuffer, isSystem: false)
+            trackActivity.note(sampleBuffer, isSystem: false, uptime: timeline.activeTime(at: ProcessInfo.processInfo.systemUptime))
             let level = MeetingAudioLevelMeter.normalizedLevel(from: sampleBuffer)
             Task { @MainActor [weak self] in
                 self?.onMicrophoneLevelUpdate?(level)

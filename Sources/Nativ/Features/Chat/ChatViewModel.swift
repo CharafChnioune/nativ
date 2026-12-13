@@ -2052,7 +2052,7 @@ final class ChatViewModel: ObservableObject {
     }
 
     private func submissionSettings(using appModel: NativModel) throws -> NativSettings {
-        var settings = appModel.settings.normalized()
+        var settings = appModel.clientSettings
         guard appModel.isRunning, !appModel.isModelLoading, settings.languageModelID != nil else {
             throw ChatWorkError.invalid(String(localized: "Load a model before sending a request."))
         }

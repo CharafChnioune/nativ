@@ -151,6 +151,11 @@ final class NativExtensionManager: ObservableObject {
             }
     }
 
+    var meetingRecordingLibrary: AudioCaptureLibrary? {
+        guard isEnabled(extensionID: Self.voiceDictationID) else { return nil }
+        return (builtIns[Self.voiceDictationID] as? VoiceDictationExtension)?.audioCaptureLibrary
+    }
+
     func isEnabled(extensionID: String) -> Bool {
         records.contains {
             $0.id == extensionID && $0.isEnabled && $0.hasRuntime

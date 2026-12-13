@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
     let windowRegistry = NativWindowRegistry()
     private let voiceDictationExtension = VoiceDictationExtension()
     private let liveTranslationExtension = LiveTranslationExtension()
-    private lazy var extensionManager = NativExtensionManager(
+    private(set) lazy var extensionManager = NativExtensionManager(
         builtInExtensions: [voiceDictationExtension, liveTranslationExtension, KnowledgeExtension(projects: controlPanelDependencies.projects)]
     )
     private let runtime = SystemRuntimeMonitor()
@@ -102,6 +102,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
         if WelcomePreferences.hasCompleted {
             model.startServer()
         }
+        softwareUpdater.local?.isBusy = { [weak self] in
+            guard let self else { return true }
+            let translation = self.liveTranslationExtension.coordinator
+            return self.voiceDictationExtension.audioCaptureLibrary.isBusy
+                || self.controlPanelDependencies.inferenceActivity.hasActiveOperations
+                || !HuggingFaceDownloadManager.shared.downloads.isEmpty
+                || translation.isPreparingModels || [.preparing, .running].contains(translation.state)
+        }
         DispatchQueue.main.async { [softwareUpdater] in
             softwareUpdater.start()
         }
@@ -117,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
             downloadShutdownTask = Task { [weak self, weak sender] in
                 guard let self, let sender else { return }
                 guard await generationShutdown.confirmAndPrepareStop(connection: model.generationConnection(), reason: String(localized: "Quit Amsi Nativ")) else {
+                    softwareUpdater.local?.quitCancelled()
                     downloadShutdownTask = nil
                     sender.reply(toApplicationShouldTerminate: false)
                     return
@@ -124,12 +133,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
                 GenerationPlaybackCoordinator.shared.pause()
                 await self.liveTranslationExtension.coordinator.shutdownForTermination()
                 await HuggingFaceDownloadManager.shared.shutdownForTermination()
+                do {
+                    try softwareUpdater.local?.prepareForQuit()
+                } catch {
+                    softwareUpdater.local?.quitCancelled()
+                    downloadShutdownTask = nil
+                    sender.reply(toApplicationShouldTerminate: false)
+                    NSAlert(error: error).runModal()
+                    return
+                }
                 didFinishDownloadShutdown = true
                 downloadShutdownTask = nil
                 sender.reply(toApplicationShouldTerminate: true)
             }
         }
         return .terminateLater
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            if let intent = NativWindowIntent(modelURL: url) {
+                performWindowIntent(intent)
+            }
+        }
     }
 
     func applicationShouldHandleReopen(

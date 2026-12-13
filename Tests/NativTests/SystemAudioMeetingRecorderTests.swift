@@ -4,6 +4,54 @@ import XCTest
 
 @MainActor
 final class SystemAudioMeetingRecorderTests: XCTestCase {
+    func testPausingBothTracksRemovesAudioAndTimeFromSavedRecording() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let recorder = SystemAudioMeetingRecorder(audioSessions: .init())
+        let stream = StoppedMeetingTestStream(filter: SCContentFilter(), configuration: SCStreamConfiguration(), delegate: recorder)
+        try await recorder.start(stream: stream, outputURL: directory.appendingPathComponent("paused.wav"))
+        for track in [SCStreamOutputType.audio, .microphone] {
+            try stream.deliverAudio(at: 0, frequency: 440, track: track)
+        }
+        recorder.timeline.setPaused(true, at: 0.1)
+        for track in [SCStreamOutputType.audio, .microphone] {
+            try stream.deliverAudio(at: 0.5, frequency: 2_000, track: track)
+        }
+        recorder.timeline.setPaused(false, at: 1.1)
+        for track in [SCStreamOutputType.audio, .microphone] {
+            // Includes an old buffer from the pause, delivered after Resume.
+            try stream.deliverAudio(at: 0.8, frequency: 2_000, track: track)
+            try stream.deliverAudio(at: 1.1, frequency: 660, track: track)
+        }
+        recorder.timeline.setPaused(true, at: 1.2)
+        recorder.timeline.setPaused(false, at: 2.2)
+        for track in [SCStreamOutputType.audio, .microphone] {
+            try stream.deliverAudio(at: 2.2, frequency: 880, track: track)
+        }
+        recorder.timeline.setPaused(true, at: 2.3)
+        XCTAssertEqual(recorder.timeline.activeTime(at: 3), 0.3, accuracy: 1e-6)
+        let saved = try await recorder.stop()
+        let file = try AVAudioFile(forReading: saved)
+        XCTAssertEqual(Double(file.length) / file.processingFormat.sampleRate, 0.3, accuracy: 0.003)
+        let pcm = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
+        try file.read(into: pcm)
+        let channel = try XCTUnwrap(pcm.floatChannelData?[0])
+        let section = Int(pcm.frameLength) / 3
+        for (start, frequency) in [(0, 440.0), (section, 660.0), (2 * section, 880.0)] {
+            func energy(at hz: Double) -> Double {
+                var real = 0.0, imag = 0.0
+                for index in 0..<section {
+                    let phase = Double(index) * 2 * .pi * hz / file.processingFormat.sampleRate
+                    let sample = Double(channel[start + index])
+                    real += sample * cos(phase)
+                    imag += sample * sin(phase)
+                }
+                return hypot(real, imag)
+            }
+            XCTAssertGreaterThan(energy(at: frequency), max(1, energy(at: 2_000) * 10))
+        }
+    }
+
     func testAlreadyStoppedStreamStillProducesPlayableAudio() async throws {
         try await verifySavedAudio(stopError: SCStreamError.Code.attemptToStopStreamState)
     }
@@ -168,13 +216,13 @@ private final class StoppedMeetingTestStream: SCStream, @unchecked Sendable {
         completionHandler?(stopError)
     }
 
-    func deliverAudio() throws {
+    func deliverAudio(at seconds: Double = 0, frequency: Double = 440, track: SCStreamOutputType = .microphone) throws {
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
         let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_800))
         buffer.frameLength = 4_800
         let samples = try XCTUnwrap(buffer.floatChannelData?[0])
         for frame in 0..<Int(buffer.frameLength) {
-            samples[frame] = Float(sin(Double(frame) * 2 * .pi * 440 / 48_000)) * 0.2
+            samples[frame] = Float(sin(Double(frame) * 2 * .pi * frequency / 48_000)) * 0.2
         }
         var description: CMAudioFormatDescription?
         XCTAssertEqual(CMAudioFormatDescriptionCreate(
@@ -187,7 +235,7 @@ private final class StoppedMeetingTestStream: SCStream, @unchecked Sendable {
         ), noErr)
         var timing = CMSampleTimingInfo(
             duration: CMTime(value: 1, timescale: 48_000),
-            presentationTimeStamp: .zero,
+            presentationTimeStamp: CMTime(seconds: seconds, preferredTimescale: 48_000),
             decodeTimeStamp: .invalid
         )
         var sample: CMSampleBuffer?
@@ -209,7 +257,7 @@ private final class StoppedMeetingTestStream: SCStream, @unchecked Sendable {
         ), noErr)
         XCTAssertEqual(CMSampleBufferSetDataReady(sampleBuffer), noErr)
         try XCTUnwrap(audioQueue).sync {
-            audioOutput?.stream?(self, didOutputSampleBuffer: sampleBuffer, of: .microphone)
+            audioOutput?.stream?(self, didOutputSampleBuffer: sampleBuffer, of: track)
         }
     }
 }

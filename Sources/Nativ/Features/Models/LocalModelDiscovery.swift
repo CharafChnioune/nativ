@@ -102,6 +102,15 @@ struct LocalModel: Identifiable, Equatable, Sendable {
     let hiddenSize: Int?
     var source: LocalModelSource = .huggingFaceCache
 
+    static func languagePickerModels(_ installed: [LocalModel], activeID: String?) -> [LocalModel] {
+        var models = installed.filter(\.isEligibleForLanguageModelPicker)
+        guard let activeID, let index = models.firstIndex(where: { $0.repoID == activeID || $0.snapshotURL?.path == activeID }),
+              index != models.startIndex else { return models }
+        let active = models.remove(at: index)
+        models.insert(active, at: 0)
+        return models
+    }
+
     var displayName: String {
         guard source != .huggingFaceCache, let snapshotURL else {
             return repoID

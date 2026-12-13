@@ -85,7 +85,7 @@ class SetupProcessTests(unittest.TestCase):
                 for pid in pids:
                     if live(pid):os.kill(pid,signal.SIGKILL)
     def test_child_environment_does_not_poison_supervisor_python(self):
-        self.assertEqual(run_setup_command([sys.executable,'-I','-c','pass'],cancel=threading.Event(),
+        self.assertEqual(run_setup_command([sys.executable,'-I','-B','-c','pass'],cancel=threading.Event(),
             env={'PYTHONHOME':'/does/not/exist','PYTHONPATH':'/does/not/exist'}),0)
     def test_both_packaged_builders_run_guarded_setup_without_overlay_checkout(self):
         for kind in ('Music','Video'):
@@ -105,7 +105,7 @@ class SetupProcessTests(unittest.TestCase):
                 for helper in ('setup_command.py', 'runtime_signing.py'):
                     shutil.copy2(OVERLAY/'nativ_generation'/helper,site/'nativ_generation'/helper)
                 (prefix/'bin').mkdir();launcher=prefix/'bin/python3'
-                launcher.write_text('#!/bin/sh\nif [ "$1" = "-c" ]; then echo 3.12; exit 0; fi\nexec '+shlex.quote(sys.executable)+' -I -c "pass"\n')
+                launcher.write_text('#!/bin/sh\nif [ "$1" = "-c" ]; then echo 3.12; exit 0; fi\nexec '+shlex.quote(sys.executable)+' -I -B -c "pass"\n')
                 launcher.chmod(0o755)
                 manifest={'id':'fixture','provider':'fixture','source':None,
                     'lock':{'path':'lock','sha256':hashlib.sha256(b'').hexdigest()}}

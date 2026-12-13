@@ -76,7 +76,7 @@ final class IntegrationsViewModel: ObservableObject {
     }
 
     private var serverAPIKey: String? {
-        serverModel.settings.normalized().serverAPIKey
+        serverModel.clientSettings.serverAPIKey
     }
 
     private var profiles: IntegrationProfileManager {
@@ -178,12 +178,12 @@ final class IntegrationsViewModel: ObservableObject {
         activeOperation = tool
         Task {
             do {
+                try await prepareServer(modelID: selectedModelID)
                 try configureProfile(tool: tool, selectedModelID: selectedModelID)
                 var status = statuses[tool] ?? .unavailable
                 status.isConfigured = true
                 statuses[tool] = status
 
-                try await prepareServer(modelID: selectedModelID)
                 profiles.migrateConfiguredBaseURLs()
                 try profiles.launch(
                     tool: tool,
@@ -264,13 +264,6 @@ final class IntegrationsViewModel: ObservableObject {
         // Keep the process alive and hot-swap its text-generation cache through
         // the management endpoint. The harness also sends this model on every
         // inference request, so subsequent responses stay on the selection.
-        // Check the listener before starting a process because an earlier app
-        // session may still own the bundled server on the configured port.
-        if await inferenceEndpointIsReady() {
-            try await loadModelThroughEndpoint(modelID)
-            return
-        }
-
         if !serverModel.isRunning {
             serverModel.startServer()
         }
@@ -297,11 +290,12 @@ final class IntegrationsViewModel: ObservableObject {
     }
 
     private func inferenceEndpointIsReady() async -> Bool {
+        guard let baseURL = serverModel.activeServerBaseURL else { return false }
         do {
             // /v1/models is part of the public inference API and does not
             // require a management API key. It also proves the listener that
             // the harness will use is ready.
-            var request = URLRequest(url: integrationServerBaseURL.appendingPathComponent("v1/models"))
+            var request = URLRequest(url: baseURL.appendingPathComponent("v1/models"))
             request.timeoutInterval = 3
             request.cachePolicy = .reloadIgnoringLocalCacheData
             NativServerAuthorization.authorize(&request, apiKey: serverAPIKey)
@@ -313,7 +307,8 @@ final class IntegrationsViewModel: ObservableObject {
     }
 
     private func loadModelThroughEndpoint(_ modelID: String) async throws {
-        var request = URLRequest(url: integrationServerBaseURL.appendingPathComponent("v1/models/load"))
+        guard let baseURL = serverModel.activeServerBaseURL else { throw IntegrationServiceError.serverUnavailable }
+        var request = URLRequest(url: baseURL.appendingPathComponent("v1/models/load"))
         request.httpMethod = "POST"
         request.timeoutInterval = 300
         request.cachePolicy = .reloadIgnoringLocalCacheData
