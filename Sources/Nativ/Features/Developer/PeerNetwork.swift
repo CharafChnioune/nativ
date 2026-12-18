@@ -13,6 +13,8 @@ struct AmsiCatalog: Decodable, Equatable {
     struct Model: Decodable, Equatable {
         let id: String
         let capabilities: [String]
+        let bytes: Int64?
+        let resident: Bool?
     }
     let models: [Model]
     let memory: AmsiMemory
@@ -233,6 +235,7 @@ final class AmsiNetwork {
 
     func remove(_ id: String, on model: NativModel) {
         pairingRevision += 1
+        UserDefaults.standard.removeObject(forKey: "amsi.command.image." + id)
         paired[id] = nil
         UserDefaults.standard.set(paired, forKey: "amsi.devices")
         if target == id {

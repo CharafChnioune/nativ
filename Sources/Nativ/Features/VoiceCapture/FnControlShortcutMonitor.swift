@@ -120,6 +120,8 @@ struct PushToTalkHoldState {
     }
 }
 
+private let voiceHotKeySignature = OSType(0x4E_41_54_56)
+
 private let voiceHotKeyHandler: EventHandlerUPP = { _, event, userData in
     guard let event, let userData else {
         return OSStatus(eventNotHandledErr)
@@ -141,6 +143,7 @@ private let voiceHotKeyHandler: EventHandlerUPP = { _, event, userData in
     guard parameterStatus == noErr else {
         return parameterStatus
     }
+    guard hotKeyID.signature == voiceHotKeySignature else { return OSStatus(eventNotHandledErr) }
     let eventKind = GetEventKind(event)
     Task { @MainActor in
         monitor.consumeHotKeyEvent(id: hotKeyID.id, kind: eventKind)
@@ -168,7 +171,6 @@ final class FnControlShortcutMonitor {
     private var hotKeyEventHandler: EventHandlerRef?
     private let preferences: VoiceShortcutPreferences
     private let readModifiers: () -> VoiceShortcutModifiers
-    private let hotKeySignature = OSType(0x4E_41_54_56)
     private let recordHotKeyID: UInt32 = 1
     private let retryHotKeyID: UInt32 = 2
 
@@ -446,7 +448,7 @@ final class FnControlShortcutMonitor {
             let status = RegisterEventHotKey(
                 UInt32(keyCode),
                 shortcut.modifiers.carbonFlags,
-                EventHotKeyID(signature: hotKeySignature, id: id),
+                EventHotKeyID(signature: voiceHotKeySignature, id: id),
                 GetApplicationEventTarget(),
                 0,
                 &hotKey

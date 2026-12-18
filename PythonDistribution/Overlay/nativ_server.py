@@ -1690,6 +1690,8 @@ from nativ_generation.api import install as install_generation_api
 install_fork_feature("generation", lambda: install_generation_api(base.app))
 
 import nativ_generation.host_admission as host_admission
+from nativ_generation import computer
+computer.install(base)
 # Every local workload depends on this guard. Refuse an unqualified runtime.
 host_admission.install(base)
 

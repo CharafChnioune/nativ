@@ -487,6 +487,15 @@ struct ChatComposer<ContextHeader: View>: View {
                         .frame(width: 30, height: 30)
                         .help("More message options")
 
+                        Button { ComputerPanel.shared.show(model, chat: viewModel) } label: {
+                            Image(systemName: "cursorarrow.rays")
+                                .frame(width: 28, height: 30)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Computer Use")
+                        .accessibilityLabel("Computer Use")
+
                         ChatWorkspacePicker(
                             selection: workspaceMode,
                             onSelect: onSelectWorkspaceMode

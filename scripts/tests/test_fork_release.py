@@ -169,7 +169,7 @@ class GenerationReleaseResourceTests(unittest.TestCase):
         patched = patch.dict(sys.modules, install_nemochonk=installer)
         patched.start()
         self.addCleanup(patched.stop)
-        for name in ("nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad"):
+        for name in ("nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad", "nativ_earlybird"):
             shutil.copytree(source / "Overlay" / name, self.site / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         for name in ("nativ_server.py", "nativ_cluster.py", "nativ_speech_helper.py",

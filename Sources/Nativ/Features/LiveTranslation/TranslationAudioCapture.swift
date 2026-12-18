@@ -130,13 +130,27 @@ final class TranslationPCMBridge: @unchecked Sendable {
     func take() throws -> OwnedPCMFrame? {
         try lock.withLock {
             if let failure { throw failure }
-            guard !closed, !frames.isEmpty else { return nil }
+            guard !frames.isEmpty else { return nil }
             return frames.removeFirst()
         }
     }
     func didConsume(_ frame: OwnedPCMFrame) {
         lock.withLock { retainedSeconds = max(0, retainedSeconds - ((try? frame.format.duration(byteCount: frame.bytes.count)) ?? 0)) }
     }
+    /// Stop accepting input but let the consumer send all queued audio, including the resampler tail.
+    func endInput() {
+        lock.withLock {
+            guard !closed else { return }
+            closed = true
+            if failure == nil {
+                do { try drainConverter() } catch { failure = error }
+            }
+            converter = nil
+        }
+        signal.yield(())
+        signal.finish()
+    }
+
     func finish() {
         lock.withLock { closed = true; frames.removeAll(); retainedSeconds = 0; pendingBuffer = nil; converter = nil }
         signal.finish()

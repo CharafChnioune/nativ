@@ -38,7 +38,7 @@ OVERLAY_DISTRIBUTED = tuple(PYTHON_DISTRIBUTION_ROOT / "Overlay" / name for name
     "nativ_discover_fit.py", "nativ_discover_metadata.py"))
 OVERLAY_SPEECH = PYTHON_DISTRIBUTION_ROOT / "Overlay" / "nativ_speech_helper.py"
 OVERLAY_PACKAGES = tuple(PYTHON_DISTRIBUTION_ROOT / "Overlay" / name for name in (
-    "nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad"))
+    "nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad", "nativ_earlybird"))
 RUNTIME_RESOURCES = tuple(PYTHON_DISTRIBUTION_ROOT / name for name in (
     "MusicRuntimes", "VideoRuntimes", "CodecRuntime", "Patches"))
 CODEC_MANAGED_OUTPUT = REPO_ROOT / "dist" / "codec-runtime"

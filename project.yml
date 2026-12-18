@@ -278,6 +278,9 @@ targets:
     platform: macOS
     sources:
       - path: Tests/NativTests
+      - path: Sources/Nativ/Features/ComputerUse
+        excludes:
+          - ComputerPanel.swift
       - path: Sources/Nativ/Utilities/NativBuildIdentity.swift
       - path: Sources/Nativ/Utilities/GenerationComputeLease.swift
       - path: Sources/Nativ/Features/Shared/AudioSessionCoordinator.swift

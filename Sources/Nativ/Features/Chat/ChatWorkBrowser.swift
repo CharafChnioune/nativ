@@ -48,6 +48,11 @@ final class ChatWorkBrowserPool {
 
     init(profile: ChatWorkBrowserProfile = .shared) { self.profile = profile }
 
+    /// Observing a visible tab must never open, reload or create a page.
+    func existingBrowser(itemID: UUID, sessionID: UUID) -> ChatWorkBrowser? {
+        browsers[sessionID]?[itemID]
+    }
+
     func browser(for item: ChatWorkItem, sessionID: UUID) -> ChatWorkBrowser {
         if let browser = browsers[sessionID]?[item.id] {
             browser.load(item)
