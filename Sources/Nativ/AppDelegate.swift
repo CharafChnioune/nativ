@@ -181,6 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        ComputerPanel.shared.close()
         GenerationPlaybackCoordinator.shared.clear()
         statusMenuController.stop()
         extensionManager.shutdown()
@@ -189,6 +190,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
         runtime.stop()
         model.applicationWillTerminate()
     }
+
+    func showComputerUse() { ComputerPanel.shared.show(model) }
 
     func makeWindowState() -> NativWindowState {
         NativWindowState(sharedDependencies: controlPanelDependencies)

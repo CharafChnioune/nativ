@@ -201,10 +201,10 @@ def validate_bundle_resources(app, *, verify_imports=False):
         raise ValueError(f"Invalid bundled generation resources: {error}") from error
     if verify_imports:
         code = """import json,pathlib,sys
-import nativ_generation,nativ_music.catalog,nativ_video.catalog
+import nativ_generation.computer,nativ_earlybird,nativ_music.catalog,nativ_video.catalog
 from mlx_vlm.models.mistral5 import processing_mistral5
 root=pathlib.Path(sys.argv[1]).resolve()
-modules=(nativ_generation,nativ_music.catalog,nativ_video.catalog,processing_mistral5)
+modules=(nativ_generation.computer,nativ_earlybird,nativ_music.catalog,nativ_video.catalog,processing_mistral5)
 assert all(pathlib.Path(m.__file__).resolve().is_relative_to(root) for m in modules)
 assert nativ_music.catalog.profiles() and nativ_video.catalog.profiles()
 print(json.dumps({'packaged_generation_imports':'ok'}))

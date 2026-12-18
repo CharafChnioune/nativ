@@ -256,6 +256,14 @@ class Network:
             return None
         return next((k for k, v in self.nodes.items() if k in self.private and addr in v["ips"]), None)
 
+    def speech_pair(self, identity):
+        """Only an active pair at a current address can carry command audio."""
+        pair = self.connected.get(identity)
+        if (self.enabled and identity in self.private and pair and pair.get("key")
+                and pair.get("url") in map(url, self.nodes.get(identity, {}).get("ips", []))):
+            return pair
+        return None
+
     async def handshake(self, client, identity):
         peer = self.nodes[identity]
         private, pending = self.private[identity], self.pending.get(identity)
@@ -382,6 +390,9 @@ class Network:
                     task = asyncio.current_task()
                     self.calls[task] = identity
                     try:
+                        if scope["type"] == "websocket" and path == "/v1/amsi/computer/speech":
+                            from nativ_generation import computer
+                            return await computer.speech(self, scope, receive, send, from_gateway=True)
                         if path.startswith("/v1/amsi/translate/"):
                             from nativ_generation import peer_translation
                             if peer_translation.matches(scope):

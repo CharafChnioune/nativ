@@ -1,0 +1,258 @@
+import AVFoundation
+import NativTranslationKit
+import XCTest
+#if canImport(NativAudioHarness)
+@testable import NativAudioHarness
+#endif
+
+@MainActor
+final class ComputerSpeechTests: XCTestCase {
+    private let endpoint = URL(string: "http://127.0.0.1:8181")!
+
+    func testControlAndBearerStayOnLoopbackAndModelIsOneEncodedQueryValue() throws {
+        let request = try ComputerSpeech.request(endpoint: endpoint, apiKey: "test-key", control: "local", model: "owner/name&extra=1")
+        XCTAssertEqual(request.url?.absoluteString, "ws://127.0.0.1:8181/v1/amsi/computer/speech?model=owner%2Fname%26extra%3D1")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "X-Amsi-Control"), "local")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-key")
+        XCTAssertGreaterThanOrEqual(request.timeoutInterval, 1200)
+        for address in ["https://example.com", "http://localhost.example.com", "http://user@127.0.0.1", "http://0.0.0.0", "file:///tmp"] {
+            XCTAssertThrowsError(try ComputerSpeech.request(endpoint: URL(string: address)!, apiKey: nil, control: "local", model: "a/b"))
+        }
+    }
+
+    func testRemoteSpeechStillConnectsOnlyToLocalGateway() throws {
+        let local = try ComputerSpeech.request(endpoint: endpoint, apiKey: nil, control: "session", model: "owner/name")
+        let peer = try ComputerSpeech.request(endpoint: endpoint, apiKey: nil, control: "session", model: "owner/name", peer: "pro-1")
+        XCTAssertEqual(local.url, peer.url)
+        XCTAssertNil(local.value(forHTTPHeaderField: "X-Amsi-Computer-Peer"))
+        XCTAssertEqual(peer.value(forHTTPHeaderField: "X-Amsi-Computer-Peer"), "pro-1")
+        for value in ["", "http://example.org", "peer\n", "a\rInjected: x"] {
+            XCTAssertThrowsError(try ComputerSpeech.request(endpoint: endpoint, apiKey: nil, control: "session", model: "x", peer: value))
+        }
+    }
+
+    func testReleaseBeforeReadyNeverRequestsMicrophoneOrAcquiresLease() async throws {
+        let socket = SpeechTestSocket()
+        let leases = AudioSessionCoordinator()
+        var prompted = false
+        let speech = ComputerSpeech(control: "test", input: .init(audioSessions: leases), microphone: {
+            prompted = true
+            return nil
+        }, connect: { _ in socket })
+        let start = Task {
+            try await speech.start(endpoint: endpoint, apiKey: nil, model: "test", handsFree: false) { _ in XCTFail() }
+        }
+        try await waitUntil { socket.waiting }
+        speech.finish()
+        socket.emit(#"{"type":"ready"}"#)
+        do { try await start.value; XCTFail("Cancelled preparation resumed") } catch is CancellationError {}
+        XCTAssertFalse(prompted)
+        XCTAssertFalse(leases.hasForegroundActivity)
+        XCTAssertEqual(socket.cancelled, true)
+        XCTAssertTrue(socket.audio.isEmpty)
+    }
+
+    func testReleaseDuringMicrophonePermissionCannotStartRecordingAfterGrant() async throws {
+        let socket = SpeechTestSocket()
+        let mic = SpeechTestMic()
+        let leases = AudioSessionCoordinator()
+        let input = AudioInputCaptureSession(audioSessions: leases, makeCapture: { mic })
+        var permission: CheckedContinuation<String?, Never>?
+        let speech = ComputerSpeech(control: "test", input: input, microphone: {
+            await withCheckedContinuation { permission = $0 }
+        }, connect: { _ in socket })
+        socket.emit(#"{"type":"ready"}"#)
+        let start = Task {
+            try await speech.start(endpoint: endpoint, apiKey: nil, model: "test", handsFree: false) { _ in XCTFail() }
+        }
+        try await waitUntil { permission != nil }
+        speech.finish()
+        permission?.resume(returning: "granted")
+        do { try await start.value; XCTFail("Recording started after release") } catch is CancellationError {}
+        let starts = await mic.starts
+        XCTAssertEqual(starts, 0)
+        XCTAssertFalse(leases.hasForegroundActivity)
+        XCTAssertEqual(socket.cancelled, true)
+    }
+
+    func testMicrophoneConflictKeepsExistingLeaseAndClosesSpeechSocket() async throws {
+        let socket = SpeechTestSocket()
+        let leases = AudioSessionCoordinator()
+        let other = try await leases.acquire(owner: .init(name: "Dictation"), resources: [.microphone])
+        defer { leases.release(other) }
+        let input = AudioInputCaptureSession(audioSessions: leases, makeCapture: { SpeechTestMic() })
+        let speech = ComputerSpeech(control: "test", input: input, microphone: { nil }, connect: { _ in socket })
+        socket.emit(#"{"type":"ready"}"#)
+        do {
+            try await speech.start(endpoint: endpoint, apiKey: nil, model: "test", handsFree: true) { _ in XCTFail() }
+            XCTFail("Started over a foreground recording")
+        } catch let error as AudioSessionConflict {
+            XCTAssertEqual(error.ownerName, "Dictation")
+        }
+        XCTAssertTrue(leases.isActive(other))
+        XCTAssertEqual(socket.cancelled, true)
+    }
+
+    func testHoldFlushesResamplerAndQueuedAudioBeforeFinishAndOnlyAcceptsFinalOnce() async throws {
+        let socket = SpeechTestSocket()
+        let mic = SpeechTestMic()
+        let leases = AudioSessionCoordinator()
+        let input = AudioInputCaptureSession(audioSessions: leases, makeCapture: { mic })
+        let speech = ComputerSpeech(control: "test", input: input, microphone: { nil }, connect: { _ in socket })
+        var events: [ComputerSpeech.Event] = []
+        socket.emit(#"{"type":"ready"}"#)
+        try await speech.start(endpoint: endpoint, apiKey: nil, model: "test", handsFree: false) { events.append($0) }
+        XCTAssertTrue(leases.hasForegroundActivity)
+        XCTAssertEqual(events, [.ready])
+        socket.emit(#"{"type":"partial","text":"open","stable":""}"#)
+        socket.emit(#"{"type":"partial","text":"open maps","stable":"open"}"#)
+        try await mic.submit(frames: 24_000, rate: 48_000)
+        speech.finish()
+        speech.finish()
+        try await waitUntil { socket.finishCount == 1 && events.count >= 3 }
+        XCTAssertEqual(socket.audio.count, 16_000, accuracy: 2)
+        XCTAssertEqual(socket.audio[8000..<8004], Data([0, 32, 0, 32]))
+        XCTAssertEqual(events, [.ready, .partial("open", ""), .partial("open maps", "open")])
+        socket.emit(#"{"type":"final","text":"open maps"}"#)
+        try await waitUntil { socket.cancelled == false && !leases.hasForegroundActivity }
+        XCTAssertEqual(events.last, .final("open maps"))
+        XCTAssertEqual(events.count, 4)
+        XCTAssertEqual(socket.finishCount, 1)
+    }
+
+    func testCancellationDiscardsQueuedSpeechAndSuppressesLateFinal() async throws {
+        let socket = SpeechTestSocket()
+        let mic = SpeechTestMic()
+        let leases = AudioSessionCoordinator()
+        let input = AudioInputCaptureSession(audioSessions: leases, makeCapture: { mic })
+        let speech = ComputerSpeech(control: "test", input: input, microphone: { nil }, connect: { _ in socket })
+        var events: [ComputerSpeech.Event] = []
+        socket.emit(#"{"type":"ready"}"#)
+        try await speech.start(endpoint: endpoint, apiKey: nil, model: "test", handsFree: false) { events.append($0) }
+        try await mic.submit(frames: 16_000)
+        socket.emit(#"{"type":"final","text":"old command"}"#)
+        speech.cancel()
+        try await waitUntil { !leases.hasForegroundActivity }
+        XCTAssertEqual(socket.cancelled, true)
+        XCTAssertEqual(socket.finishCount, 0)
+        XCTAssertEqual(events, [.ready])
+    }
+
+    func testOverflowCancelsInsteadOfCommittingAnIncompleteCommand() async throws {
+        let socket = SpeechTestSocket()
+        let mic = SpeechTestMic()
+        let leases = AudioSessionCoordinator()
+        let input = AudioInputCaptureSession(audioSessions: leases, makeCapture: { mic })
+        let speech = ComputerSpeech(control: "test", input: input, microphone: { nil }, connect: { _ in socket })
+        var events: [ComputerSpeech.Event] = []
+        socket.emit(#"{"type":"ready"}"#)
+        try await speech.start(endpoint: endpoint, apiKey: nil, model: "test", handsFree: false) { events.append($0) }
+        try await mic.submit(frames: 32_001)
+        speech.finish()
+        try await waitUntil { socket.cancelled == true && !leases.hasForegroundActivity }
+        guard case .error = events.last else { return XCTFail("Expected a visible overflow failure") }
+        XCTAssertEqual(socket.finishCount, 0)
+    }
+
+    func testHandsFreeWaitsForSpeechIgnoresStartupNoiseAndStopsAtFirstPauseAcrossChunks() throws {
+        var audio = ComputerSpeechAudio(detector: SpeechTestDetector())
+        let quiet = Data(count: 640)
+        let speech = Data(repeating: 1, count: 640)
+        for _ in 0..<5 { XCTAssertTrue(try audio.append(speech).isEmpty) }
+        for _ in 0..<50 { XCTAssertTrue(try audio.append(quiet).isEmpty) }
+        XCTAssertThrowsError(try audio.tail())
+        var sent = Data()
+        for _ in 0..<12 {
+            sent.append(try audio.append(speech.prefix(100)))
+            sent.append(try audio.append(speech.suffix(540)))
+        }
+        for _ in 0..<34 { sent.append(try audio.append(quiet)) }
+        XCTAssertFalse(audio.ended)
+        sent.append(try audio.append(quiet + speech))
+        XCTAssertTrue(audio.ended)
+        XCTAssertEqual(sent.count, (20 + 12 + 35) * 640)
+        XCTAssertEqual(sent.suffix(640), quiet)
+        XCTAssertTrue(try audio.append(speech).isEmpty)
+        XCTAssertTrue(try audio.tail().isEmpty)
+    }
+
+    func testCommandsOverThirtySecondsAreRejectedEvenWithSlowCaptureAndNoSpeech() throws {
+        for detector in [nil, SpeechTestDetector()] {
+            var audio = ComputerSpeechAudio(detector: detector)
+            for _ in 0..<30 { _ = try audio.append(Data(count: 32_000)) }
+            XCTAssertThrowsError(try audio.append(Data(count: 2)))
+        }
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(3)
+        while !condition() {
+            if ContinuousClock.now > deadline { throw URLError(.timedOut) }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+}
+
+private final class SpeechTestDetector: TranslationVoiceActivityDetecting {
+    func isSpeech(_ samples: [Int16]) throws -> Bool { samples[0] != 0 }
+    func reset() {}
+}
+
+private actor SpeechTestMic: AudioInputCaptureDriving {
+    private var delivery: AudioInputCaptureDelivery?
+    private(set) var starts = 0
+    func start(deviceUniqueID: String?, delivery: AudioInputCaptureDelivery, onFailure: @escaping @Sendable (Error) -> Void) {
+        starts += 1
+        self.delivery = delivery
+    }
+    func select(deviceUniqueID: String?) {}
+    func stop() { delivery = nil }
+    func submit(frames: AVAudioFrameCount, rate: Double = 16_000) throws {
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames))
+        buffer.frameLength = frames
+        buffer.floatChannelData![0].update(repeating: 0.25, count: Int(frames))
+        try XCTUnwrap(delivery).submit(buffer, at: AVAudioTime(hostTime: 0))
+    }
+}
+
+@MainActor
+private final class SpeechTestSocket: ComputerSpeechTransport {
+    typealias Message = URLSessionWebSocketTask.Message
+    var audio = Data()
+    var finishCount = 0
+    var cancelled: Bool?
+    var waiting: Bool { reader != nil }
+    private var messages: [Message] = []
+    private var reader: CheckedContinuation<Message, Error>?
+
+    func receive() async throws -> Message {
+        if !messages.isEmpty { return messages.removeFirst() }
+        return try await withCheckedThrowingContinuation { reader = $0 }
+    }
+
+    func emit(_ json: String) {
+        if let reader {
+            self.reader = nil
+            reader.resume(returning: .string(json))
+        } else {
+            messages.append(.string(json))
+        }
+    }
+
+    func send(_ message: Message) async throws {
+        switch message {
+        case .data(let data):
+            XCTAssertEqual(finishCount, 0)
+            audio.append(data)
+        case .string("finish"): finishCount += 1
+        default: XCTFail("Unexpected frame")
+        }
+    }
+
+    func close(cancelled: Bool) {
+        self.cancelled = cancelled
+        reader?.resume(throwing: CancellationError())
+        reader = nil
+    }
+}

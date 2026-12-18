@@ -169,6 +169,23 @@ def memory_status():
             status['active_count']=max(1,status['active_count'])
     return status
 
+@contextmanager
+def command_draft(model):
+    """Only prepare a hint from a resident, unused model. Never load a model for a partial."""
+    models = _MANAGER.models if _MANAGER else None
+    if models is None:
+        yield False
+        return
+    with models.scope():
+        with models.lock:
+            entry = models.models.get("text_generation")
+            eligible = (entry is not None and entry["identity"][0] == model
+                        and not models.in_use("text_generation"))
+            if eligible:
+                models.pin("text_generation")
+        yield eligible
+
+
 def notify_translation(resident):
     models=_MANAGER.models if _MANAGER else None
     if models:

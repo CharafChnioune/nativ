@@ -375,6 +375,9 @@ class Router:
         self.app, self.network = app, network
 
     async def __call__(self, scope, receive, send):
+        if scope["type"] == "websocket" and scope["path"] == "/v1/amsi/computer/speech":
+            from nativ_generation.computer import speech
+            return await speech(self.network, scope, receive, send)
         if scope.get("path", "").startswith("/v1/amsi/translate/"):
             from nativ_generation import peer_translation
             if peer_translation.matches(scope):
@@ -391,6 +394,30 @@ class Router:
             except (ClusterError, GenerationError, ValueError) as error:
                 return await failure(scope, receive, send, error)
             return await response(scope, receive, send)
+        # A command is bound to one machine, independent of global chat routing.
+        command = request.headers.get("x-amsi-computer-route")
+        if command is not None:
+            from nativ_generation.computer import authorized
+            if not authorized(network, request) or path != "/v1/chat/completions" or method != "POST":
+                return await nativ_peers.forbidden()(scope, receive, send)
+            if command == "local":
+                return await self.app(scope, receive, send)
+            if command == "draft":
+                # Only a resident model may prepare partial speech. Pin it until
+                # the request returns, even if ordinary chat switches models.
+                from nativ_generation import host_admission
+                try:
+                    raw = await read_body(request)
+                    data = json.loads(raw)
+                except (ValueError, ClusterError) as error:
+                    return await failure(scope, receive, send, error)
+                if isinstance(data, dict) and isinstance(data.get("model"), str) and not data.get("tools"):
+                    with host_admission.command_draft(data["model"]) as eligible:
+                        if eligible:
+                            return await replay(self.app, request, send, raw)
+                return await nativ_peers.forbidden()(scope, receive, send)
+            if not network.enabled or not command or command not in network.connected:
+                return await JSONResponse({"detail": "Selected Mac disconnected."}, 503)(scope, receive, send)
         if not (network.enabled and method == "POST" and path in INFERENCE):
             return await self.app(scope, receive, send)
         # Other network clients cannot use this server as a relay into the tailnet.
@@ -404,10 +431,16 @@ class Router:
             try:
                 call = Invocation(raw, request.headers.get("content-type", ""))
             except ValueError:
-                if network.target != "auto":
+                if command is not None or network.target != "auto":
                     raise
                 return await replay(self.app, request, send, raw)
-            decision = await asyncio.to_thread(choose, network, call.model, path, call.context())
+            if command is not None:
+                pair = network.connected.get(command)
+                if not pair or not any(m["id"] == call.model for m in pair["catalog"]["models"]):
+                    raise ClusterError("peer_unavailable", "The chosen Mac or model is unavailable.")
+                decision = dict(mode="peer", device=command, endpoint=pair["url"], repo=call.model)
+            else:
+                decision = await asyncio.to_thread(choose, network, call.model, path, call.context())
             if decision["mode"] == "unavailable":
                 raise ClusterError(decision.get("code", "unavailable"), decision["reason"])
             if decision["mode"] == "local":

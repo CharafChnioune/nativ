@@ -338,6 +338,55 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(r.headers["x-amsi-route"], "peer")
         self.assertFalse(self.calls)
 
+    async def test_command_routes_require_this_local_session_and_never_switch_macs(self):
+        router = routing.Router(self.echo, self.network)
+        self.network.target = "b"
+        path = "/v1/chat/completions"
+        headers = {"x-amsi-control": "control", "x-amsi-computer-route": "local"}
+        body = {"model": "local/test"}
+        async with self.client(router, "100.64.10.2", "server-only") as c:
+            self.assertEqual((await c.post(path, json=body, headers=headers)).status_code, 403)
+        async with self.client(router, "127.0.0.1", "server-only") as c:
+            for extra in [{"x-amsi-control": ""}, {"Origin": "https://example.com"}]:
+                self.assertEqual((await c.post(path, json=body, headers={**headers, **extra})).status_code, 403)
+            self.assertEqual((await c.post(path, json=body, headers=headers)).json(), body)
+            for target in ["missing", "http://example.com", "", "draft", "b"]:
+                headers["x-amsi-computer-route"] = target
+                self.assertGreaterEqual((await c.post(path, json=body, headers=headers)).status_code, 400)
+            self.network.target = "local"
+            headers["x-amsi-computer-route"] = "b"
+            original = httpx.AsyncClient
+            with patch.object(httpx, "AsyncClient", side_effect=lambda **opts: original(
+                    transport=httpx.ASGITransport(app=self.echo), **opts)):
+                response = await c.post(path, json={"model": "remote/test"}, headers=headers)
+                self.assertEqual(response.headers["x-amsi-route"], "peer")
+            self.assertEqual(len(self.calls), 2)
+            remote = dict(self.calls[-1]["headers"])
+            self.assertEqual(remote[b"authorization"], b"Bearer pair")
+            self.assertNotIn(b"x-amsi-control", remote)
+            self.assertNotIn(b"x-amsi-computer-route", remote)
+            self.network.connected.clear()
+            self.assertEqual((await c.post(path, json={"model": "remote/test"}, headers=headers)).status_code, 503)
+
+    async def test_draft_pins_only_a_resident_idle_model_for_one_request(self):
+        from nativ_generation import host_admission
+        models = host_admission.ModelMemory(None)
+        models.models["text_generation"] = {"identity": ("local/test",)}
+        router = routing.Router(self.echo, self.network)
+        headers = {"x-amsi-control": "control", "x-amsi-computer-route": "draft"}
+        path = "/v1/chat/completions"
+        with patch.object(host_admission, "_MANAGER", Mock(models=models)):
+            async with self.client(router, "127.0.0.1", "server-only") as c:
+                for body in [{"model": "other/test"}, {"model": "local/test", "tools": ["tool"]}, [], {}]:
+                    self.assertEqual((await c.post(path, json=body, headers=headers)).status_code, 403)
+                body = {"model": "local/test"}
+                models.rows["busy"] = True
+                self.assertEqual((await c.post(path, json=body, headers=headers)).status_code, 403)
+                models.rows.clear()
+                self.assertEqual((await c.post(path, json=body, headers=headers)).json(), body)
+                self.assertFalse(models.work)
+                self.assertEqual(len(self.calls), 1)
+
     async def test_disconnect_cancels_the_forwarded_task(self):
         from starlette.requests import Request
         stopped = asyncio.Event()

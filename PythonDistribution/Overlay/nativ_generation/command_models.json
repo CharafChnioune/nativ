@@ -1,0 +1,54 @@
+{
+  "mlx-community/cohere-transcribe-2.0-8bit": {
+    "revision": "062c60e1cbad7fdb2591235b569fb8ba6b709f8b",
+    "sha256": {
+      "alignment_tokenizer/tokenizer.json": "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587",
+      "alignment_tokenizer/tokenizer_config.json": "0c661b8af99274bf302673793b8e85ae90050d330a8be42cf121f61c64c75f68",
+      "config.json": "9f549dacb6e740d85d5ff8900cd0fc68d8388a8265a18f78f19a1a20018370ed",
+      "generation_config.json": "66f1c7bee7c16a0ec29b660a9c178693aa3aebc527b5b49491eae5485f947bf4",
+      "model.safetensors": "e9b0b6e871d69f3a79567a335775d1db33cf88c5cfec6f90f2f0f2bdb43f8571",
+      "model.safetensors.index.json": "6b7e26740d5bca27189ccf01dd7ad9b51a1c31cc1c73ec9cc83ce7befde6cf13",
+      "processor_config.json": "c6b8badb39b4621af0348edf9c2fca088ff178d8b6e664933c5023ced493b773",
+      "special_tokens_map.json": "d385b32b139031cd70ae6d5010b6ad47803e4e5e672418a8e2a10353eddb09bf",
+      "tokenizer.json": "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5",
+      "tokenizer_config.json": "9acb489676f6933e83f121cb0974d1f055b283dca5b7bf7c99cc647c7942abc3"
+    }
+  },
+  "mlx-community/cohere-transcribe-2.0-nano-8bit": {
+    "revision": "a672c2ff33b580749bd81473b4526a1a0b021e9f",
+    "sha256": {
+      "alignment_tokenizer/tokenizer.json": "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587",
+      "alignment_tokenizer/tokenizer_config.json": "0c661b8af99274bf302673793b8e85ae90050d330a8be42cf121f61c64c75f68",
+      "config.json": "1d19bb6e8606415cc7471971fc8dd9fb06793167c2205a926584f1e98a73bc59",
+      "generation_config.json": "66f1c7bee7c16a0ec29b660a9c178693aa3aebc527b5b49491eae5485f947bf4",
+      "model.safetensors": "f2f6c7d47702ff49b4b17d94f1876d92e136d6abfd74cc2364ddf0769764790f",
+      "model.safetensors.index.json": "dec1badb7abe7cf7402daba85a426daafcfda7ca8c437b697013c9235f35dc74",
+      "processor_config.json": "c6b8badb39b4621af0348edf9c2fca088ff178d8b6e664933c5023ced493b773",
+      "special_tokens_map.json": "d385b32b139031cd70ae6d5010b6ad47803e4e5e672418a8e2a10353eddb09bf",
+      "tokenizer.json": "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5",
+      "tokenizer_config.json": "9acb489676f6933e83f121cb0974d1f055b283dca5b7bf7c99cc647c7942abc3"
+    }
+  },
+  "mlx-community/nemotron-labs-unified-asr-0.6b-8bit": {
+    "revision": "b7108f135cd732fbdf86af5fa7bc8a30f38cb069",
+    "sha256": {
+      "LICENSE.md": "222d7f77ca2f2c26bf45156776b6d70207a9f963b3d9ff43e659684c1ddd4895",
+      "config.json": "80390af72c328fcfa17d650ed40ddab8e5d3fe54e41e87c6ebc17a7abae24f1e",
+      "model.safetensors": "cdf9255ea3cb10e9940195a41776624f31a430cad25d433d5c7c00bbd84d9d21",
+      "tokenizer.model": "f910aa78502daf04410654c3211180e6f83aafd6ef23a38739f25b6568421ba7",
+      "vocab.txt": "332f1de681e281f857ee125392d536a1b8a1bfcada93d7e3f68e2a006ca84dc1"
+    }
+  },
+  "sahilmahendrakar/Earlybird-29M": {
+    "revision": "b24d6bd6b92ab2a0ef31e438b775662d495c0860",
+    "sha256": {
+      "LICENSE": "701a7d11f05e9598ede6470db74b31d3de59d0b447f9da0858950e9af122cf56",
+      "NOTICE": "b146c489336b1c2882896ee55e6023826a413e15f4ad9b075a49af7d1cc1ba12",
+      "config.json": "60a8c3595143aee9253aa679bc3369cdc582a2b48d362a5775dd0c1eaf0bb754",
+      "earlybird.safetensors": "ef56c731f5270515e27f2fbd32a95b86b47b34874a58fccd1800d4f154695be2",
+      "generation_config.json": "76738b486ca48ac8504af13a4978f62ff80502be99ed0dd9fdc286cfa8f9cb99",
+      "tokenizer.json": "3f8d7c0b5de24149c35ed0a56d88af2ab2a2a0b6c25a90448efa802b074ab987",
+      "tokenizer_config.json": "83b7b9730c9a9b4c794985f4ddd865edf125bce0cf1c00ccfe46561a11957a57"
+    }
+  }
+}
