@@ -13,7 +13,7 @@ import time
 
 import nativ_cluster_assets as assets
 from nativ_cluster_plan import ClusterError, layer_of
-from nativ_generation.memory import NANO_INDEX, NANO_INDEXES, NANO_REPO, nano_shards_complete
+from nativ_generation.memory import NANO_INDEX, NANO_INDEXES, NANO_UNCENSORED_REPO, nano_shards_complete
 
 MAX_FILES = 8192
 MAX_DOCUMENT = 4 << 20
@@ -106,6 +106,9 @@ class HubMetadata:
                 name = file.rfilename
                 if not filename(name) or type(file.size) is not int or file.size < 0:
                     raise unavailable("The repository has an incomplete file inventory.")
+                # This optional edit is already applied to the four published Nano shards.
+                if repo.lower() == NANO_UNCENSORED_REPO.lower() and name == "abliteration_edit.safetensors":
+                    continue
                 if not name.lower().endswith(".gguf"):
                     digest = file.lfs.sha256 if file.lfs else file.blob_id
                     files[name] = dict(size=file.size, digest=digest if isinstance(digest,str) and assets.DIGEST.fullmatch(digest) else None)
@@ -116,7 +119,8 @@ class HubMetadata:
         info = record["files"][name]
         size = info["size"]
         length = size if start is None else end - start + 1
-        limit = MAX_NANO_INDEX if name == NANO_INDEX and record["repo"].lower() == NANO_REPO.lower() else MAX_DOCUMENT
+        native_index = name == NANO_INDEX == NANO_INDEXES.get(record["repo"].lower())
+        limit = MAX_NANO_INDEX if native_index else MAX_DOCUMENT
         if length <= 0 or length > limit or (start is not None and not 0 <= start <= end < size):
             raise unavailable("The metadata document exceeds the bounded preview size.")
         local = snapshot_file(record["repo"], record["revision"], name, size, info["digest"])

@@ -8,6 +8,12 @@ final class HubModelSizeResolverTests: XCTestCase {
         XCTAssertEqual(HubModelSizeResolver.totalBytes(from: data), 305)
     }
 
+    func testOnlyOpenUncensoredExcludesTheStandaloneEditFromDownloadSize() {
+        let data = Data(#"{"siblings":[{"rfilename":"consolidated-00001-of-00004.safetensors","size":100},{"rfilename":"abliteration_edit.safetensors","size":10}]}"#.utf8)
+        XCTAssertEqual(HubModelSizeResolver.totalBytes(from: data, repoID: NemoChonkNano.openUncensored.rawValue), 100)
+        XCTAssertEqual(HubModelSizeResolver.totalBytes(from: data, repoID: "another/model"), 110)
+    }
+
     func testIncompleteInvalidOrOverflowingMetadataNeverBecomesAnExactSize() {
         for json in [
             #"{"siblings":[{"rfilename":"model.safetensors","size":100},{"rfilename":"tokenizer.json"}]}"#,

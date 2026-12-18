@@ -534,7 +534,12 @@ Discover recognizes two Nano layouts. Both use four-bit MXFP4 routed experts and
 | Repository | Other precision | Weight shards |
 | --- | --- | --- |
 | `mistralai/NemoChonk-Nano-95B-A7B-Preview` | Native FP8 scaling | 4 consolidated |
+| `OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored` | Native FP8 scaling | 4 consolidated |
 | `Duckets/NemoChonk-Nano-95B-A7B-MLX-MXFP4` | BF16 | 14 MLX |
+
+All three entries support text, vision and tool calling. For OpenUncensored
+the four shards already contain the published changes. Discover excludes the
+standalone `abliteration_edit.safetensors` from the download and size calculation.
 
 Use the local 4-bit filter. The `mistral_large5` and `nemochonk` conversions use
 different loaders. Neither Nano layout has a multi-Mac partition plan. Check the
@@ -549,7 +554,8 @@ inventory falls back to the full generic estimate until requalified.
 
 After downloading a model, run this test with the matching repository ID and the
 app's interpreter. It runs offline, uses normal memory admission, checks the model
-list, tests regular and streamed text and a blue test image, then unloads the model.
+list, tests regular and streamed text, a blue test image and a streamed tool
+call with a fresh result, then unloads the model.
 Set `HF_HUB_CACHE` if the app uses a custom cache.
 
 ```sh

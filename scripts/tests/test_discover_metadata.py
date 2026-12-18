@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "PythonDistribution/Overlay"))
 import nativ_discover_metadata as metadata
+from nativ_generation.memory import NANO_REPO, NANO_UNCENSORED_REPO
 
 
 class DiscoverMetadataTests(unittest.TestCase):
@@ -99,7 +100,7 @@ class DiscoverMetadataTests(unittest.TestCase):
         files = {f"consolidated-{i:05d}-of-00004.safetensors": {"size":100} for i in range(1,5)}
         mapping = {str(i):name for i,name in enumerate(files)}
         files[index] = {"size":5_169_469, "digest":None}
-        record = {"repo":metadata.NANO_REPO, "revision":self.revision, "files":files}
+        record = {"repo":NANO_REPO, "revision":self.revision, "files":files}
         response = Mock(headers={})
         self.session.stream.return_value = nullcontext(response)
         def verify(total):
@@ -112,6 +113,8 @@ class DiscoverMetadataTests(unittest.TestCase):
             with self.assertRaises(metadata.ClusterError):
                 verify(90)
         self.assertTrue(verify(390))
+        with patch.dict(record, repo=NANO_UNCENSORED_REPO):
+            self.assertTrue(verify(390))
         self.session.stream.reset_mock()
         with self.assertRaises(metadata.ClusterError):
             self.source.read(dict(record, repo="other/copy"), index)
@@ -119,6 +122,17 @@ class DiscoverMetadataTests(unittest.TestCase):
         with self.assertRaises(metadata.ClusterError):
             self.source.read(record,index)
         self.session.stream.assert_not_called()
+
+    def test_only_openuncensored_omits_its_unindexed_edit_from_download(self):
+        edit = "abliteration_edit.safetensors"
+        other = "unexpected.safetensors"
+        self.hub.HfApi.return_value.model_info.return_value = SimpleNamespace(
+            sha=self.revision, pipeline_tag="image-text-to-text", tags=["uncensored"],
+            siblings=[SimpleNamespace(rfilename=name, size=100, lfs=SimpleNamespace(sha256="b" * 64))
+                      for name in (self.weight, edit, other)])
+        self.assertEqual(set(self.source.inventory(NANO_UNCENSORED_REPO, self.revision)["files"]),
+                         {self.weight, other})
+        self.assertIn(edit, self.source.inventory(NANO_REPO, self.revision)["files"])
 
     def test_inventory_preserves_immutable_identity_and_rejects_pin_mismatch(self):
         info = SimpleNamespace(sha=self.revision, pipeline_tag="text-generation", tags=["mlx"], siblings=[
