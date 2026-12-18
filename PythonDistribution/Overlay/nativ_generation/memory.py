@@ -19,6 +19,7 @@ from .contracts import GenerationError
 GIB = 1024**3
 MIB = 1024**2
 TEXT_ROW_OVERHEAD_BYTES = 512 * MIB
+MLX_CACHE_LIMIT_BYTES = 4 * GIB
 IDLE_TIMEOUT_SECONDS = 900
 ADMISSION_WAIT_SECONDS = 3
 MAX_WAITING_REQUESTS = 8
@@ -148,6 +149,26 @@ def nano_shards_complete(index, metadata, sizes):
             and sum(sizes.values()) >= size)
 
 
+def nano_workspace(weights_bytes, text, fallback):
+    """Reserve every weight, but size scratch for the packed MXFP4 execution path."""
+    moe = text.get("moe")
+    pattern = text.get("hybrid_layer_pattern")
+    if not (isinstance(moe, dict) and isinstance(pattern, str) and pattern.count("E") == 28
+            and moe.get("experts_fake_quant") == "mxfp4" and moe.get("num_experts") == 512
+            and moe.get("num_experts_per_tok") == 10 and moe.get("expert_latent_dim") == 768
+            and moe.get("expert_hidden_dim") == 4096):
+        return fallback
+    # PR 3013 gathers packed expert rows directly. Each of the two projections stores
+    # 16 bytes of nibbles and a scale per 32 values. These never expand as a whole.
+    elements = pattern.count("E") * 2 * moe["num_experts"] * moe["expert_latent_dim"] * moe["expert_hidden_dim"]
+    packed = elements // 32 * 17
+    # Any change to the two qualified shard inventories uses the generic estimate.
+    if weights_bytes not in (63_290_582_542, 62_862_029_057):
+        return fallback
+    # Include the entire allocator cache plus the usual 25% for dense work and staging.
+    return MLX_CACHE_LIMIT_BYTES + (weights_bytes - packed + 3) // 4
+
+
 def model_estimate(weights_bytes, config, kind="text_generation", context_tokens=None):
     """Estimate resident weights and runtime headroom separately. No disk cache is counted as RAM."""
     if not _positive(weights_bytes):
@@ -175,6 +196,8 @@ def model_estimate(weights_bytes, config, kind="text_generation", context_tokens
         # attention can retain fewer layers. Budget full layers for both cases.
         precision = 4 if str(text.get("torch_dtype") or text.get("dtype")).lower() in {"float32", "fp32"} else 2
         kv = 2 * precision * depth * kv_heads * head_dim * context
+        if config.get("model_type") == "mistral5" and depth == 72 and hidden == 3072 and kv_heads == 1:
+            workspace = nano_workspace(weights_bytes, text, workspace)
         if _positive(hidden):
             workspace = max(workspace, min(2048, context) * hidden * 16)
     elif kind in {"image_generation", "image_edit", "mesh_generation", "video"}:

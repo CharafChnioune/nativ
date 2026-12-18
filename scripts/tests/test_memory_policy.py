@@ -212,6 +212,23 @@ class MemoryPolicyTests(unittest.TestCase):
         with self.assertRaises(GenerationError):
             self.budget.reserve("video", longer["estimated_bytes"])
 
+    def test_packed_nano_workspace_retains_weights_allocator_and_dense_scratch(self):
+        moe = dict(experts_fake_quant="mxfp4", num_experts=512, expert_hidden_dim=4096,
+                   num_experts_per_tok=10, expert_latent_dim=768)
+        text = dict(num_hidden_layers=72, num_attention_heads=16, num_key_value_heads=1,
+                    head_dim=256, hidden_size=3072, hybrid_layer_pattern="ME"*28 + "M-"*8, moe=moe)
+        config = dict(model_type="mistral5", text_config=text)
+        # Sum of the U32 expert tensors and U8 scale tensors of the 14-shard release.
+        packed = 45_097_156_608 + 2_818_572_288
+        for size in (62_862_029_057, 63_290_582_542):
+            estimate = model_estimate(size, config, context_tokens=4096)
+            self.assertEqual(estimate["weights_bytes"], size)
+            self.assertEqual(estimate["workspace_bytes"], 4*GIB + (size-packed+3)//4)
+            self.assertEqual(estimate["kv_bytes"], 301_989_888)
+            with patch.dict(moe, num_experts_per_tok=64):
+                self.assertEqual(model_estimate(size, config, context_tokens=4096)["workspace_bytes"], (size+3)//4)
+            self.assertEqual(model_estimate(size+1, config, context_tokens=4096)["workspace_bytes"], (size+4)//4)
+
     def test_pressure_guard_rechecks_actual_headroom_while_a_media_worker_runs(self):
         now = [0]
         guard = MemoryGuard(read=lambda: dict(self.value), clock=lambda: now[0], strict=True)

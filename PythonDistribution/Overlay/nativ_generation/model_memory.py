@@ -10,7 +10,7 @@ import threading
 import time
 
 from .contracts import GenerationError
-from .memory import (ADMISSION_WAIT_SECONDS, MAX_WAITING_REQUESTS, GIB, MIB, NANO_INDEXES,
+from .memory import (ADMISSION_WAIT_SECONDS, MAX_WAITING_REQUESTS, GIB, MIB, MLX_CACHE_LIMIT_BYTES, NANO_INDEXES,
                      TEXT_ROW_OVERHEAD_BYTES, MemoryGuard, checkpoint_estimate, local_checkpoint)
 
 
@@ -463,4 +463,4 @@ def set_allocator_limits(budget):
     if limit:
         import mlx.core as mx
         mx.set_memory_limit(min(limit, mx.get_memory_limit()))
-        mx.set_cache_limit(min(4 * GIB, max(64 * MIB, limit // 16)))
+        mx.set_cache_limit(min(MLX_CACHE_LIMIT_BYTES, max(64 * MIB, limit // 16)))
