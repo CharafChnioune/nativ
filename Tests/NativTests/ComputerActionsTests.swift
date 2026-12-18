@@ -48,6 +48,20 @@ final class ComputerActionsTests: XCTestCase {
         XCTAssertFalse(ComputerSafety.allowedForeground(nil, host: 101, target: 202))
     }
 
+    func testActivationWaitsForBothTheWorkspaceAndAccessibility() async throws {
+        var pids: [pid_t?] = [101, nil, 202, 202, 202]
+        var reads = 0
+        try await ComputerActions.waitForActivation(host: 101, target: 202, departing: nil,
+            current: { pids.removeFirst() }, ready: { reads += 1; return reads == 2 })
+        XCTAssertTrue(pids.isEmpty)
+        XCTAssertEqual(reads, 2)
+        do {
+            try await ComputerActions.waitForActivation(host: 101, target: 202, departing: nil,
+                current: { 303 }, ready: { XCTFail("Unrelated app"); return true })
+            XCTFail("Unexpected application must stop activation")
+        } catch ComputerActionError.stale {}
+    }
+
     func testOpenAppCanSwitchFromOnlyTheVerifiedPreviousApp() {
         XCTAssertTrue(ComputerSafety.allowedForeground(202, host: 101, target: 303, departing: 202))
         XCTAssertTrue(ComputerSafety.allowedForeground(303, host: 101, target: 303, departing: 202))
