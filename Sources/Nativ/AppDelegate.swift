@@ -120,7 +120,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
                 || !HuggingFaceDownloadManager.shared.downloads.isEmpty
                 || translation.isPreparingModels || [.preparing, .running].contains(translation.state)
         }
-        DispatchQueue.main.async { [softwareUpdater] in
+        // Give SwiftUI's restored or default window a chance to attach its registry reader.
+        DispatchQueue.main.async { [softwareUpdater, windowRegistry] in
+            if !NSApp.isHidden {
+                windowRegistry.openInitialWindowIfNeeded()
+            }
             softwareUpdater.start()
         }
     }
@@ -172,8 +176,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
         _ sender: NSApplication,
         hasVisibleWindows flag: Bool
     ) -> Bool {
-        performWindowIntent(.activate)
-        return false
+        // Let AppKit handle a very early Dock or Finder reopen if the scene isn't ready.
+        !windowRegistry.perform(.activate)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -202,10 +206,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
                 self?.completeWelcome(modelID: modelID, serverAPIKey: serverAPIKey)
             }
         )
-    }
-
-    func registerWindowOpener(_ opener: @escaping () -> Void) {
-        windowRegistry.registerWindowOpener(opener)
     }
 
     private func setUpRoutines() {

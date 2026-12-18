@@ -124,10 +124,19 @@ enum Main {
 
 private struct NativApplication: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup("Amsi Nativ", id: "main") {
             NativWindowRoot(appDelegate: appDelegate)
+        }
+        .defaultLaunchBehavior(.presented)
+        // Login can start the app without creating a view. Keep the opener at scene scope.
+        .onChange(of: scenePhase, initial: true) {
+            appDelegate.windowRegistry.registerWindowOpener { [openWindow] in
+                openWindow(id: "main")
+            }
         }
         .defaultSize(width: 1240, height: 720)
         .defaultPosition(.center)

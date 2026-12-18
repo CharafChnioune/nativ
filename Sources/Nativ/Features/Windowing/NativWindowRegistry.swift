@@ -15,12 +15,26 @@ final class NativWindowRegistry {
     private var entries: [NativWindowState.ID: Entry] = [:]
     private var pendingIntent: NativWindowIntent?
     private var openWindow: (() -> Void)?
+    private var isOpening = false
 
     func registerWindowOpener(_ opener: @escaping () -> Void) {
+        let firstRegistration = openWindow == nil
         openWindow = opener
+        if firstRegistration, pendingIntent != nil {
+            openInitialWindowIfNeeded()
+        }
+    }
+
+    func openInitialWindowIfNeeded() {
+        removeReleasedEntries()
+        guard entries.isEmpty else { return }
+        if !requestWindow(), pendingIntent == nil {
+            pendingIntent = .activate
+        }
     }
 
     func register(state: NativWindowState, window: any NativWindowHandle) {
+        isOpening = false
         entries[state.id] = Entry(state: state, window: window)
         removeReleasedEntries()
 
@@ -40,21 +54,33 @@ final class NativWindowRegistry {
         entries[stateID] = nil
     }
 
-    func perform(_ intent: NativWindowIntent) {
+    /// False leaves the system free to perform its default reopen.
+    @discardableResult
+    func perform(_ intent: NativWindowIntent) -> Bool {
         removeReleasedEntries()
         if let entry = targetEntry(),
            let state = entry.state,
            let window = entry.window
         {
             activate(state: state, window: window, intent: intent)
-            return
+            return true
         }
 
         // Launch Services can send a generic reopen while a model link is waiting for its window.
-        if pendingIntent != nil && intent == .activate { return }
-        pendingIntent = intent
-        openWindow?()
-        NSApplication.shared.activate()
+        if pendingIntent == nil || intent != .activate {
+            pendingIntent = intent
+        }
+        return requestWindow()
+    }
+
+    private func requestWindow() -> Bool {
+        guard let openWindow else { return false }
+        guard !isOpening else { return true }
+        isOpening = true
+        openWindow()
+        // Coalesce requests during scene creation, but allow a later click to retry a failed open.
+        DispatchQueue.main.async { [weak self] in self?.isOpening = false }
+        return true
     }
 
     private func targetEntry() -> Entry? {

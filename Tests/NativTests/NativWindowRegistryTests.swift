@@ -3,6 +3,63 @@ import XCTest
 
 @MainActor
 final class NativWindowRegistryTests: XCTestCase {
+    func testLoginWithNoRestoredWindowCanOpenBeforeFirstViewAppears() {
+        let registry = NativWindowRegistry()
+        var opens = 0
+        registry.registerWindowOpener { opens += 1 }
+
+        registry.openInitialWindowIfNeeded()
+        registry.perform(.activate)
+        registry.registerWindowOpener { opens += 1 }
+
+        XCTAssertEqual(opens, 1)
+    }
+
+    func testRestoredWindowIsNotDuplicatedOrFocusedAtLaunch() {
+        let registry = NativWindowRegistry()
+        let state = NativWindowState(sharedDependencies: ControlPanelSharedDependencies())
+        let window = TestWindowHandle()
+        registry.registerWindowOpener { XCTFail("Already restored a window") }
+        registry.register(state: state, window: window)
+
+        registry.openInitialWindowIfNeeded()
+
+        XCTAssertEqual(window.activationCount, 0)
+    }
+
+    func testEarlyReopenAllowsSystemFallbackAndKeepsQueuedDestination() {
+        let registry = NativWindowRegistry()
+        registry.perform(.openTab(.models))
+        XCTAssertFalse(registry.perform(.activate))
+        var opens = 0
+        registry.registerWindowOpener { opens += 1 }
+        XCTAssertTrue(registry.perform(.activate))
+        XCTAssertEqual(opens, 1)
+
+        let state = NativWindowState(sharedDependencies: ControlPanelSharedDependencies())
+        let window = TestWindowHandle()
+        registry.register(state: state, window: window)
+        XCTAssertEqual(state.navigation.requestedTab, .models)
+        XCTAssertEqual(window.activationCount, 1)
+        XCTAssertTrue(registry.perform(.activate))
+        XCTAssertEqual(window.activationCount, 2)
+        XCTAssertEqual(opens, 1)
+    }
+
+    func testReopenRetriesWhenPreviousOpenDidNotCreateAWindow() async {
+        let registry = NativWindowRegistry()
+        var opens = 0
+        registry.registerWindowOpener { opens += 1 }
+        registry.perform(.newChat)
+        registry.perform(.activate)
+        XCTAssertEqual(opens, 1)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        registry.perform(.activate)
+        XCTAssertEqual(opens, 2)
+    }
+
     func testRoutesIntentToRegisteredWindow() {
         let registry = NativWindowRegistry()
         let state = NativWindowState(
