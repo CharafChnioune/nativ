@@ -528,7 +528,7 @@ private struct ComputerPanelView: View {
                         ForEach(session.models) { model in Text(verbatim: model.displayTitle).tag(model.repoID) }
                     }.labelsHidden()
                 }
-            }.frame(maxWidth: .infinity)
+            }.frame(maxWidth: .infinity, alignment: .leading)
             if !session.peer.isEmpty {
                 Toggle("Keep speech recognition on this Mac", isOn: $session.localSpeech)
                 Text(session.localSpeech

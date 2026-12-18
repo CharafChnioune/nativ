@@ -22888,6 +22888,17 @@
         }
       }
     },
+    "Not enough memory on the selected Mac. Choose another Mac, a smaller speech model or free memory." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onvoldoende geheugen op de gekozen Mac. Kies een andere Mac of een kleiner spraakmodel, of maak geheugen vrij."
+          }
+        }
+      }
+    },
     "Not installed" : {
       "localizations" : {
         "nl" : {
@@ -32493,6 +32504,17 @@
         }
       }
     },
+    "Speech buffer exceeded. Please repeat the command." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De spraakbuffer is vol. Herhaal de opdracht."
+          }
+        }
+      }
+    },
     "Speech exceeded the maximum segment; repeat the incomplete interval." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37000,6 +37022,17 @@
         }
       }
     },
+    "The selected Mac could not process speech. Reconnect and retry." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gekozen Mac kon de spraak niet verwerken. Herstel de verbinding en probeer het opnieuw."
+          }
+        }
+      }
+    },
     "The selected Mac disconnected." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40305,6 +40338,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oekraïens"
+          }
+        }
+      }
+    },
+    "Unable to process speech. Check the download, free memory and microphone, then retry." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraakverwerking is mislukt. Controleer de download, het vrije geheugen en de microfoon en probeer het opnieuw."
           }
         }
       }

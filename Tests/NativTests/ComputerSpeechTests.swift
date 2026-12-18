@@ -31,6 +31,22 @@ final class ComputerSpeechTests: XCTestCase {
         }
     }
 
+    func testMemoryRefusalNeverOpensMicrophoneOrDisplaysPeerDetails() async throws {
+        let socket = SpeechTestSocket()
+        socket.emit(#"{"type":"error","code":"memory","message":"private details"}"#)
+        let speech = ComputerSpeech(control: "test", microphone: {
+            XCTFail("No microphone access before memory admission")
+            return nil
+        }, connect: { _ in socket })
+        do {
+            try await speech.start(endpoint: endpoint, apiKey: nil, model: "test", handsFree: false) { _ in XCTFail() }
+            XCTFail("Expected model rejection")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, String(localized: "Not enough memory on the selected Mac. Choose another Mac, a smaller speech model or free memory."))
+        }
+        XCTAssertEqual(socket.cancelled, true)
+    }
+
     func testReleaseBeforeReadyNeverRequestsMicrophoneOrAcquiresLease() async throws {
         let socket = SpeechTestSocket()
         let leases = AudioSessionCoordinator()
