@@ -1,6 +1,6 @@
 {
   "upstream_repository": "Neywa-Labs/nativ",
-  "integrated_sha": "96748deb2706709a27369c78384d9d2f0a49f295",
+  "integrated_sha": "6d534593c0e3cc1cc05d807dc5bc06b865878b6f",
   "source_label": "upstream-main",
   "tag_identities": {
     "v0.4.5": "9b876ef199adec3018e352b3a7c51864e7c5bb8a"
