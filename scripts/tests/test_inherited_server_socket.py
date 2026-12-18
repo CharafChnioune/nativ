@@ -50,8 +50,8 @@ class InheritedServerSocketTests(unittest.TestCase):
                 with subprocess.Popen([sys.executable, __file__, '--socket-child'], stdin=receiver,
                                       env={**os.environ, 'NATIV_INHERITED_SERVER_SOCKET': '1'}) as process:
                     try:
-                        first.close()
-                        second.close()
+                        # Match ReservedServerPort. Darwin can drop a queued connection
+                        # if the sender closes the listeners before the child adopts them.
                         for address in addresses:
                             with socket.create_connection(address, timeout=5) as client:
                                 self.assertEqual(client.recv(100), b'owned-by-child')
