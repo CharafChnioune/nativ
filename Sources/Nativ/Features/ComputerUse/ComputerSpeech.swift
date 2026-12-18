@@ -5,7 +5,7 @@ import NativTranslationKit
 @MainActor
 final class ComputerSpeech {
     enum Event: Equatable {
-        case ready, partial(String, String), final(String), error(String)
+        case ready, partial(String, String), finishing, final(String), error(String)
     }
 
     private enum Phase { case loading, recording, draining, awaitingFinal }
@@ -22,7 +22,7 @@ final class ComputerSpeech {
     private var watchdog: Task<Void, Never>?
 
     init(control: String,
-         input: AudioInputCaptureSession = .init(owner: .init(name: String(localized: "Computer Use"))),
+         input: AudioInputCaptureSession = .init(owner: .init(name: String(localized: "Voice chat"))),
          microphone: @escaping @MainActor () async throws -> String? = {
              guard await NativSystemPermissionController.requestMicrophone() else {
                  throw ComputerSpeechFailure(String(localized: "Allow microphone access in System Settings."))
@@ -137,7 +137,10 @@ final class ComputerSpeech {
                         defer { bridge.didConsume(frame) }
                         try Task.checkCancellation()
                         let chunk = try audio.append(frame.bytes)
-                        if audio.ended, self?.socket === channel { self?.finish() }
+                        if audio.ended, self?.socket === channel, self?.phase == .recording {
+                            self?.finish()
+                            self?.callback?(.finishing)
+                        }
                         if !chunk.isEmpty { try await channel.send(.data(chunk)) }
                     }
                 }

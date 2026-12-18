@@ -160,6 +160,17 @@ struct ChatPastedTextDraft: Equatable {
 final class ChatViewModel: ObservableObject {
     /// MCP tool host, set by ChatView. Provides MCP tool definitions + execution.
     weak var mcpHost: MCPHostManager?
+    var computerChatVisible = false {
+        didSet { if !computerChatVisible { leaveComputerChat() } }
+    }
+    private var computerChatID = UUID()
+    private var pendingComputerDecision: UUID?
+
+    private func leaveComputerChat() {
+        computerChatID = UUID()
+        if let pendingComputerDecision { toolConsentGate.deny(pendingComputerDecision) }
+    }
+
     private static let liveDecodeRateRefreshInterval: TimeInterval = 0.25
 
     private struct ContinuationExpiry: Equatable {
@@ -206,7 +217,10 @@ final class ChatViewModel: ObservableObject {
 
     @Published private(set) var sessions: [ChatSessionSummary] = []
     @Published private(set) var currentSessionID: UUID? {
-        didSet { scheduleContinuationExpiry() }
+        didSet {
+            if oldValue != currentSessionID { leaveComputerChat() }
+            scheduleContinuationExpiry()
+        }
     }
     @Published private(set) var workState = ChatWorkState()
     @Published private(set) var currentProjectID: UUID?
@@ -2925,6 +2939,18 @@ final class ChatViewModel: ObservableObject {
         let fileReadTracker = ChatReadFileTracker()
         let fileSearchTracker = ChatSearchFilesTracker()
         let fileOperationRunID = UUID()
+        let visibleChat = computerChatID
+        let chatWindow = NSApp?.keyWindow
+        let computer = ComputerChatTurn(
+            vision: queuedRequest.languageModelSupportsVision,
+            isCurrent: { [weak self] in
+                guard let self, self.ownsActiveRequest(queuedRequest.id),
+                      self.computerChatVisible, self.computerChatID == visibleChat,
+                      self.currentSessionID == queuedRequest.sessionID else { return false }
+                return (self.appModel?.settings ?? queuedRequest.settings).isToolEnabled(ComputerChatTool.name)
+            },
+            visibleBrowser: { [weak self] in self.flatMap { ComputerActions.visibleBrowser(in: $0) } }
+        )
 
         guard let initialMessages = sessionMessages(for: queuedRequest.sessionID),
             let initialAssistantIndex = initialMessages.firstIndex(where: {
@@ -2953,7 +2979,7 @@ final class ChatViewModel: ObservableObject {
 
         while true {
             try Task.checkCancellation()
-            let advertisesTools = ChatToolRoundGate.advertisesTools(atRound: toolRounds)
+            let advertisesTools = !computer.declined && ChatToolRoundGate.advertisesTools(atRound: toolRounds)
             documentContext = try await fittedDocumentContext(
                 documentContext,
                 messages: documentMessages,
@@ -2990,6 +3016,7 @@ final class ChatViewModel: ObservableObject {
                 ].compactMap { $0 }.joined(separator: "\n\n")
             }
 
+            try computer.addObservation(to: &request)
             let streamingMessageID = assistantMessageID
             let streamingSessionID = queuedRequest.sessionID
             let appendEvent: @MainActor @Sendable (MLXChatStreamDelta) -> Void = {
@@ -3139,6 +3166,25 @@ final class ChatViewModel: ObservableObject {
                                       attachments: [])
                     continue
                 }
+                var computerProposal: String?
+                if toolName == ComputerChatTool.name {
+                    do {
+                        guard customTool == nil, !isMCP, toolCalls.count == 1,
+                              request.tools?.contains(ComputerChatTool.definition) == true
+                        else { throw ComputerActionError.invalid }
+                        computerProposal = try await computer.prepare(toolCall)
+                    } catch is CancellationError {
+                        cancelToolMessages(currentID: toolMessageID, currentCall: toolCall,
+                                           remainingCalls: Array(toolCalls.dropFirst(index + 1)),
+                                           after: insertionAnchor, in: queuedRequest.sessionID)
+                        throw CancellationError()
+                    } catch {
+                        updateToolMessage(toolMessageID, in: queuedRequest.sessionID, status: .failed,
+                                          content: ChatToolDispatcher.failurePayload(toolName: toolName, error: error),
+                                          attachments: [])
+                        continue
+                    }
+                }
                 let workRequest = try? workRequestAtConsent?.get()
                 let isNativeTerminal = customTool == nil && !isMCP
                     && toolName == ChatTerminalToolRegistry.toolName
@@ -3168,13 +3214,24 @@ final class ChatViewModel: ObservableObject {
                 let operation = ChatToolOperation.classify(
                     toolName: toolName, customKind: customTool?.kind, workAction: workRequest?.action,
                     isMCP: isMCP, usesNativeFilesystem: usesNativeFilesystem, protectedWrite: protectedWrite)
+                var mode = queuedRequest.accessMode
+                if computerProposal != nil {
+                    let text = documentMessages.last(where: { $0.role == .user })?.content ?? ""
+                    if currentAccessMode != .fullAccess || ComputerChatTool.needsReview(text) { mode = .standard }
+                }
                 let consent = await toolConsentGate.authorize(
-                    operation, mode: queuedRequest.accessMode, id: toolMessageID, sessionID: queuedRequest.sessionID
+                    operation, mode: mode, id: toolMessageID, sessionID: queuedRequest.sessionID
                 ) {
                     updateToolMessage(toolMessageID, in: queuedRequest.sessionID, status: .awaitingConsent,
-                                      content: workConsentContent(for: toolCall, in: queuedRequest.sessionID,
-                                                                  resolved: workRequest), attachments: [])
+                                      content: computerProposal ?? workConsentContent(
+                                        for: toolCall, in: queuedRequest.sessionID, resolved: workRequest), attachments: [])
+                    if computerProposal != nil { pendingComputerDecision = toolMessageID }
+                    if computerProposal != nil, let chatWindow, chatWindow.isVisible {
+                        NSApp.activate()
+                        chatWindow.makeKeyAndOrderFront(nil)
+                    }
                 }
+                pendingComputerDecision = nil
                 switch consent {
                 case .cancelled:
                     cancelToolMessages(currentID: toolMessageID, currentCall: toolCall,
@@ -3183,7 +3240,10 @@ final class ChatViewModel: ObservableObject {
                     throw CancellationError()
                 case .declined:
                     let content: String
-                    if isNativeTerminal {
+                    if computerProposal != nil {
+                        computer.decline()
+                        content = #"{"ok":false,"error":"The user declined. Stop computer actions for this turn."}"#
+                    } else if isNativeTerminal {
                         content = ChatTerminalToolExecutor().declinedPayload()
                     } else if protectedWrite {
                         content = ChatFileWriteToolExecutor().declinedPayload()
@@ -3196,7 +3256,7 @@ final class ChatViewModel: ObservableObject {
                                       content: content, attachments: [])
                     continue
                 case .approved:
-                    if queuedRequest.accessMode.requiresApproval(for: operation) {
+                    if mode.requiresApproval(for: operation) {
                         updateToolMessage(toolMessageID, in: queuedRequest.sessionID, status: .running,
                                           content: "", attachments: [])
                     }
@@ -3340,6 +3400,7 @@ final class ChatViewModel: ObservableObject {
                                 in: queuedRequest.sessionID
                             )
                         },
+                        computerAction: { command in try await computer.execute(command) },
                         workAction: { [weak self, terminalApprovalGranted] request in
                             guard let self else { throw ChatWorkError.unavailable }
                             try Task.checkCancellation()
@@ -3592,6 +3653,7 @@ final class ChatViewModel: ObservableObject {
                 projectPrompt: queuedRequest.toolScope.systemPrompt,
                 includesChatWork: queuedRequest.languageModelSupportsTools,
                 includesToolGuide: !toolDefinitions.isEmpty,
+                includesComputer: toolDefinitions.contains(ComputerChatTool.definition),
                 skills: settings.skills.filter(\.isEnabled),
                 toolRoundLimitReached: queuedRequest.languageModelSupportsTools && !advertisesTools
             ),
@@ -3657,12 +3719,14 @@ final class ChatViewModel: ObservableObject {
         projectPrompt: String?,
         includesChatWork: Bool,
         includesToolGuide: Bool,
+        includesComputer: Bool = false,
         skills: [NativSkill],
         toolRoundLimitReached: Bool = false
     ) -> String {
         let sections: [String?] = [
             corePrompt,
             includesChatWork ? ChatWorkToolRegistry.sessionPrompt : nil,
+            includesComputer ? ComputerChatTool.prompt : nil,
             sessionPrompt,
             personalizationPrompt,
             projectPrompt,
@@ -3735,7 +3799,7 @@ final class ChatViewModel: ObservableObject {
         scope: ChatToolScope
     ) -> [MLXChatToolDefinition] {
         let definitions = ChatToolRegistry.definitions(canEditImage: canEditImage)
-            + settings.customTools.compactMap { try? $0.definition() }
+            + settings.customTools.filter { $0.toolName != ComputerChatTool.name }.compactMap { try? $0.definition() }
             + (mcpHost?.toolDefinitions(projectScope: scope) ?? [])
         return definitions
             .filter { toolIsAvailable($0.function.name, settings: settings, scope: scope) }

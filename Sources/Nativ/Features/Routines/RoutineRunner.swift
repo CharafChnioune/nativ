@@ -581,7 +581,8 @@ final class RoutineRunner {
 
         let nativeDefinitions = ChatToolRegistry.descriptors(canEditImage: false)
             .filter {
-                $0.configuration != .fileWrite
+                $0.definition.function.name != ComputerChatTool.name
+                    && $0.configuration != .fileWrite
                     && $0.definition.function.name != ChatTerminalToolRegistry.toolName
             }
             .map(\.definition)

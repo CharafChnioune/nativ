@@ -13,12 +13,20 @@ actor ComputerAccessibility {
         let bar: Bool
         let scrollPosition: Double?
         let selection: Int?
+        let editing: Editing?
+    }
+
+    private struct Editing: Equatable {
+        let length: Int
+        let digest: Int
+        let range: NSRange?
     }
 
     private var targets: [String: Target] = [:]
     private var originalWindow: AXUIElement?
     private var originalPage: Int?
     private var originalPID: pid_t?
+    private var expandedMenu: Target?
 
     private static let attributes = [
         "AXRole", "AXSubrole", "AXTitle", "AXDescription", "AXPlaceholderValue", "AXIdentifier",
@@ -31,7 +39,12 @@ actor ComputerAccessibility {
         let children, visible: [AXUIElement]
         var role: String { identity[0] }
         var label: String { identity[2...4].first(where: { !$0.isEmpty }) ?? "" }
-        var blocked: Bool { protected || identity[1] == "AXSecureTextField" || ComputerSafety.sensitive(identity.joined(separator: " ")) }
+        var field: Bool { role == "AXTextField" || role == "AXTextArea" || role == "AXComboBox" }
+        var menu: Bool { role == "AXMenuBarItem" || role == "AXMenuItem" }
+        var blocked: Bool {
+            protected || role == "AXSecureTextField" || identity[1] == "AXSecureTextField" ||
+            ComputerSafety.sensitive(identity.joined(separator: " "))
+        }
     }
 
     private func read(_ element: AXUIElement) -> Node? {
@@ -66,16 +79,15 @@ actor ComputerAccessibility {
         return AXUIElementIsAttributeSettable(element, name as CFString, &result) == .success && result.boolValue
     }
 
-    private func foreground(_ pid: pid_t) throws -> AXUIElement {
+    private func applicationElement(_ pid: pid_t, allowingChat: Bool) throws -> AXUIElement {
         try Task.checkCancellation()
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.15)
-        guard attribute(app, kAXFrontmostAttribute) as? Bool == true else { throw ComputerActionError.stale }
+        guard allowingChat || attribute(app, kAXFrontmostAttribute) as? Bool == true else { throw ComputerActionError.stale }
         return app
     }
 
-    // Bind before recording. Retain the AX identity and a local fingerprint
-    // for document/tab switches. No controls or pixels are read at this stage.
+    // Keep the AX identity and a local fingerprint for document/tab switches.
     private func page(_ window: AXUIElement?) -> Int? {
         guard let window else { return nil }
         AXUIElementSetMessagingTimeout(window, 0.15)
@@ -87,40 +99,89 @@ actor ComputerAccessibility {
 
     func bind(pid: pid_t) throws {
         guard originalPID == nil else { throw ComputerActionError.stale }
-        let app = try foreground(pid)
+        let app = try applicationElement(pid, allowingChat: false)
         originalWindow = child(app, kAXFocusedWindowAttribute)
         originalPage = page(originalWindow)
         originalPID = pid
     }
 
-    func validate(pid: pid_t) throws { _ = try checkedApplication(pid) }
+    func validate(pid: pid_t, allowingChat: Bool = false) throws { _ = try checkedApplication(pid, allowingChat: allowingChat) }
 
-    private func checkedApplication(_ pid: pid_t) throws -> AXUIElement {
-        let app = try foreground(pid)
-        guard pid == originalPID, originalWindow == child(app, kAXFocusedWindowAttribute),
+    private func checkedApplication(_ pid: pid_t, allowingChat: Bool) throws -> AXUIElement {
+        let app = try applicationElement(pid, allowingChat: allowingChat)
+        var window = child(app, kAXFocusedWindowAttribute)
+        if window == nil, allowingChat {
+            window = child(app, kAXMainWindowAttribute)
+            // Some apps report no focused or main window after chat becomes key.
+            // Only a sole remaining window can disambiguate that case.
+            if window == nil, let list = attribute(app, kAXWindowsAttribute) as? [AnyObject],
+               list.count == 1, let first = list.first, CFGetTypeID(first) == AXUIElementGetTypeID() {
+                window = (first as! AXUIElement)
+            }
+        }
+        guard pid == originalPID, originalWindow == window,
               originalPage == page(originalWindow) else { throw ComputerActionError.stale }
+        if let window {
+            guard attribute(window, kAXMinimizedAttribute) as? Bool != true else { throw ComputerActionError.stale }
+            if let sheets = attribute(window, "AXSheets") as? [AnyObject], !sheets.isEmpty { throw ComputerActionError.blocked }
+        }
         return app
     }
 
-    private func application(_ pid: pid_t) throws -> AXUIElement {
-        let app = try checkedApplication(pid)
+    private func application(_ pid: pid_t, allowingChat: Bool) throws -> AXUIElement {
+        let app = try checkedApplication(pid, allowingChat: allowingChat)
         if let field = child(app, kAXFocusedUIElementAttribute), let node = read(field), node.blocked {
             throw ComputerActionError.blocked
         }
         return app
     }
 
-    private func offered(_ node: Node, element: AXUIElement) -> [String] {
+    /// Only keep a fingerprint and selection. Never send text field contents to a model.
+    private func editing(_ node: Node, element: AXUIElement) -> Editing? {
+        guard node.field, !node.blocked else { return nil }
+        let count = attribute(element, kAXNumberOfCharactersAttribute) as? Int
+        guard count ?? 0 <= 32_768 else { return nil }
+        var range: NSRange?
+        if let raw = attribute(element, kAXSelectedTextRangeAttribute), CFGetTypeID(raw) == AXValueGetTypeID() {
+            var selection = CFRange()
+            if AXValueGetValue(raw as! AXValue, .cfRange, &selection) {
+                range = NSRange(location: selection.location, length: selection.length)
+            }
+        }
+        if count == 0 { return Editing(length: 0, digest: 0, range: nil) }
+        guard let value = attribute(element, kAXValueAttribute) as? String, value.utf16.count <= 32_768 else { return nil }
+        return Editing(length: value.utf16.count, digest: value.hashValue, range: range)
+    }
+
+    private func keys(_ element: AXUIElement, editing: Editing?) -> [String] {
+        guard let editing else { return [] }
+        var keys: [String] = []
+        if let range = editing.range, range.length == 0, range.location <= editing.length,
+           writable(element, kAXSelectedTextRangeAttribute) {
+            if range.location > 0 { keys += ["left", "home"] }
+            if range.location < editing.length { keys += ["right", "end"] }
+        }
+        var names: CFArray?
+        if AXUIElementCopyActionNames(element, &names) == .success, let names = names as? [String],
+           names.contains(kAXConfirmAction) { keys.append("enter") }
+        return keys
+    }
+
+    private func offered(_ node: Node, element: AXUIElement, editing: Editing?, keys: [String]) -> [String] {
         switch node.role {
         case "AXTextField", "AXTextArea", "AXComboBox":
             var actions: [String] = []
             if writable(element, kAXFocusedAttribute) { actions.append("focus") }
-            // Never replace a draft, send Return or use the system pasteboard.
-            if writable(element, kAXValueAttribute), attribute(element, kAXNumberOfCharactersAttribute) as? Int == 0 {
+            if let editing, editing.length == 0 ? writable(element, kAXValueAttribute) :
+                (editing.range?.length == 0 && writable(element, kAXSelectedTextAttribute)) {
                 actions.append("type")
             }
+            if !keys.isEmpty { actions.append("key") }
             return actions
-        case "AXButton", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuBarItem", "AXMenuItem", "AXDisclosureTriangle":
+        case "AXMenuBarItem", "AXMenuItem":
+            guard !node.label.isEmpty, ComputerSafety.allowedMenu(node.label) else { return [] }
+            return node.role == "AXMenuBarItem" || !node.children.isEmpty ? ["menu"] : ["press"]
+        case "AXButton", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXDisclosureTriangle":
             return node.label.isEmpty ? [] : ["press"]
         case "AXScrollArea":
             guard let bar = child(element, kAXVerticalScrollBarAttribute), writable(bar, kAXValueAttribute),
@@ -136,15 +197,31 @@ actor ComputerAccessibility {
         return attribute(element, kAXValueAttribute) as? Int
     }
 
-    func observe(pid: pid_t, title: String) throws -> ComputerScene {
-        let app = try application(pid)
+    func observe(pid: pid_t, title: String, allowingChat: Bool = false) throws -> ComputerScene {
+        let app = try application(pid, allowingChat: allowingChat)
         targets.removeAll()
         let windowTitle = originalWindow.flatMap { attribute($0, kAXTitleAttribute) as? String } ?? ""
         guard !ComputerSafety.sensitive(windowTitle) else { throw ComputerActionError.blocked }
         var scene = ComputerScene(title: "Mac · " + title)
+        let token = String(UUID().uuidString.prefix(6))
         let start = ContinuousClock.now
         var pending: [(AXUIElement, AXUIElement, Bool)] = []
-        if let bar = child(app, kAXMenuBarAttribute) { pending.append((bar, bar, true)) }
+        if let bar = child(app, kAXMenuBarAttribute) {
+            if let menu = expandedMenu, let node = read(menu.element), node.identity == menu.identity,
+               CFEqual(menu.origin, bar), !node.blocked, node.enabled {
+                scene.title += " · " + node.label
+                // Menu containers may be marked hidden while the menu is closed.
+                // Never activate the menu just to obtain labels for the next turn.
+                for child in node.children {
+                    if let submenu = read(child), submenu.role == "AXMenu" {
+                        pending.append(contentsOf: submenu.children.map { ($0, bar, true) })
+                    } else {
+                        pending.append((child, bar, true))
+                    }
+                }
+            }
+            pending.append((bar, bar, true))
+        }
         if let window = originalWindow { pending.append((window, window, false)) }
         var cursor = 0
         var screenshotSafe = true
@@ -165,22 +242,21 @@ actor ComputerAccessibility {
                 screenshotSafe = false
             }
             if node.enabled, node.label.isEmpty || ComputerSafety.plain(node.label, limit: 130) {
-                let actions = offered(node, element: element)
+                let editing = editing(node, element: element)
+                let keys = keys(element, editing: editing)
+                let actions = offered(node, element: element, editing: editing, keys: keys)
                 if !actions.isEmpty {
-                    let id = "a\(scene.controls.count + 1)"
+                    let id = "a\(token)-\(scene.controls.count + 1)"
                     let position = node.role == "AXScrollArea" ? child(element, kAXVerticalScrollBarAttribute)
                         .flatMap { attribute($0, kAXValueAttribute) as? Double } : nil
                     let selection = selection(node, element: element)
                     let state = selection.map { $0 == 0 ? " (off)" : $0 == 1 ? " (on)" : " (mixed)" } ?? ""
                     targets[id] = Target(element: element, identity: node.identity, origin: origin, bar: bar,
-                                         scrollPosition: position, selection: selection)
-                    scene.controls.append(ComputerControl(id: id, label: "\(node.role) \(node.label)\(state)", actions: actions))
+                                         scrollPosition: position, selection: selection, editing: editing)
+                    scene.controls.append(ComputerControl(id: id, label: "\(node.role) \(node.label)\(state)", actions: actions, keys: keys))
                 }
             }
-            if node.role == "AXMenuBarItem" || node.role == "AXMenuItem" {
-                // A closed menu can expose a whole tree of hidden commands.
-                guard node.selected || !node.visible.isEmpty else { continue }
-            }
+            if node.menu { continue }
             let children = node.visible.isEmpty ? node.children : node.visible
             if children.count >= 80 { screenshotSafe = false }
             pending.append(contentsOf: children.prefix(max(0, 360 - pending.count)).map { ($0, origin, bar) })
@@ -191,37 +267,72 @@ actor ComputerAccessibility {
         return scene
     }
 
-    func perform(_ command: ComputerCommand, pid: pid_t) throws {
-        defer { targets.removeAll() }
-        let app = try application(pid)
-        guard let id = command.target, let target = targets[id],
-              let origin = child(app, target.bar ? kAXMenuBarAttribute : kAXFocusedWindowAttribute),
+    func checkTarget(_ command: ComputerCommand, pid: pid_t, allowingChat: Bool) throws {
+        let app = try application(pid, allowingChat: allowingChat)
+        guard let id = command.target, let target = targets[id] else { throw ComputerActionError.stale }
+        // While chat owns the menu bar, an inactive app may withdraw its menus.
+        // The app and window are checked above. perform rechecks the full menu
+        // hierarchy with the target active before dispatching any AX action.
+        if target.bar && allowingChat { return }
+        guard let origin = target.bar ? child(app, kAXMenuBarAttribute) : originalWindow,
               CFEqual(origin, target.origin) else { throw ComputerActionError.stale }
         var ancestor = target.element
+        var inMenu = false
         for _ in 0..<32 {
             if CFEqual(ancestor, origin) { break }
-            guard let parent = child(ancestor, kAXParentAttribute), let node = read(parent), !node.hidden,
+            guard let parent = child(ancestor, kAXParentAttribute), let node = read(parent),
+                  !node.hidden || (target.bar && node.role == "AXMenu"),
                   !node.blocked, node.role != "AXWebArea", node.role != "AXSheet" else { throw ComputerActionError.stale }
-            if node.role == "AXMenuBarItem" || node.role == "AXMenuItem" {
-                guard node.selected || !node.visible.isEmpty else { throw ComputerActionError.stale }
+            if node.menu {
+                guard target.bar, ComputerSafety.allowedMenu(node.label) else { throw ComputerActionError.blocked }
+                if let menu = expandedMenu, CFEqual(parent, menu.element), node.identity == menu.identity { inMenu = true }
             }
             ancestor = parent
         }
         let element = target.element
         guard CFEqual(ancestor, origin), let node = read(element), node.identity == target.identity,
-              !node.blocked, !node.hidden, node.enabled, offered(node, element: element).contains(command.action),
+              !node.blocked, !node.hidden, node.enabled, node.role != "AXMenuItem" || inMenu,
+              editing(node, element: element) == target.editing,
               selection(node, element: element) == target.selection else { throw ComputerActionError.stale }
+        let keys = keys(element, editing: target.editing)
+        guard offered(node, element: element, editing: target.editing, keys: keys).contains(command.action),
+              command.action != "key" || keys.contains(command.text ?? "") else { throw ComputerActionError.stale }
+    }
+
+    func perform(_ command: ComputerCommand, pid: pid_t) throws {
+        defer { targets.removeAll() }
+        try checkTarget(command, pid: pid, allowingChat: false)
+        guard let id = command.target, let target = targets[id] else { throw ComputerActionError.stale }
+        let element = target.element
         try validate(pid: pid)
         try Task.checkCancellation()
+        expandedMenu = nil
         let result: AXError
         switch command.action {
+        case "menu":
+            // Opening a real menu loses it again when the user returns to chat to approve.
+            // Inspect its children directly and bind the chosen item to this menu.
+            expandedMenu = target
+            return
         case "press":
             result = AXUIElementPerformAction(element, kAXPressAction as CFString)
         case "focus":
             result = AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue)
         case "type":
-            guard let text = command.text else { throw ComputerActionError.invalid }
-            result = AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, text as CFString)
+            guard let text = command.text, let editing = target.editing else { throw ComputerActionError.invalid }
+            let attribute = editing.length == 0 ? kAXValueAttribute : kAXSelectedTextAttribute
+            result = AXUIElementSetAttributeValue(element, attribute as CFString, text as CFString)
+        case "key":
+            if command.text == "enter" {
+                result = AXUIElementPerformAction(element, kAXConfirmAction as CFString)
+            } else {
+                guard let editing = target.editing, let range = editing.range, let key = command.text,
+                      let value = attribute(element, kAXValueAttribute) as? String, value.hashValue == editing.digest,
+                      let next = Self.caret(in: value, from: range, key: key) else { throw ComputerActionError.stale }
+                var location = CFRange(location: next, length: 0)
+                guard let updated = AXValueCreate(.cfRange, &location) else { throw ComputerActionError.failed }
+                result = AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, updated)
+            }
         case "scroll_down", "scroll_up":
             guard let bar = child(element, kAXVerticalScrollBarAttribute),
                   let old = target.scrollPosition, old == attribute(bar, kAXValueAttribute) as? Double else {
@@ -232,6 +343,18 @@ actor ComputerAccessibility {
         default: throw ComputerActionError.invalid
         }
         guard result == .success else { throw ComputerActionError.failed }
+    }
+
+    nonisolated static func caret(in text: String, from range: NSRange, key: String) -> Int? {
+        let string = text as NSString
+        guard range.length == 0, range.location >= 0, range.location <= string.length else { return nil }
+        switch key {
+        case "home": return 0
+        case "end": return string.length
+        case "left" where range.location > 0: return string.rangeOfComposedCharacterSequence(at: range.location - 1).location
+        case "right" where range.location < string.length: return NSMaxRange(string.rangeOfComposedCharacterSequence(at: range.location))
+        default: return nil
+        }
     }
 
     private func windowID(for window: AXUIElement, pid: pid_t) -> CGWindowID? {

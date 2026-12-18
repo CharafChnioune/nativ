@@ -5216,17 +5216,6 @@
         }
       }
     },
-    "Approve once" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eenmaal toestaan"
-          }
-        }
-      }
-    },
     "Arabic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5294,6 +5283,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vraag"
+          }
+        }
+      }
+    },
+    "Ask before Mac and sensitive actions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraag bij Mac-bediening en gevoelige acties"
+          }
+        }
+      }
+    },
+    "Ask before Mac, work pane and sensitive actions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraag bij Mac-bediening, werkpaneel en gevoelige acties"
           }
         }
       }
@@ -6049,28 +6060,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haal sprekers terug"
-          }
-        }
-      }
-    },
-    "Bring the app to the front and hold the microphone button to speak." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Breng de app naar de voorgrond en houd de microfoonknop ingedrukt om te spreken."
-          }
-        }
-      }
-    },
-    "Bring the app you want to control to the front, then hold ⌥⌘R to speak." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Breng de gewenste app naar de voorgrond en houd ⌥⌘R ingedrukt om te spreken."
           }
         }
       }
@@ -6979,13 +6968,24 @@
         }
       }
     },
-    "Check the selected Mac and sharing permissions." : {
+    "Check the current window again." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controleer de gekozen Mac en de toestemming om te delen."
+            "value" : "Controleer het huidige venster opnieuw."
+          }
+        }
+      }
+    },
+    "Check the server, selected Mac and chat model." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer de server, de gekozen Mac en het chatmodel."
           }
         }
       }
@@ -7137,17 +7137,6 @@
         }
       }
     },
-    "Checking the result…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resultaat controleren…"
-          }
-        }
-      }
-    },
     "Checking…" : {
       "localizations" : {
         "nl" : {
@@ -7286,6 +7275,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies een .nativextension-pakket."
+          }
+        }
+      }
+    },
+    "Choose a chat model with tool support to control apps." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een chatmodel dat tools ondersteunt om apps te bedienen."
           }
         }
       }
@@ -8913,17 +8913,6 @@
         }
       }
     },
-    "Compute on" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verwerken op"
-          }
-        }
-      }
-    },
     "Computer Use" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8942,17 +8931,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voor computerbediening is de lokale server van Amsi Nativ nodig."
-          }
-        }
-      }
-    },
-    "Computer Use…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Computerbediening…"
           }
         }
       }
@@ -9389,6 +9367,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Control"
+          }
+        }
+      }
+    },
+    "Control Mac apps directly. Ask before commands and scripts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedien Mac-apps direct. Vraag bij commando’s en scripts."
+          }
+        }
+      }
+    },
+    "Control apps on this Mac from chat." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedien apps op deze Mac vanuit de chat."
           }
         }
       }
@@ -12374,13 +12374,13 @@
         }
       }
     },
-    "Each action needs your approval." : {
+    "Each spoken turn is sent to this chat after a pause." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je keurt elke actie afzonderlijk goed."
+            "value" : "Na een pauze wordt je gesproken bericht naar deze chat verzonden."
           }
         }
       }
@@ -15981,6 +15981,17 @@
         }
       }
     },
+    "Hold to speak (⌥⌘R). Release to send to this chat." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houd ingedrukt om te spreken (⌥⌘R). Laat los om naar deze chat te sturen."
+          }
+        }
+      }
+    },
     "Hold until the microphone is ready." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16980,6 +16991,17 @@
         }
       }
     },
+    "Inspect and control Mac apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac-apps bekijken en bedienen"
+          }
+        }
+      }
+    },
     "Inspect and operate on Git repositories." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16987,6 +17009,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inspecteer en bewerk Git-repository’s."
+          }
+        }
+      }
+    },
+    "Inspect menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu bekijken"
+          }
+        }
+      }
+    },
+    "Inspect the controls in %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekijk de bedieningselementen van %@."
+          }
+        }
+      }
+    },
+    "Inspect the visible browser tab in this chat." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekijk het zichtbare browsertabblad in deze chat."
           }
         }
       }
@@ -17719,28 +17774,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Behoud label"
-          }
-        }
-      }
-    },
-    "Keep speech recognition on this Mac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spraak op deze Mac herkennen"
-          }
-        }
-      }
-    },
-    "Keep the Amsi browser visible." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Houd de Amsi-browser zichtbaar."
           }
         }
       }
@@ -19999,6 +20032,17 @@
         }
       }
     },
+    "Microphone paused until the reply finishes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De microfoon is gepauzeerd tot het antwoord klaar is."
+          }
+        }
+      }
+    },
     "Microphone recording" : {
       "localizations" : {
         "nl" : {
@@ -21686,17 +21730,6 @@
         }
       }
     },
-    "No action taken. Say just what you want to do." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen actie uitgevoerd. Zeg alleen wat je wilt doen."
-          }
-        }
-      }
-    },
     "No active scheduled tasks" : {
       "localizations" : {
         "nl" : {
@@ -22552,17 +22585,6 @@
         }
       }
     },
-    "No single valid action was returned. Rephrase the command or try another model." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het model gaf geen eenduidige actie terug. Herformuleer je opdracht of kies een ander model."
-          }
-        }
-      }
-    },
     "No skills yet. Add reusable instructions the model can apply." : {
       "localizations" : {
         "nl" : {
@@ -23212,17 +23234,6 @@
         }
       }
     },
-    "On this Mac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deze Mac"
-          }
-        }
-      }
-    },
     "One name across meetings" : {
       "localizations" : {
         "nl" : {
@@ -23332,17 +23343,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alleen bewaarde bestanden kunnen worden hernoemd."
-          }
-        }
-      }
-    },
-    "Only the final command and window controls go to the paired Mac." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alleen de definitieve opdracht en de bedieningselementen van het venster gaan naar de gekoppelde Mac."
           }
         }
       }
@@ -23557,17 +23557,6 @@
         }
       }
     },
-    "Open Computer Use from a chat to control its browser." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Computerbediening vanuit een chat om de browser te bedienen."
-          }
-        }
-      }
-    },
     "Open Extensions" : {
       "localizations" : {
         "nl" : {
@@ -23704,17 +23693,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open hierboven een terminal, maak een document aan of open een website. Werk dat jij en je agent maken, verschijnt hier."
-          }
-        }
-      }
-    },
-    "Open a website in the Amsi browser first." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open eerst een website in de Amsi-browser."
           }
         }
       }
@@ -24627,6 +24605,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pauzeer stemfragment van %@"
+          }
+        }
+      }
+    },
+    "Pause conversation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesprek pauzeren"
           }
         }
       }
@@ -26778,17 +26767,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prompt lezen"
-          }
-        }
-      }
-    },
-    "Reading the window and planning…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Venster lezen en actie voorbereiden…"
           }
         }
       }
@@ -29116,17 +29094,6 @@
         }
       }
     },
-    "Review this action" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controleer deze actie"
-          }
-        }
-      }
-    },
     "Revoke" : {
       "localizations" : {
         "nl" : {
@@ -30026,17 +29993,6 @@
         }
       }
     },
-    "Scroll to review" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrol om te controleren"
-          }
-        }
-      }
-    },
     "Scroll up" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30917,6 +30873,17 @@
         }
       }
     },
+    "Send or clear your draft and attachments before using voice chat." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstuur of verwijder je concept en bijlagen voordat je gaat spreken."
+          }
+        }
+      }
+    },
     "Send or remove an annotation before adding another." : {
       "localizations" : {
         "nl" : {
@@ -31394,17 +31361,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deel"
-          }
-        }
-      }
-    },
-    "Share an image of the active window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afbeelding van het actieve venster delen"
           }
         }
       }
@@ -32556,6 +32512,17 @@
         }
       }
     },
+    "Speech recognition on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraakherkenning op"
+          }
+        }
+      }
+    },
     "Speech recognition timed out." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32853,17 +32820,6 @@
         }
       }
     },
-    "Start the Amsi server on this Mac." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start de Amsi-server op deze Mac."
-          }
-        }
-      }
-    },
     "Start the local server to check which models fit." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32875,34 +32831,12 @@
         }
       }
     },
-    "Start the local server to use speech commands." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start de lokale server om spraakopdrachten te gebruiken."
-          }
-        }
-      }
-    },
     "Start the local server to view memory and paired Macs." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start de lokale server om geheugen en gekoppelde Macs te bekijken."
-          }
-        }
-      }
-    },
-    "Start the server and choose an installed language model." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start de server en kies een geïnstalleerd taalmodel."
           }
         }
       }
@@ -33053,17 +32987,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop"
-          }
-        }
-      }
-    },
-    "Stop (Esc)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop (Esc)"
           }
         }
       }
@@ -35782,17 +35705,6 @@
         }
       }
     },
-    "The model request failed (HTTP %lld). Check the model and available memory." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De modelaanvraag is mislukt (HTTP %lld). Controleer het model en het beschikbare geheugen."
-          }
-        }
-      }
-    },
     "The model wants to modify a protected instruction or credential configuration file in your authorized folder. Confirm to allow this change." : {
       "localizations" : {
         "nl" : {
@@ -36155,17 +36067,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De pagineringscursor is ongeldig."
-          }
-        }
-      }
-    },
-    "The paired Mac receives microphone audio, the command and window controls." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De gekoppelde Mac ontvangt microfoonaudio, de opdracht en de bedieningselementen van het venster."
           }
         }
       }
@@ -41929,6 +41830,39 @@
         }
       }
     },
+    "Voice chat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraakchat"
+          }
+        }
+      }
+    },
+    "Voice chat on %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraakchat via %@"
+          }
+        }
+      }
+    },
+    "Voice chat settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen voor spraakchat"
+          }
+        }
+      }
+    },
     "Voice detection requires 20 ms of 16 kHz mono PCM." : {
       "localizations" : {
         "nl" : {
@@ -41945,6 +41879,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stemherkenning heeft minstens drie seconden duidelijke spraak nodig zonder dat een andere spreker praat."
+          }
+        }
+      }
+    },
+    "Voice message not sent. Review the draft." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spraakbericht niet verstuurd. Controleer het concept."
           }
         }
       }
@@ -42015,6 +41960,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht tot de huidige modelwissel klaar is voordat je de modelopslag wijzigt."
+          }
+        }
+      }
+    },
+    "Wait for the current response to finish." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wacht tot het huidige antwoord klaar is."
           }
         }
       }
@@ -42541,6 +42497,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Breedte"
+          }
+        }
+      }
+    },
+    "Window inspected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venster bekeken."
           }
         }
       }

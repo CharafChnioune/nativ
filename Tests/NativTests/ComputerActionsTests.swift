@@ -16,6 +16,66 @@ final class ComputerActionsTests: XCTestCase {
         XCTAssertFalse(ComputerSafety.appAllowed("iTerm", identifier: "com.googlecode.iterm2"))
     }
 
+    func testDutchApplicationNamesAndChatPreflightDoNotLaunchAnything() async throws {
+        for (alias, name) in [("Rekenmachine", "Calculator"), ("Notities", "Notes"), ("teksteditor", "TextEdit")] {
+            XCTAssertEqual(try ComputerActions.installedApp(name: alias).lastPathComponent, name + ".app")
+        }
+        let actions = ComputerActions()
+        try await actions.bindTarget()
+        let proposal = try actions.proposal(for: .init(action: "open_app", target: "Rekenmachine"))
+        XCTAssertTrue(proposal.contains("Calculator.app"))
+        XCTAssertThrowsError(try actions.proposal(for: .init(action: "open_app", target: "Terminal")))
+        do {
+            _ = try await actions.execute(.init(action: "open_app", target: "Rekenmachine"))
+            XCTFail("An invalid replacement must revoke the earlier proposal")
+        } catch ComputerActionError.stale {}
+    }
+
+    func testOnlyChatAndTheBoundProcessMayHaveFocus() {
+        XCTAssertTrue(ComputerSafety.allowedForeground(101, host: 101, target: 202))
+        XCTAssertTrue(ComputerSafety.allowedForeground(202, host: 101, target: 202))
+        XCTAssertFalse(ComputerSafety.allowedForeground(303, host: 101, target: 202))
+        XCTAssertFalse(ComputerSafety.allowedForeground(nil, host: 101, target: 202))
+    }
+
+    func testOpenAppCanSwitchFromOnlyTheVerifiedPreviousApp() {
+        XCTAssertTrue(ComputerSafety.allowedForeground(202, host: 101, target: 303, departing: 202))
+        XCTAssertTrue(ComputerSafety.allowedForeground(303, host: 101, target: 303, departing: 202))
+        XCTAssertFalse(ComputerSafety.allowedForeground(404, host: 101, target: 303, departing: 202))
+        XCTAssertFalse(ComputerSafety.allowedForeground(nil, host: 101, target: 303, departing: 202))
+        XCTAssertFalse(ComputerSafety.allowedForeground(202, host: 101, target: 303))
+    }
+
+    func testMenuCommandsAndKeysAreExplicitlyScoped() throws {
+        let scene = ComputerScene(title: "Teksteditor", controls: [
+            .init(id: "m", label: "Archief", actions: ["menu"]),
+            .init(id: "p", label: "Nieuw", actions: ["press"]),
+            .init(id: "a", label: "Zoeken", actions: ["key"], keys: ["left", "enter"])
+        ])
+        XCTAssertTrue(try scene.review(.init(action: "menu", target: "m")).contains("Archief"))
+        XCTAssertTrue(try scene.review(.init(action: "click", target: "p")).contains("Nieuw"))
+        XCTAssertTrue(try scene.review(.init(action: "key", target: "a", text: "enter")).contains("enter"))
+        XCTAssertThrowsError(try scene.review(.init(action: "key", target: "a", text: "cmd+v")))
+        XCTAssertThrowsError(try scene.review(.init(action: "key", target: "p", text: "enter")))
+        XCTAssertThrowsError(try scene.review(.init(action: "press", target: "m")))
+        XCTAssertFalse(ComputerSafety.allowedMenu("Plak"))
+        XCTAssertFalse(ComputerSafety.allowedMenu("Open Recent"))
+        XCTAssertFalse(ComputerSafety.allowedMenu("Services"))
+        XCTAssertTrue(ComputerSafety.allowedMenu("Nieuw"))
+    }
+
+    func testNativeCaretSkipsComposedCharactersAndDoesNotReplaceSelections() {
+        let text = "a👩🏽‍💻b"
+        let end = text.utf16.count
+        let first = NSRange(location: 1, length: 0)
+        XCTAssertEqual(ComputerAccessibility.caret(in: text, from: first, key: "right"), end - 1)
+        XCTAssertEqual(ComputerAccessibility.caret(in: text, from: .init(location: end - 1, length: 0), key: "left"), 1)
+        XCTAssertEqual(ComputerAccessibility.caret(in: text, from: first, key: "home"), 0)
+        XCTAssertEqual(ComputerAccessibility.caret(in: text, from: first, key: "end"), end)
+        XCTAssertNil(ComputerAccessibility.caret(in: text, from: first, key: "cmd+s"))
+        XCTAssertNil(ComputerAccessibility.caret(in: text, from: .init(location: 0, length: 1), key: "right"))
+    }
+
     func testProposalIsExactAndLimitedToOfferedActions() throws {
         let scene = ComputerScene(title: "TextEdit", controls: [
             ComputerControl(id: "a1", label: "Editor", actions: ["type", "focus"]),
@@ -42,7 +102,7 @@ final class ComputerActionsTests: XCTestCase {
         let command = ComputerCommand(action: "open_app", target: "TextEdit")
         do {
             _ = try await actions.observe()
-            XCTFail("No observation before the recording target is bound")
+            XCTFail("No observation before the chat target is bound")
         } catch ComputerActionError.stale {}
         XCTAssertThrowsError(try actions.proposal(for: command))
         do {
@@ -62,6 +122,8 @@ final class ComputerActionsTests: XCTestCase {
         XCTAssertFalse(bound.matches(.init(url: initial, window: 4, foreground: 123, document: "reload"), navigation: nil))
         XCTAssertFalse(bound.matches(.init(url: next, window: 5, foreground: 123, document: "new"), navigation: next))
         XCTAssertFalse(bound.matches(.init(url: next, window: 4, foreground: 456, document: "new"), navigation: next))
+        XCTAssertTrue(bound.matches(bound, navigation: URL(string: "https://example.org")))
+        XCTAssertFalse(bound.matches(loaded, navigation: URL(string: "https://example.org/help?redirect=1")))
     }
 
     func testNewDocumentAtSameURLInvalidatesWebKitIdentity() async throws {
@@ -172,5 +234,42 @@ final class ComputerActionsTests: XCTestCase {
             _ = try await ComputerBrowserPage.inspect(view: view, host: "example.org", revision: "r2")
             XCTFail("A verification-code field must be handled manually")
         } catch ComputerActionError.blocked {}
+    }
+
+    func testBrowserReissuesIDsAndRejectsAnOldReference() async throws {
+        let view = try await fixture("<button>Welcome</button>")
+        let old = try await ComputerBrowserPage.inspect(view: view, host: "example.org", revision: "old")
+        let new = try await ComputerBrowserPage.inspect(view: view, host: "example.org", revision: "new")
+        let target = try XCTUnwrap(old.controls.first?.id)
+        XCTAssertNotEqual(target, new.controls.first?.id)
+        XCTAssertThrowsError(try new.review(.init(action: "click", target: target)))
+        do {
+            try await ComputerBrowserPage.apply(.init(action: "press", target: target), view: view, revision: "new")
+            XCTFail("Control IDs must never silently resolve to a later observation")
+        } catch ComputerActionError.stale {}
+    }
+
+    func testBrowserKeyAndInsertionPreserveAnExistingDraft() async throws {
+        let view = try await fixture("<input value='A👩🏽‍💻B' placeholder='Note'>")
+        _ = try await view.evaluateJavaScript("const field = document.querySelector('input'); field.focus(); field.setSelectionRange(1,1); true")
+        var scene = try await ComputerBrowserPage.inspect(view: view, host: "example.org", revision: "position")
+        let field = try XCTUnwrap(scene.controls.first)
+        XCTAssertTrue(field.keys.contains("right"))
+        try await ComputerBrowserPage.apply(.init(action: "key", target: field.id, text: "right"), view: view, revision: "position")
+        scene = try await ComputerBrowserPage.inspect(view: view, host: "example.org", revision: "insert")
+        let target = try XCTUnwrap(scene.controls.first?.id)
+        try await ComputerBrowserPage.apply(.init(action: "type", target: target, text: "-"), view: view, revision: "insert")
+        let result = try await view.evaluateJavaScript("document.querySelector('input').value")
+        XCTAssertEqual(result as? String, "A👩🏽‍💻-B")
+    }
+
+    func testBrowserScrollTargetsOneNestedArea() async throws {
+        let view = try await fixture("<section aria-label='News' style='height:140px;overflow:auto'><div style='height:990px'>News</div></section>")
+        let scene = try await ComputerBrowserPage.inspect(view: view, host: "example.org", revision: "scroll")
+        let target = try XCTUnwrap(scene.controls.first { $0.label.contains("News") })
+        XCTAssertEqual(target.actions, ["scroll_down"])
+        try await ComputerBrowserPage.apply(.init(action: "scroll_down", target: target.id), view: view, revision: "scroll")
+        let didScroll = try await view.evaluateJavaScript("document.querySelector('section').scrollTop > 0 && window.scrollY === 0")
+        XCTAssertEqual(didScroll as? Bool, true)
     }
 }

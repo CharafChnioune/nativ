@@ -102,7 +102,8 @@ struct RoutineEditor: View {
         let disabledNames = Set(model.settings.disabledToolNames)
         options += ChatToolRegistry.descriptors(canEditImage: false)
             .filter {
-                $0.definition.function.name != ChatSwitchModelToolRegistry.toolName
+                $0.definition.function.name != ComputerChatTool.name
+                    && $0.definition.function.name != ChatSwitchModelToolRegistry.toolName
                     && $0.configuration != .fileWrite
                     && !disabledNames.contains($0.definition.function.name)
                     && ($0.configuration != .webSearch || ChatWebSearchToolRegistry.isConfigured())

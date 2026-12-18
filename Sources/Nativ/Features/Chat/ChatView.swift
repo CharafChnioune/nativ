@@ -57,10 +57,12 @@ struct ChatView: View {
             if visible { chat.setWorkPaneVisible(false) }
         }
         .onAppear {
+            chat.computerChatVisible = true
             chat.mcpHost = mcpHost
             mcpHost.reload(servers: model.settings.mcpServers)
             chat.refreshPendingImageModelSelections()
         }
+        .onDisappear { chat.computerChatVisible = false }
         .onChange(of: model.settings.mcpServers) { _, servers in
             mcpHost.reload(servers: servers)
         }
@@ -2026,6 +2028,9 @@ private struct ChatAgentStepCell: View {
     }
 
     private var consentDescription: Text {
+        if message.toolName == ComputerChatTool.name {
+            return Text(verbatim: message.content)
+        }
         if message.toolName == ChatWorkToolRegistry.toolName {
             if let data = message.content.data(using: .utf8),
                let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
