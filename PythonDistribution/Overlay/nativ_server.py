@@ -1607,12 +1607,12 @@ def install_nano_discovery() -> None:
     original = model_discovery.is_model_directory
 
     def is_model_directory(directory):
-        if not (directory / "params.json").is_file():
-            return original(directory)
         if (directory / "config.json").is_file():
             config = model_discovery.read_json_object(directory / "config.json")
             if config.get("model_type") != "mistral5":
                 return original(directory)
+        elif not (directory / "params.json").is_file():
+            return original(directory)
         try:
             # Share admission's metadata-only check, including all indexed shards.
             checkpoint_estimate(directory, "text_generation", context_tokens=1)

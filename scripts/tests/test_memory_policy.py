@@ -15,7 +15,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "PythonDistribution/Overlay"))
 from nativ_generation import host_admission as host
+from nativ_generation import model_memory
 from nativ_generation.contracts import GenerationError
+from nativ_generation.memory import NANO_MLX_REPO, NANO_REPO
 from nativ_generation.memory import GIB, IDLE_TIMEOUT_SECONDS, MemoryBudget, MemoryGuard, checkpoint_estimate, media_estimate, memory_budget, model_estimate
 from nativ_generation.model_memory import ModelMemory, PendingRows, check_loading_memory, guarded
 from nativ_generation.workload_memory import audio_workspace, embedding_workspace
@@ -269,6 +271,53 @@ class ModelLifecycleTests(unittest.TestCase):
         self.policy.models[group] = dict(lease=lease, identity=("model",), touched=touched,
                                          estimate={"kv_bytes": 64, "weights_bytes": GIB})
         self.addCleanup(lease.close)
+
+    def test_nano_load_and_admission_use_one_offline_snapshot(self):
+        try:
+            import fastapi
+        except ImportError:
+            self.skipTest("Requires packaged FastAPI")
+        app = Mock()
+        app.is_image_generation_model.return_value = False
+        app.runtime.config.draft_model = None
+        app.runtime.config.apc_enabled = False
+        cache = {}
+        app._model_cache_registry.return_value.for_kind.return_value = cache
+        def load(path, **kwargs):
+            cache["cache_key"] = (path, None)
+            return path
+        loader = Mock(side_effect=load)
+        hub = Mock()
+        estimate = dict(estimated_bytes=GIB, weights_bytes=GIB-64, kv_bytes=64)
+        self.addCleanup(self.policy.release_group, "text_generation")
+        with patch.dict(sys.modules, huggingface_hub=hub), patch.dict(os.environ, MLX_VLM_DRAFT_MODEL=""), \
+                patch.object(model_memory, "checkpoint_estimate", return_value=estimate) as measure, \
+                patch.object(model_memory, "mlx_usage", return_value={"active_mlx_bytes":0}), \
+                patch.object(host, "_MANAGER", self.host), patch.object(host, "mlx_usage", return_value={}):
+            for repo, revision in ((NANO_REPO, None), (NANO_MLX_REPO, "a"*40)):
+                snapshot = Path(self.temp.name) / "snapshots" / (revision or "b"*40)
+                snapshot.mkdir(parents=True)
+                hub.snapshot_download.reset_mock()
+                hub.snapshot_download.return_value = str(snapshot)
+                measure.reset_mock()
+                kwargs = {"revision":revision}
+                self.assertEqual(self.policy.cached(app,loader,repo,(),kwargs), str(snapshot))
+                hub.snapshot_download.assert_called_once()
+                self.assertTrue(hub.snapshot_download.call_args.kwargs["local_files_only"])
+                self.assertEqual(hub.snapshot_download.call_args.kwargs["revision"], revision)
+                app.is_image_generation_model.assert_called_with(str(snapshot))
+                loader.assert_called_with(str(snapshot), **kwargs)
+                self.assertEqual(host.memory_status()["loaded_models"][0]["model"], snapshot.name)
+                # The absolute path reuses the same warm cache with no Hub lookup or new estimate.
+                self.assertEqual(self.policy.cached(app,loader,str(snapshot),(),kwargs), str(snapshot))
+                hub.snapshot_download.assert_called_once()
+                measure.assert_called_once_with(str(snapshot),"text_generation",revision=revision,context_tokens=1)
+            hub.snapshot_download.reset_mock()
+            hub.snapshot_download.side_effect = OSError("offline")
+            with self.assertRaises(fastapi.HTTPException):
+                self.policy.cached(app,loader,NANO_REPO,(),{})
+            self.assertEqual(self.policy.cached(app,loader,"org/other",(),{}), "org/other")
+            hub.snapshot_download.assert_called_once()
 
     def test_ttl_is_per_group_and_starts_after_actual_completion(self):
         self.add("text_generation")

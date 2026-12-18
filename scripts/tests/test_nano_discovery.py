@@ -61,6 +61,13 @@ def smoke(root):
     assert not nativ_server.host_admission.memory_status()["loaded_models"]
     (folder / "tekken.json").unlink()
     assert not listed(), "incomplete tokenizer advertised"
+    # A converted model has config.json, yet the Tekken processor also requires params.json.
+    (folder / "tekken.json").write_text("{}")
+    (folder / "params.json").unlink()
+    (folder / "config.json").write_text('{"model_type":"mistral5"}')
+    assert not listed(), "incomplete converted checkpoint advertised"
+    (folder / "config.json").write_text('{"model_type":"ministral3"}')
+    assert listed(), "standard config.json discovery regressed"
 
 
 class NanoDiscoveryTests(unittest.TestCase):

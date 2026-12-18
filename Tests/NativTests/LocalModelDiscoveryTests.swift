@@ -54,8 +54,13 @@ final class LocalModelDiscoveryTests: XCTestCase {
             XCTAssertEqual(try String(contentsOf: ref, encoding: .utf8), "previous")
             XCTAssertTrue(LocalModelDiscovery.incompleteDownloadsSynchronously(path: temporaryCache.path)
                 .contains { $0.repoID == release.rawValue })
+            let before = try await LocalModelDiscovery.scan(searchPaths: searchPaths)
+            XCTAssertFalse(before.contains { $0.repoID == release.rawValue })
             try write(shard, to: first)
             try release.publishDownloadedRevision(revision, cachePath: temporaryCache.path)
+            await LocalModelDiscovery.invalidateAfterDownload(cachePath: temporaryCache.path)
+            let after = try await LocalModelDiscovery.scan(searchPaths: searchPaths)
+            XCTAssertTrue(after.contains { $0.repoID == release.rawValue && $0.isEligibleForLanguageModelPicker })
             XCTAssertEqual(try String(contentsOf: ref, encoding: .utf8), revision)
         }
         try makeTextModelSnapshot(repoID: "unsupported/NemoChonk-Nano-MLX", modelType: "mistral5",
@@ -73,6 +78,30 @@ final class LocalModelDiscoveryTests: XCTestCase {
             let metadata = await LocalModelDiscovery.configurationMetadata(repoID: model.repoID, path: temporaryCache.path)
             XCTAssertEqual(metadata?.contextSize, model.contextSize)
         }
+    }
+
+    func testScanStartedBeforeDownloadCannotReplaceNewerModels() async throws {
+        let cache = LocalModelDiscovery.ScanCache()
+        let paths = searchPaths
+        let started = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        let oldScan = Task {
+            try await cache.scan(paths) {
+                started.continuation.finish()
+                for await _ in release.stream { break }
+                return []
+            }
+        }
+        for await _ in started.stream { break }
+        await cache.invalidate(primary: paths.primary)
+        let installed = [LocalModel.peer(repoID: "test/new", capabilities: [.text])]
+        let fresh = try await cache.scan(paths) { installed }
+        release.continuation.finish()
+        let previous = try await oldScan.value
+        let cached = try await cache.scan(paths) { [] }
+        XCTAssertEqual(fresh, installed)
+        XCTAssertEqual(previous, installed)
+        XCTAssertEqual(cached, installed)
     }
 
     @MainActor

@@ -10,8 +10,8 @@ import threading
 import time
 
 from .contracts import GenerationError
-from .memory import (ADMISSION_WAIT_SECONDS, MAX_WAITING_REQUESTS, GIB, MIB, TEXT_ROW_OVERHEAD_BYTES,
-                     MemoryGuard, checkpoint_estimate)
+from .memory import (ADMISSION_WAIT_SECONDS, MAX_WAITING_REQUESTS, GIB, MIB, NANO_INDEXES,
+                     TEXT_ROW_OVERHEAD_BYTES, MemoryGuard, checkpoint_estimate, local_checkpoint)
 
 
 _scope = contextvars.ContextVar("nativ_model_memory_scope", default=None)
@@ -247,6 +247,9 @@ class ModelMemory:
         waiting = False
         deadline = time.monotonic() + ADMISSION_WAIT_SECONDS
         try:
+            # Keep Nano's admission, cache identity and MLX loader on the same offline snapshot.
+            if isinstance(model, str) and model.lower() in NANO_INDEXES:
+                model = str(local_checkpoint(model, kwargs.get("revision")))
             group = self.cache_group(app, model, kwargs.get("model_kind", "auto"))
             while True:
                 try:
