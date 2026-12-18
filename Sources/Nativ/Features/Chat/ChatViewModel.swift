@@ -4330,6 +4330,18 @@ final class ChatViewModel: ObservableObject {
         return final
     }
 
+    static func chatFailureDescription(_ error: Error) -> String {
+        if let urlError = error as? URLError, urlError.code == .timedOut {
+            return String(localized: "The response timed out. For large prompts, increase Chat Response Timeout in Settings → Advanced, then try again.")
+        }
+        if case let NativChatError.httpStatus(409, body) = error,
+           let payload = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any],
+           let detail = payload["detail"] as? [String: Any], detail["code"] as? String == "insufficient_memory" {
+            return String(localized: "There isn’t enough free memory for this model. Choose a smaller chat model or free up memory on the Mac running it, then try again.")
+        }
+        return error.localizedDescription
+    }
+
     private func failAssistantMessage(_ id: UUID, in sessionID: UUID, error: Error) {
         liveDecodeRateRefreshDates.removeValue(forKey: id)
         guard
@@ -4338,11 +4350,7 @@ final class ChatViewModel: ObservableObject {
                 mutate: { message in
                     message.role = .error
                     message.streamingToolCalls = []
-                    if let urlError = error as? URLError, urlError.code == .timedOut {
-                        message.content = String(localized: "The response timed out. For large prompts, increase Chat Response Timeout in Settings → Advanced, then try again.")
-                    } else {
-                        message.content = error.localizedDescription
-                    }
+                    message.content = Self.chatFailureDescription(error)
                     message.isStreaming = false
                     message.isCompacting = false
                     if !message.reasoningContent.isEmpty,

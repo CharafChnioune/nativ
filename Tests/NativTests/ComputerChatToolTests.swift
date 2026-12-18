@@ -31,6 +31,13 @@ final class ComputerChatToolTests: XCTestCase {
         XCTAssertFalse(disabled.contains("computer_use"))
     }
 
+    func testMemoryRefusalOffersChatRecoveryWithoutChangingOtherErrors() {
+        let memory = NativChatError.httpStatus(409, #"{"detail":{"code":"insufficient_memory","message":"bytes"}}"#)
+        let other = NativChatError.httpStatus(409, #"{"detail":{"code":"peer_unavailable"}}"#)
+        XCTAssertFalse(ChatViewModel.chatFailureDescription(memory).contains("insufficient_memory"))
+        XCTAssertEqual(ChatViewModel.chatFailureDescription(other), other.localizedDescription)
+    }
+
     func testCancelAndNegationRequireReview() {
         for text in ["Klik niet op Opslaan", "Annuleer.", "Laat maar!", "Don't save", "No, stop.", "Do not close", "Don’t send"] {
             XCTAssertTrue(ComputerChatTool.needsReview(text))
