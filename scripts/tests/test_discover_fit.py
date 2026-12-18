@@ -136,8 +136,9 @@ class FitTests(unittest.TestCase):
         item = dict(record(metadata.NANO_REPO), pipeline=None, tags=["vLLM"], files=files)
         params = dict(n_layers=72, n_heads=16, n_kv_heads=1, head_dim=256, dim=3072,
                       gdp={"n_qk_heads":24}, vision_encoder={"image_size":1540},
-                      hybrid_layer_pattern="ME"*36,
-                      moe={"experts_fake_quant":"mxfp4","num_experts":512,"expert_hidden_dim":4096},
+                      hybrid_layer_pattern="ME"*28 + "M-"*8,
+                      moe={"experts_fake_quant":"mxfp4","num_experts":512,"expert_hidden_dim":4096,
+                           "num_experts_per_tok":10,"expert_latent_dim":768},
                       converted={"PackMxfp4RoutedExperts":True})
         self.source.inventory.side_effect = None
         self.source.inventory.return_value = item
@@ -149,7 +150,7 @@ class FitTests(unittest.TestCase):
         self.preview.capabilities = lambda: {"language": {"generation_model_types": ["mistral5"]}}
         local = result()
         self.assertEqual(local["state"], "fits")
-        self.assertEqual(local["required_bytes"], 79_952_162_706)
+        self.assertEqual(local["required_bytes"], 72_268_197_778)
         self.assertEqual(local["download_bytes"], sum(info["size"] for info in files.values()))
         self.source.document.assert_called_with(item, "params.json")
         self.source.verify_index.assert_called_once_with(item, metadata.NANO_INDEX)

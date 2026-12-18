@@ -535,6 +535,13 @@ Use the local 4-bit filter. The `mistral_large5` and `nemochonk` conversions use
 different loaders. Neither Nano layout has a multi-Mac partition plan. Check the
 live memory estimate before loading, even if the files fit on disk.
 
+Admission counts all 95B parameters at their stored precision. For these two shard
+inventories the 28 routed layers use 47,915,728,896 bytes of packed weights and
+scales. The kernels gather from those buffers directly. The workspace estimate
+reserves the full 4 GiB allocator cache plus 25% of the remaining weights for staging.
+The KV cache, per-request allowance and macOS reserve are separate. A changed
+inventory falls back to the full generic estimate until requalified.
+
 After downloading a model, run this test with the matching repository ID and the
 app's interpreter. It runs offline, uses normal memory admission, checks the model
 list, tests regular and streamed text and a blue test image, then unloads the model.
