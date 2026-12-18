@@ -617,63 +617,60 @@ struct IncompleteModelDownload: Identifiable, Hashable, Sendable {
 }
 
 enum LocalModelDiscovery {
-    private actor ScanCache {
-        struct Key: Hashable, Sendable {
-            let path: String
-            let additionalPaths: [String]
-        }
-
+    actor ScanCache {
         private struct Entry: Sendable {
             let models: [LocalModel]
             let expiresAt: Date
         }
 
-        private var entries: [Key: Entry] = [:]
-        private var inFlight: [Key: Task<[LocalModel], Error>] = [:]
+        private var entries: [LocalModelSearchPaths: Entry] = [:]
+        private var inFlight: [LocalModelSearchPaths: Task<[LocalModel], Error>] = [:]
+        private var revisions: [String: UUID] = [:]
 
-        func scan(key: Key) async throws -> [LocalModel] {
-            let now = Date()
-            entries = entries.filter { $0.value.expiresAt > now }
-            if let entry = entries[key] {
-                return entry.models
-            }
+        func invalidate(primary: String) {
+            revisions[primary] = UUID()
+            entries = entries.filter { $0.key.primary != primary }
+            inFlight = inFlight.filter { $0.key.primary != primary }
+        }
 
-            if let task = inFlight[key] {
-                return try await task.value
-            }
+        func scan(
+            _ paths: LocalModelSearchPaths,
+            load: @escaping @Sendable () async throws -> [LocalModel]
+        ) async throws -> [LocalModel] {
+            while true {
+                try Task.checkCancellation()
+                let now = Date()
+                entries = entries.filter { $0.value.expiresAt > now }
+                if let entry = entries[paths] { return entry.models }
 
-            let task = Task.detached(priority: .userInitiated) {
-                try LocalModelDiscovery.performScan(
-                    path: key.path,
-                    additionalPaths: key.additionalPaths
-                )
-            }
-            inFlight[key] = task
-
-            do {
-                let models = try await task.value
-                entries[key] = Entry(
-                    models: models,
-                    expiresAt: Date().addingTimeInterval(2)
-                )
-                inFlight.removeValue(forKey: key)
-                return models
-            } catch {
-                inFlight.removeValue(forKey: key)
-                throw error
+                let revision = revisions[paths.primary]
+                let existing = inFlight[paths]
+                let task = existing ?? Task.detached(priority: .userInitiated, operation: load)
+                inFlight[paths] = task
+                let result = await task.result
+                // Both the starter and any waiters must discard a scan from before a download.
+                guard revision == revisions[paths.primary] else { continue }
+                if existing == nil {
+                    inFlight[paths] = nil
+                    if case .success(let models) = result {
+                        entries[paths] = Entry(models: models, expiresAt: Date().addingTimeInterval(2))
+                    }
+                }
+                return try result.get()
             }
         }
     }
 
     private static let scanCache = ScanCache()
 
+    static func invalidateAfterDownload(cachePath: String) async {
+        await scanCache.invalidate(primary: expandedPath(cachePath))
+    }
+
     static func scan(searchPaths: LocalModelSearchPaths) async throws -> [LocalModel] {
-        return try await scanCache.scan(
-            key: ScanCache.Key(
-                path: searchPaths.primary,
-                additionalPaths: searchPaths.additional
-            )
-        )
+        try await scanCache.scan(searchPaths) {
+            try performScan(path: searchPaths.primary, additionalPaths: searchPaths.additional)
+        }
     }
 
     static func incompleteDownloads(path: String) async -> [IncompleteModelDownload] {

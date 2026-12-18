@@ -1638,6 +1638,7 @@ final class HuggingFaceDownloadManager: ObservableObject {
                 try await HuggingFaceSnapshotDownloader.download(
                     operation: operation, repoID: repoID, revision: revision, cachePath: cachePath
                 )
+                await LocalModelDiscovery.invalidateAfterDownload(cachePath: cachePath)
                 guard !Task.isCancelled else { return }
                 self?.finishDownload(repoID: repoID, error: nil)
             } catch is CancellationError {
