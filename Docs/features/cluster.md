@@ -21,7 +21,9 @@ Open **Models → Discover**. The catalog requires evidence of an MLX release an
 
 These are estimates for the current page. The fit checks use Hub metadata, including bounded reads of Safetensors headers for distributed placement. They do not load model weights or grant download permission. The filtered lists hide unverified variants. Refresh to check again after a device reconnects or a job finishes. The server repeats admission checks at execution time.
 
-For managed local installs, the app can be launched once with `--amsi-pair <stable-device-id> <tailnet-ip>` on each Mac. It matches both fields to a unique online Mac belonging to the same Tailscale user, uses the app's Keychain for that pair and reports `AMSI_PAIR connected` only after a catalog exchange. This opts the named Macs into persistent model and prompt sharing. The Developer panel can revoke the pairing.
+For managed local installs, launch the app once with `--amsi-pair <stable-device-id> <tailnet-ip>` on each Mac. It matches both fields to a unique online Mac belonging to the same Tailscale user and reports `AMSI_PAIR connected` only after a catalog exchange. This opts the named Macs into persistent model and prompt sharing. Use **Revoke** in Developer to remove a Mac.
+
+The app remembers approved Tailscale device IDs and names. Each embedded server creates a separate X25519 key in memory for each approved Mac. The two servers exchange public keys over Tailscale and bind their session to both device IDs. Refreshing the model list preserves the session. Restarting a server, disabling sharing or revoking a device discards the corresponding local keys. A restart reconnects previously approved Macs automatically. Older Keychain entries for MLX pairing are left untouched and unused. No password or manual pairing command is needed after a local update.
 
 ## Placement, files and memory
 

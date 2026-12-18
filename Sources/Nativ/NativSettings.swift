@@ -41,38 +41,6 @@ struct ServerAPIKeychain: ServerAPICredentialStoring, Hashable {
         try Self.cache.load(self, read: read)
     }
 
-    /// Only a user-requested retry should allow a failed read to prompt again.
-    func retryUnavailableItem() {
-        Self.cache.clearFailure(for: self, includingMissing: true)
-    }
-
-    /// Re-running a pairing command, even in a second process, must keep the original private key.
-    func loadOrCreate(_ generate: () -> String) throws {
-        let value = try Self.existingOrInserted(read: read, generate: generate) { candidate in
-            var status = errSecMissingEntitlement
-            for dataProtection in Self.keychains {
-                let item = baseQuery(dataProtection: dataProtection).merging([
-                    kSecValueData as String: Data(candidate.utf8),
-                    kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-                ]) { $1 }
-                status = SecItemAdd(item as CFDictionary, nil)
-                if status != errSecMissingEntitlement { break }
-            }
-            return status
-        }
-        Self.cache.store(value, for: self)
-    }
-
-    static func existingOrInserted(read: () throws -> String?, generate: () -> String,
-                                   insert: (String) -> OSStatus) throws -> String {
-        if let existing = try read() { return existing }
-        let generated = generate()
-        let status = insert(generated)
-        if status == errSecSuccess { return generated }
-        if status == errSecDuplicateItem, let existing = try read() { return existing }
-        throw ServerAPICredentialPersistenceError.keychain(status)
-    }
-
     func save(_ token: String?) throws {
         let token = ServerAPIAuthentication.normalizedToken(token)
         if let token {
@@ -94,10 +62,8 @@ struct ServerAPIKeychain: ServerAPICredentialStoring, Hashable {
         Self.cache.store(token, for: self)
     }
 
-    /// Builds that are not signed with a team (local ad-hoc builds) lack the entitlement the data
-    /// protection keychain needs (errSecMissingEntitlement), so the app keeps their keys in the login
-    /// keychain, where macOS asks once per new build before the key may be read. Other processes, such
-    /// as the test runner, never use the login keychain: they must not overwrite or prompt for the user's keys.
+    /// Locally signed builds without a team use the login keychain for optional API credentials.
+    /// The test runner must never prompt for or overwrite the user's login items.
     private static let mayUseLoginKeychain = Bundle.main.bundleIdentifier == NativBuildIdentity.namespace
     private static var keychains: [Bool] { mayUseLoginKeychain ? [true, false] : [true] }
 
@@ -1164,13 +1130,20 @@ struct NativSettings: Codable, Equatable {
 
     func save(
         to url: URL = storageURL,
+        replacing previous: Self? = nil,
         credentialStore: ServerAPICredentialStoring = ServerAPIKeychain(),
         huggingFaceStore: HuggingFaceCredentialStoring = HuggingFaceCredentialKeychain()
     ) {
         let settings = normalized()
         try? settings.writePropertyList(to: url)
-        try? credentialStore.save(settings.serverAPIKey)
-        try? huggingFaceStore.save(settings.huggingFaceToken)
+        // An unavailable credential can appear as nil. Changing models or other preferences
+        // must never turn that into a Keychain deletion, or rewrite an unchanged credential.
+        if previous == nil || settings.serverAPIKey != ServerAPIAuthentication.normalizedToken(previous?.serverAPIKey) {
+            try? credentialStore.save(settings.serverAPIKey)
+        }
+        if previous == nil || settings.huggingFaceToken != HuggingFaceAuthentication.normalizedToken(previous?.huggingFaceToken) {
+            try? huggingFaceStore.save(settings.huggingFaceToken)
+        }
     }
 
     private func writePropertyList(to url: URL) throws {

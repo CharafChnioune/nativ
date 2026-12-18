@@ -75,55 +75,32 @@ final class AmsiPairLaunchTests: XCTestCase {
         XCTAssertEqual(try AmsiPairLaunch.parse(update + args), renewal)
     }
 
-    func testPairingRenewalKeepsTheOriginalKeychainItemSeparate() {
-        let old = AmsiPairingKeychain.entry(for: peer, generation: nil)
-        let generation = UUID()
-        let fresh = AmsiPairingKeychain.entry(for: peer, generation: generation)
-        XCTAssertEqual(old.account, peer)
-        XCTAssertEqual(old.service, fresh.service)
-        XCTAssertNotEqual(old.account, fresh.account)
-        XCTAssertEqual(fresh, AmsiPairingKeychain.entry(for: peer, generation: generation))
-        XCTAssertNotEqual(fresh, AmsiPairingKeychain.entry(for: "different", generation: generation))
+    func testPairConfigurationSendsOnlyStableDeviceIDsForAuthentication() throws {
+        let config = AmsiNetwork.Configuration(
+            enabled: true, sequence: 4, target: peer, paired: [peer: "Air", "n2": "Mini"]
+        )
+        let data = try JSONEncoder().encode(config)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(Set(object.keys), ["enabled", "sequence", "target", "paired", "grants", "models"])
+        XCTAssertEqual(object["paired"] as? [String], ["n2", peer])
+        XCTAssertEqual(object["target"] as? String, peer)
+        XCTAssertEqual(object["sequence"] as? Int, 4)
     }
 
-    @MainActor
-    func testConsentDoesNotBlockTheMainThreadOrReturnCancelledResults() async {
-        let started = AsyncStream<Void>.makeStream()
-        let release = DispatchSemaphore(value: 0)
-        let operation = Task {
-            try await AmsiPairingKeychain.perform {
-                XCTAssertFalse(Thread.isMainThread)
-                started.continuation.yield()
-                XCTAssertEqual(release.wait(timeout: .now() + 5), .success)
-                return "unused"
-            }
-        }
-        for await _ in started.stream { break }
-        operation.cancel()
-        release.signal()
-        do {
-            _ = try await operation.value
-            XCTFail("Cancelled pairing must not publish the result")
-        } catch {
-            XCTAssertTrue(error is CancellationError)
-        }
-    }
-
-    func testDuplicatePairingReusesTheKeychainWinner() throws {
-        var reads = 0
-        let actual = try ServerAPIKeychain.existingOrInserted(read: {
-            reads += 1
-            return reads == 1 ? nil : "existing"
-        }, generate: { "candidate" }, insert: { _ in errSecDuplicateItem })
-        XCTAssertEqual(actual, "existing")
-        XCTAssertEqual(try ServerAPIKeychain.existingOrInserted(read: { "existing" }, generate: {
-            XCTFail("An existing pairing must not generate a key")
-            return ""
-        }, insert: { _ in XCTFail("An existing pairing must not write a key"); return errSecParam }), "existing")
-        XCTAssertEqual(try ServerAPIKeychain.existingOrInserted(read: { nil }, generate: { "new" },
-                                                                insert: { _ in errSecSuccess }), "new")
-        XCTAssertThrowsError(try ServerAPIKeychain.existingOrInserted(read: { nil }, generate: { "candidate" },
-                                                                      insert: { _ in errSecAuthFailed }))
+    func testDisabledSharingAndDiscoveryNeverAuthorizeSavedPeers() {
+        let config = AmsiNetwork.Configuration(
+            enabled: false, sequence: 5, target: peer, paired: [peer: "Air"],
+            grants: ["repo/model": "revision"], models: [.init(id: "org/model", path: "local", bytes: 42, capabilities: [])]
+        )
+        XCTAssertFalse(config.enabled)
+        XCTAssertEqual(config.target, "auto")
+        XCTAssertTrue(config.paired.isEmpty)
+        XCTAssertTrue(config.models.isEmpty)
+        XCTAssertTrue(config.grants.isEmpty)
+        let probe = AmsiNetwork.Configuration(enabled: true, sequence: 6)
+        XCTAssertTrue(probe.enabled)
+        XCTAssertTrue(probe.paired.isEmpty)
+        XCTAssertTrue(probe.models.isEmpty)
     }
 }
 
@@ -632,6 +609,43 @@ final class NativSettingsTests: XCTestCase {
             NativSettings.load(from: url, credentialStore: credentialStore).serverAPIKey,
             "nativ_secret"
         )
+    }
+
+    func testModelChangesAfterDeniedReadsLeaveBothKeychainItemsAlone() throws {
+        let url = temporarySettingsURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let server = TestServerAPICredentialStore(token: "saved", loadError: TestCredentialStoreError.unavailable)
+        let hub = TestServerAPICredentialStore(token: "hf_saved", loadError: TestCredentialStoreError.unavailable)
+        let original = NativSettings.load(from: url, credentialStore: server, huggingFaceStore: hub)
+        var changed = original
+        changed.languageModelID = "org/model"
+        changed.save(to: url, replacing: original, credentialStore: server, huggingFaceStore: hub)
+        XCTAssertEqual(try propertyList(at: url)["languageModelID"] as? String, "org/model")
+        XCTAssertEqual(server.saves, 0)
+        XCTAssertEqual(hub.saves, 0)
+        XCTAssertEqual(server.token, "saved")
+        XCTAssertEqual(hub.token, "hf_saved")
+    }
+
+    func testSettingsPersistOnlyExplicitCredentialChangesIncludingRemoval() {
+        let url = temporarySettingsURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let server = TestServerAPICredentialStore(token: "old")
+        let hub = TestServerAPICredentialStore(token: "hf_saved")
+        let original = NativSettings(serverAPIKey: "old", huggingFaceToken: "hf_saved")
+        var changed = original
+        changed.serverAPIKey = "new"
+        changed.huggingFaceToken = "  hf_saved "
+        changed.save(to: url, replacing: original, credentialStore: server, huggingFaceStore: hub)
+        XCTAssertEqual(server.token, "new")
+        XCTAssertEqual(server.saves, 1)
+        XCTAssertEqual(hub.saves, 0)
+        var cleared = changed
+        cleared.huggingFaceToken = nil
+        cleared.save(to: url, replacing: changed, credentialStore: server, huggingFaceStore: hub)
+        XCTAssertEqual(server.saves, 1)
+        XCTAssertEqual(hub.saves, 1)
+        XCTAssertNil(hub.token)
     }
 
     func testOnlyTheAppFallsBackToTheLoginKeychain() {
@@ -1186,6 +1200,7 @@ private final class TestServerAPICredentialStore: ServerAPICredentialStoring,
     HuggingFaceCredentialStoring
 {
     var token: String?
+    private(set) var saves = 0
     var loadError: Error?
     var saveError: Error?
 
@@ -1207,6 +1222,7 @@ private final class TestServerAPICredentialStore: ServerAPICredentialStoring,
     }
 
     func save(_ token: String?) throws {
+        saves += 1
         if let saveError {
             throw saveError
         }

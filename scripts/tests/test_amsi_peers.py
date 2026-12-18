@@ -83,12 +83,80 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_only_local_session_can_configure(self):
         router = routing.Router(self.echo, self.network)
-        for ip, token, status in [("100.64.10.2", "control", 403), ("127.0.0.1", "", 403), ("::1", "control", 200)]:
+        checks = [("100.64.10.2", "control", 403), ("127.0.0.1", "", 403), ("::1", "control", 200)]
+        with patch.object(self.network, "configure") as configure:
+            config = dict(enabled=True, paired=["b"], sequence=1)
+            for ip, token, status in checks:
+                async with self.client(router, ip) as c:
+                    result = await c.post("/v1/amsi/configure", json=config, headers={"x-amsi-control": token})
+                    self.assertEqual(result.status_code, status)
+            configure.assert_awaited_once_with(config)
+        for ip, token, status in checks:
             async with self.client(router, ip) as c:
                 result = await c.get("/v1/amsi/network", headers={"x-amsi-control": token})
                 self.assertEqual(result.status_code, status)
                 self.assertNotIn(self.path, result.text)
                 self.assertNotIn('"key"', result.text)
+
+    @unittest.skipUnless(importlib.util.find_spec("cryptography"), "requires bundled MLX Python")
+    async def test_configure_rejects_malformed_pairs_and_private_key_input(self):
+        router = routing.Router(self.echo, self.network)
+        config = dict(enabled=True, paired=["b"], sequence=1)
+        bad = [dict(config, paired=value) for value in (None, {}, "b", ["b", "b"], [False], [[]], [""],
+               ["a/b"], ["a\nb"], ["é"], ["a" * 129])]
+        bad += [dict(config, sequence=value) for value in (None, False, True, 0, -1, 1.5, "1")]
+        bad += [dict(config, keys={}), dict(enabled=True, sequence=1), dict(config, target="other"),
+                dict(enabled=True, paired=["b"])]
+        async with self.client(router, "::1") as client:
+            with patch.object(net, "inventory", return_value={}), patch.object(self.network, "refresh") as refresh:
+                for payload in bad:
+                    result = await client.post("/v1/amsi/configure", json=payload, headers={"x-amsi-control": "control"})
+                    self.assertEqual(result.status_code, 422, payload)
+                refresh.assert_not_awaited()
+        self.assertEqual(self.network.sequence, 0)
+        self.assertIn("b", self.network.connected)
+
+    @unittest.skipUnless(importlib.util.find_spec("cryptography"), "requires bundled MLX Python")
+    async def test_discovery_only_never_opens_a_gateway(self):
+        network = net.Network(self.echo, "control")
+        with patch.object(net, "discover", return_value=(self.network.me, self.network.nodes)), \
+                patch.object(net, "inventory", return_value={}), patch.object(network, "bind") as bind:
+            await network.configure(dict(enabled=True, paired=[], sequence=1))
+            bind.assert_awaited_once_with([])
+        self.assertIn("b", network.nodes)
+        self.assertFalse(network.private)
+        self.assertFalse(network.listeners)
+
+    @unittest.skipUnless(importlib.util.find_spec("cryptography"), "requires bundled MLX Python")
+    async def test_private_keys_live_only_for_continuously_approved_peers(self):
+        network = net.Network(self.echo, "control")
+        peer = "nAb-9_" + "Z" * 122
+        with patch.object(net, "inventory", return_value={}), patch.object(network, "refresh"), \
+                patch.object(nativ_cluster, "revoke") as revoke:
+            await network.configure(dict(enabled=True, paired=["b", peer], sequence=1))
+            original, retained = network.private["b"], network.private[peer]
+            self.assertIsNot(original, retained)
+            await network.configure(dict(enabled=True, paired=[peer, "b"], target="b", sequence=2))
+            self.assertIs(network.private["b"], original)
+            network.pending["b"] = network.connected["b"] = dict(key="test")
+            work = Mock()
+            network.calls[work] = "b"
+            await network.configure(dict(enabled=True, paired=[peer], sequence=4))
+            revoke.assert_called_once_with("b")
+            work.cancel.assert_called_once()
+            for state in (network.private, network.connected, network.pending):
+                self.assertNotIn("b", state)
+            for sequence in (3, 4):
+                await network.configure(dict(enabled=True, paired=["b"], sequence=sequence))
+                self.assertEqual(set(network.private), {peer})
+            await network.configure(dict(enabled=True, paired=["b", peer], sequence=5))
+            self.assertIsNot(original, network.private["b"])
+            self.assertIs(retained, network.private[peer])
+            await network.configure(dict(enabled=False, paired=[peer, "b"], sequence=6))
+            self.assertFalse(network.private)
+            self.assertFalse(network.enabled)
+            await network.configure(dict(enabled=True, paired=[peer], sequence=7))
+            self.assertIsNot(retained, network.private[peer])
 
     @unittest.skipUnless(importlib.util.find_spec("cryptography"), "requires bundled MLX Python")
     async def test_mutual_key_exchange_and_revocation(self):
@@ -110,8 +178,58 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotEqual(token, "server-only")
             headers = dict(authorization="Bearer " + token)
             self.assertEqual((await cb.get("/v1/amsi/catalog", headers=headers)).status_code, 200)
-            a.revoke("b")
+            async def revoke_before_catalog_arrives(response):
+                if response.request.url.path == "/v1/amsi/catalog":
+                    a.revoke("b")
+            ca.event_hooks["response"].append(revoke_before_catalog_arrives)
+            await a.handshake(ca, "b")
+            self.assertNotIn("b", a.connected)
+            self.assertNotIn("b", a.private)
             self.assertEqual((await cb.get("/v1/amsi/catalog", headers=headers)).status_code, 403)
+
+    @unittest.skipUnless(importlib.util.find_spec("cryptography"), "requires bundled MLX Python")
+    async def test_one_sided_restart_reconnects_without_reusing_the_old_credential(self):
+        from fastapi import FastAPI
+
+        async def server(me, other):
+            network = net.Network(FastAPI(), "control")
+            network.me, network.nodes = me, {other["id"]: other}
+            network.listeners = {me["ips"][0]: True}
+            with patch.object(net, "inventory", return_value={}), patch.object(network, "refresh"):
+                await network.configure(dict(enabled=True, paired=[other["id"]], sequence=1))
+            return network
+
+        pro, air = self.network.me, self.network.nodes["b"]
+        b = await server(air, pro)
+        original = b.private["a"]
+        a = await server(pro, air)
+        async with self.client(b.gateway, "100.64.10.1") as ca, self.client(a.gateway) as cb:
+            await asyncio.gather(a.handshake(ca, "b"), b.handshake(cb, "a"))
+            previous = b.connected["a"]["key"]
+            headers = dict(authorization="Bearer " + previous)
+            self.assertEqual((await ca.get("/v1/amsi/catalog", headers=headers)).status_code, 200)
+
+            restarted = await server(pro, air)
+            self.assertIsNot(a.private["b"], restarted.private["b"])
+
+            async def restart_before_old_catalog_arrives(response):
+                if response.request.url.path == "/v1/amsi/catalog":
+                    await restarted.handshake(ca, "b")
+            cb.event_hooks["response"].append(restart_before_old_catalog_arrives)
+            await b.handshake(cb, "a")
+            self.assertIn("b", restarted.connected)
+            self.assertNotIn("a", b.connected)
+            async with self.client(restarted.gateway) as fresh:
+                self.assertEqual((await ca.get("/v1/amsi/catalog", headers=headers)).status_code, 403)
+                await b.handshake(fresh, "a")
+                self.assertIs(b.private["a"], original)
+                current = b.connected["a"]["key"]
+                self.assertTrue(current == restarted.connected["b"]["key"])
+                self.assertFalse(previous == current)
+                for client in (ca, fresh):
+                    self.assertEqual((await client.get("/v1/amsi/catalog", headers=headers)).status_code, 403)
+                    result = await client.get("/v1/amsi/catalog", headers=dict(authorization="Bearer " + current))
+                    self.assertEqual(result.status_code, 200)
 
     async def test_incoming_is_bound_to_source_and_installed_model(self):
         body = {"model": "local/test", "messages": [{"role": "user", "content": "hi"}]}

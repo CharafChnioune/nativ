@@ -91,10 +91,12 @@ requires an intentional coordinated source/configuration change.
 Application Support (including Diagnostics), the speech-model cache
 (`~/Library/Caches/io.github.charafchnioune.nativ/SpeechModels`), keychain services
 (including GitHub OAuth), routine/launch locks and server defaults are separate.
-Builds without a team signature (local ad-hoc builds) cannot write the data protection
-keychain, so the app keeps their keys in the login keychain; macOS then asks once per
-new build before it may read each key (choose Always Allow). The test runner never uses
-that fallback.
+Local builds without a team signature use the login keychain for optional API credentials
+when the data protection keychain is unavailable. The test runner never uses that fallback.
+Changing an unrelated setting must leave those credentials untouched, even if a read failed.
+MLX pairing has no Keychain dependency. The app passes only approved device IDs to the
+embedded gateway over the authenticated local control channel. The gateway owns the
+[per-session keys](../features/cluster.md#pair-macs). Preserve the saved device list across updates.
 Earlier builds wrote Diagnostics and the Parakeet cache under upstream's `Nativ`
 paths; those are now namespaced, not migrated (diagnostics and a re-downloadable
 cache). Since 2026-12-09 dictation no longer uses that Core AI Parakeet cache at all. The default local server port is 8181. No upstream data is migrated or deleted. Existing shared model caches remain model artifacts, not conversation
@@ -154,9 +156,12 @@ Version suffixes outside the existing numeric/`rcN` grammar are not used.
 `scripts/sign_macos_local.py` signs with the certificate `Amsi Nativ Local Signing` when the
 keychain `~/Library/Keychains/amsi-nativ-signing.keychain-db` exists, and ad-hoc otherwise.
 With the certificate every local build has the same designated requirement
-(`identifier … and certificate leaf = H"…"` instead of a `cdhash`), so macOS keeps the privacy
-grants and the login-keychain access across rebuilds. The certificate is self-signed: Gatekeeper
-does not trust it, it is not a release identity, and the disk image stays unnotarized.
+(`identifier … and certificate leaf = H"…"`) for privacy grants and updater checks.
+The login keychain can still associate an item with the specific code hash of a self-signed
+build and require consent after the hash changes. Test the paired catalog after installing a
+different signed build and again after a normal restart, without passing a pairing flag.
+The self-signed certificate is for local development. Gatekeeper does not trust it and the
+disk image stays unnotarized.
 
 The keychain holds only that key, has an empty password and is not in the keychain search list,
 so signing never asks for the owner's password. This gives away nothing new: any process of this

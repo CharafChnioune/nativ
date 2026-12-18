@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import base64
 import contextlib
 import hashlib
 import hmac
@@ -21,6 +20,7 @@ from starlette.responses import JSONResponse
 
 PORT = 32490
 REPO = re.compile(r"[\w.-]+/[\w.-]+")
+DEVICE_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 CLUSTER = {
     "GET": {"status", "artifacts", "file"},
     "POST": {"reserve", "join", "renew", "leave", "discover-files"},
@@ -204,34 +204,47 @@ class Network:
 
     async def configure(self, data):
         from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+        if not isinstance(data, dict) or "keys" in data:
+            raise ValueError("Invalid pairing configuration")
+        paired = data.get("paired")
+        if (not isinstance(paired, list)
+                or any(not isinstance(k, str) or not DEVICE_ID.fullmatch(k) for k in paired)
+                or len(paired) != len(set(paired))):
+            raise ValueError("Invalid paired devices")
         enabled = data.get("enabled") is True
-        keys = {k: X25519PrivateKey.from_private_bytes(base64.b64decode(v, validate=True))
-                for k, v in data.get("keys", {}).items()} if enabled else {}
+        if not enabled:
+            paired = []
         target = data.get("target", "auto")
-        if target not in {"auto", "local", "split", *keys}:
+        if target not in {"auto", "local", "split", *paired}:
             raise ValueError("Unknown device")
         models = await asyncio.to_thread(inventory, data.get("models", [])) if enabled else {}
         grants = {k: v for k, v in data.get("grants", {}).items()
                   if REPO.fullmatch(k) and re.fullmatch("[0-9a-f]{40}", v)}
         async with self.mutex:
             # A cancelled Swift refresh can still arrive after a later revocation.
-            sequence = data.get("sequence", self.sequence + 1)
-            if type(sequence) != int or sequence <= self.sequence:
+            sequence = data.get("sequence")
+            if type(sequence) != int or sequence < 1:
+                raise ValueError("Invalid configuration sequence")
+            if sequence <= self.sequence:
                 return
-            self.sequence = sequence
-            old = self.private
-            self.enabled, self.target, self.private = enabled, target, keys
-            self.models, self.grants = models, grants
-            revoked = {k for k in old if k not in keys or
-                       old[k].public_key().public_bytes_raw() != keys[k].public_key().public_bytes_raw()}
+            # Keep each private key inside this server for the lifetime of the approved pairing.
+            keys = {k: self.private[k] if k in self.private else X25519PrivateKey.generate() for k in paired}
+            revoked = self.private.keys() - keys.keys()
             for identity in revoked:
                 self.revoke(identity)
+            self.sequence = sequence
+            self.enabled, self.target, self.private = enabled, target, keys
+            self.models, self.grants = models, grants
             if revoked:
                 import nativ_cluster
                 await asyncio.gather(*(asyncio.to_thread(nativ_cluster.revoke, k) for k in revoked))
             await self.refresh(discovery=True)
 
     def revoke(self, identity):
+        self.private.pop(identity, None)
+        self.disconnect(identity)
+
+    def disconnect(self, identity):
         self.connected.pop(identity, None)
         self.pending.pop(identity, None)
         for task, owner in list(self.calls.items()):
@@ -245,28 +258,38 @@ class Network:
 
     async def handshake(self, client, identity):
         peer = self.nodes[identity]
+        private, pending = self.private[identity], self.pending.get(identity)
         ips = [ip for ip in peer["ips"] if any((":" in ip) == (":" in a) for a in self.listeners)]
         for addr in ips:
             endpoint = url(addr)
             try:
-                public = self.private[identity].public_key().public_bytes_raw().hex()
+                public = private.public_key().public_bytes_raw().hex()
                 reply = await client.get(endpoint + "/v1/amsi/pair", headers={"x-amsi-public": public})
                 reply.raise_for_status()
                 hello = reply.json()
                 if hello.get("id") != identity or hello.get("to") != self.me["id"]:
                     continue
-                token = pair_key(self.private[identity], hello["public"], identity, self.me["id"])
+                token = pair_key(private, hello["public"], identity, self.me["id"])
                 response = await client.get(endpoint + "/v1/amsi/catalog", headers={"authorization": "Bearer " + token})
                 response.raise_for_status()
                 catalog = response.json()
                 if catalog.get("protocol") != 1 or catalog.get("id") != identity:
                     continue
+                # Either server may restart. A late catalog cannot restore the preceding session.
+                current = self.pending.get(identity)
+                if self.private.get(identity) is not private or (
+                        current is not None and current is not pending and current["key"] != token):
+                    return
+                if identity in self.connected and self.connected[identity]["key"] != token:
+                    self.disconnect(identity)
+                self.pending.pop(identity, None)
                 self.connected[identity] = dict(key=token, url=endpoint, catalog=catalog)
                 return
             except (httpx.HTTPError, KeyError, TypeError, ValueError):
                 continue
-        self.connected.pop(identity, None)
-        self.pending.pop(identity, None)
+        if self.private.get(identity) is private and self.pending.get(identity) is pending:
+            self.connected.pop(identity, None)
+            self.pending.pop(identity, None)
 
     async def listen(self, addr):
         import uvicorn
@@ -316,7 +339,7 @@ class Network:
             await self.bind(self.me.get("ips", []) if self.private else [])
             for k, v in list(self.connected.items()):
                 if k not in self.nodes or v["url"] not in map(url, self.nodes[k]["ips"]):
-                    self.revoke(k)
+                    self.disconnect(k)
         if not self.private or not self.listeners:
             self.connected.clear()
             return
@@ -341,6 +364,8 @@ class Network:
                     secret = pair_key(self.private[identity], request.headers["x-amsi-public"], identity, self.me["id"])
                 except (KeyError, ValueError):
                     return await forbidden()(scope, receive, send)
+                if identity in self.connected and self.connected[identity]["key"] != secret:
+                    self.disconnect(identity)
                 self.pending[identity] = dict(key=secret)
                 key = self.private[identity].public_key().public_bytes_raw().hex()
                 response = JSONResponse(dict(id=self.me["id"], to=identity, public=key))
