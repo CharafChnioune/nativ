@@ -1,26 +1,22 @@
-# Computer Use in Amsi Nativ
+# Control your Mac from Amsi chat
 
-Open **Computer Use** in the View menu (⌃⇧⌘R) or choose the pointer button beside the chat composer. To work on a page inside Amsi, open it in the current chat, keep its tab visible, then use that chat's pointer button and select **Amsi browser**.
+Choose a chat model that supports tools. Type a request such as “Hey, open Rekenmachine” or “Open TextEdit and type Goedemorgen in an empty document.” Ask for a website to work with it in Amsi’s shared browser. The same chat shows the steps, requests for confirmation and final reply. Computer Use is enabled by default and can be turned off in the tools directory.
 
-1. Choose **Compute on**, a speech recognizer and an installed language model. Start the Amsi server on each participating Mac. Speech models download on first use to the Mac doing recognition.
-2. Bring the intended window to the front. Hold **⌥⌘R** while the panel is open or hold the microphone button. Wait for **Listening** before speaking. Release to finish. Alternatively, **Start conversation** listens for pauses and starts a new turn after completion. A single utterance has a 30-second limit.
-3. Check each proposed action and target. Scroll to the end of long proposals. **Approve once** runs that step locally, then checks the window again. **Stop**, Escape, closing the panel or putting the Mac to sleep ends the session. Stopping cannot undo a step already performed.
+* **Speak once** by holding the microphone in the chat composer or holding **⌥⌘R** while the chat has focus. Wait for the listening indicator, speak, then release to send. Send or clear an existing draft first.
+* **Start conversation** in the microphone menu to send each completed utterance after a pause. The microphone pauses while the model responds and while you review actions. Pause in the same menu or press Escape while listening. Leaving the chat or switching apps ends voice capture. A single utterance has a 30-second limit.
+* **Standard** and **Medium** show each proposed Mac action and its target in the transcript. Choose Confirm or Deny. **Full access** allows direct Mac actions. Commands and scripts still require confirmation through their own tools. Stop generation to interrupt a running task. A completed step cannot be undone by stopping.
 
-Grant macOS Microphone access on the speaking Mac. Accessibility is needed for native controls. Opening an app by name and controlling Amsi's own visible page do not depend on Accessibility. Screen Recording is optional for sending a picture of a native window to a vision model. The microphone stays closed during model setup, planning and review.
+Give Amsi Microphone permission to speak and Accessibility permission to inspect and operate native controls. The microphone menu links to Accessibility settings. Apps can be opened by name without Accessibility. Some apps, sensitive fields and execution hosts require manual interaction. Available controls depend on what each Mac app exposes through Accessibility. Text entry needs an empty field or an insertion point and leaves selected text intact. Review proposals carefully, especially before submitting or sending anything.
 
 ## Which Mac processes a command
 
-[Pair both Macs](cluster.md) and choose the Pro as the processing target on the Air in **MLX over Tailscale**. Computer Use starts with that explicit target. Automatic, local and split settings start Computer Use locally. A panel selection changes only this panel. The paired model route does not require another sharing prompt on each turn.
+[Pair both Macs](cluster.md) and choose the Pro as the processing target on the Air in **MLX over Tailscale**. Chat and microphone audio then use the paired Pro automatically. The microphone menu can override speech recognition independently. With automatic, local or split routing, speech recognition starts on the speaking Mac. Revoke a peer in pairing settings to stop sharing.
 
-| Selection | Speech recognition | What goes to the paired Mac |
-| --- | --- | --- |
-| This Mac | Here | Nothing |
-| Paired Mac | There | Microphone audio from this turn, the final command, relevant window controls and step history |
-| Paired Mac with **Keep speech recognition on this Mac** | Here | Final command, relevant window controls and step history |
+The usual chat history, attachments, final transcript and action receipts follow the chat model’s route. Control labels are added as temporary context within a turn. A new turn must select or inspect the app again. Audio streams to the selected speech host only during recording. Avoid dictating sensitive information. Action execution, review and the target window stay on the Mac running the chat, even when the Pro runs all inference.
 
-**Share an image of the active window** is a separate setting, off initially and saved per destination. It can include visible content beyond the listed controls. Browser mode uses the visible document controls. Revoke a device in the pairing settings to stop sharing. A disconnected destination stops the command. No next available computer is substituted. The listening Mac retains the microphone, target binding, review and execution in every mode.
+For a vision-capable model, **Include an image of the active window** in the microphone menu allows an optional window image. This requires Screen Recording permission and an explicit destination or local-only processing. The preference starts off and is saved separately per destination. Images can include more information than control labels.
 
-Only an explicit start streams audio. Avoid dictating sensitive information. Live audio can reach the selected device before words can be screened. The app restricts sensitive controls, password entry, shells, command execution and unsafe navigation. These checks cannot identify all sensitive text or effects of a click. Check every proposal. Text entry requires an empty field and does not submit. Uncertain actions, common spoken negations and target changes can require a new command. Each turn allows at most eight approved steps. The language model has no direct access to macOS, the browser, shell, or the chat tool dispatcher.
+The chat model calls `computer_use` for macOS and `chat_work` for the shared browser. A visible browser tab can also be inspected through `computer_use`. Each Mac step uses the current target, validates its identity again after review and refreshes available controls. Computer Use is unavailable to scheduled routines. The ordinary chat limit of 32 tool rounds applies.
 
 ## MLX and models
 
@@ -35,7 +31,7 @@ Manual speech selections are remembered per processing destination on this Mac. 
 
 The owner's Earlybird exception adds a dedicated MLX implementation for the checkpoint's Moonshine Streaming variant, including its packed projections, causal audio encoder and streaming decoder. See the [model card](https://huggingface.co/sahilmahendrakar/Earlybird-29M), [reference code](https://github.com/sahilmahendrakar/earlybird), [paper](https://arxiv.org/abs/2611.14421) and [demo](https://huggingface.co/spaces/sahilmahendrakar/earlybird). The runtime loads only the allowlisted files pinned in [command_models.json](../../PythonDistribution/Overlay/nativ_generation/command_models.json). The port's MIT license and Moonshine notice ship with it.
 
-New partials replace previous hypotheses. The app disables predictive word guesses for commands. A stable English prefix can prepare a cancellable hint on an already resident, idle local language model. This hint excludes the screen and tools and is discarded on revision. Only a final transcript starts a plan. The paired route never forwards speculative text to the planner.
+Live partials replace previous hypotheses in the composer. Only the final transcript enters chat and can start tool calls.
 
 ## Validation
 

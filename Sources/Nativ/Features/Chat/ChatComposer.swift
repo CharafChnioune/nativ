@@ -316,6 +316,7 @@ struct ChatComposer<ContextHeader: View>: View {
     @Environment(\.openExtensionsHubSection) private var openExtensionsHubSection
     @Environment(\.undoManager) private var undoManager
     @StateObject private var localLibrary = LocalModelLibrary()
+    @State private var chatVoice = ComputerChatVoice()
     let unavailableReason: String?
     let canCompose: Bool
     let canSend: Bool
@@ -386,6 +387,7 @@ struct ChatComposer<ContextHeader: View>: View {
             VStack(spacing: 0) {
                 contextHeader.padding(.horizontal, 16)
                 VStack(alignment: .leading, spacing: 0) {
+                    if workspaceMode == .chat { ComputerChatVoiceStatus(voice: chatVoice) }
                     if !viewModel.pendingPastedTexts.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
@@ -487,14 +489,15 @@ struct ChatComposer<ContextHeader: View>: View {
                         .frame(width: 30, height: 30)
                         .help("More message options")
 
-                        Button { ComputerPanel.shared.show(model, chat: viewModel) } label: {
-                            Image(systemName: "cursorarrow.rays")
-                                .frame(width: 28, height: 30)
-                                .contentShape(.rect)
+                        if workspaceMode == .chat {
+                            ComputerChatVoiceControls(
+                                voice: chatVoice, model: model, chat: viewModel,
+                                supportsTools: selectedLocalModel?.capabilities.contains(.tools) == true,
+                                supportsVision: selectedLocalModel?.capabilities.contains(.vision) == true,
+                                contextWindow: selectedLocalModel?.contextSize,
+                                onSend: onSend
+                            )
                         }
-                        .buttonStyle(.plain)
-                        .help("Computer Use")
-                        .accessibilityLabel("Computer Use")
 
                         ChatWorkspacePicker(
                             selection: workspaceMode,
@@ -524,6 +527,7 @@ struct ChatComposer<ContextHeader: View>: View {
 
                         Button {
                             if showsStopButton {
+                                chatVoice.stop()
                                 viewModel.cancel()
                             } else {
                                 send()
@@ -597,6 +601,7 @@ struct ChatComposer<ContextHeader: View>: View {
             model.settings.rememberProfile(forModel: modelID)
         }
         .onDisappear {
+            chatVoice.stop()
             localLibrary.cancel()
         }
         .sheet(isPresented: $showsKits) {
@@ -616,7 +621,9 @@ struct ChatComposer<ContextHeader: View>: View {
                                   showsContext: contextWindowUsage != nil)
     }
 
-    private var minimumControlsWidth: CGFloat { controlsSizing.minimumWidth }
+    private var minimumControlsWidth: CGFloat {
+        controlsSizing.minimumWidth + (workspaceMode == .chat ? ComputerChatVoiceControls.width + 8 : 0)
+    }
 
     private var addPanel: some View {
         ChatComposerActionPanel(
@@ -1582,9 +1589,9 @@ private extension ChatAccessMode {
 
     var accessDescription: String {
         switch self {
-        case .standard: String(localized: "Ask before work-pane and sensitive actions")
-        case .medium: String(localized: "Browse and edit; ask before sensitive actions")
-        case .fullAccess: String(localized: "Ask only before commands and scripts")
+        case .standard: String(localized: "Ask before Mac, work pane and sensitive actions")
+        case .medium: String(localized: "Ask before Mac and sensitive actions")
+        case .fullAccess: String(localized: "Control Mac apps directly. Ask before commands and scripts.")
         }
     }
 }
@@ -1695,6 +1702,7 @@ private struct ChatAccessComparison: View {
                 row("Generate or edit images", operation: .routine)
                 row("List models and view system/server stats", operation: .routine)
                 row("Switch models", operation: .sensitive)
+                row("Inspect and control Mac apps", operation: .sensitive)
                 row("Work pane: list, read, inspect, and list attachments", operation: .workPane)
                 row("Work pane: create and edit documents or code", operation: .workPane)
                 row("Browser: open, search, navigate, back, forward, reload", operation: .workPane)

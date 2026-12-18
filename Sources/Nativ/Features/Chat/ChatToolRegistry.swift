@@ -39,6 +39,7 @@ struct ChatToolExecutionContext: Sendable {
     var terminalToolDependencies = ChatTerminalToolDependencies.live
     var imageModelSelection: ChatImageModelSelectionHandler? = nil
     var imageExecutionWillStart: (@MainActor @Sendable (String) -> Void)? = nil
+    var computerAction: (@MainActor @Sendable (ComputerCommand) async throws -> String)? = nil
     var workAction: (@MainActor @Sendable (ChatWorkRequest) async throws -> String)? = nil
 }
 
@@ -221,6 +222,11 @@ enum ChatToolRegistry {
             displayDescription: String(localized: "Work on documents, code, websites, and shared terminals beside chat."),
             configuration: nil
         ))
+        tools.append(ChatNativeToolDescriptor(
+            definition: ComputerChatTool.definition,
+            displayDescription: String(localized: "Control apps on this Mac from chat."),
+            configuration: nil
+        ))
         return tools
     }
 }
@@ -274,6 +280,11 @@ enum ChatToolDispatcher {
             let content = try await ChatGenerationToolExecutor().execute(call: call, connection: context.generationConnection, connectionIdentity: context.generationConnectionIdentity, intentID: context.generationIntentID)
             return ChatToolExecutionOutcome(content: content, attachments: [])
         },
+        ComputerChatTool.name: { call, context in
+            guard let run = context.computerAction else { throw ComputerActionError.unavailable }
+            let content = try await run(ComputerChatTool.decode(call))
+            return ChatToolExecutionOutcome(content: content, attachments: [])
+        },
         ChatWorkToolRegistry.toolName: { call, context in
             try await executeWorkTool(call: call, context: context)
         },
@@ -316,6 +327,9 @@ enum ChatToolDispatcher {
     ]
 
     private static let failureHandlers: [String: FailureHandler] = [
+        ComputerChatTool.name: { _, error in
+            unknownToolFailurePayload(error: error)
+        },
         ChatWorkToolRegistry.toolName: { _, error in
             ChatWorkToolRegistry.failurePayload(error: error)
         },
@@ -662,6 +676,7 @@ enum ChatToolOperation: CaseIterable, Sendable {
         toolName: String?, customKind: CustomToolKind?, workAction: ChatWorkRequest.Action?,
         isMCP: Bool, usesNativeFilesystem: Bool, protectedWrite: Bool
     ) -> Self {
+        if toolName == ComputerChatTool.name { return .sensitive }
         if let customKind {
             switch customKind {
             case .script: return .command
@@ -725,6 +740,8 @@ enum ChatToolPresentation {
             return serverStatsTitle(status: status)
         case ChatSwitchModelToolRegistry.toolName:
             return switchModelTitle(status: status)
+        case ComputerChatTool.name:
+            return String(localized: "Computer Use")
         case ChatWorkToolRegistry.toolName:
             return String(localized: "Work pane")
         case ChatWebSearchToolRegistry.toolName:
@@ -771,6 +788,8 @@ enum ChatToolPresentation {
                 return "chart.line.uptrend.xyaxis"
             case ChatSwitchModelToolRegistry.toolName:
                 return "arrow.triangle.2.circlepath"
+            case ComputerChatTool.name:
+                return "cursorarrow.rays"
             case ChatWorkToolRegistry.toolName:
                 return "sidebar.right"
             case ChatWebSearchToolRegistry.toolName:

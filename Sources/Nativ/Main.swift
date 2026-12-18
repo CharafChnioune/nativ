@@ -146,10 +146,6 @@ private struct NativApplication: App {
         .commands {
             NativApplicationCommands(appDelegate: appDelegate)
             ChatSearchCommands()
-            CommandGroup(after: .toolbar) {
-                Button("Computer Use…") { appDelegate.showComputerUse() }
-                    .keyboardShortcut("r", modifiers: [.control, .command, .shift])
-            }
         }
     }
 }

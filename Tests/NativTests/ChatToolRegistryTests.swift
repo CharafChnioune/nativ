@@ -91,6 +91,7 @@ final class ChatToolRegistryTests: XCTestCase {
             ChatWebSearchToolRegistry.toolName,
             ChatWebReadToolRegistry.toolName,
             ChatWorkToolRegistry.toolName,
+            ComputerChatTool.name,
         ])
     }
 

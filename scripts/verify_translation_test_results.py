@@ -4,7 +4,7 @@ import argparse
 import json
 import subprocess
 
-REQUIRED = {"ComputerPlannerTests", "ComputerSpeechTests", "ComputerActionsTests",
+REQUIRED = {"ComputerChatToolTests", "ComputerChatVoiceTests", "ComputerSpeechTests", "ComputerActionsTests",
             "LFM3BackendTests", "TranslationContentGuardTests", "TranslationModelStoreTests", "TranslationRuntimeTests", "AudioSessionCoordinatorTests",
             "TranslationAudioTests", "LiveTranslationIntegrationTests", "SoftwareUpdaterTests",
             "TranslationOmniCatalogTests",
