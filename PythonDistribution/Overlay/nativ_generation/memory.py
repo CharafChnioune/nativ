@@ -18,9 +18,15 @@ from .contracts import GenerationError
 
 GIB = 1024**3
 MIB = 1024**2
+TEXT_ROW_OVERHEAD_BYTES = 512 * MIB
 IDLE_TIMEOUT_SECONDS = 900
 ADMISSION_WAIT_SECONDS = 3
 MAX_WAITING_REQUESTS = 8
+NANO_REPO = "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+NANO_MLX_REPO = "Duckets/NemoChonk-Nano-95B-A7B-MLX-MXFP4"
+NANO_INDEX = "consolidated.safetensors.index.json"
+NANO_MLX_INDEX = "model.safetensors.index.json"
+NANO_INDEXES = {NANO_REPO.lower(): NANO_INDEX, NANO_MLX_REPO.lower(): NANO_MLX_INDEX}
 
 
 def snapshot():
@@ -109,6 +115,39 @@ def _unknown(message):
     return GenerationError("memory_estimate_unknown", message, status=409)
 
 
+def nano_config(params, config=None):
+    """Budget Mistral 5 Nano from params.json without importing a model during Discover."""
+    pattern = params.get("hybrid_layer_pattern")
+    moe = params.get("moe", {})
+    if not (params.get("gdp") and params.get("vision_encoder") and isinstance(pattern, str)
+            and len(pattern) == params.get("n_layers") == 72 and params.get("dim") == 3072
+            and params.get("n_heads") == 16 and params.get("n_kv_heads") == 1 and params.get("head_dim") == 256
+            and moe.get("num_experts") == 512 and moe.get("expert_hidden_dim") == 4096
+            and moe.get("experts_fake_quant") == "mxfp4"
+            and params.get("converted", {}).get("PackMxfp4RoutedExperts") is True):
+        raise _unknown("The native Mistral 5 Nano MXFP4 configuration could not be verified.")
+    # Keep every hybrid slot in the conservative KV estimate, using the native MQA head count.
+    if config is None:
+        return dict(params, model_type="mistral5", num_key_value_heads=params["n_kv_heads"])
+    # The founder's MLX export derives depth dynamically, so config.json omits it.
+    text = config.get("text_config", {})
+    if not (config.get("model_type") == "mistral5" and config.get("vision_config")
+            and not config.get("quantization") and text.get("hybrid_layer_pattern") == pattern
+            and text.get("moe") == moe and text.get("hidden_size") == params["dim"]
+            and text.get("num_attention_heads") == params["n_heads"]
+            and text.get("num_key_value_heads") == params["n_kv_heads"] and text.get("head_dim") == params["head_dim"]):
+        raise _unknown("The MLX configuration does not match the Mistral 5 Nano checkpoint.")
+    return dict(config, text_config=dict(text, num_hidden_layers=params["n_layers"]))
+
+
+def nano_shards_complete(index, metadata, sizes):
+    count = 4 if index == NANO_INDEX else 14
+    expected = {f"{index.split('.')[0]}-{i:05d}-of-{count:05d}.safetensors" for i in range(1, count+1)}
+    size = metadata.get("metadata", {}).get("total_size")
+    return (_positive(size) and sizes.keys() == expected and min(sizes.values()) > 8
+            and sum(sizes.values()) >= size)
+
+
 def model_estimate(weights_bytes, config, kind="text_generation", context_tokens=None):
     """Estimate resident weights and runtime headroom separately. No disk cache is counted as RAM."""
     if not _positive(weights_bytes):
@@ -159,8 +198,11 @@ def local_checkpoint(model, revision=None):
             from huggingface_hub import snapshot_download
             # Nativ downloads selected files. Hub also checks unrelated files (e.g. the
             # Parakeet README) unless we scope its offline check to memory inputs.
+            patterns = ["config.json", "*.safetensors", "*.safetensors.index.json", "*.npz"]
+            if model.lower() in NANO_INDEXES:
+                patterns.extend(["params.json", "tekken.json"])
             return Path(snapshot_download(model, revision=revision, local_files_only=True,
-                                          allow_patterns=["config.json", "*.safetensors", "*.safetensors.index.json", "*.npz"]))
+                                          allow_patterns=patterns))
         except (ImportError, ValueError, OSError):
             pass
     raise _unknown("The local checkpoint is unavailable for memory estimation. Download it before loading it.")
@@ -171,6 +213,14 @@ def checkpoint_estimate(model, kind, *, revision=None, context_tokens=None):
     try:
         config_path = folder / "config.json"
         config = json.loads(config_path.read_text()) if config_path.is_file() else {}
+        nano_index = None
+        if (kind in {"auto", "text_generation", "translation"} and
+                (config.get("model_type") == "mistral5" or
+                 (not config_path.is_file() and (folder / "params.json").is_file()))):
+            nano_index = NANO_MLX_INDEX if config_path.is_file() else NANO_INDEX
+            config = nano_config(json.loads((folder / "params.json").read_text()), config or None)
+            if not (folder / nano_index).is_file() or not (folder / "tekken.json").stat().st_size:
+                raise _unknown("Download the Mistral 5 Nano index and Tekken tokenizer before loading.")
         weights = sum(path.stat().st_size for path in folder.rglob("*.safetensors") if path.is_file())
         if not weights:
             # MLX also supports NumPy archives. Their compressed disk bytes can
@@ -182,9 +232,13 @@ def checkpoint_estimate(model, kind, *, revision=None, context_tokens=None):
         for index in folder.glob("*.safetensors.index.json"):
             metadata = json.loads(index.read_text())
             shards = set(metadata["weight_map"].values())
+            if index.name == nano_index:
+                sizes = {file.name:file.stat().st_size for file in folder.glob("*.safetensors") if file.is_file()}
+                if shards != sizes.keys() or not nano_shards_complete(index.name, metadata, sizes):
+                    raise _unknown("The Mistral 5 Nano checkpoint is incomplete.")
             if not all((folder / shard).is_file() for shard in shards):
                 raise _unknown("The local checkpoint is incomplete. Download all indexed shards before loading it.")
-    except (KeyError, ValueError, TypeError, OSError, zipfile.BadZipFile):
+    except (AttributeError, KeyError, ValueError, TypeError, OSError, zipfile.BadZipFile):
         raise _unknown("The local checkpoint inventory could not be read.") from None
     return model_estimate(weights, config, kind, context_tokens)
 

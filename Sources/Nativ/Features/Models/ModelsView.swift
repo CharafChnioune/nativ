@@ -2880,8 +2880,8 @@ private struct HubModelRow: View, @MainActor Equatable {
                                 .truncationMode(.middle)
 
                             HStack(spacing: 6) {
-                                if let bits = model.quantizationBits {
-                                    ModelPill(title: "\(bits)-bit", systemImage: "cpu")
+                                if let precision = model.quantizationLabel {
+                                    ModelPill(title: precision, systemImage: "cpu")
                                 }
                                 if let fitLabel {
                                     ModelPill(title: fitLabel, systemImage: "memorychip", color: .green)
@@ -2928,7 +2928,7 @@ private struct HubModelRow: View, @MainActor Equatable {
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .help("Show README for \(model.id)")
                 .accessibilityLabel("Show details for \(model.id)")
-                .accessibilityValue([badge, model.quantizationBits.map { "\($0)-bit" }, fitLabel, sizeLabel]
+                .accessibilityValue([badge, model.quantizationLabel, fitLabel, sizeLabel]
                     .compactMap { $0 }.joined(separator: ", "))
 
                 if model.support == .unsupported {

@@ -199,7 +199,7 @@ enum LocalModelProviderResolver {
         ModelFamilyMapping(provider: .qwen, identifiers: ["qwen"]),
         ModelFamilyMapping(
             provider: .mistral,
-            identifiers: ["mistral", "mixtral", "devstral", "ministral", "pixtral"]
+            identifiers: ["mistral", "mixtral", "devstral", "ministral", "pixtral", "nemochonk"]
         ),
         ModelFamilyMapping(provider: .microsoft, identifiers: ["phi"]),
         ModelFamilyMapping(provider: .cohere, identifiers: ["cohere", "command", "aya"]),

@@ -34,8 +34,10 @@ class RuntimeModelCapabilityTests(unittest.TestCase):
                   "    model_type = 'chat'\n    is_image_generation_model = True\n"
                   "    is_image_edit_model = True\n")
             write("mlx_vlm/speculative/drafters/draft/__init__.py", initializer)
+            write("mlx_vlm/speculative/drafters/mistral5_mtp.py", initializer)
+            write("mlx_vlm/speculative/drafters/unregistered.py", initializer)
             write("mlx_vlm/speculative/drafters/__init__.py",
-                  "DRAFTER_KIND_BY_MODEL_TYPE = {}\nDEFAULT_DRAFTER_KIND = 'mtp'\n"
+                  "DRAFTER_KIND_BY_MODEL_TYPE = {'mistral5_mtp': 'mtp'}\nDEFAULT_DRAFTER_KIND = 'mtp'\n"
                   "KNOWN_DRAFTER_KINDS = {'mtp'}\n")
             write("mlx_vlm/utils.py", "MODEL_REMAPPING = {}\n")
             write("mlx_vlm/embedding_loader.py", "EMBEDDING_MODEL_REMAPPING = {'encoder': 'chat'}\n")
@@ -54,11 +56,13 @@ class RuntimeModelCapabilityTests(unittest.TestCase):
                 write(f"{package}-1.0.dist-info/METADATA",
                       f"Name: {package.replace('_', '-')}\nVersion: 1.0\n")
 
-            runtime_metadata = ({"chat": "chat", "draft": "draft"}, {"chat"}, set())
+            runtime_metadata = ({"chat": "chat", "draft": "draft", "mistral5_mtp": "mistral5_mtp"}, {"chat"}, set())
             output = root / "model-capabilities.json"
             with patch.object(manifest, "_runtime_loader_metadata", return_value=runtime_metadata):
                 manifest.generate_model_capabilities_manifest(root, output)
                 data = json.loads(output.read_text())
+                self.assertEqual(data["capabilities"]["speculative_drafters"]["kinds"],
+                                 {"draft": "mtp", "mistral5_mtp": "mtp"})
                 self.assertEqual(data["capabilities"]["voice_activity_detection"], {
                     "model_types": sorted(vad_types), "aliases": aliases,
                 })

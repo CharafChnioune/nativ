@@ -166,6 +166,38 @@ class MemoryPolicyTests(unittest.TestCase):
             with self.assertRaises(GenerationError):
                 checkpoint_estimate("local/parakeet", "audio_stt", revision="a" * 40)
 
+    def test_native_nano_estimate_counts_all_packed_experts_and_one_kv_head_per_slot(self):
+        repo = "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+        params = dict(n_layers=72, n_heads=16, n_kv_heads=1, head_dim=256, dim=3072,
+                      gdp={"n_qk_heads":24}, vision_encoder={"image_size":1540},
+                      hybrid_layer_pattern="ME"*36,
+                      moe={"experts_fake_quant":"mxfp4","num_experts":512,"expert_hidden_dim":4096},
+                      converted={"PackMxfp4RoutedExperts":True})
+        (self.root / "params.json").write_text(json.dumps(params))
+        (self.root / "tekken.json").write_text("{}")
+        index = self.root / "consolidated.safetensors.index.json"
+        mapping = {str(i):f"consolidated-{i:05d}-of-00004.safetensors" for i in range(1,5)}
+        for shard in mapping.values():
+            (self.root / shard).write_bytes(b"x"*100)
+        index.write_text(json.dumps({"metadata":{"total_size":360}, "weight_map":mapping}))
+        def selective(model, *, revision, local_files_only, allow_patterns):
+            self.assertEqual((model, revision, local_files_only), (repo, "a"*40, True))
+            self.assertTrue({"params.json", "tekken.json"} <= set(allow_patterns))
+            return self.root
+        with patch.dict(sys.modules, huggingface_hub=SimpleNamespace(snapshot_download=selective)):
+            result = checkpoint_estimate(repo, "text_generation", revision="a"*40, context_tokens=1)
+        self.assertEqual(result["weights_bytes"], 400)
+        self.assertEqual(result["kv_bytes"], 4*72*1*256)
+        self.assertEqual(checkpoint_estimate(self.root, "auto", context_tokens=4096)["kv_bytes"],
+                         result["kv_bytes"]*4096)
+        (self.root / mapping["4"]).write_bytes(b"x")
+        with self.assertRaises(GenerationError):
+            checkpoint_estimate(self.root, "text_generation", context_tokens=1)
+        (self.root / mapping["4"]).write_bytes(b"x"*100)
+        index.unlink()
+        with self.assertRaises(GenerationError):
+            checkpoint_estimate(self.root, "text_generation", context_tokens=1)
+
     def test_video_budget_increases_with_frame_count_before_worker_dispatch(self):
         (self.root / "model.safetensors").write_bytes(b"x" * 100)
         payload = dict(profile={"modality": "video"}, prepared={"model_path": self.root},

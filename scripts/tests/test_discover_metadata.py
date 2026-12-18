@@ -94,6 +94,32 @@ class DiscoverMetadataTests(unittest.TestCase):
                 with self.assertRaises(metadata.ClusterError):
                     self.source.read(self.record(100), self.weight, 0, 7)
 
+    def test_only_native_nano_index_allows_five_mib_and_requires_complete_shards(self):
+        index = metadata.NANO_INDEX
+        files = {f"consolidated-{i:05d}-of-00004.safetensors": {"size":100} for i in range(1,5)}
+        mapping = {str(i):name for i,name in enumerate(files)}
+        files[index] = {"size":5_169_469, "digest":None}
+        record = {"repo":metadata.NANO_REPO, "revision":self.revision, "files":files}
+        response = Mock(headers={})
+        self.session.stream.return_value = nullcontext(response)
+        def verify(total):
+            payload = json.dumps({"metadata":{"total_size":total}, "weight_map":mapping}).encode()
+            response.iter_raw.return_value = [payload.ljust(files[index]["size"])]
+            return self.source.verify_index(record,index)
+        with self.assertRaises(metadata.ClusterError):
+            verify(401)
+        with patch.dict(mapping, clear=True, first=next(iter(files))):
+            with self.assertRaises(metadata.ClusterError):
+                verify(90)
+        self.assertTrue(verify(390))
+        self.session.stream.reset_mock()
+        with self.assertRaises(metadata.ClusterError):
+            self.source.read(dict(record, repo="other/copy"), index)
+        files[index]["size"] = metadata.MAX_NANO_INDEX + 1
+        with self.assertRaises(metadata.ClusterError):
+            self.source.read(record,index)
+        self.session.stream.assert_not_called()
+
     def test_inventory_preserves_immutable_identity_and_rejects_pin_mismatch(self):
         info = SimpleNamespace(sha=self.revision, pipeline_tag="text-generation", tags=["mlx"], siblings=[
             SimpleNamespace(rfilename=self.weight, size=400, lfs=SimpleNamespace(sha256="b" * 64)),

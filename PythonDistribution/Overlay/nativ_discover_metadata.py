@@ -13,9 +13,11 @@ import time
 
 import nativ_cluster_assets as assets
 from nativ_cluster_plan import ClusterError, layer_of
+from nativ_generation.memory import NANO_INDEX, NANO_INDEXES, NANO_REPO, nano_shards_complete
 
 MAX_FILES = 8192
 MAX_DOCUMENT = 4 << 20
+MAX_NANO_INDEX = 6 << 20  # The native Nano index has 60,861 entries (~5 MiB).
 MAX_LAYOUT_BYTES = 16 << 20
 MAX_SHARDS = 256
 REPO = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*")
@@ -114,7 +116,8 @@ class HubMetadata:
         info = record["files"][name]
         size = info["size"]
         length = size if start is None else end - start + 1
-        if length <= 0 or length > MAX_DOCUMENT or (start is not None and not 0 <= start <= end < size):
+        limit = MAX_NANO_INDEX if name == NANO_INDEX and record["repo"].lower() == NANO_REPO.lower() else MAX_DOCUMENT
+        if length <= 0 or length > limit or (start is not None and not 0 <= start <= end < size):
             raise unavailable("The metadata document exceeds the bounded preview size.")
         local = snapshot_file(record["repo"], record["revision"], name, size, info["digest"])
         if local is not None:
@@ -159,16 +162,22 @@ class HubMetadata:
 
     def verify_index(self, record, name):
         def read():
-            mapping = self.document(record, name).get("weight_map")
+            index = self.document(record, name)
+            mapping = index.get("weight_map")
             if not isinstance(mapping, dict) or not mapping:
                 raise unavailable("The checkpoint index is incomplete.")
             directory = name.rpartition("/")[0]
-            for shard in set(mapping.values()):
+            shards = set(mapping.values())
+            for shard in shards:
                 if not filename(shard) or not shard.endswith(".safetensors"):
                     raise unavailable("An indexed shard is invalid.")
                 key = f"{directory}/{shard}" if directory else shard
                 if key not in record["files"] or record["files"][key]["size"] <= 8:
                     raise ClusterError("checkpoint_incomplete", "An indexed checkpoint file is missing.")
+            if name == NANO_INDEXES.get(record["repo"].lower()):
+                sizes = {file:info["size"] for file,info in record["files"].items() if file.endswith(".safetensors")}
+                if shards != sizes.keys() or not nano_shards_complete(name, index, sizes):
+                    raise ClusterError("checkpoint_incomplete", "The Mistral 5 Nano checkpoint is incomplete.")
             return True
         return self.shards.get((record["repo"], record["revision"], name), read)
 

@@ -163,6 +163,7 @@ def validate_bundle_resources(app, *, verify_imports=False):
         for path in (site, runtime):
             if not path.resolve().is_relative_to(app):
                 raise ValueError("Generation package directory escapes app")
+        builder.install_nemochonk.verify(site)
         for source_tree in builder.OVERLAY_PACKAGES:
             if builder.tree_fingerprint(site / source_tree.name) != builder.tree_fingerprint(source_tree):
                 raise ValueError(f"Packaged overlay differs: {source_tree.name}")
@@ -201,8 +202,9 @@ def validate_bundle_resources(app, *, verify_imports=False):
     if verify_imports:
         code = """import json,pathlib,sys
 import nativ_generation,nativ_music.catalog,nativ_video.catalog
+from mlx_vlm.models.mistral5 import processing_mistral5
 root=pathlib.Path(sys.argv[1]).resolve()
-modules=(nativ_generation,nativ_music.catalog,nativ_video.catalog)
+modules=(nativ_generation,nativ_music.catalog,nativ_video.catalog,processing_mistral5)
 assert all(pathlib.Path(m.__file__).resolve().is_relative_to(root) for m in modules)
 assert nativ_music.catalog.profiles() and nativ_video.catalog.profiles()
 print(json.dumps({'packaged_generation_imports':'ok'}))

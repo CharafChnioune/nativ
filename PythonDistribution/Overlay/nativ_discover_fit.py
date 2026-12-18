@@ -11,7 +11,8 @@ from urllib.parse import urlencode
 
 from nativ_generation.contracts import GenerationError
 from nativ_discover_metadata import HubMetadata, classify, runtime_capabilities, snapshot_file, valid_repo
-from nativ_generation.memory import MIB, MemoryBudget, model_estimate
+from nativ_generation.memory import (NANO_INDEXES, NANO_MLX_INDEX, TEXT_ROW_OVERHEAD_BYTES,
+                                     MemoryBudget, model_estimate, nano_config)
 import nativ_cluster as cluster
 import nativ_cluster_assets as assets
 from nativ_cluster_plan import ClusterError, MAX_RANKS, PIPELINE_FAMILIES
@@ -125,9 +126,23 @@ def prepare(source, repo, revision, caps, mode):
     record = None
     try:
         record = source.inventory(repo,revision)
-        document = "config.json" if "config.json" in record["files"] else "model_index.json"
-        config = source.document(record,document)
+        files = record["files"]
+        nano_index = NANO_INDEXES.get(repo.lower())
+        if nano_index:
+            if nano_index not in files or "params.json" not in files:
+                return record,None,verdict("unknown","checkpoint_incomplete")
+            if ("config.json" in files) != (nano_index == NANO_MLX_INDEX):
+                return record,None,verdict("does_not_fit","unsupported_architecture")
+            if not files.get("tekken.json", {}).get("size"):
+                return record,None,verdict("unknown","tokenizer_unverified")
+            config = nano_config(source.document(record, "params.json"),
+                                 source.document(record, "config.json") if "config.json" in files else None)
+        else:
+            document = "config.json" if "config.json" in files else "model_index.json"
+            config = source.document(record,document)
         kind, family = classify(record,config,caps)
+        if family == "mistral5" and not nano_index:
+            return record,None,verdict("does_not_fit","unsupported_architecture")
         if not kind:
             state = "does_not_fit" if family == "unsupported_architecture" else "unknown"
             return record,None,verdict(state,family)
@@ -156,6 +171,9 @@ def local_fit(record, details, snapshot, context):
     weights = sum(info["size"] for name,info in record["files"].items() if name.endswith(".safetensors"))
     estimate = model_estimate(weights,details["config"],details["kind"],context_tokens=context)
     required = estimate["estimated_bytes"]
+    if details["config"].get("model_type") == "mistral5":
+        # A cold Nano request holds the one-token resident lease and a separate text row.
+        required += TEXT_ROW_OVERHEAD_BYTES + estimate["kv_bytes"] // context
     total = sum(info["size"] for info in record["files"].values())
     root = assets.hub_cache() / ("models--" + record["repo"].replace("/","--"))
     if root.is_dir():
@@ -170,7 +188,7 @@ def local_fit(record, details, snapshot, context):
     # No credit is granted for another owner's identically named repository.
     resident = any(item.get("model")==record["revision"] and item.get("kind")=={
         "audio_stt":"stt","audio_tts":"tts"}.get(details["kind"],details["kind"]) for item in memory.get("loaded_models",[]))
-    additional = (estimate["kv_bytes"] + 512*MIB if details["kind"]=="text_generation" else 0) if resident else required
+    additional = (estimate["kv_bytes"] + TEXT_ROW_OVERHEAD_BYTES if details["kind"]=="text_generation" else 0) if resident else required
     if additional > memory["capacity_bytes"]:
         return verdict("does_not_fit","insufficient_memory",**args)
     return verdict("fits","fits",**args)

@@ -17,6 +17,7 @@ enum DiscoverFitFilter: String, CaseIterable, Identifiable {
 extension HuggingFaceModel {
     // Hub tags are a coarse prefilter. Only the server can confirm the pinned layout and rank budgets.
     var maySupportDistributedChat: Bool {
+        guard NemoChonkNano(rawValue: id) == nil else { return false }
         guard capabilities.isDisjoint(with: [.drafter, .reranking, .embeddings, .speechToText, .textToSpeech,
                                              .imageGeneration, .imageEditing]) else { return false }
         if let type = supportConfiguration?.modelType?.lowercased(), !type.isEmpty {
@@ -92,7 +93,8 @@ struct DiscoverSplitChoice: Identifiable {
     let missing: Int64
 
     init?(_ model: HuggingFaceModel, estimate: DiscoverFitReply.Estimate?) {
-        guard model.isMLXCatalogEligible, let revision = model.revision, revision.count == 40,
+        guard model.isMLXCatalogEligible, model.maySupportDistributedChat,
+              let revision = model.revision, revision.count == 40,
               revision.allSatisfy({ "0123456789abcdef".contains($0) }),
               let estimate, estimate.state == "fits", (estimate.rankCount ?? 0) > 1,
               let missing = estimate.downloadBytes, missing >= 0 else { return nil }

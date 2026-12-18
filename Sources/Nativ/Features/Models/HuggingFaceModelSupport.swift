@@ -7,6 +7,48 @@ enum HuggingFaceModelSupport: Equatable, Sendable {
     case unknown
 }
 
+/// The pinned mlx-vlm loader reads Mistral's original Tekken checkpoint and its
+/// mlx-vlm conversion. Other conversions sharing the model_type use different packing.
+enum NemoChonkNano: String, CaseIterable, Sendable {
+    case mistral = "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+    case duckets = "Duckets/NemoChonk-Nano-95B-A7B-MLX-MXFP4"
+
+    static let capabilities: Set<LocalModelCapability> = [.text, .vision]
+    static let expertBits = 4
+
+    var quantizationLabel: String { self == .mistral ? "MXFP4 + FP8" : "MXFP4 + BF16" }
+    private var prefix: String { self == .mistral ? "consolidated" : "model" }
+    var indexName: String { "\(prefix).safetensors.index.json" }
+    var shardNames: Set<String> {
+        let count = self == .mistral ? 4 : 14
+        return Set((1...count).map { String(format: "\(prefix)-%05d-of-%05d.safetensors", $0, count) })
+    }
+
+    func accepts(_ names: Set<String>, modelType: String?) -> Bool {
+        guard names.isSuperset(of: ["params.json", "tekken.json", indexName]),
+              names.filter({ $0.hasSuffix(".safetensors") }) == shardNames,
+              !names.contains(where: { ["gguf", "bin", "pt", "pth", "py"].contains(($0 as NSString).pathExtension.lowercased()) })
+        else { return false }
+        switch self {
+        case .mistral: return !names.contains("config.json") && modelType == nil
+        case .duckets: return names.isSuperset(of: ["config.json", "tokenizer_config.json"]) && modelType == "mistral5"
+        }
+    }
+
+    static func isFamily(_ id: String, modelType: String? = nil) -> Bool {
+        id.localizedCaseInsensitiveContains("nemochonk")
+            || ["mistral5", "mistral_large5", "nemochonk", "nemochonk_flash_experimental"].contains(modelType?.lowercased() ?? "")
+    }
+
+    func matchesSearch(_ query: String) -> Bool {
+        let term = query.lowercased().filter { $0.isLetter || $0.isNumber }
+        return query.isEmpty || (!term.isEmpty && (
+            rawValue.lowercased().filter { $0.isLetter || $0.isNumber }.contains(term)
+                || ["mistral", "mistral5", "mistral5nano", "mlx", "mxfp4"].contains(term)
+        ))
+    }
+}
+
 struct HuggingFaceModelSupportConfiguration: Decodable, Equatable, Sendable {
     let modelType: String?
     let speculatorsModelType: String?

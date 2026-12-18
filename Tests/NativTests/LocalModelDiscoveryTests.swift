@@ -24,6 +24,57 @@ final class LocalModelDiscoveryTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    func testNanoDownloadsPublishOnlyCompleteSnapshotsAndAppearInTheLanguagePicker() async throws {
+        let revision = String(repeating: "a", count: 40)
+        for release in NemoChonkNano.allCases {
+            let snapshot = snapshotURL(repoID: release.rawValue).deletingLastPathComponent().appendingPathComponent(revision)
+            let ref = snapshot.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("refs/main")
+            try write("previous", to: ref)
+            try writeJSON([
+                "dim": 3072, "n_layers": 72, "max_position_embeddings": 1_048_576,
+                "moe": ["experts_fake_quant": "mxfp4"],
+                "converted": ["PackMxfp4RoutedExperts": true],
+                "vision_encoder": ["image_token_id": 10],
+            ] as [String: Any], to: snapshot.appendingPathComponent("params.json"))
+            if release == .duckets {
+                try writeJSON(["model_type": "mistral5"], to: snapshot.appendingPathComponent("config.json"))
+                try writeJSON([:], to: snapshot.appendingPathComponent("tokenizer_config.json"))
+            }
+            let shards = release.shardNames.sorted()
+            let weights = Dictionary(uniqueKeysWithValues: shards.enumerated().map { ("weight.\($0.offset)", $0.element) })
+            let shard = "packed weights"
+            try writeJSON(["weight_map": weights, "metadata": ["total_size": shard.utf8.count * shards.count]] as [String: Any],
+                          to: snapshot.appendingPathComponent(release.indexName))
+            for name in shards { try write(shard, to: snapshot.appendingPathComponent(name)) }
+            XCTAssertThrowsError(try release.publishDownloadedRevision(revision, cachePath: temporaryCache.path))
+            try writeJSON([:], to: snapshot.appendingPathComponent("tekken.json"))
+            let first = snapshot.appendingPathComponent(shards[0])
+            try write("truncated", to: first)
+            XCTAssertThrowsError(try release.publishDownloadedRevision(revision, cachePath: temporaryCache.path))
+            XCTAssertEqual(try String(contentsOf: ref, encoding: .utf8), "previous")
+            XCTAssertTrue(LocalModelDiscovery.incompleteDownloadsSynchronously(path: temporaryCache.path)
+                .contains { $0.repoID == release.rawValue })
+            try write(shard, to: first)
+            try release.publishDownloadedRevision(revision, cachePath: temporaryCache.path)
+            XCTAssertEqual(try String(contentsOf: ref, encoding: .utf8), revision)
+        }
+        try makeTextModelSnapshot(repoID: "unsupported/NemoChonk-Nano-MLX", modelType: "mistral5",
+                                  architectures: [], sentenceTransformer: false)
+        let models = try await LocalModelDiscovery.scan(searchPaths: searchPaths)
+        XCTAssertEqual(Set(models.map(\.repoID)), Set(NemoChonkNano.allCases.map(\.rawValue)))
+        for model in models {
+            XCTAssertTrue(model.isEligibleForLanguageModelPicker)
+            XCTAssertEqual(model.provider, .mistral)
+            XCTAssertEqual(model.capabilities, [.text, .vision])
+            XCTAssertEqual(model.parameterCount, 95_000_000_000)
+            XCTAssertEqual(model.quantizationBits, 4)
+            XCTAssertEqual(model.quantizationLabel, NemoChonkNano(rawValue: model.repoID)?.quantizationLabel)
+            XCTAssertEqual(model.contextSize, 1_048_576)
+            let metadata = await LocalModelDiscovery.configurationMetadata(repoID: model.repoID, path: temporaryCache.path)
+            XCTAssertEqual(metadata?.contextSize, model.contextSize)
+        }
+    }
+
     @MainActor
     func testPeerInventoryUpdatesAllLibrariesAndPrefersAnInstalledReplica() async throws {
         defer { LocalModelLibrary.setPeerModels([]) }

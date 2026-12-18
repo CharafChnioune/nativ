@@ -314,6 +314,9 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
     let isMLXSearchResult: Bool
     var isMLXCatalogEligible: Bool { isMLXSearchResult && support != .unsupported }
     let quantizationBits: Int?
+    var quantizationLabel: String? {
+        NemoChonkNano(rawValue: id)?.quantizationLabel ?? quantizationBits.map { "\($0)-bit" }
+    }
 
     // Families with pipeline loaders in nativ_cluster_plan.PIPELINE_FAMILIES.
     static let distributedFamilies: Set<String> = [
@@ -381,11 +384,19 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
             isGated = false
         }
 
-        support = Self.supportClassifier?.classify(
-            configuration: supportConfiguration,
-            pipelineTag: pipelineTag,
-            tags: tags
-        ) ?? .unknown
+        let files = try? container.decode([HubFile].self, forKey: .siblings)
+        let nativeNano = supportConfiguration?.usesCustomCode != true
+            && NemoChonkNano(rawValue: id)?.accepts(Set(files?.map(\.rfilename) ?? []),
+                                                  modelType: supportConfiguration?.modelType) == true
+        if NemoChonkNano.isFamily(id, modelType: supportConfiguration?.modelType) {
+            support = nativeNano ? .supported : .unsupported
+        } else {
+            support = Self.supportClassifier?.classify(
+                configuration: supportConfiguration,
+                pipelineTag: pipelineTag,
+                tags: tags
+            ) ?? .unknown
+        }
         provider = LocalModelProviderResolver.resolve(
             repoID: id,
             modelType: supportConfiguration?.modelType,
@@ -403,10 +414,9 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
         )
         // Few repositories tag tool calling; the chat template shows it.
         if supportConfiguration?.templateSupportsTools == true { resolved.insert(.tools) }
-        capabilities = resolved
+        capabilities = nativeNano ? NemoChonkNano.capabilities : resolved
         let hasWeights: Bool
         if container.contains(.siblings), (try? container.decodeNil(forKey: .siblings)) == false {
-            let files = try? container.decode([HubFile].self, forKey: .siblings)
             hasWeights = files?.contains { Self.isModelWeight($0.rfilename) } == true
         } else if support == .unsupported {
             hasWeights = false
@@ -417,9 +427,9 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
         }
         isMLXSearchResult = Self.isMLXRelease(
             id: id, library: libraryName, tags: tags, configuration: supportConfiguration,
-            support: support, hasWeights: hasWeights
+            support: support, hasWeights: hasWeights, nativeNano: nativeNano
         )
-        quantizationBits = Self.precision(id: id, configuration: supportConfiguration)
+        quantizationBits = nativeNano ? NemoChonkNano.expertBits : Self.precision(id: id, configuration: supportConfiguration)
     }
 
     private struct HubFile: Decodable { let rfilename: String }
@@ -444,7 +454,7 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
 
     private static func isMLXRelease(
         id: String, library: String?, tags: [String], configuration: HuggingFaceModelSupportConfiguration?,
-        support: HuggingFaceModelSupport, hasWeights: Bool
+        support: HuggingFaceModelSupport, hasWeights: Bool, nativeNano: Bool
     ) -> Bool {
         let parts = id.lowercased().split(separator: "/")
         guard parts.count == 2, hasWeights,
@@ -458,6 +468,7 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
         guard incompatibleFormats.isDisjoint(with: labels),
               incompatibleFormats.isDisjoint(with: nameParts),
               !parts[1].contains(#/llama[._-]cpp|compressed[._-]tensors/#) else { return false }
+        if nativeNano { return true }
         if support == .unsupported {
             // A name alone is too weak a signal for a family we cannot load.
             return mlxLibraries.contains(library) || !mlxLibraries.isDisjoint(with: normalizedTags)
@@ -622,6 +633,12 @@ struct HuggingFaceHubClient: Sendable {
         // A single broader source finds conversions missing the mlx tag, including independent
         // publishers. A blank Discover must not scan the entire unrestricted Hub.
         urls.append(try url(term: query.isEmpty ? "mlx" : query, filters: ["safetensors"], pipeline: nil))
+        // The official checkpoint carries neither the mlx nor the safetensors Hub tag.
+        if !distributedOnly, capabilities.isSubset(of: NemoChonkNano.capabilities) {
+            for release in NemoChonkNano.allCases where release.matchesSearch(query) {
+                urls.append(try url(term: release.rawValue, filters: [], pipeline: nil))
+            }
+        }
         if distributedOnly && query.isEmpty {
             for family in ["glm4_moe_lite", "glm4_moe", "deepseek_v2"] {
                 urls.append(try url(term: "", filters: ["mlx", "safetensors", family], pipeline: nil))
@@ -1616,9 +1633,11 @@ final class HuggingFaceDownloadManager: ObservableObject {
         )
 
         context.operation = operation
-        context.task = Task { [weak self] in
+        context.task = Task { [weak self, revision = context.revision, cachePath = context.cachePath] in
             do {
-                try await HuggingFaceSnapshotDownloader.download(operation: operation)
+                try await HuggingFaceSnapshotDownloader.download(
+                    operation: operation, repoID: repoID, revision: revision, cachePath: cachePath
+                )
                 guard !Task.isCancelled else { return }
                 self?.finishDownload(repoID: repoID, error: nil)
             } catch is CancellationError {
@@ -1780,11 +1799,31 @@ final class HuggingFaceDownloadManager: ObservableObject {
     }
 }
 
+extension NemoChonkNano {
+    /// HF downloads pinned by SHA don't create refs/main. The local server opens by repo ID.
+    func publishDownloadedRevision(_ revision: String, cachePath: String) throws {
+        guard revision.wholeMatch(of: #/[a-f0-9]{40}/#) != nil else { throw HuggingFaceHubError.invalidResponse }
+        let cache = URL(fileURLWithPath: cachePath, isDirectory: true).resolvingSymlinksInPath()
+        let repo = cache.appendingPathComponent("models--" + rawValue.replacingOccurrences(of: "/", with: "--"))
+        let snapshot = repo.appendingPathComponent("snapshots/\(revision)")
+        let refs = repo.appendingPathComponent("refs")
+        guard snapshot.resolvingSymlinksInPath().path == snapshot.path,
+              refs.resolvingSymlinksInPath().path == refs.path,
+              LocalModelDiscovery.isCompleteNano(self, at: snapshot, fileManager: .default)
+        else { throw HuggingFaceHubError.invalidResponse }
+        try FileManager.default.createDirectory(at: refs, withIntermediateDirectories: true)
+        try revision.write(to: refs.appendingPathComponent("main"), atomically: true, encoding: .utf8)
+    }
+}
+
 private enum HuggingFaceSnapshotDownloader {
-    static func download(operation: HuggingFaceDownloadOperation) async throws {
+    static func download(operation: HuggingFaceDownloadOperation, repoID: String, revision: String?, cachePath: String) async throws {
         try await withTaskCancellationHandler {
             try await Task.detached(priority: .userInitiated) {
                 try operation.run()
+                if let release = NemoChonkNano(rawValue: repoID), let revision {
+                    try release.publishDownloadedRevision(revision, cachePath: cachePath)
+                }
             }.value
         } onCancel: {
             operation.cancel()

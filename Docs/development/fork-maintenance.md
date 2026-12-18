@@ -516,6 +516,35 @@ models run on MLX only, on the MLX libraries of Nativ's founder (`mlx-vlm`, `mlx
 ignores `AGENTS.md`; the fork tracks it anyway (added once with `git add -f`), so the ignore
 line can stay as upstream has it.
 
+## Mistral 5 Nano on MLX
+
+The app's Python runtime adds the Mistral 5 loader from [Prince Canuma's PR
+#3013](https://github.com/Neywa-Labs/mlx-vlm/pull/3013) to the pinned mlx-vlm release.
+`PythonDistribution/Patches/nemochonk.json` pins the archive, unmodified inputs and
+installed source files. Review the loader changes and hashes on any mlx-vlm upgrade.
+Once a release includes the loader, retire the source overlay after repeating the checks below.
+
+Discover recognizes two Nano layouts. Both use four-bit MXFP4 routed experts and Tekken.
+
+| Repository | Other precision | Weight shards |
+| --- | --- | --- |
+| `mistralai/NemoChonk-Nano-95B-A7B-Preview` | Native FP8 scaling | 4 consolidated |
+| `Duckets/NemoChonk-Nano-95B-A7B-MLX-MXFP4` | BF16 | 14 MLX |
+
+Use the local 4-bit filter. The `mistral_large5` and `nemochonk` conversions use
+different loaders. Neither Nano layout has a multi-Mac partition plan. Check the
+live memory estimate before loading, even if the files fit on disk.
+
+After downloading a model, run this test with the matching repository ID and the
+app's interpreter. It runs offline, uses normal memory admission, checks the model
+list, tests regular and streamed text and a blue test image, then unloads the model.
+Set `HF_HUB_CACHE` if the app uses a custom cache.
+
+```sh
+python="/Applications/Amsi Nativ.app/Contents/Frameworks/NativServerKit.framework/Resources/mlx-vlm-server/python/bin/python3"
+"$python" -I -B scripts/verify_nemochonk.py mistralai/NemoChonk-Nano-95B-A7B-Preview
+```
+
 ## Chat prompt cache
 
 Upstream sends the chat's id as prompt-cache tenant (`X-APC-Tenant`). The server then keeps the
