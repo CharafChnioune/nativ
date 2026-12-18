@@ -110,7 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
             model.startServer()
         }
         if let launchPair {
-            Task { await AmsiNetwork.shared.pairAtLaunch(launchPair, on: model) }
+            AmsiNetwork.shared.pairAtLaunch(launchPair, on: model)
         }
         softwareUpdater.local?.isBusy = { [weak self] in
             guard let self else { return true }

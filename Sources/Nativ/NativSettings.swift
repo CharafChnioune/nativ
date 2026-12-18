@@ -25,7 +25,7 @@ protocol ServerAPICredentialStoring {
     func save(_ token: String?) throws
 }
 
-struct ServerAPIKeychain: ServerAPICredentialStoring {
+struct ServerAPIKeychain: ServerAPICredentialStoring, Hashable {
     let service: String
     let account: String
 
@@ -38,12 +38,12 @@ struct ServerAPIKeychain: ServerAPICredentialStoring {
     }
 
     func load() throws -> String? {
-        if let loaded = Self.loaded.withLock({ $0[cacheKey] }) {
-            return try loaded.get()
-        }
-        let result = Result { try read() }
-        Self.loaded.withLock { $0[cacheKey] = result }
-        return try result.get()
+        try Self.cache.load(self, read: read)
+    }
+
+    /// Only a user-requested retry should allow a failed read to prompt again.
+    func retryUnavailableItem() {
+        Self.cache.clearFailure(for: self, includingMissing: true)
     }
 
     /// Re-running a pairing command, even in a second process, must keep the original private key.
@@ -60,7 +60,7 @@ struct ServerAPIKeychain: ServerAPICredentialStoring {
             }
             return status
         }
-        Self.loaded.withLock { $0[cacheKey] = .success(value) }
+        Self.cache.store(value, for: self)
     }
 
     static func existingOrInserted(read: () throws -> String?, generate: () -> String,
@@ -91,7 +91,7 @@ struct ServerAPIKeychain: ServerAPICredentialStoring {
                 }
             }
         }
-        Self.loaded.withLock { $0[cacheKey] = .success(token) }
+        Self.cache.store(token, for: self)
     }
 
     /// Builds that are not signed with a team (local ad-hoc builds) lack the entitlement the data
@@ -100,10 +100,36 @@ struct ServerAPIKeychain: ServerAPICredentialStoring {
     /// as the test runner, never use the login keychain: they must not overwrite or prompt for the user's keys.
     private static let mayUseLoginKeychain = Bundle.main.bundleIdentifier == NativBuildIdentity.namespace
     private static var keychains: [Bool] { mayUseLoginKeychain ? [true, false] : [true] }
-    /// Each key is read once per launch: views ask for some keys on every update, and a login
-    /// keychain read can wait for that macOS prompt.
-    private static let loaded = Mutex<[String: Result<String?, any Error>]>([:])
-    private var cacheKey: String { service + "\u{0}" + account }
+
+    /// Cache failures too, since views can ask for the same key on every update.
+    private static let cache = ReadCache()
+
+    final class ReadCache: Sendable {
+        private let entries = Mutex<[ServerAPIKeychain: Result<String?, any Error>]>([:])
+
+        func load(_ key: ServerAPIKeychain, read: () throws -> String?) throws -> String? {
+            if let cached = entries.withLock({ $0[key] }) { return try cached.get() }
+            // The system can wait for consent. A save or deletion during that wait wins.
+            let result = Result { try read() }
+            let current = entries.withLock { entries in
+                if let cached = entries[key] { return cached }
+                entries[key] = result
+                return result
+            }
+            return try current.get()
+        }
+
+        func store(_ value: String?, for key: ServerAPIKeychain) {
+            entries.withLock { $0[key] = .success(value) }
+        }
+
+        func clearFailure(for key: ServerAPIKeychain, includingMissing: Bool = false) {
+            entries.withLock { entries in
+                if case .failure? = entries[key] { entries[key] = nil }
+                if includingMissing, case .success(nil)? = entries[key] { entries[key] = nil }
+            }
+        }
+    }
 
     private func read() throws -> String? {
         for dataProtection in Self.keychains {

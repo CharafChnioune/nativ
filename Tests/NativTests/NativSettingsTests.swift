@@ -60,6 +60,55 @@ final class AmsiPairLaunchTests: XCTestCase {
         XCTAssertThrowsError(try launch.checkSharing(enabled: false, pairedIDs: ["other"]))
     }
 
+    func testRenewalOnlyAcceptsTheSoleEnabledPreviouslyPairedMac() throws {
+        let args = ["--amsi-renew-pair", peer, ip]
+        let renewal = try XCTUnwrap(AmsiPairLaunch.parse(args))
+        XCTAssertTrue(renewal.renew)
+        XCTAssertNoThrow(try renewal.checkSharing(enabled: true, pairedIDs: [peer]))
+        XCTAssertThrowsError(try renewal.checkSharing(enabled: false, pairedIDs: [peer]))
+        XCTAssertThrowsError(try renewal.checkSharing(enabled: true, pairedIDs: []))
+        XCTAssertThrowsError(try renewal.checkSharing(enabled: true, pairedIDs: ["different"]))
+        XCTAssertThrowsError(try renewal.checkSharing(enabled: true, pairedIDs: [peer, "different"]))
+        XCTAssertThrowsError(try AmsiPairLaunch.parse(["--amsi-pair", peer, ip] + args))
+        XCTAssertThrowsError(try AmsiPairLaunch.parse(["--amsi-renew-pair", peer, "127.0.0.1"]))
+        let update = ["--amsi-verify-update", String(repeating: "a", count: 40)]
+        XCTAssertEqual(try AmsiPairLaunch.parse(update + args), renewal)
+    }
+
+    func testPairingRenewalKeepsTheOriginalKeychainItemSeparate() {
+        let old = AmsiPairingKeychain.entry(for: peer, generation: nil)
+        let generation = UUID()
+        let fresh = AmsiPairingKeychain.entry(for: peer, generation: generation)
+        XCTAssertEqual(old.account, peer)
+        XCTAssertEqual(old.service, fresh.service)
+        XCTAssertNotEqual(old.account, fresh.account)
+        XCTAssertEqual(fresh, AmsiPairingKeychain.entry(for: peer, generation: generation))
+        XCTAssertNotEqual(fresh, AmsiPairingKeychain.entry(for: "different", generation: generation))
+    }
+
+    @MainActor
+    func testConsentDoesNotBlockTheMainThreadOrReturnCancelledResults() async {
+        let started = AsyncStream<Void>.makeStream()
+        let release = DispatchSemaphore(value: 0)
+        let operation = Task {
+            try await AmsiPairingKeychain.perform {
+                XCTAssertFalse(Thread.isMainThread)
+                started.continuation.yield()
+                XCTAssertEqual(release.wait(timeout: .now() + 5), .success)
+                return "unused"
+            }
+        }
+        for await _ in started.stream { break }
+        operation.cancel()
+        release.signal()
+        do {
+            _ = try await operation.value
+            XCTFail("Cancelled pairing must not publish the result")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+    }
+
     func testDuplicatePairingReusesTheKeychainWinner() throws {
         var reads = 0
         let actual = try ServerAPIKeychain.existingOrInserted(read: {
@@ -75,6 +124,49 @@ final class AmsiPairLaunchTests: XCTestCase {
                                                                 insert: { _ in errSecSuccess }), "new")
         XCTAssertThrowsError(try ServerAPIKeychain.existingOrInserted(read: { nil }, generate: { "candidate" },
                                                                       insert: { _ in errSecAuthFailed }))
+    }
+}
+
+final class ServerAPIKeychainCacheTests: XCTestCase {
+    func testMissingItemCanBeReadAgainOnlyOnExplicitRetry() throws {
+        let cache = ServerAPIKeychain.ReadCache()
+        let key = ServerAPIKeychain(service: "pairing", account: "air")
+        XCTAssertNil(try cache.load(key) { nil })
+        XCTAssertNil(try cache.load(key) { "unrequested" })
+        cache.clearFailure(for: key, includingMissing: true)
+        XCTAssertEqual(try cache.load(key) { "available" }, "available")
+        cache.clearFailure(for: key, includingMissing: true)
+        XCTAssertEqual(try cache.load(key) { "unexpected" }, "available")
+    }
+
+    func testRetryClearsOnlyTheSelectedServiceAndAccountFailure() throws {
+        let cache = ServerAPIKeychain.ReadCache()
+        let selected = ServerAPIKeychain(service: "pairing", account: "air")
+        let otherPeer = ServerAPIKeychain(service: "pairing", account: "mini")
+        let otherService = ServerAPIKeychain(service: "other", account: "air")
+        for key in [selected, otherPeer, otherService] {
+            XCTAssertThrowsError(try cache.load(key) { throw ServerAPICredentialPersistenceError.keychain(errSecAuthFailed) })
+        }
+        XCTAssertThrowsError(try cache.load(selected) { "unexpected automatic retry" })
+        cache.clearFailure(for: selected)
+        XCTAssertEqual(try cache.load(selected) { "allowed" }, "allowed")
+        for key in [otherPeer, otherService] {
+            XCTAssertThrowsError(try cache.load(key) { "unexpected retry" })
+        }
+    }
+
+    func testSaveOrDeletionWhileWaitingForConsentWinsAndSurvivesRetry() throws {
+        let key = ServerAPIKeychain(service: "pairing", account: "air")
+        for replacement: String? in ["updated", nil] {
+            let cache = ServerAPIKeychain.ReadCache()
+            let loaded = try cache.load(key) {
+                cache.store(replacement, for: key)
+                return "stale"
+            }
+            XCTAssertEqual(loaded, replacement)
+            cache.clearFailure(for: key)
+            XCTAssertEqual(try cache.load(key) { "unexpected retry" }, replacement)
+        }
     }
 }
 
