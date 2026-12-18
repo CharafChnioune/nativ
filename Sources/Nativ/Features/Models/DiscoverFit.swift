@@ -27,9 +27,10 @@ extension HuggingFaceModel {
     }
 
     func matchesDiscoverFilters(capabilities: Set<LocalModelCapability>, access: HubAccessFilter,
-                                bits: Int?, distributed: Bool) -> Bool {
-        guard isMLXCatalogEligible, bits == nil || bits == quantizationBits,
-              !distributed || maySupportDistributedChat,
+                                bits: Int?, fit: DiscoverFitFilter, hasQuery: Bool) -> Bool {
+        guard isMLXCatalogEligible || (hasQuery && fit == .all && isMLXSearchResult),
+              bits == nil || bits == quantizationBits,
+              fit != .split || maySupportDistributedChat,
               HuggingFaceCapabilityFilter.matches(self, capabilities: capabilities) else { return false }
         switch access {
         case .all: return true
@@ -91,7 +92,7 @@ struct DiscoverSplitChoice: Identifiable {
     let missing: Int64
 
     init?(_ model: HuggingFaceModel, estimate: DiscoverFitReply.Estimate?) {
-        guard let revision = model.revision, revision.count == 40,
+        guard model.isMLXCatalogEligible, let revision = model.revision, revision.count == 40,
               revision.allSatisfy({ "0123456789abcdef".contains($0) }),
               let estimate, estimate.state == "fits", (estimate.rankCount ?? 0) > 1,
               let missing = estimate.downloadBytes, missing >= 0 else { return nil }

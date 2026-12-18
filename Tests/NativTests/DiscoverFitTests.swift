@@ -29,10 +29,10 @@ final class DiscoverFitTests: XCTestCase {
     func testPrecisionAccessAndFamilyFiltersIntersect() throws {
         let four = try variant(4)
         let eight = try variant(8, gated: true)
-        XCTAssertTrue(four.matchesDiscoverFilters(capabilities: [], access: .open, bits: 4, distributed: true))
-        XCTAssertFalse(four.matchesDiscoverFilters(capabilities: [], access: .open, bits: 8, distributed: false))
-        XCTAssertFalse(eight.matchesDiscoverFilters(capabilities: [], access: .open, bits: 8, distributed: false))
-        XCTAssertTrue(eight.matchesDiscoverFilters(capabilities: [], access: .gated, bits: 8, distributed: false))
+        XCTAssertTrue(four.matchesDiscoverFilters(capabilities: [], access: .open, bits: 4, fit: .split, hasQuery: false))
+        XCTAssertFalse(four.matchesDiscoverFilters(capabilities: [], access: .open, bits: 8, fit: .all, hasQuery: false))
+        XCTAssertFalse(eight.matchesDiscoverFilters(capabilities: [], access: .open, bits: 8, fit: .all, hasQuery: false))
+        XCTAssertTrue(eight.matchesDiscoverFilters(capabilities: [], access: .gated, bits: 8, fit: .all, hasQuery: false))
         XCTAssertFalse(try variant(4, family: "qwen3").maySupportDistributedChat)
     }
 
