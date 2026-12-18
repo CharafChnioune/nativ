@@ -79,6 +79,10 @@ actor ComputerAccessibility {
         return AXUIElementIsAttributeSettable(element, name as CFString, &result) == .success && result.boolValue
     }
 
+    func isFrontmost(pid: pid_t) -> Bool {
+        (try? applicationElement(pid, allowingChat: false)) != nil
+    }
+
     private func applicationElement(_ pid: pid_t, allowingChat: Bool) throws -> AXUIElement {
         try Task.checkCancellation()
         let app = AXUIElementCreateApplication(pid)

@@ -223,7 +223,7 @@ final class ComputerActions {
             throw ComputerActionError.stale
         }
         try await returnToTarget(candidate.app)
-        try await bindApplication(candidate.app)
+        try bindApplication(candidate.app)
         return try await observe()
     }
 
@@ -239,52 +239,68 @@ final class ComputerActions {
         }
     }
 
-    private func bindApplication(_ front: NSRunningApplication) async throws {
-        let process = front.processIdentifier
-        guard process != hostPID, !front.isTerminated,
+    /// Opening a verified process and reading its first window are distinct.
+    /// Record the process before AX is ready so a delayed window cannot turn a
+    /// successful launch into a failed tool call or retarget inspect to Amsi.
+    private func bindApplication(_ front: NSRunningApplication) throws {
+        try Task.checkCancellation()
+        guard front.processIdentifier != hostPID, !front.isTerminated,
               ComputerSafety.appAllowed(ComputerSafety.appName(front.localizedName ?? ""), identifier: front.bundleIdentifier ?? "") else {
             throw ComputerActionError.blocked
         }
-        let canInspect = NativSystemPermissionController.hasAccessibilityAccess()
-        let reader = canInspect ? ComputerAccessibility() : nil
-        try await reader?.bind(pid: process)
-        try Task.checkCancellation()
-        guard !front.isTerminated, NSWorkspace.shared.frontmostApplication?.processIdentifier == process else {
-            throw ComputerActionError.stale
-        }
         app = front
-        native = reader
+        native = nil
     }
 
-    private func returnToTarget(_ target: NSRunningApplication, departing: NSRunningApplication? = nil) async throws {
-        let process = target.processIdentifier
-        func checkForeground() throws -> pid_t {
-            let source = departing?.isTerminated == false ? departing?.processIdentifier : nil
-            guard !target.isTerminated, let current = foreground,
-                  ComputerSafety.allowedForeground(current, host: hostPID, target: process, departing: source) else {
-                throw ComputerActionError.stale
+    /// During activation the workspace may briefly return nil or show the
+    /// source while AX still considers the destination inactive. Wait only
+    /// across that transition. A third process invalidates the action.
+    static func waitForActivation(host: pid_t, target: pid_t, departing: pid_t?,
+                                  current: () -> pid_t?, ready: () async -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(2)
+        repeat {
+            try Task.checkCancellation()
+            if let pid = current() {
+                guard ComputerSafety.allowedForeground(pid, host: host, target: target, departing: departing) else {
+                    throw ComputerActionError.stale
+                }
+                if pid == target, await ready(), current() == target { return }
             }
-            return current
-        }
-        try Task.checkCancellation()
-        let current = try checkForeground()
-        if current == process { return }
-        if current == hostPID {
-            NSApplication.shared.yieldActivation(to: target)
-            guard target.activate(from: .current, options: []) || foreground == process else { throw ComputerActionError.unavailable }
-        }
-        // A transition from another app was already requested through NSWorkspace.
-        for _ in 0..<40 {
-            try await Task.sleep(for: .milliseconds(30))
-            if try checkForeground() == process { return }
-        }
+            try await Task.sleep(for: .milliseconds(40))
+        } while ContinuousClock.now < deadline
         throw ComputerActionError.unavailable
+    }
+
+    private func returnToTarget(_ target: NSRunningApplication, departing: NSRunningApplication? = nil,
+                                reader: ComputerAccessibility? = nil) async throws {
+        try Task.checkCancellation()
+        guard !target.isTerminated else { throw ComputerActionError.stale }
+        let process = target.processIdentifier
+        if foreground == hostPID {
+            NSApplication.shared.yieldActivation(to: target)
+            _ = target.activate(from: .current, options: [])
+        }
+        let source = departing?.isTerminated == false ? departing?.processIdentifier : nil
+        try await Self.waitForActivation(host: hostPID, target: process, departing: source,
+            current: { self.foreground }, ready: {
+                guard let reader else { return true }
+                return await reader.isFrontmost(pid: process)
+            })
+        guard !target.isTerminated else { throw ComputerActionError.stale }
     }
 
     private func launch(_ name: String) async throws {
         guard let application, try Self.installedApp(name: name) == application,
               let identifier = Bundle(url: application)?.bundleIdentifier,
               identifier != Bundle.main.bundleIdentifier else { throw ComputerActionError.stale }
+        let active = try Self.runningApp(at: application)
+        guard running?.isTerminated != true, running?.processIdentifier == active?.processIdentifier else {
+            throw ComputerActionError.stale
+        }
+        if let active, foreground == active.processIdentifier {
+            try bindApplication(active)
+            return
+        }
         // Full Access may leave the last app in front between two open_app calls.
         // Only accept that source after rechecking the bound process and window.
         let departing: NSRunningApplication?
@@ -295,9 +311,7 @@ final class ComputerActions {
             guard let app, foreground == app.processIdentifier else { throw ComputerActionError.stale }
             departing = app
         }
-        let active = try Self.runningApp(at: application)
-        guard running?.isTerminated != true, running?.processIdentifier == active?.processIdentifier,
-              foreground == (departing?.processIdentifier ?? hostPID) else {
+        guard foreground == (departing?.processIdentifier ?? hostPID) else {
             throw ComputerActionError.stale
         }
         try Task.checkCancellation()
@@ -315,7 +329,7 @@ final class ComputerActions {
                   active == nil || active?.processIdentifier == opened.processIdentifier else { throw ComputerActionError.stale }
             try await returnToTarget(opened, departing: departing)
         }
-        try await bindApplication(opened)
+        try bindApplication(opened)
     }
 
     private static func runningApp(at url: URL) throws -> NSRunningApplication? {
@@ -395,6 +409,13 @@ final class ComputerActions {
             return capture.scene.description
         }
         guard let app, let pid else { throw ComputerActionError.stale }
+        if pid != hostPID, native == nil, NativSystemPermissionController.hasAccessibilityAccess() {
+            let reader = ComputerAccessibility()
+            try await returnToTarget(app, reader: reader)
+            try await reader.bind(pid: pid)
+            guard !app.isTerminated, foreground == pid, revision == id else { throw ComputerActionError.stale }
+            native = reader
+        }
         let snapshot: ComputerScene
         if let native {
             snapshot = try await native.observe(pid: pid, title: ComputerSafety.appName(app.localizedName ?? ""), allowingChat: foreground == hostPID)
@@ -466,7 +487,7 @@ final class ComputerActions {
                 throw ComputerActionError.blocked
             }
             try await native.checkTarget(command, pid: pid, allowingChat: foreground == hostPID)
-            try await returnToTarget(app)
+            try await returnToTarget(app, reader: native)
             try await native.perform(command, pid: pid)
         }
         return String(localized: "Action sent. Check the result in the app.")
