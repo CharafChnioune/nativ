@@ -15,9 +15,9 @@ SIGNING_NAME = 'Amsi Nativ Local Signing'
 SIGNING_KEYCHAIN = pathlib.Path.home() / 'Library/Keychains/amsi-nativ-signing.keychain-db'
 
 def identity() -> list[str]:
-    """A certificate of this Mac's own gives every build the same code identity, so macOS keeps the app's
-    privacy grants and keychain access. It lives in a keychain of its own with an empty password (see
-    Docs/development/fork-maintenance.md); without that keychain the build is ad-hoc signed."""
+    """Keep the designated requirement stable for privacy grants and local updates.
+    Login Keychain items may still be tied to a build's code hash. See
+    Docs/development/fork-maintenance.md for local certificate setup."""
     if not SIGNING_KEYCHAIN.is_file():
         return ['--sign', '-']
     subprocess.run(['/usr/bin/security', 'unlock-keychain', '-p', '', str(SIGNING_KEYCHAIN)], check=True, timeout=60)

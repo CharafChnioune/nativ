@@ -1,5 +1,4 @@
 """Offline integration of two complete embedded apps, replacing only Tailscale identity and addresses."""
-import base64
 import ipaddress
 import json
 import os
@@ -69,12 +68,12 @@ class GatewayInferenceTests(unittest.TestCase):
                 wait_ready(origin, token, "/v1/models", child)
                 clients[name] = stack.enter_context(httpx.Client(base_url=origin, trust_env=False, timeout=60, headers={
                     "authorization": "Bearer " + token, "x-amsi-control": control}))
-                configs[name] = dict(enabled=True, target="auto",
-                    keys={other: base64.b64encode(os.urandom(32)).decode()},
+                configs[name] = dict(enabled=True, target="auto", sequence=0, paired=[other],
                     models=[dict(id=REPO, path=str(path), capabilities=["text"], bytes=path.stat().st_size)] if not i else [])
 
             def configure(name, **changes):
                 configs[name].update(changes)
+                configs[name]["sequence"] += 1
                 response = clients[name].post("/v1/amsi/configure", json=configs[name])
                 response.raise_for_status()
                 return response.json()
@@ -99,7 +98,7 @@ class GatewayInferenceTests(unittest.TestCase):
             self.assertTrue(a.post("/v1/amsi/unload-idle", json={}).json()["unloaded"])
             for c in (a, b):
                 self.assertEqual(c.get("/v1/amsi/memory").json()["reserved_bytes"], 0)
-            self.assertFalse(configure("a", enabled=False, target="auto", keys={})["listening"])
+            self.assertFalse(configure("a", enabled=False, target="auto", paired=[])["listening"])
 
 
 if __name__ == "__main__":

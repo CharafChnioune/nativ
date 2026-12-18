@@ -4758,16 +4758,6 @@
         }
       }
     },
-    "Amsi Nativ couldn’t read the pairing key. Retry to request Keychain access on this Mac." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amsi Nativ kon de koppelingssleutel niet lezen. Probeer opnieuw om op deze Mac toegang tot de sleutelhanger te vragen."
-          }
-        }
-      }
-    },
     "Amsi Nativ is up to date. No app changes are available." : {
       "localizations" : {
         "nl" : {
@@ -28431,16 +28421,6 @@
         }
       }
     },
-    "Retry Keychain access" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opnieuw toegang tot sleutelhanger vragen"
-          }
-        }
-      }
-    },
     "Retry Recent Audio" : {
       "localizations" : {
         "nl" : {
@@ -41373,16 +41353,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wachten"
-          }
-        }
-      }
-    },
-    "Waiting for Keychain access on this Mac…" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wachten op toegang tot de sleutelhanger op deze Mac…"
           }
         }
       }

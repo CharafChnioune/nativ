@@ -100,13 +100,6 @@ struct ClusterPanel: View {
             Text("Pair on both Macs. Inference sends the requested input to the selected Macs. They can use your installed models and request the files needed for their layers.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let issue = network.issue { warning(issue) }
-            if network.checkingKeychain || network.updatingPair {
-                Label("Waiting for Keychain access on this Mac…", systemImage: "key")
-                    .font(.caption).foregroundStyle(.secondary)
-            } else if network.keychainBlocked && network.enabled {
-                Button("Retry Keychain access") { network.retryKeychain(on: model) }
-                    .disabled(!model.isRunning)
-            }
             if network.enabled {
                 devices
                 Divider()
@@ -146,11 +139,9 @@ struct ClusterPanel: View {
                     } else {
                         Text(device.online ? "Waiting for pairing" : "Offline").foregroundStyle(.secondary)
                     }
-                    Button("Revoke", role: .destructive) { Task { await network.remove(device.id, on: model) } }
-                        .disabled(network.updatingPair)
+                    Button("Revoke", role: .destructive) { network.remove(device.id, on: model) }
                 } else {
-                    Button("Pair") { Task { await network.pair(device, on: model) } }
-                        .disabled(network.updatingPair)
+                    Button("Pair") { network.pair(device, on: model) }
                 }
             }
             if let catalog = device.catalog {
@@ -167,11 +158,8 @@ struct ClusterPanel: View {
             HStack {
                 Text(verbatim: network.paired[id] ?? id)
                 Spacer()
-                if !network.keychainBlocked && !network.checkingKeychain {
-                    Text("Offline").foregroundStyle(.secondary)
-                }
-                Button("Revoke", role: .destructive) { Task { await network.remove(id, on: model) } }
-                    .disabled(network.updatingPair)
+                Text("Offline").foregroundStyle(.secondary)
+                Button("Revoke", role: .destructive) { network.remove(id, on: model) }
             }
         }
         if network.devices.isEmpty && network.paired.isEmpty {

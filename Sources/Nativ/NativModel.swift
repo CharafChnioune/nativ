@@ -87,7 +87,7 @@ final class NativModel: ChatModelSwitchingSurface {
     private(set) var serverRestartCountdown: Int?
     var settings = NativSettings.load() {
         didSet {
-            settings.save()
+            settings.save(replacing: oldValue)
             runtimeSettings.setDesired(settings.runtimeSettings)
         }
     }

@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import NativServerKit
 import Network
@@ -28,32 +27,11 @@ struct AmsiDevice: Identifiable, Decodable, Equatable {
     let catalog: AmsiCatalog?
 }
 
-/// Security.framework may wait for a system consent sheet. Serialize these calls
-/// outside the main actor, including repeated refreshes for the same peer.
-enum AmsiPairingKeychain {
-    private static let queue = DispatchQueue(label: "Amsi.pairing.keychain", qos: .userInitiated)
-
-    static func perform<T: Sendable>(_ operation: @escaping @Sendable () throws -> T) async throws -> T {
-        try Task.checkCancellation()
-        let value: T = try await withCheckedThrowingContinuation { continuation in
-            queue.async { continuation.resume(with: Result { try operation() }) }
-        }
-        try Task.checkCancellation()
-        return value
-    }
-
-    static func entry(for id: String, generation: UUID?) -> ServerAPIKeychain {
-        // A renewal gets its own account. The old Keychain item is never overwritten.
-        let account = generation.map { id + "." + $0.uuidString } ?? id
-        return ServerAPIKeychain(service: NativBuildIdentity.identifier("mlx-pairing"), account: account)
-    }
-}
-
 /// A pairing launch accepts a stable Tailscale device ID and a literal tailnet address.
 struct AmsiPairLaunch: Equatable {
     enum Failure: String, Error {
         case arguments = "invalid-arguments", ambiguous = "ambiguous-peer", mismatch = "identity-address-mismatch"
-        case otherPeers = "other-saved-peers", keychain = "keychain", discovery = "peer-not-online", server = "server-unavailable"
+        case otherPeers = "other-saved-peers", discovery = "peer-not-online", server = "server-unavailable"
         case timeout = "catalog-timeout", revoked = "pairing-revoked"
     }
 
@@ -133,7 +111,8 @@ extension NativModel {
     }
 }
 
-/// Secrets stay in a per-device Keychain entry. The app talks only to its own server over loopback.
+/// Only the approved Tailscale IDs and display names persist. The embedded server owns
+/// the ephemeral X25519 keys and exchanges public keys with the other Macs.
 @MainActor @Observable
 final class AmsiNetwork {
     static let shared = AmsiNetwork()
@@ -146,7 +125,7 @@ final class AmsiNetwork {
         let listening: Bool
     }
 
-    private struct Configuration: Encodable {
+    struct Configuration: Encodable {
         struct Model: Encodable {
             let id, path: String
             let bytes: Int64?
@@ -155,8 +134,19 @@ final class AmsiNetwork {
         let enabled: Bool
         let sequence: Int
         let target: String
-        let keys, grants: [String: String]
+        let paired: [String]
+        let grants: [String: String]
         let models: [Model]
+
+        init(enabled: Bool, sequence: Int, target: String = "auto", paired: [String: String] = [:],
+             grants: [String: String] = [:], models: [Model] = []) {
+            self.enabled = enabled
+            self.sequence = sequence
+            self.target = enabled ? target : "auto"
+            self.paired = enabled ? paired.keys.sorted() : []
+            self.grants = enabled ? grants : [:]
+            self.models = enabled ? models : []
+        }
     }
 
     private struct Preview: Encodable {
@@ -172,9 +162,6 @@ final class AmsiNetwork {
     private(set) var devices = [AmsiDevice]()
     private(set) var memory: AmsiMemory?
     private(set) var issue: String?
-    private(set) var keychainBlocked = false
-    private(set) var checkingKeychain = false
-    private(set) var updatingPair = false
     private(set) var listening = false
     private(set) var enabled = UserDefaults.standard.bool(forKey: "amsi.sharing")
     private(set) var paired = UserDefaults.standard.dictionary(forKey: "amsi.devices") as? [String: String] ?? [:]
@@ -187,8 +174,6 @@ final class AmsiNetwork {
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var lastFetch = Date.distantPast
     @ObservationIgnored private var lastInventory = Date.distantPast
-    @ObservationIgnored private var keyGenerations =
-        UserDefaults.standard.dictionary(forKey: "amsi.pairingGenerations") as? [String: String] ?? [:]
     @ObservationIgnored private var renewingPair = false
     @ObservationIgnored private var pairingRevision = 0
     @ObservationIgnored private var launchTask: Task<Void, Never>?
@@ -234,63 +219,27 @@ final class AmsiNetwork {
         refresh(model, configure: true)
     }
 
-    private func key(_ id: String) -> ServerAPIKeychain {
-        AmsiPairingKeychain.entry(for: id, generation: keyGenerations[id].flatMap(UUID.init(uuidString:)))
-    }
-
-    func retryKeychain(on model: NativModel) {
-        guard keychainBlocked, !checkingKeychain, !updatingPair else { return }
-        for id in paired.keys { key(id).retryUnavailableItem() }
-        keychainBlocked = false
+    func pair(_ device: AmsiDevice, on model: NativModel) {
+        guard enabled, let current = devices.first(where: { $0.id == device.id }) else { return }
+        pairingRevision += 1
+        remember(current)
         refresh(model, configure: true)
     }
 
-    @discardableResult
-    func pair(_ device: AmsiDevice, on model: NativModel, renewal: AmsiPairLaunch? = nil) async -> Bool {
-        guard !updatingPair else { return false }
-        let revision = pairingRevision
-        updatingPair = true
-        defer { updatingPair = false }
-        do {
-            if let renewal {
-                guard renewal.renew, try renewal.onlineDevice(in: [device]) != nil else { return false }
-                try renewal.checkSharing(enabled: enabled, pairedIDs: Set(paired.keys))
-            }
-            let generation = renewal.map { _ in UUID() }
-            let item = generation == nil ? key(device.id) : AmsiPairingKeychain.entry(for: device.id, generation: generation)
-            try await AmsiPairingKeychain.perform {
-                try item.loadOrCreate { Curve25519.KeyAgreement.PrivateKey().rawRepresentation.base64EncodedString() }
-            }
-            guard pairingRevision == revision else { return false }
-            if let generation, let renewal {
-                try renewal.checkSharing(enabled: enabled, pairedIDs: Set(paired.keys))
-                keyGenerations[device.id] = generation.uuidString
-                UserDefaults.standard.set(keyGenerations, forKey: "amsi.pairingGenerations")
-            }
-            paired[device.id] = device.name
-            UserDefaults.standard.set(paired, forKey: "amsi.devices")
-            keychainBlocked = false
-            refresh(model, configure: true)
-            return true
-        } catch {
-            issue = error.localizedDescription
-            return false
-        }
+    private func remember(_ device: AmsiDevice) {
+        paired[device.id] = device.name
+        UserDefaults.standard.set(paired, forKey: "amsi.devices")
     }
 
-    func remove(_ id: String, on model: NativModel) async {
-        guard !updatingPair else { return }
+    func remove(_ id: String, on model: NativModel) {
         pairingRevision += 1
-        updatingPair = true
-        defer { updatingPair = false }
-        let item = key(id)
         paired[id] = nil
         UserDefaults.standard.set(paired, forKey: "amsi.devices")
-        if target == id { select("auto", on: model) }
-        // Start withdrawing access before waiting for a Keychain deletion.
-        refresh(model, configure: true)
-        do { try await AmsiPairingKeychain.perform { try item.save(nil) } }
-        catch { issue = error.localizedDescription }
+        if target == id {
+            select("auto", on: model)
+        } else {
+            refresh(model, configure: true)
+        }
     }
 
     func stop() {
@@ -304,7 +253,6 @@ final class AmsiNetwork {
     private func resetConnection() {
         refreshTask?.cancel()
         refreshTask = nil
-        checkingKeychain = false
         current = nil
         devices = []
         memory = nil
@@ -318,21 +266,15 @@ final class AmsiNetwork {
         guard !renewingPair, let connection = model.generationConnection() else { return }
         let initial = current != connection
         if initial { resetConnection() }
-        guard configure || initial || (!keychainBlocked && (enabled || visible)
+        guard configure || initial || ((enabled || visible)
             && refreshTask == nil && Date().timeIntervalSince(lastFetch) > 5) else { return }
         current = connection
         lastFetch = Date()
         refreshTask?.cancel()
-        checkingKeychain = false
         let paths = model.clientSettings.localModelSearchPaths
         refreshTask = Task { [weak self] in
             guard let self else { return }
-            defer {
-                if !Task.isCancelled {
-                    checkingKeychain = false
-                    refreshTask = nil
-                }
-            }
+            defer { if !Task.isCancelled { refreshTask = nil } }
             do {
                 let snapshot: Status
                 if configure || initial || Date().timeIntervalSince(lastInventory) > 60 {
@@ -344,23 +286,9 @@ final class AmsiNetwork {
                         return .init(id: model.repoID, path: path, bytes: model.sizeBytes,
                                      capabilities: model.capabilities.map(\.rawValue).sorted())
                     }
-                    var keys = [String: String]()
-                    if enabled && !paired.isEmpty {
-                        checkingKeychain = true
-                        for id in paired.keys {
-                            let item = key(id)
-                            guard let value = try await AmsiPairingKeychain.perform({ try item.load() }) else {
-                                throw ServerAPICredentialPersistenceError.invalidKeychainData
-                            }
-                            keys[id] = value
-                        }
-                        checkingKeychain = false
-                    }
-                    keychainBlocked = false
-                    try Task.checkCancellation()
                     sequence += 1
-                    let data = Configuration(enabled: enabled, sequence: sequence, target: enabled ? target : "auto", keys: keys,
-                                             grants: enabled ? grants : [:], models: records)
+                    let data = Configuration(enabled: enabled, sequence: sequence, target: target,
+                                             paired: paired, grants: grants, models: records)
                     snapshot = try await request("configure", body: JSONEncoder().encode(data))
                     try Task.checkCancellation()
                     lastInventory = Date()
@@ -390,10 +318,7 @@ final class AmsiNetwork {
             } catch {
                 if !Task.isCancelled {
                     listening = false
-                    keychainBlocked = error is ServerAPICredentialPersistenceError
-                    issue = keychainBlocked
-                        ? String(localized: "Amsi Nativ couldn’t read the pairing key. Retry to request Keychain access on this Mac.")
-                        : error.localizedDescription
+                    issue = error.localizedDescription
                     devices = []
                     LocalModelLibrary.setPeerModels([])
                     lastInventory = .distantPast
@@ -402,10 +327,10 @@ final class AmsiNetwork {
         }
     }
 
-    /// Discovery with an empty key set does not open a gateway or persist a sharing preference.
-    /// Only the exact validated peer is added to the app's Keychain and paired-device list.
+    /// Discovery with an empty device list does not open a gateway or persist a sharing preference.
+    /// Only the exact validated peer is added to the paired-device list.
     func pairAtLaunch(_ launch: AmsiPairLaunch, on model: NativModel) {
-        // Reserve startup before the first automatic refresh tries the old item.
+        // A renewal starts with discovery only so the gateway drops any previous session.
         guard launchTask == nil else { return }
         renewingPair = launch.renew
         let revision = pairingRevision
@@ -435,7 +360,7 @@ final class AmsiNetwork {
                         snapshot = try? await request("network", connection: connection, timeout: 5)
                     } else {
                         sequence += 1
-                        let probe = Configuration(enabled: true, sequence: sequence, target: "auto", keys: [:], grants: [:], models: [])
+                        let probe = Configuration(enabled: true, sequence: sequence)
                         discoveryOnly = true
                         snapshot = try? await request("configure", body: JSONEncoder().encode(probe), connection: connection, timeout: 5)
                     }
@@ -449,15 +374,14 @@ final class AmsiNetwork {
             guard let device else { throw reachedServer ? AmsiPairLaunch.Failure.discovery : .server }
             guard pairingRevision == revision else { throw AmsiPairLaunch.Failure.revoked }
             try launch.checkSharing(enabled: enabled, pairedIDs: Set(paired.keys))
-            guard await pair(device, on: model, renewal: launch.renew ? launch : nil) else {
-                throw AmsiPairLaunch.Failure.keychain
-            }
-            guard pairingRevision == revision else { throw AmsiPairLaunch.Failure.revoked }
-            if launch.renew {
-                renewingPair = false
+            try Task.checkCancellation()
+            remember(device)
+            renewingPair = false
+            if !enabled {
+                setEnabled(true, on: model)
+            } else {
                 refresh(model, configure: true)
             }
-            if !enabled { setEnabled(true, on: model) }
             discoveryOnly = false
             AmsiPairLaunch.report("paired \(launch.id) \(launch.ip)")
 
