@@ -1,4 +1,5 @@
 """Discover placement and control tests without Hub access, downloads or model loads."""
+import json
 import sys
 import tempfile
 import threading
@@ -15,6 +16,7 @@ import nativ_discover_fit as fit
 import nativ_discover_metadata as metadata
 import nativ_peers
 import nativ_routing
+from nativ_generation.memory import NANO_MLX_REPO, checkpoint_estimate
 
 GIB = 1 << 30
 SHA = "a" * 40
@@ -124,6 +126,83 @@ class FitTests(unittest.TestCase):
         self.assertEqual([r["repo"] for r in rows],list(repos))
         self.assertEqual([r["local"]["code"] for r in rows],["metadata_unavailable","checkpoint_incomplete","fits"])
         self.source.verify_index.assert_called_once()
+
+    def test_native_nano_mxfp4_has_local_fit_only_with_founder_runtime(self):
+        sizes = [19_998_636_842, 19_978_548_978, 19_998_712_196, 3_314_684_526]
+        files = {f"consolidated-{i:05d}-of-00004.safetensors": fileinfo(size)
+                 for i,size in enumerate(sizes,1)}
+        files.update({"params.json": fileinfo(3908), "tekken.json": fileinfo(33_528_416),
+                      metadata.NANO_INDEX: fileinfo(5_169_469)})
+        item = dict(record(metadata.NANO_REPO), pipeline=None, tags=["vLLM"], files=files)
+        params = dict(n_layers=72, n_heads=16, n_kv_heads=1, head_dim=256, dim=3072,
+                      gdp={"n_qk_heads":24}, vision_encoder={"image_size":1540},
+                      hybrid_layer_pattern="ME"*36,
+                      moe={"experts_fake_quant":"mxfp4","num_experts":512,"expert_hidden_dim":4096},
+                      converted={"PackMxfp4RoutedExperts":True})
+        self.source.inventory.side_effect = None
+        self.source.inventory.return_value = item
+        self.source.document.return_value = params
+        self.telemetry.return_value = snapshot(room=80*GIB, disk=100*GIB)
+        def result(mode="local"):
+            return self.results(mode, (metadata.NANO_REPO,))[0][mode]
+        self.assertEqual(result()["code"], "unsupported_architecture")
+        self.preview.capabilities = lambda: {"language": {"generation_model_types": ["mistral5"]}}
+        local = result()
+        self.assertEqual(local["state"], "fits")
+        self.assertEqual(local["required_bytes"], 79_952_162_706)
+        self.assertEqual(local["download_bytes"], sum(info["size"] for info in files.values()))
+        self.source.document.assert_called_with(item, "params.json")
+        self.source.verify_index.assert_called_once_with(item, metadata.NANO_INDEX)
+        self.telemetry.return_value = snapshot(room=local["required_bytes"]-1, disk=100*GIB)
+        self.assertEqual(result()["code"], "insufficient_memory")
+        self.assertEqual(result("split")["code"], "cluster_model_unsupported")
+        self.probe.assert_not_called()
+        self.source.layout.assert_not_called()
+        for change in ({"converted":{}}, {"dim":4096}, {"n_layers":76}, {"n_kv_heads":8}):
+            with self.subTest(change=change), patch.dict(params, change):
+                self.assertEqual(result()["code"], "memory_estimate_unknown")
+        with patch.dict(files, {"config.json":fileinfo(100)}):
+            self.source.document.return_value = dict(params, model_type="mistral5")
+            self.assertEqual(result()["code"], "unsupported_architecture")
+        del files["tekken.json"]
+        self.assertEqual(result()["code"], "tokenizer_unverified")
+        del files[metadata.NANO_INDEX]
+        self.assertEqual(result()["code"], "checkpoint_incomplete")
+
+    def test_nano_mlx_export_uses_same_depth_at_preview_and_admission(self):
+        moe = dict(experts_fake_quant="mxfp4", num_experts=512, expert_hidden_dim=4096)
+        params = dict(n_layers=72, n_heads=16, n_kv_heads=1, head_dim=256, dim=3072,
+                      gdp={"n_qk_heads":24}, vision_encoder={"image_size":1540},
+                      hybrid_layer_pattern="ME"*36, moe=moe, converted={"PackMxfp4RoutedExperts":True})
+        text = dict(num_attention_heads=16, num_key_value_heads=1, head_dim=256, hidden_size=3072,
+                    hybrid_layer_pattern=params["hybrid_layer_pattern"], moe=moe)
+        config = dict(model_type="mistral5", text_config=text, vision_config={"model_type":"pixtral"})
+        mapping = {str(i):f"model-{i:05d}-of-00014.safetensors" for i in range(1,15)}
+        docs = {"params.json":params, "config.json":config, "tekken.json":{},
+                "model.safetensors.index.json":{"metadata":{"total_size":1250}, "weight_map":mapping}}
+        source = self.preview.source = metadata.HubMetadata()
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            for name in mapping.values():
+                (root / name).write_bytes(b"x"*100)
+            for name,doc in docs.items():
+                (root / name).write_text(json.dumps(doc))
+            files = {f.name:fileinfo(f.stat().st_size) for f in root.iterdir()}
+            source.inventory = Mock(return_value=dict(record(NANO_MLX_REPO), files=files))
+            source.read = Mock(side_effect=lambda _,name:(root/name).read_bytes())
+            self.preview.capabilities = lambda: {"language": {"generation_model_types": ["mistral5"]}}
+            result = self.results("local", (NANO_MLX_REPO,))[0]["local"]
+            self.assertEqual(result["state"], "fits")
+            estimate = checkpoint_estimate(root,"text_generation",context_tokens=4096)
+            self.assertEqual(estimate["kv_bytes"], 301_989_888)
+            resident = checkpoint_estimate(root,"text_generation",context_tokens=1)
+            self.assertEqual(result["required_bytes"], resident["estimated_bytes"] + estimate["kv_bytes"] + 512*(1<<20))
+            self.assertEqual(self.results("split", (NANO_MLX_REPO,))[0]["split"]["code"],
+                             "cluster_model_unsupported")
+            text["hidden_size"] = 4096
+            (root / "config.json").write_text(json.dumps(config))
+            with self.assertRaises(fit.GenerationError):
+                checkpoint_estimate(root,"text_generation",context_tokens=4096)
 
     def test_requires_supported_model_and_tokenizer(self):
         self.source.document.return_value = dict(CONFIG,model_type="unsupported")

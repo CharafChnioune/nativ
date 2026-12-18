@@ -339,6 +339,11 @@ def model_capabilities(site_packages: Path) -> dict[str, object]:
     explicit_drafter_kinds = _string_mapping(
         drafter_initializer, "DRAFTER_KIND_BY_MODEL_TYPE"
     )
+    # Mistral 5 registers its MTP loader as a single module alongside the packages.
+    for model_type in explicit_drafter_kinds:
+        module = drafters_root / f"{model_type}.py"
+        if module.is_file() and {"Model", "ModelConfig"} <= _bound_names(module):
+            drafter_loaders.add(model_type)
     default_drafter_kind = _literal_assignment(
         _parse_module(drafter_initializer), "DEFAULT_DRAFTER_KIND"
     )

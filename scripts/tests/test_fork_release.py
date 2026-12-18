@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import plistlib
 import shutil
+import sys
 import tempfile
 import unittest
 import stat
@@ -156,6 +157,18 @@ class GenerationReleaseResourceTests(unittest.TestCase):
         self.site = self.runtime / "python/lib/python3.12/site-packages"
         self.site.mkdir(parents=True)
         source = SCRIPT.parent.parent / "PythonDistribution"
+        # A tiny hash-pinned loader exercises the real verifier without a network download.
+        spec = importlib.util.spec_from_file_location("install_nemochonk", source / "Scripts/install_nemochonk.py")
+        installer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(installer)
+        self.loader = self.site / "mlx_vlm/models/mistral5/config.py"
+        self.loader.parent.mkdir(parents=True)
+        self.loader.write_text("# synthetic config\n")
+        loader_hashes = {"models/mistral5/config.py": hashlib.sha256(self.loader.read_bytes()).hexdigest()}
+        installer.manifest = lambda: {"installed_sha256": loader_hashes}
+        patched = patch.dict(sys.modules, install_nemochonk=installer)
+        patched.start()
+        self.addCleanup(patched.stop)
         for name in ("nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad"):
             shutil.copytree(source / "Overlay" / name, self.site / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
@@ -186,6 +199,11 @@ class GenerationReleaseResourceTests(unittest.TestCase):
             self.module.validate_bundle_resources(self.app)
         shutil.rmtree(self.site / "nativ_generation")
         with self.assertRaisesRegex(ValueError, "generation resources"):
+            self.module.validate_bundle_resources(self.app)
+
+    def test_changed_nano_loader_cannot_reach_release(self):
+        self.loader.write_text("# changed\n")
+        with self.assertRaisesRegex(ValueError, "NemoChonk runtime file"):
             self.module.validate_bundle_resources(self.app)
 
     def test_identity_only_bundle_cannot_reach_release(self):

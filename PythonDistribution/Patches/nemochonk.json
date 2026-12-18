@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "mlx-vlm-0.8.4-nemochonk-9f940f1",
+  "package": "mlx-vlm",
+  "version": "0.8.4",
+  "source": {
+    "url": "https://codeload.github.com/Neywa-Labs/mlx-vlm/tar.gz/9f940f1206be45051044b75d2b27f6a42832ae7d",
+    "commit": "9f940f1206be45051044b75d2b27f6a42832ae7d",
+    "sha256": "82289eb66a91b1fe38a9a1056e586c53bc8d674a607041504e0042a97fb52b6e"
+  },
+  "base_sha256": {
+    "prompt_utils.py": "8661f794a8edcd1b8a1b207e0cfd6a7e6f2c6713c7d35b6e1c396e3a3bdfff6b",
+    "speculative/drafters/__init__.py": "6bfc6a2c62f925944cbef20a03fc7e2dde589352b2189ba927c415b9324f5092",
+    "speculative/drafters/mtp_split.py": "1f4194326f0baab562b527b5628c5167006908d458a9444eb1bc14ae0b8fd03e",
+    "utils.py": "540244bd6db139c7ce96c89ae1e9b7f8a81a3477f77be2c0a14c1142576a3be4"
+  },
+  "installed_sha256": {
+    "models/mistral5/__init__.py": "3970ee9d70a4cf4a51e610ce499beba122f77406f133c6c430a150730e9e2afa",
+    "models/mistral5/attention.py": "764bd23b53742a1b574d1e1e02b2f5a6eac78d4f32ff880526dc964c9f90e526",
+    "models/mistral5/config.py": "b2d3eaa464895ad7ea7c352a77a5b438f3f4adbd7b5349204d028c6d32215a01",
+    "models/mistral5/expert_reduce.py": "45105fdc0244a8c8f7a6f62655151f7bf75796ba4815f6c168a5a741606ca43c",
+    "models/mistral5/gdp.py": "f8380fda85c54cee7dfab1d918fe4fb4e1c5013f44ac404ba953e81a258c7fbb",
+    "models/mistral5/language.py": "d2b17f51bcd44015843dae7c60beea3ce55d1c3d829acbcca4da46dc1f1056f1",
+    "models/mistral5/mistral5.py": "083703412f6fcb808aa1ff43d6da656c53f1a9c4a3c40d4f119d57d10a800747",
+    "models/mistral5/mxfp4.py": "991b421dc127de308933ed784a0a497e7699dc4c96adcc00bd13dc1fbdaad694",
+    "models/mistral5/output.py": "839867f6dccaec2ca2c8cc011ec78a171540c8c2e15c6e688f68cf80f7f8e92b",
+    "models/mistral5/processing_mistral5.py": "8d00a65e0d2489b69684d9f289c85e35b394c67e3a4386ea36652bb31ce2c432",
+    "models/mistral5/weights.py": "bbcb32b0d17e138d81e26173347866eba4a4973b09e134fbec145cc7a62fad5b",
+    "prompt_utils.py": "dd217e360ca0d82c1447a5fbf5aa1db8000d718aa099ab1a5ddc04aec43d8f6e",
+    "speculative/drafters/__init__.py": "8ee9028c3cd0e4462929f432d9513e91b8097647d66838099d87c192c571e668",
+    "speculative/drafters/mistral5_mtp.py": "d756000f001c8cb49203a55c8b05b69627fa671a044a47a4d7b49ae04eeebda0",
+    "speculative/drafters/mtp_split.py": "c15a730159b981464663a5b1a672e7fe6e128cacb8bbd49f77d24731df8d911b",
+    "utils.py": "80b72ed489fdf7943a1f509edef566ef4d8b6ac8797b94e13d345e8851b9696d"
+  }
+}

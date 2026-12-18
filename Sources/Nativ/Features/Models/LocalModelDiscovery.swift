@@ -184,7 +184,7 @@ struct LocalModel: Identifiable, Equatable, Sendable {
     }
 
     var quantizationLabel: String? {
-        quantizationBits.map { "\($0)-bit" }
+        NemoChonkNano(rawValue: repoID)?.quantizationLabel ?? quantizationBits.map { "\($0)-bit" }
     }
 
     func memoryEstimate(
@@ -709,7 +709,8 @@ enum LocalModelDiscovery {
             let hasPartialBlob = ((try? fileManager.contentsOfDirectory(atPath: blobsURL.path)) ?? [])
                 .contains { $0.hasSuffix(".incomplete") }
             let hasMissingShards = snapshotURL.map {
-                safetensorsShardIndexStatus(at: $0, fileManager: fileManager) == .incomplete
+                NemoChonkNano(rawValue: repoID) != nil
+                    || safetensorsShardIndexStatus(at: $0, fileManager: fileManager) == .incomplete
             } ?? false
             guard hasPartialBlob || hasMissingShards else {
                 return nil
@@ -857,7 +858,7 @@ enum LocalModelDiscovery {
                 parameterCount: memoryMetadata.parameterCount,
                 quantizationBits: memoryMetadata.quantizationBits,
                 quantizationGroupSize: memoryMetadata.quantizationGroupSize,
-                contextSize: contextSize(at: snapshotURL, fileManager: fileManager),
+                contextSize: contextSize(at: snapshotURL, fileManager: fileManager, repoID: repoID),
                 provider: modelProvider(
                     repoID: repoID,
                     snapshotURL: snapshotURL,
@@ -1081,7 +1082,8 @@ enum LocalModelDiscovery {
         return LocalModelConfigurationMetadata(
             contextSize: contextSizeFromConfig(
                 at: snapshotURL,
-                fileManager: fileManager
+                fileManager: fileManager,
+                repoID: repoID
             ),
             defaultSystemPrompt: defaultSystemPrompt(
                 at: snapshotURL,
@@ -1152,6 +1154,10 @@ enum LocalModelDiscovery {
     }
 
     private static func isLikelyMLXModelSnapshot(_ snapshotURL: URL, model: String = "", fileManager: FileManager) -> Bool {
+        if let release = NemoChonkNano(rawValue: model) {
+            return isCompleteNano(release, at: snapshotURL, fileManager: fileManager)
+        }
+        if NemoChonkNano.isFamily(model.isEmpty ? snapshotURL.lastPathComponent : model) { return false }
         let configURL = snapshotURL.appendingPathComponent("config.json")
         let tokenizerConfigURL = snapshotURL.appendingPathComponent("tokenizer_config.json")
         let modelIndexURL = snapshotURL.appendingPathComponent("model_index.json")
@@ -1212,11 +1218,42 @@ enum LocalModelDiscovery {
         case stale
     }
 
+    static func isCompleteNano(_ release: NemoChonkNano, at snapshot: URL, fileManager: FileManager) -> Bool {
+        var modelType: String?
+        if release == .duckets {
+            guard let data = try? Data(contentsOf: snapshot.appendingPathComponent("config.json")),
+                  let config = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
+            modelType = config["model_type"] as? String
+        }
+        guard let names = try? fileManager.contentsOfDirectory(atPath: snapshot.path),
+              release.accepts(Set(names), modelType: modelType),
+              let tokenizer = try? snapshot.appendingPathComponent("tekken.json").resolvingSymlinksInPath()
+                .resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              tokenizer.isRegularFile == true, (tokenizer.fileSize ?? 0) > 0,
+              let data = try? Data(contentsOf: snapshot.appendingPathComponent("params.json")),
+              let params = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              params["dim"] as? Int == 3072, params["n_layers"] as? Int == 72,
+              (params["moe"] as? [String: Any])?["experts_fake_quant"] as? String == "mxfp4",
+              (params["converted"] as? [String: Any])?["PackMxfp4RoutedExperts"] as? Bool == true,
+              params["vision_encoder"] is [String: Any] else { return false }
+        return safetensorsShardIndexStatus(at: snapshot, fileManager: fileManager, nano: release) == .complete
+    }
+
     private struct SafetensorsShardIndex: Decodable {
         let weightMap: [String: String]
+        let totalSize: Int64?
 
         private enum CodingKeys: String, CodingKey {
             case weightMap = "weight_map"
+            case metadata
+            case totalSize = "total_size"
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            weightMap = try container.decode([String: String].self, forKey: .weightMap)
+            totalSize = try? container.nestedContainer(keyedBy: CodingKeys.self, forKey: .metadata)
+                .decode(Int64.self, forKey: .totalSize)
         }
     }
 
@@ -1293,9 +1330,10 @@ enum LocalModelDiscovery {
     /// shards themselves are inspected instead.
     private static func safetensorsShardIndexStatus(
         at snapshotURL: URL,
-        fileManager: FileManager
+        fileManager: FileManager,
+        nano: NemoChonkNano? = nil
     ) -> SafetensorsShardIndexStatus {
-        let indexURL = snapshotURL.appendingPathComponent("model.safetensors.index.json")
+        let indexURL = snapshotURL.appendingPathComponent(nano?.indexName ?? "model.safetensors.index.json")
         guard fileManager.fileExists(atPath: indexURL.path) else {
             return .absent
         }
@@ -1307,8 +1345,12 @@ enum LocalModelDiscovery {
         }
 
         let shardFilenames = Set(index.weightMap.values)
-        guard !shardFilenames.isEmpty else {
-            return .incomplete
+        guard !shardFilenames.isEmpty else { return .incomplete }
+        var remainingBytes: Int64 = 0
+        if let nano {
+            guard shardFilenames == nano.shardNames, let total = index.totalSize, total > 0 else { return .incomplete }
+            // Index totals exclude safetensors headers. Smaller files mean an interrupted transfer.
+            remainingBytes = total
         }
 
         let snapshotPath = snapshotURL.standardizedFileURL.path
@@ -1327,15 +1369,16 @@ enum LocalModelDiscovery {
                   ),
                   values.isRegularFile == true,
                   let fileSize = values.fileSize,
-                  fileSize > 0
+                  fileSize > (nano == nil ? 0 : 8)
             else {
                 return false
             }
+            remainingBytes = max(0, remainingBytes - Int64(fileSize))
             return true
         }.count
 
         if availableShardCount == shardFilenames.count {
-            return .complete
+            return remainingBytes == 0 ? .complete : .incomplete
         }
         return availableShardCount == 0 ? .stale : .incomplete
     }
@@ -1380,6 +1423,11 @@ enum LocalModelDiscovery {
         snapshotURL: URL,
         fileManager: FileManager
     ) -> ModelMemoryMetadata {
+        if NemoChonkNano(rawValue: repoID) != nil {
+            // memoryEstimate takes the larger of measured bytes and the packed expert estimate.
+            return ModelMemoryMetadata(parameterCount: parameterCount(from: repoID),
+                                       quantizationBits: NemoChonkNano.expertBits, quantizationGroupSize: nil)
+        }
         let configURL = snapshotURL.appendingPathComponent("config.json")
         let config: [String: Any]? = if fileManager.fileExists(atPath: configURL.path),
                                        let data = try? Data(contentsOf: configURL) {
@@ -1481,8 +1529,8 @@ enum LocalModelDiscovery {
         return transform(number, suffix)
     }
 
-    private static func contextSize(at snapshotURL: URL, fileManager: FileManager) -> Int? {
-        let candidates = ["config.json", "tokenizer_config.json"]
+    private static func contextSize(at snapshotURL: URL, fileManager: FileManager, repoID: String = "") -> Int? {
+        let candidates = NemoChonkNano(rawValue: repoID) != nil ? ["params.json"] : ["config.json", "tokenizer_config.json"]
         for filename in candidates {
             let url = snapshotURL.appendingPathComponent(filename)
             guard fileManager.fileExists(atPath: url.path),
@@ -1499,9 +1547,10 @@ enum LocalModelDiscovery {
 
     private static func contextSizeFromConfig(
         at snapshotURL: URL,
-        fileManager: FileManager
+        fileManager: FileManager,
+        repoID: String = ""
     ) -> Int? {
-        let configURL = snapshotURL.appendingPathComponent("config.json")
+        let configURL = snapshotURL.appendingPathComponent(NemoChonkNano(rawValue: repoID) != nil ? "params.json" : "config.json")
         guard fileManager.fileExists(atPath: configURL.path),
               let data = try? Data(contentsOf: configURL),
               let config = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -1675,6 +1724,7 @@ enum LocalModelDiscovery {
         at snapshotURL: URL,
         fileManager: FileManager
     ) -> Set<LocalModelCapability> {
+        if NemoChonkNano(rawValue: model) != nil { return NemoChonkNano.capabilities }
         let configURL = snapshotURL.appendingPathComponent("config.json")
         let config: [String: Any]
         if fileManager.fileExists(atPath: configURL.path),

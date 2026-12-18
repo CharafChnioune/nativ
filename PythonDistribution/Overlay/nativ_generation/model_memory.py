@@ -10,7 +10,8 @@ import threading
 import time
 
 from .contracts import GenerationError
-from .memory import ADMISSION_WAIT_SECONDS, MAX_WAITING_REQUESTS, GIB, MIB, MemoryGuard, checkpoint_estimate
+from .memory import (ADMISSION_WAIT_SECONDS, MAX_WAITING_REQUESTS, GIB, MIB, TEXT_ROW_OVERHEAD_BYTES,
+                     MemoryGuard, checkpoint_estimate)
 
 
 _scope = contextvars.ContextVar("nativ_model_memory_scope", default=None)
@@ -398,7 +399,8 @@ class ModelMemory:
             row_bytes = entry["estimate"]["kv_bytes"]
         context = max(1, prompt_tokens + max_tokens)
         media = sum(getattr(v, "nbytes", 0) for v in (request.raw_inputs or {}).values())
-        lease = self._reserve("text-generation-request", row_bytes * context + 512 * MIB + media, protected_group="text_generation")
+        lease = self._reserve("text-generation-request", row_bytes * context + TEXT_ROW_OVERHEAD_BYTES + media,
+                              protected_group="text_generation")
         with self.lock:
             self.allocation_epoch += 1
             self.rows[id(request.session or request.rqueue)] = (generator, lease)

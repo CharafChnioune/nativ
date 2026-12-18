@@ -153,6 +153,15 @@ def model_load_aware_eval(*trees: Any) -> None:
         progress.report(0.05 + 0.90 * evaluated_bytes / total_bytes)
 
 
+def configure_nano_processor(model, processor) -> None:
+    """Tekken v15 uses [THINK] instead of mlx-vlm's default <think> delimiters."""
+    config = getattr(model, "config", None)
+    if getattr(config, "model_type", None) == "mistral5":
+        config.thinking_start_token = "[THINK]"
+        config.thinking_end_token = "[/THINK]"
+        processor.config = config
+
+
 def install_model_load_progress() -> None:
     """Instrument the text-model loader used by the continuous batcher."""
     if getattr(base_generation, "_nativ_model_load_progress_installed", False):
@@ -167,6 +176,7 @@ def install_model_load_progress() -> None:
         token = _MODEL_LOAD_PROGRESS.set(progress)
         try:
             result = original_load(*args, **kwargs)
+            configure_nano_processor(*result)
             progress.report(0.95)
             return result
         finally:
@@ -1588,6 +1598,31 @@ def install_embedding_positions() -> None:
     install_fresh_embedding_positions(embeddings)
 
 
+def install_nano_discovery() -> None:
+    """mlx-vlm 0.8.4 skips Tekken checkpoints without config.json in /v1/models."""
+    from mlx_vlm.server import model_discovery
+    from nativ_generation.contracts import GenerationError
+    from nativ_generation.memory import checkpoint_estimate
+
+    original = model_discovery.is_model_directory
+
+    def is_model_directory(directory):
+        if not (directory / "params.json").is_file():
+            return original(directory)
+        if (directory / "config.json").is_file():
+            config = model_discovery.read_json_object(directory / "config.json")
+            if config.get("model_type") != "mistral5":
+                return original(directory)
+        try:
+            # Share admission's metadata-only check, including all indexed shards.
+            checkpoint_estimate(directory, "text_generation", context_tokens=1)
+            return True
+        except (GenerationError, OSError, RuntimeError):
+            return False
+
+    model_discovery.is_model_directory = is_model_directory
+
+
 def install_speech_preload_on_audio_thread(app, audio) -> None:
     """mlx-vlm 0.8.3 preloads speech models on a pool thread, but speech runs on the audio worker thread.
 
@@ -1646,6 +1681,7 @@ def install_speech_preload() -> None:
 install_model_load_progress()
 # Without this a question asked after a picture was indexed is compared through a distorted vector.
 install_fork_feature("embedding-positions", install_embedding_positions)
+install_fork_feature("nano-discovery", install_nano_discovery)
 install_runtime_settings_overlay()
 install_metrics_overlay()
 

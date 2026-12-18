@@ -74,7 +74,54 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
         }
     }
 
-    func testNemoChonkSearchByNameAndExactIDShowsModelCardOnly() async throws {
+    func testNemoChonkSearchFindsUntaggedNativeAndConvertedMLXReleases() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [CatalogFixtureProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let client = HuggingFaceHubClient(session: session)
+        for query in ["", "nemochonk", "NemoChonk Nano", "Mistral 5", "mlx"] {
+            let page = try await client.search(query: query, sort: .downloads, capabilities: [.vision], token: nil)
+            let supported = page.models.filter { $0.isMLXCatalogEligible && $0.capabilities.contains(.vision) }
+            XCTAssertEqual(Set(supported.map(\.id)), Set(NemoChonkNano.allCases.map(\.rawValue)), query)
+        }
+        for release in NemoChonkNano.allCases {
+            let page = try await client.search(query: release.rawValue, sort: .downloads, capabilities: [], token: nil)
+            let model = try XCTUnwrap(page.models.first)
+            XCTAssertEqual(model.id, release.rawValue)
+            XCTAssertEqual(model.support, .supported)
+            XCTAssertEqual(model.provider, .mistral)
+            XCTAssertEqual(model.capabilities, [.text, .vision])
+            XCTAssertEqual(model.quantizationLabel, release == .mistral ? "MXFP4 + FP8" : "MXFP4 + BF16")
+            XCTAssertTrue(model.matchesDiscoverFilters(capabilities: [.text], access: .open, bits: 4, fit: .local, hasQuery: false))
+            XCTAssertFalse(model.matchesDiscoverFilters(capabilities: [], access: .all, bits: 4, fit: .split, hasQuery: true))
+            let stale = DiscoverFitReply.Estimate(state: "fits", requiredBytes: 123, rankCount: 2, downloadBytes: 456)
+            XCTAssertNil(DiscoverSplitChoice(model, estimate: stale))
+        }
+    }
+
+    func testNemoChonkRejectsIncompleteSnapshotsFlashAndOtherConversions() throws {
+        for release in NemoChonkNano.allCases {
+            let fixture = CatalogFixtureProtocol.release(release)
+            let files = try XCTUnwrap(fixture["siblings"] as? [[String: String]])
+            for fields: [String: Any] in [
+                ["id": "mistralai/NemoChonk-Flash-422B-A24B-Preview"],
+                ["id": "another/NemoChonk-Nano-MLX", "library_name": "mlx"],
+                ["id": "other/MLX", "config": ["model_type": "mistral5", "vision_config": [:]] as [String: Any]],
+                ["config": ["model_type": "mistral_large5"]],
+                ["siblings": files.dropLast().map { $0 }],
+                ["siblings": files.filter { $0["rfilename"] != "tekken.json" }],
+                ["siblings": files + [["rfilename": "other.gguf"]]],
+                ["tags": ["pytorch"]],
+            ] {
+                let data = try JSONSerialization.data(withJSONObject: fixture.merging(fields) { _, rhs in rhs })
+                let model = try JSONDecoder().decode(HuggingFaceModel.self, from: data)
+                XCTAssertFalse(model.isMLXCatalogEligible, String(describing: fields))
+            }
+        }
+    }
+
+    func testUnsupportedNemoChonkSearchByNameAndExactIDShowsModelCardOnly() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [CatalogFixtureProtocol.self]
         let session = URLSession(configuration: configuration)
@@ -82,8 +129,9 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
         let client = HuggingFaceHubClient(session: session)
         for query in ["nemochonk", CatalogFixtureProtocol.nanoID] {
             let page = try await client.search(query: query, sort: .downloads, capabilities: [], token: nil)
-            XCTAssertEqual(page.models.map(\.id), [CatalogFixtureProtocol.nanoID])
-            let model = try XCTUnwrap(page.models.first)
+            let unsupported = page.models.filter { !$0.isMLXCatalogEligible }
+            XCTAssertEqual(unsupported.map(\.id), [CatalogFixtureProtocol.nanoID])
+            let model = try XCTUnwrap(unsupported.first)
             XCTAssertEqual(model.support, .unsupported)
             XCTAssertFalse(model.isMLXCatalogEligible)
             XCTAssertTrue(model.matchesDiscoverFilters(capabilities: [], access: .open, bits: 4, fit: .all, hasQuery: true))
@@ -130,8 +178,9 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
         let normal = try HuggingFaceHubClient.searchURLs(query: "", sort: .trending, capabilities: [], distributedOnly: false)
         let split = try HuggingFaceHubClient.searchURLs(query: "", sort: .trending, capabilities: [], distributedOnly: true)
         let explicit = try HuggingFaceHubClient.searchURLs(query: "GLM", sort: .trending, capabilities: [], distributedOnly: true)
-        XCTAssertEqual(split.count, normal.count + 3)
-        XCTAssertEqual(explicit.count, normal.count)
+        XCTAssertEqual(split.count, explicit.count + 3)
+        XCTAssertEqual(normal.count, explicit.count + NemoChonkNano.allCases.count)
+        XCTAssertFalse(split.contains { $0.absoluteString.contains("NemoChonk") })
         XCTAssertTrue(split.contains { $0.absoluteString.contains("filter=glm4_moe_lite") })
         XCTAssertTrue(split.contains { $0.absoluteString.contains("filter=deepseek_v2") })
         XCTAssertTrue(explicit.allSatisfy { $0.absoluteString.contains("search=GLM") })
@@ -192,6 +241,21 @@ private final class CatalogFixtureProtocol: URLProtocol, @unchecked Sendable {
         ]
     }
 
+    static func release(_ release: NemoChonkNano) -> [String: Any] {
+        let native = release == .mistral
+        let prefix = native ? "consolidated" : "model"
+        let count = native ? 4 : 14
+        var files = ["params.json", "tekken.json", "\(prefix).safetensors.index.json"]
+        if !native { files += ["config.json", "tokenizer_config.json"] }
+        files += (1...count).map { String(format: "\(prefix)-%05d-of-%05d.safetensors", $0, count) }
+        return [
+            "id": release.rawValue, "sha": String(repeating: "b", count: 40),
+            "config": native ? [:] : ["model_type": "mistral5"],
+            "tags": native ? ["vLLM"] : ["mlx", "safetensors", "mlx-vlm", "mxfp4"],
+            "siblings": files.map { ["rfilename": $0] },
+        ]
+    }
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
@@ -205,7 +269,13 @@ private final class CatalogFixtureProtocol: URLProtocol, @unchecked Sendable {
         let body: Any
         var status = 200
         var headers = [String: String]()
-        if url.path.hasSuffix("/" + Self.nanoID) {
+        if let nano = NemoChonkNano.allCases.first(where: { url.path.hasSuffix("/" + $0.rawValue) }) {
+            body = Self.release(nano)
+        } else if let search = items.first(where: { $0.name == "search" })?.value,
+                  let nano = NemoChonkNano(rawValue: search),
+                  !items.contains(where: { $0.name == "filter" }) {
+            body = [Self.release(nano)]
+        } else if url.path.hasSuffix("/" + Self.nanoID) {
             body = Self.nano
         } else if items.contains(URLQueryItem(name: "search", value: "nemochonk")) {
             body = [Self.nano, model("NemoChonk-GGUF", 100)]
@@ -217,7 +287,7 @@ private final class CatalogFixtureProtocol: URLProtocol, @unchecked Sendable {
             body = [model("Skip-GGUF", 1)]
             headers["Link"] = "<https://huggingface.co/api/models?cursor=next>; rel=\"next\""
         } else if items.contains(URLQueryItem(name: "filter", value: "mlx")) {
-            body = (0..<24).map { model("Chat-MLX-\($0)", $0) }
+            body = (0..<22).map { model("Chat-MLX-\($0)", $0) }
             headers["Link"] = "<https://huggingface.co/api/models?cursor=sparse>; rel=\"next\""
         } else {
             status = 503
