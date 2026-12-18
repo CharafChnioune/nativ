@@ -371,6 +371,15 @@ class PairedSpeechTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(self.cancelled.wait(), 3)
         self.assertFalse(self.air.calls)
 
+    async def test_remote_memory_refusal_is_actionable_without_private_error_details(self):
+        await self.open_stream()
+        failure = speech.GenerationError("insufficient_memory", "internal details")
+        self.handle.result_queue.put_nowait(SimpleNamespace(kind="error", error=failure))
+        self.assertEqual(await self.event(), {"type": "error", "code": "memory"})
+        await asyncio.wait_for(self.client, 3)
+        await asyncio.wait_for(self.cancelled.wait(), 3)
+        self.queue.submit.assert_called_once()
+
     async def test_unpair_stops_remote_worker_without_local_retry(self):
         await self.open_stream()
         self.air.revoke("pro")

@@ -17,6 +17,8 @@ import time
 from functools import lru_cache
 from pathlib import Path
 
+from .contracts import GenerationError
+
 MODELS = json.loads(Path(__file__).with_name("command_models.json").read_text())
 EARLYBIRD = "sahilmahendrakar/Earlybird-29M"
 UNIFIED = "mlx-community/nemotron-labs-unified-asr-0.6b-8bit"
@@ -284,6 +286,10 @@ async def speech(network, scope, receive, send, *, from_gateway=False):
                     raise ValueError("Invalid peer response")
                 event = json.loads(message.data)
                 kind = event["type"]
+                if kind == "error" and event.get("code") == "memory":
+                    # Never display arbitrary peer text in a trusted app message.
+                    await asyncio.wait_for(ws.send_json({"type": "error", "code": "memory"}), 5)
+                    return
                 if kind == "ready" and not ready:
                     ready = True
                     payload = {"type": "ready"}
@@ -345,7 +351,11 @@ async def speech(network, scope, receive, send, *, from_gateway=False):
                    else "Speech buffer exceeded. Please repeat the command." if isinstance(error, queue.Full)
                    else "Unable to process speech. Check the download, free memory and microphone, then retry.")
         try:
-            await asyncio.wait_for(ws.send_json({"type": "error", "message": message}), 5)
+            payload = {"type": "error", "message": message}
+            if isinstance(error, GenerationError) and error.code in {
+                    "insufficient_memory", "system_memory_pressure", "system_swap_growth"}:
+                payload = {"type": "error", "code": "memory"}
+            await asyncio.wait_for(ws.send_json(payload), 5)
         except (RuntimeError, WebSocketDisconnect, OSError):
             pass
     finally:

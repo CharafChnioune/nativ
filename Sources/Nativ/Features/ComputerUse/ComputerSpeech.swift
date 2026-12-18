@@ -180,7 +180,7 @@ final class ComputerSpeech {
     }
 
     private static func next(_ channel: any ComputerSpeechTransport) async throws -> Event {
-        struct Message: Decodable { let type: String; let text, stable, message: String? }
+        struct Message: Decodable { let type: String; let text, stable, message, code: String? }
         guard case .string(let json) = try await channel.receive(),
               let event = try? JSONDecoder().decode(Message.self, from: Data(json.utf8)) else {
             throw ComputerSpeechFailure.invalidResponse
@@ -189,7 +189,11 @@ final class ComputerSpeech {
         case "ready": return .ready
         case "partial": if let text = event.text { return .partial(text, event.stable ?? "") }
         case "final": if let text = event.text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .final(text) }
-        case "error": if let message = event.message { return .error(message) }
+        case "error":
+            if event.code == "memory" {
+                return .error(String(localized: "Not enough memory on the selected Mac. Choose another Mac, a smaller speech model or free memory."))
+            }
+            if let message = event.message { return .error(Bundle.main.localizedString(forKey: message, value: message, table: nil)) }
         default: break
         }
         throw ComputerSpeechFailure.invalidResponse
