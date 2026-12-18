@@ -24,10 +24,12 @@ IDLE_TIMEOUT_SECONDS = 900
 ADMISSION_WAIT_SECONDS = 3
 MAX_WAITING_REQUESTS = 8
 NANO_REPO = "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+NANO_UNCENSORED_REPO = "OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored"
 NANO_MLX_REPO = "Duckets/NemoChonk-Nano-95B-A7B-MLX-MXFP4"
 NANO_INDEX = "consolidated.safetensors.index.json"
 NANO_MLX_INDEX = "model.safetensors.index.json"
-NANO_INDEXES = {NANO_REPO.lower(): NANO_INDEX, NANO_MLX_REPO.lower(): NANO_MLX_INDEX}
+NANO_INDEXES = {NANO_REPO.lower(): NANO_INDEX, NANO_UNCENSORED_REPO.lower(): NANO_INDEX,
+                NANO_MLX_REPO.lower(): NANO_MLX_INDEX}
 
 
 def snapshot():

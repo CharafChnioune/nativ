@@ -128,7 +128,7 @@ final class HubModelSizeResolver {
     @concurrent
     private static func fetchSize(_ request: Request, fetch: Fetch) async -> Int64? {
         guard let data = await fetch(request), !Task.isCancelled else { return nil }
-        return totalBytes(from: data)
+        return totalBytes(from: data, repoID: request.repoID)
     }
 
     nonisolated static func metadataRequest(for request: Request) -> URLRequest? {
@@ -150,11 +150,11 @@ final class HubModelSizeResolver {
         return data
     }
 
-    nonisolated static func totalBytes(from data: Data) -> Int64? {
+    nonisolated static func totalBytes(from data: Data, repoID: String = "") -> Int64? {
         guard let payload = try? JSONDecoder().decode(SizePayload.self, from: data),
               let siblings = payload.siblings, !siblings.isEmpty else { return nil }
         var total: Int64 = 0
-        for sibling in siblings where !HuggingFaceDownloadFilePolicy.shouldIgnore(path: sibling.rfilename) {
+        for sibling in siblings where !HuggingFaceDownloadFilePolicy.shouldIgnore(path: sibling.rfilename, repoID: repoID) {
             // Missing sizes must never silently become zero and understate a download.
             guard let size = sibling.lfs?.size ?? sibling.size, size >= 0 else { return nil }
             let sum = total.addingReportingOverflow(size)

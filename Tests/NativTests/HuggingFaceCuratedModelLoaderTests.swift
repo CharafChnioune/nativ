@@ -91,12 +91,42 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
             XCTAssertEqual(model.id, release.rawValue)
             XCTAssertEqual(model.support, .supported)
             XCTAssertEqual(model.provider, .mistral)
-            XCTAssertEqual(model.capabilities, [.text, .vision])
-            XCTAssertEqual(model.quantizationLabel, release == .mistral ? "MXFP4 + FP8" : "MXFP4 + BF16")
+            XCTAssertEqual(model.capabilities, [.text, .vision, .tools])
+            XCTAssertEqual(model.quantizationLabel, release == .duckets ? "MXFP4 + BF16" : "MXFP4 + FP8")
             XCTAssertTrue(model.matchesDiscoverFilters(capabilities: [.text], access: .open, bits: 4, fit: .local, hasQuery: false))
             XCTAssertFalse(model.matchesDiscoverFilters(capabilities: [], access: .all, bits: 4, fit: .split, hasQuery: true))
             let stale = DiscoverFitReply.Estimate(state: "fits", requiredBytes: 123, rankCount: 2, downloadBytes: 456)
             XCTAssertNil(DiscoverSplitChoice(model, estimate: stale))
+        }
+    }
+
+    func testUncensoredNanoIsDiscoverableByNameWithToolsAndLocalFit() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [CatalogFixtureProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let client = HuggingFaceHubClient(session: session)
+        for query in ["uncensored", "Mistral 5 Uncensored", "NemoChonk Nano Uncensored", "ongecensureerde Mistral"] {
+            let page = try await client.search(query: query, sort: .downloads, capabilities: [.tools], token: nil)
+            let matches = page.models.filter {
+                $0.matchesDiscoverFilters(capabilities: [.tools], access: .open, bits: 4, fit: .local, hasQuery: true)
+            }
+            XCTAssertEqual(matches.map(\.id), ["OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored"], query)
+        }
+    }
+
+    func testOnlyOpenUncensoredExcludesTheUnindexedEditFromDownloads() throws {
+        let edit = "abliteration_edit.safetensors"
+        let fixture = CatalogFixtureProtocol.release(.openUncensored)
+        let files = Set(try XCTUnwrap(fixture["siblings"] as? [[String: String]]).compactMap { $0["rfilename"] })
+        XCTAssertTrue(files.contains(edit))
+        XCTAssertTrue(NemoChonkNano.openUncensored.acceptsHubFiles(files, modelType: nil))
+        XCTAssertFalse(NemoChonkNano.mistral.acceptsHubFiles(files, modelType: nil))
+        XCTAssertFalse(NemoChonkNano.openUncensored.accepts(files, modelType: nil))
+        XCTAssertTrue(NemoChonkNano.openUncensored.accepts(files.subtracting([edit]), modelType: nil))
+        for release in NemoChonkNano.allCases {
+            let patterns = HuggingFaceDownloadFilePolicy.pythonListLiteral(repoID: release.rawValue)
+            XCTAssertEqual(patterns.contains(edit), release == .openUncensored)
         }
     }
 
@@ -112,6 +142,7 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
                 ["siblings": files.dropLast().map { $0 }],
                 ["siblings": files.filter { $0["rfilename"] != "tekken.json" }],
                 ["siblings": files + [["rfilename": "other.gguf"]]],
+                ["siblings": files + [["rfilename": "extra.safetensors"]]],
                 ["tags": ["pytorch"]],
             ] {
                 let data = try JSONSerialization.data(withJSONObject: fixture.merging(fields) { _, rhs in rhs })
@@ -242,10 +273,11 @@ private final class CatalogFixtureProtocol: URLProtocol, @unchecked Sendable {
     }
 
     static func release(_ release: NemoChonkNano) -> [String: Any] {
-        let native = release == .mistral
+        let native = release != .duckets
         let prefix = native ? "consolidated" : "model"
         let count = native ? 4 : 14
         var files = ["params.json", "tekken.json", "\(prefix).safetensors.index.json"]
+        if release == .openUncensored { files.append("abliteration_edit.safetensors") }
         if !native { files += ["config.json", "tokenizer_config.json"] }
         files += (1...count).map { String(format: "\(prefix)-%05d-of-%05d.safetensors", $0, count) }
         return [
@@ -287,7 +319,8 @@ private final class CatalogFixtureProtocol: URLProtocol, @unchecked Sendable {
             body = [model("Skip-GGUF", 1)]
             headers["Link"] = "<https://huggingface.co/api/models?cursor=next>; rel=\"next\""
         } else if items.contains(URLQueryItem(name: "filter", value: "mlx")) {
-            body = (0..<22).map { model("Chat-MLX-\($0)", $0) }
+            // Fill the first page exactly, including the native Nano sources above.
+            body = (0..<(24 - NemoChonkNano.allCases.count)).map { model("Chat-MLX-\($0)", $0) }
             headers["Link"] = "<https://huggingface.co/api/models?cursor=sparse>; rel=\"next\""
         } else {
             status = 503

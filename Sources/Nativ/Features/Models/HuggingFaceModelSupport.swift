@@ -7,21 +7,28 @@ enum HuggingFaceModelSupport: Equatable, Sendable {
     case unknown
 }
 
-/// The pinned mlx-vlm loader reads Mistral's original Tekken checkpoint and its
+/// The pinned mlx-vlm loader reads Mistral's original Tekken layout and its
 /// mlx-vlm conversion. Other conversions sharing the model_type use different packing.
 enum NemoChonkNano: String, CaseIterable, Sendable {
     case mistral = "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+    case openUncensored = "OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored"
     case duckets = "Duckets/NemoChonk-Nano-95B-A7B-MLX-MXFP4"
 
-    static let capabilities: Set<LocalModelCapability> = [.text, .vision]
+    static let capabilities: Set<LocalModelCapability> = [.text, .vision, .tools]
     static let expertBits = 4
 
-    var quantizationLabel: String { self == .mistral ? "MXFP4 + FP8" : "MXFP4 + BF16" }
-    private var prefix: String { self == .mistral ? "consolidated" : "model" }
+    // The four indexed shards already include the edit. Keep the standalone copy out of the loader.
+    var excludedFiles: [String] { self == .openUncensored ? ["abliteration_edit.safetensors"] : [] }
+    var quantizationLabel: String { self == .duckets ? "MXFP4 + BF16" : "MXFP4 + FP8" }
+    private var prefix: String { self == .duckets ? "model" : "consolidated" }
     var indexName: String { "\(prefix).safetensors.index.json" }
     var shardNames: Set<String> {
-        let count = self == .mistral ? 4 : 14
+        let count = self == .duckets ? 14 : 4
         return Set((1...count).map { String(format: "\(prefix)-%05d-of-%05d.safetensors", $0, count) })
+    }
+
+    func acceptsHubFiles(_ names: Set<String>, modelType: String?) -> Bool {
+        accepts(names.subtracting(excludedFiles), modelType: modelType)
     }
 
     func accepts(_ names: Set<String>, modelType: String?) -> Bool {
@@ -30,7 +37,7 @@ enum NemoChonkNano: String, CaseIterable, Sendable {
               !names.contains(where: { ["gguf", "bin", "pt", "pth", "py"].contains(($0 as NSString).pathExtension.lowercased()) })
         else { return false }
         switch self {
-        case .mistral: return !names.contains("config.json") && modelType == nil
+        case .mistral, .openUncensored: return !names.contains("config.json") && modelType == nil
         case .duckets: return names.isSuperset(of: ["config.json", "tokenizer_config.json"]) && modelType == "mistral5"
         }
     }
@@ -41,11 +48,18 @@ enum NemoChonkNano: String, CaseIterable, Sendable {
     }
 
     func matchesSearch(_ query: String) -> Bool {
-        let term = query.lowercased().filter { $0.isLetter || $0.isNumber }
-        return query.isEmpty || (!term.isEmpty && (
-            rawValue.lowercased().filter { $0.isLetter || $0.isNumber }.contains(term)
-                || ["mistral", "mistral5", "mistral5nano", "mlx", "mxfp4"].contains(term)
-        ))
+        if query.isEmpty { return true }
+        var term = query.lowercased().filter { $0.isLetter || $0.isNumber }
+        guard !term.isEmpty else { return false }
+        let name = rawValue.lowercased().filter { $0.isLetter || $0.isNumber }
+        if name.contains(term) { return true }
+        if self == .openUncensored {
+            for alias in ["uncensored", "abliterated", "ongecensureerde", "ongecensureerd"] where term.contains(alias) {
+                term = term.replacingOccurrences(of: alias, with: "")
+                if term.isEmpty || name.contains(term) { return true }
+            }
+        }
+        return ["mistral", "mistral5", "mistralnano", "mistral5nano", "mlx", "mxfp4"].contains(term)
     }
 }
 

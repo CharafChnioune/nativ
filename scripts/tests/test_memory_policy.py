@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "PythonDistribution
 from nativ_generation import host_admission as host
 from nativ_generation import model_memory
 from nativ_generation.contracts import GenerationError
-from nativ_generation.memory import NANO_MLX_REPO, NANO_REPO
+from nativ_generation.memory import NANO_MLX_REPO, NANO_REPO, NANO_UNCENSORED_REPO
 from nativ_generation.memory import GIB, IDLE_TIMEOUT_SECONDS, MemoryBudget, MemoryGuard, checkpoint_estimate, media_estimate, memory_budget, model_estimate
 from nativ_generation.model_memory import ModelMemory, PendingRows, check_loading_memory, guarded
 from nativ_generation.workload_memory import audio_workspace, embedding_workspace
@@ -311,7 +311,7 @@ class ModelLifecycleTests(unittest.TestCase):
                 patch.object(model_memory, "checkpoint_estimate", return_value=estimate) as measure, \
                 patch.object(model_memory, "mlx_usage", return_value={"active_mlx_bytes":0}), \
                 patch.object(host, "_MANAGER", self.host), patch.object(host, "mlx_usage", return_value={}):
-            for repo, revision in ((NANO_REPO, None), (NANO_MLX_REPO, "a"*40)):
+            for repo, revision in ((NANO_REPO, None), (NANO_MLX_REPO, "a"*40), (NANO_UNCENSORED_REPO, "c"*40)):
                 snapshot = Path(self.temp.name) / "snapshots" / (revision or "b"*40)
                 snapshot.mkdir(parents=True)
                 hub.snapshot_download.reset_mock()

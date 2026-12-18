@@ -281,12 +281,13 @@ enum HuggingFaceDownloadFilePolicy {
     /// Skip GGUF files while retaining usable weights in mixed-format repositories.
     static let ignoredPatterns = ["*.[gG][gG][uU][fF]"]
 
-    static var pythonListLiteral: String {
-        "[" + ignoredPatterns.map { "\"\($0)\"" }.joined(separator: ", ") + "]"
+    static func pythonListLiteral(repoID: String) -> String {
+        let patterns = ignoredPatterns + (NemoChonkNano(rawValue: repoID)?.excludedFiles ?? [])
+        return "[" + patterns.map { "\"\($0)\"" }.joined(separator: ", ") + "]"
     }
 
-    static func shouldIgnore(path: String) -> Bool {
-        path.lowercased().hasSuffix(".gguf")
+    static func shouldIgnore(path: String, repoID: String = "") -> Bool {
+        path.lowercased().hasSuffix(".gguf") || NemoChonkNano(rawValue: repoID)?.excludedFiles.contains(path) == true
     }
 }
 
@@ -386,8 +387,8 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
 
         let files = try? container.decode([HubFile].self, forKey: .siblings)
         let nativeNano = supportConfiguration?.usesCustomCode != true
-            && NemoChonkNano(rawValue: id)?.accepts(Set(files?.map(\.rfilename) ?? []),
-                                                  modelType: supportConfiguration?.modelType) == true
+            && NemoChonkNano(rawValue: id)?.acceptsHubFiles(Set(files?.map(\.rfilename) ?? []),
+                                                          modelType: supportConfiguration?.modelType) == true
         if NemoChonkNano.isFamily(id, modelType: supportConfiguration?.modelType) {
             support = nativeNano ? .supported : .unsupported
         } else {
@@ -633,7 +634,7 @@ struct HuggingFaceHubClient: Sendable {
         // A single broader source finds conversions missing the mlx tag, including independent
         // publishers. A blank Discover must not scan the entire unrestricted Hub.
         urls.append(try url(term: query.isEmpty ? "mlx" : query, filters: ["safetensors"], pipeline: nil))
-        // The official checkpoint carries neither the mlx nor the safetensors Hub tag.
+        // The native checkpoints carry neither the mlx nor the safetensors Hub tag.
         if !distributedOnly, capabilities.isSubset(of: NemoChonkNano.capabilities) {
             for release in NemoChonkNano.allCases where release.matchesSearch(query) {
                 urls.append(try url(term: release.rawValue, filters: [], pipeline: nil))
@@ -2226,7 +2227,7 @@ final class HuggingFaceDownloadOperation: @unchecked Sendable {
 
         \(HuggingFaceXetDownload.script)
 
-        ignored_patterns = \(HuggingFaceDownloadFilePolicy.pythonListLiteral)
+        ignored_patterns = \(HuggingFaceDownloadFilePolicy.pythonListLiteral(repoID: repoID))
         \(HuggingFaceDownloadPreflight.script)
 
         class NativProgress(tqdm):

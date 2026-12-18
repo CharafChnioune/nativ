@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import secrets
 import tempfile
 import time
 
@@ -16,18 +17,56 @@ def check(response):
     return response
 
 
-def streamed_content(response):
-    content = []
+def streamed_choices(response):
     for line in response.text.splitlines():
         if line == "data: [DONE]":
-            return "".join(content)
+            return
         if line.startswith("data: "):
             chunk = json.loads(line[6:])
             if "error" in chunk:
                 raise RuntimeError(chunk["error"])
-            for choice in chunk.get("choices", []):
-                content.append(choice["delta"].get("content") or "")
+            yield from chunk.get("choices", [])
     raise RuntimeError("The chat stream did not finish")
+
+
+def streamed_content(response):
+    return "".join(choice["delta"].get("content") or "" for choice in streamed_choices(response))
+
+
+async def verify_tool_call(client, model):
+    """Exercise the chat app's streamed Mistral parser and tool-result template without external tools."""
+    messages = [
+        {"role": "system", "content": "Use the library lookup tool for all shelf requests. Never guess a shelf."},
+        {"role": "user", "content": "Call lookup_shelf exactly once for title Atlas. Once the tool returns, "
+                                   "reply with only its shelf code."},
+    ]
+    function = dict(name="lookup_shelf", description="Look up shelf code for a book",
+                    parameters=dict(type="object", properties={"title": {"type": "string"}}, required=["title"]))
+    payload = dict(model=model, messages=messages, temperature=0, max_tokens=384, enable_thinking=False,
+                   tools=[dict(type="function", function=function)], tool_choice="auto", stream=True, resumable=True)
+
+    async def turn():
+        response = check(await client.post("/v1/chat/completions", json=payload))
+        return list(streamed_choices(response))
+
+    first = await turn()
+    calls = [call for choice in first for call in choice["delta"].get("tool_calls") or []]
+    if not calls or not any(c.get("finish_reason") == "tool_calls" for c in first):
+        raise RuntimeError("Expected a structured tool call")
+    ids = [call["id"] for call in calls if call.get("id")]
+    name = "".join(call["function"].get("name") or "" for call in calls)
+    args = "".join(call["function"].get("arguments") or "" for call in calls)
+    if len(ids) != 1 or name != "lookup_shelf" or json.loads(args) != {"title": "Atlas"}:
+        raise RuntimeError("Expected exactly one lookup_shelf call for Atlas")
+    code = "ZQ-" + secrets.token_hex(3).upper()
+    call = dict(type="function", id=ids[0], function=dict(name=name, arguments=args))
+    messages.append(dict(role="assistant", content="", tool_calls=[call]))
+    messages.append(dict(role="tool", tool_call_id=ids[0], content=json.dumps({"shelf_code": code})))
+    last = await turn()
+    answer = "".join(c["delta"].get("content") or "" for c in last)
+    if code not in answer or any(c["delta"].get("tool_calls") for c in last):
+        raise RuntimeError("The assistant did not use the tool result")
+    print("PASS streamed tool call and result", flush=True)
 
 
 async def verify(model, root):
@@ -81,6 +120,7 @@ async def verify(model, root):
                 print(f"PASS {expected} in {time.monotonic() - start:.2f} seconds", flush=True)
                 if len((await memory())["loaded_models"]) != 1:
                     raise RuntimeError("Expected one resident model")
+            await verify_tool_call(client, model)
         finally:
             check(await client.post("/v1/amsi/unload-idle", json={}))
             after = await memory()
@@ -91,6 +131,7 @@ async def verify(model, root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", choices=["mistralai/NemoChonk-Nano-95B-A7B-Preview",
+                                          "OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored",
                                           "Duckets/NemoChonk-Nano-95B-A7B-MLX-MXFP4"])
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:

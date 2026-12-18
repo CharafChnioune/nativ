@@ -70,7 +70,7 @@ final class LocalModelDiscoveryTests: XCTestCase {
         for model in models {
             XCTAssertTrue(model.isEligibleForLanguageModelPicker)
             XCTAssertEqual(model.provider, .mistral)
-            XCTAssertEqual(model.capabilities, [.text, .vision])
+            XCTAssertEqual(model.capabilities, [.text, .vision, .tools])
             XCTAssertEqual(model.parameterCount, 95_000_000_000)
             XCTAssertEqual(model.quantizationBits, 4)
             XCTAssertEqual(model.quantizationLabel, NemoChonkNano(rawValue: model.repoID)?.quantizationLabel)

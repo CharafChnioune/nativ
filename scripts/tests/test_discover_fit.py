@@ -16,7 +16,7 @@ import nativ_discover_fit as fit
 import nativ_discover_metadata as metadata
 import nativ_peers
 import nativ_routing
-from nativ_generation.memory import NANO_MLX_REPO, checkpoint_estimate
+from nativ_generation.memory import NANO_MLX_REPO, NANO_REPO, NANO_UNCENSORED_REPO, checkpoint_estimate
 
 GIB = 1 << 30
 SHA = "a" * 40
@@ -133,7 +133,7 @@ class FitTests(unittest.TestCase):
                  for i,size in enumerate(sizes,1)}
         files.update({"params.json": fileinfo(3908), "tekken.json": fileinfo(33_528_416),
                       metadata.NANO_INDEX: fileinfo(5_169_469)})
-        item = dict(record(metadata.NANO_REPO), pipeline=None, tags=["vLLM"], files=files)
+        item = dict(record(NANO_REPO), pipeline=None, tags=["vLLM"], files=files)
         params = dict(n_layers=72, n_heads=16, n_kv_heads=1, head_dim=256, dim=3072,
                       gdp={"n_qk_heads":24}, vision_encoder={"image_size":1540},
                       hybrid_layer_pattern="ME"*28 + "M-"*8,
@@ -145,7 +145,7 @@ class FitTests(unittest.TestCase):
         self.source.document.return_value = params
         self.telemetry.return_value = snapshot(room=80*GIB, disk=100*GIB)
         def result(mode="local"):
-            return self.results(mode, (metadata.NANO_REPO,))[0][mode]
+            return self.results(mode, (item["repo"],))[0][mode]
         self.assertEqual(result()["code"], "unsupported_architecture")
         self.preview.capabilities = lambda: {"language": {"generation_model_types": ["mistral5"]}}
         local = result()
@@ -154,6 +154,9 @@ class FitTests(unittest.TestCase):
         self.assertEqual(local["download_bytes"], sum(info["size"] for info in files.values()))
         self.source.document.assert_called_with(item, "params.json")
         self.source.verify_index.assert_called_once_with(item, metadata.NANO_INDEX)
+        with patch.dict(item, repo=NANO_UNCENSORED_REPO, pipeline="image-text-to-text", tags=["uncensored"]):
+            self.assertEqual(result()["required_bytes"], local["required_bytes"])
+            self.assertEqual(result("split")["code"], "cluster_model_unsupported")
         self.telemetry.return_value = snapshot(room=local["required_bytes"]-1, disk=100*GIB)
         self.assertEqual(result()["code"], "insufficient_memory")
         self.assertEqual(result("split")["code"], "cluster_model_unsupported")
