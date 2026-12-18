@@ -12,6 +12,7 @@ extension NSWindow: NativWindowHandle {
     }
 
     func activate() {
+        if isMiniaturized { deminiaturize(nil) }
         makeKeyAndOrderFront(nil)
         NSApplication.shared.activate()
     }

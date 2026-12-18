@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct NativWindowRoot: View {
-    @Environment(\.openWindow) private var openWindow
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
     @State private var windowState: NativWindowState
 
@@ -24,15 +23,10 @@ struct NativWindowRoot: View {
             }
             .onAppear {
                 applyAppearance(appearance)
-                appDelegate.registerWindowOpener(openMainWindow)
             }
             .onChange(of: appearance) { _, newAppearance in
                 applyAppearance(newAppearance)
             }
-    }
-
-    private func openMainWindow() {
-        openWindow(id: "main")
     }
 
     private func applyAppearance(_ appearance: AppAppearance) {
