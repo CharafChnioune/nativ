@@ -38579,6 +38579,16 @@
         }
       }
     },
+    "This version of Amsi Nativ can’t run this MLX model. You can still read its model card." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze versie van Amsi Nativ kan dit MLX-model nog niet uitvoeren. Je kunt de modelkaart wel lezen."
+          }
+        }
+      }
+    },
     "This vocal model requires your lyrics." : {
       "localizations" : {
         "nl" : {

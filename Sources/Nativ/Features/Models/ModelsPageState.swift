@@ -52,7 +52,7 @@ struct HubSearchTaskID: Hashable {
     let capabilities: Set<LocalModelCapability>
     let access: HubAccessFilter
     let bits: Int?
-    let distributedOnly: Bool
+    let fitFilter: DiscoverFitFilter
     let authenticationToken: String?
 }
 

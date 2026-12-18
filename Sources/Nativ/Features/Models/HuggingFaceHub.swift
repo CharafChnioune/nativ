@@ -310,7 +310,9 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
     let revision: String?
     let capabilities: Set<LocalModelCapability>
     let drafterKind: String?
-    let isMLXCatalogEligible: Bool
+    // A publisher can release MLX weights before the bundled runtime adds the family.
+    let isMLXSearchResult: Bool
+    var isMLXCatalogEligible: Bool { isMLXSearchResult && support != .unsupported }
     let quantizationBits: Int?
 
     // Families with pipeline loaders in nativ_cluster_plan.PIPELINE_FAMILIES.
@@ -406,12 +408,14 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
         if container.contains(.siblings), (try? container.decodeNil(forKey: .siblings)) == false {
             let files = try? container.decode([HubFile].self, forKey: .siblings)
             hasWeights = files?.contains { Self.isModelWeight($0.rfilename) } == true
+        } else if support == .unsupported {
+            hasWeights = false
         } else {
             let summary = try? container.decode(WeightSummary.self, forKey: .safetensors)
             hasWeights = tags.contains { $0.lowercased() == "safetensors" }
                 || summary?.parameters.values.contains(where: { $0 > 0 }) == true
         }
-        isMLXCatalogEligible = Self.isMLXRelease(
+        isMLXSearchResult = Self.isMLXRelease(
             id: id, library: libraryName, tags: tags, configuration: supportConfiguration,
             support: support, hasWeights: hasWeights
         )
@@ -443,16 +447,21 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
         support: HuggingFaceModelSupport, hasWeights: Bool
     ) -> Bool {
         let parts = id.lowercased().split(separator: "/")
-        guard parts.count == 2, hasWeights, support != .unsupported,
+        guard parts.count == 2, hasWeights,
               configuration?.hasMalformedMetadata != true else { return false }
         let nameParts = Set(parts[1].split { !$0.isLetter && !$0.isNumber }.map(String.init))
         let library = library?.lowercased() ?? ""
-        let labels = Set(tags.map { $0.lowercased() }).union(
+        let normalizedTags = Set(tags.map { $0.lowercased() })
+        let labels = normalizedTags.union(
             [library, configuration?.quantizationMethod?.lowercased() ?? ""]
         )
         guard incompatibleFormats.isDisjoint(with: labels),
               incompatibleFormats.isDisjoint(with: nameParts),
               !parts[1].contains(#/llama[._-]cpp|compressed[._-]tensors/#) else { return false }
+        if support == .unsupported {
+            // A name alone is too weak a signal for a family we cannot load.
+            return mlxLibraries.contains(library) || !mlxLibraries.isDisjoint(with: normalizedTags)
+        }
         // Model cards often inherit transformers or vllm from the upstream publisher.
         // A loader family or safetensors alone also occurs in non-MLX releases.
         return parts[0] == "mlx-community" || parts[0] == "nativ-community"
@@ -561,7 +570,7 @@ struct HuggingFaceHubClient: Sendable {
             do {
                 let data = try await modelData(id: trimmedQuery, token: token)
                 let model = try JSONDecoder().decode(HuggingFaceModel.self, from: data)
-                return HuggingFaceModelPage(models: model.isMLXCatalogEligible ? [model] : [], nextPageURLs: [])
+                return HuggingFaceModelPage(models: model.isMLXSearchResult ? [model] : [], nextPageURLs: [])
             } catch HuggingFaceHubError.requestFailed(let status, _) where status == 401 || status == 404 {
                 // A partly entered owner/name can still identify several releases.
             }
@@ -667,7 +676,7 @@ struct HuggingFaceHubClient: Sendable {
         }
         let models = try JSONDecoder()
             .decode([HuggingFaceModel].self, from: data)
-            .filter(\.isMLXCatalogEligible)
+            .filter(\.isMLXSearchResult)
         return HuggingFaceModelPage(
             models: models,
             nextPageURLs: [
@@ -842,7 +851,7 @@ enum HuggingFaceModelCatalog {
             sort: .downloads,
             capabilities: [hubCapability],
             token: token
-        ).models.filter { $0.capabilities.contains(hubCapability) }
+        ).models.filter { $0.isMLXCatalogEligible && $0.capabilities.contains(hubCapability) }
     }
 }
 

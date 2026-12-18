@@ -867,6 +867,8 @@ struct ModelsView: View {
                         action: {}
                     )
                     .modelsListRow()
+                } else if page.fitFilter != .all {
+                    noConfirmedMatches
                 } else {
                     ModelsEmptyState(
                         systemImage: "line.3.horizontal.decrease.circle",
@@ -896,14 +898,7 @@ struct ModelsView: View {
                             ModelsLoadingState(title: "Checking model sizes and memory…")
                                 .modelsListRow()
                         } else {
-                            ModelsEmptyState(
-                                systemImage: "memorychip",
-                                title: "No confirmed matches on this page",
-                                message: "Try a different quantization, another page or all MLX models.",
-                                actionTitle: nil,
-                                action: {}
-                            )
-                            .modelsListRow()
+                            noConfirmedMatches
                         }
                     }
                     ForEach(models) { hubModel in
@@ -922,6 +917,17 @@ struct ModelsView: View {
             }
             .scrollPosition(id: $page.discoverScrollID, anchor: .top)
         }
+    }
+
+    private var noConfirmedMatches: some View {
+        ModelsEmptyState(
+            systemImage: "memorychip",
+            title: "No confirmed matches on this page",
+            message: "Try a different quantization, another page or all MLX models.",
+            actionTitle: "All MLX models",
+            action: { page.fitFilter = .all }
+        )
+        .modelsListRow()
     }
 
     private func hubRow(
@@ -945,6 +951,7 @@ struct ModelsView: View {
                 )
             },
             onDownload: { downloadSizeBytes in
+                guard hubModel.isMLXCatalogEligible else { return }
                 if page.fitFilter == .split {
                     splitChoice = DiscoverSplitChoice(hubModel, estimate: page.fitChecks.matches[DiscoverCandidate(hubModel)])
                     return
@@ -1604,11 +1611,12 @@ struct ModelsView: View {
     private var hubVisibilityPredicate: (HuggingFaceModel) -> Bool {
         let capabilities = page.hubCapabilityFilters
         let access = page.hubAccessFilter
-        let distributed = page.fitFilter == .split
+        let fit = page.fitFilter
+        let hasQuery = !page.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let bits = page.quantizationBits
         return { hubModel in
             hubModel.matchesDiscoverFilters(capabilities: capabilities, access: access, bits: bits,
-                                             distributed: distributed)
+                                             fit: fit, hasQuery: hasQuery)
         }
     }
 
@@ -1761,7 +1769,7 @@ struct ModelsView: View {
             capabilities: page.hubCapabilityFilters,
             access: page.hubAccessFilter,
             bits: page.quantizationBits,
-            distributedOnly: page.fitFilter == .split,
+            fitFilter: page.fitFilter,
             authenticationToken: modelState.effectiveHuggingFaceToken
         )
     }
@@ -2360,7 +2368,7 @@ private struct InstalledActiveDownloadRows: View {
 
     var body: some View {
         ForEach(downloadManager.downloads) { download in
-            if let hubModel = hubModels.first(where: { $0.id == download.modelID }) {
+            if let hubModel = hubModels.first(where: { $0.id == download.modelID && $0.isMLXCatalogEligible }) {
                 HubModelRowContainer(
                     model: hubModel,
                     token: token,
@@ -2810,7 +2818,7 @@ private struct HubModelRow: View, @MainActor Equatable {
     }
 
     private var memoryFitWarning: HubModelMemoryFitWarning? {
-        guard fit == nil else { return nil }
+        guard model.isMLXCatalogEligible, fit == nil else { return nil }
         guard let estimate = LocalModelMemoryEstimate(
             downloadSizeBytes: downloadSizeBytes,
             capabilities: model.capabilities
@@ -2860,13 +2868,6 @@ private struct HubModelRow: View, @MainActor Equatable {
                                 }
                                 if model.isGated {
                                     ModelPill(title: String(localized: "Gated"), systemImage: "lock")
-                                }
-                                if model.support == .unsupported {
-                                    ModelPill(
-                                        title: String(localized: "Unsupported"),
-                                        systemImage: "exclamationmark.triangle.fill",
-                                        color: .orange
-                                    )
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -2930,7 +2931,14 @@ private struct HubModelRow: View, @MainActor Equatable {
                 .accessibilityValue([badge, model.quantizationBits.map { "\($0)-bit" }, fitLabel, sizeLabel]
                     .compactMap { $0 }.joined(separator: ", "))
 
-                if let fit, (fit.rankCount ?? 0) > 1, !isDownloading {
+                if model.support == .unsupported {
+                    ModelPill(
+                        title: String(localized: "Unsupported"),
+                        systemImage: "exclamationmark.triangle.fill",
+                        color: .orange
+                    )
+                    .help("This version of Amsi Nativ can’t run this MLX model. You can still read its model card.")
+                } else if let fit, (fit.rankCount ?? 0) > 1, !isDownloading {
                     Button("Use across Macs…", action: onDownload)
                         .disabled(DiscoverSplitChoice(model, estimate: fit) == nil)
                 } else if isInstalled {
@@ -2954,11 +2962,11 @@ private struct HubModelRow: View, @MainActor Equatable {
                 }
             }
 
-            if model.isGated, !isInstalled {
+            if model.isGated, !isInstalled, model.isMLXCatalogEligible {
                 Button("Request model access") { showsAccessForm = true }
                     .buttonStyle(.link)
             }
-            if let downloadError {
+            if let downloadError, model.isMLXCatalogEligible {
                 downloadErrorView(downloadError)
             }
         }

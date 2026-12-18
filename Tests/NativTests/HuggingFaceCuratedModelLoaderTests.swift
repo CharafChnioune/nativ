@@ -74,6 +74,44 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
         }
     }
 
+    func testNemoChonkSearchByNameAndExactIDShowsModelCardOnly() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [CatalogFixtureProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let client = HuggingFaceHubClient(session: session)
+        for query in ["nemochonk", CatalogFixtureProtocol.nanoID] {
+            let page = try await client.search(query: query, sort: .downloads, capabilities: [], token: nil)
+            XCTAssertEqual(page.models.map(\.id), [CatalogFixtureProtocol.nanoID])
+            let model = try XCTUnwrap(page.models.first)
+            XCTAssertEqual(model.support, .unsupported)
+            XCTAssertFalse(model.isMLXCatalogEligible)
+            XCTAssertTrue(model.matchesDiscoverFilters(capabilities: [], access: .open, bits: 4, fit: .all, hasQuery: true))
+            XCTAssertFalse(model.matchesDiscoverFilters(capabilities: [], access: .open, bits: 3, fit: .all, hasQuery: true))
+            XCTAssertFalse(model.matchesDiscoverFilters(capabilities: [], access: .gated, bits: nil, fit: .all, hasQuery: true))
+            XCTAssertFalse(model.matchesDiscoverFilters(capabilities: [], access: .all, bits: nil, fit: .all, hasQuery: false))
+            for mode in [DiscoverFitFilter.local, .split] {
+                XCTAssertFalse(model.matchesDiscoverFilters(capabilities: [], access: .all, bits: nil, fit: mode, hasQuery: true))
+            }
+            let fit = DiscoverFitReply.Estimate(state: "fits", requiredBytes: 123, rankCount: 2, downloadBytes: 456)
+            XCTAssertNil(DiscoverSplitChoice(model, estimate: fit))
+        }
+    }
+
+    func testUnknownFamiliesRequireExplicitMLXLabelsAndModelWeightsForSearch() throws {
+        for fields: [String: Any] in [
+            ["library_name": "transformers", "tags": ["safetensors"]],
+            ["tags": ["mlx", "gguf"]], ["tags": ["mlx", "onnx"]],
+            ["siblings": NSNull()], ["siblings": []],
+            ["siblings": [["rfilename": "adapter_model.safetensors"]]],
+        ] {
+            let payload = CatalogFixtureProtocol.nano.merging(fields) { _, rhs in rhs }
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            let model = try JSONDecoder().decode(HuggingFaceModel.self, from: data)
+            XCTAssertFalse(model.isMLXSearchResult, String(describing: fields))
+        }
+    }
+
     func testQuantizationPrefersConfigurationAndPreservesFractionalUnknowns() throws {
         let samples: [(String, [String: Any], Int?)] = [
             ("Qwen-8bit", ["quantization_config": ["bits": 6], "quantization": ["bits": 4]], 6),
@@ -143,6 +181,17 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
 }
 
 private final class CatalogFixtureProtocol: URLProtocol, @unchecked Sendable {
+    static let nanoID = "mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp"
+    static var nano: [String: Any] {
+        [
+            "id": nanoID, "sha": String(repeating: "a", count: 40),
+            "library_name": "mlx", "tags": ["safetensors", "mlx"], "pipeline_tag": "image-text-to-text",
+            "config": ["model_type": "mistral_large5", "architectures": ["MistralLarge5ForConditionalGeneration"],
+                       "quantization_config": ["bits": 4]] as [String: Any],
+            "siblings": [["rfilename": "model-00001-of-00012.safetensors"]],
+        ]
+    }
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
@@ -156,7 +205,11 @@ private final class CatalogFixtureProtocol: URLProtocol, @unchecked Sendable {
         let body: Any
         var status = 200
         var headers = [String: String]()
-        if url.path.hasSuffix("/Chat-GGUF") {
+        if url.path.hasSuffix("/" + Self.nanoID) {
+            body = Self.nano
+        } else if items.contains(URLQueryItem(name: "search", value: "nemochonk")) {
+            body = [Self.nano, model("NemoChonk-GGUF", 100)]
+        } else if url.path.hasSuffix("/Chat-GGUF") {
             body = model("Chat-GGUF", 100)
         } else if items.contains(URLQueryItem(name: "cursor", value: "next")) {
             body = [model("Later-MLX", 999), model("Chat-MLX-0", 99)]
