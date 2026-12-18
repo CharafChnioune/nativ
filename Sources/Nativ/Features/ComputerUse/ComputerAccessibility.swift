@@ -97,9 +97,15 @@ actor ComputerAccessibility {
         return fingerprint.finalize()
     }
 
-    func bind(pid: pid_t) throws {
+    func bind(pid: pid_t) async throws {
         guard originalPID == nil else { throw ComputerActionError.stale }
-        let app = try applicationElement(pid, allowingChat: false)
+        // LaunchServices can report an active process before its first window exists.
+        var app = try applicationElement(pid, allowingChat: false)
+        let deadline = ContinuousClock.now + .seconds(1)
+        while child(app, kAXFocusedWindowAttribute) == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+            app = try applicationElement(pid, allowingChat: false)
+        }
         originalWindow = child(app, kAXFocusedWindowAttribute)
         originalPage = page(originalWindow)
         originalPID = pid

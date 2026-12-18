@@ -16,6 +16,16 @@ final class ComputerActionsTests: XCTestCase {
         XCTAssertFalse(ComputerSafety.appAllowed("iTerm", identifier: "com.googlecode.iterm2"))
     }
 
+    func testDutchAppNameAllowsOnlySystemDiscretionaryHyphens() {
+        let systemName = "Reken\u{00AD}machine"
+        let name = ComputerSafety.appName(systemName)
+        XCTAssertEqual(name, "Rekenmachine")
+        XCTAssertTrue(ComputerSafety.appAllowed(name, identifier: "com.apple.calculator"))
+        XCTAssertFalse(ComputerSafety.launchName(systemName))
+        XCTAssertFalse(ComputerSafety.appAllowed(ComputerSafety.appName("Term\u{00AD}inal"), identifier: "org.test"))
+        XCTAssertFalse(ComputerSafety.appAllowed(ComputerSafety.appName("Test\u{202E}app"), identifier: "org.test"))
+    }
+
     func testDutchApplicationNamesAndChatPreflightDoNotLaunchAnything() async throws {
         for (alias, name) in [("Rekenmachine", "Calculator"), ("Notities", "Notes"), ("teksteditor", "TextEdit")] {
             XCTAssertEqual(try ComputerActions.installedApp(name: alias).lastPathComponent, name + ".app")

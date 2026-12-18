@@ -37823,6 +37823,17 @@
         }
       }
     },
+    "There isn’t enough free memory for this model. Choose a smaller chat model or free up memory on the Mac running it, then try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is te weinig geheugen vrij voor dit model. Kies een kleiner chatmodel of maak geheugen vrij op de Mac die het model draait en probeer het opnieuw."
+          }
+        }
+      }
+    },
     "Thermal pressure" : {
       "localizations" : {
         "nl" : {

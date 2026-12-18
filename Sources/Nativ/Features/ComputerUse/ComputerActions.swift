@@ -70,6 +70,12 @@ enum ComputerSafety {
             value.range(of: #"(?i)(?:\b(?:pin|otp|mfa|2fa|cvv|cvc|iban|auth|token|cc-[a-z]+)\b|[\w.+-]+@[\w.-]+\.[a-z]+|\d(?:[\s-]*\d){5,}|[a-z0-9_=-]{32,})"#, options: .regularExpression) != nil
     }
 
+    /// macOS inserts discretionary hyphens into localized names such as
+    /// "Reken\u{00AD}machine". Strip only that layout hint from OS metadata.
+    static func appName(_ name: String) -> String {
+        name.replacingOccurrences(of: "\u{00AD}", with: "")
+    }
+
     static func appAllowed(_ name: String, identifier: String) -> Bool {
         guard plain(name, limit: 120), !identifier.isEmpty, !sensitive(name + " " + identifier) else { return false }
         let id = (name + identifier).lowercased().filter { $0.isLetter || $0.isNumber }
@@ -202,7 +208,7 @@ final class ComputerActions {
         let recent = RecentApplication.shared
         guard browser == nil, app == nil || pid == hostPID, foreground == hostPID,
               let candidate = recent.last, !candidate.isTerminated, candidate.activationPolicy == .regular,
-              let name = candidate.localizedName, ComputerSafety.appAllowed(name, identifier: candidate.bundleIdentifier ?? "")
+              let name = candidate.localizedName.map(ComputerSafety.appName), ComputerSafety.appAllowed(name, identifier: candidate.bundleIdentifier ?? "")
         else { throw ComputerActionError.unavailable }
         reviewed = nil
         previous = (candidate, recent.revision)
@@ -236,7 +242,7 @@ final class ComputerActions {
     private func bindApplication(_ front: NSRunningApplication) async throws {
         let process = front.processIdentifier
         guard process != hostPID, !front.isTerminated,
-              ComputerSafety.appAllowed(front.localizedName ?? "", identifier: front.bundleIdentifier ?? "") else {
+              ComputerSafety.appAllowed(ComputerSafety.appName(front.localizedName ?? ""), identifier: front.bundleIdentifier ?? "") else {
             throw ComputerActionError.blocked
         }
         let canInspect = NativSystemPermissionController.hasAccessibilityAccess()
@@ -391,7 +397,7 @@ final class ComputerActions {
         guard let app, let pid else { throw ComputerActionError.stale }
         let snapshot: ComputerScene
         if let native {
-            snapshot = try await native.observe(pid: pid, title: app.localizedName ?? "", allowingChat: foreground == hostPID)
+            snapshot = try await native.observe(pid: pid, title: ComputerSafety.appName(app.localizedName ?? ""), allowingChat: foreground == hostPID)
         } else {
             let message = pid == hostPID
                 ? "No target selected. Use open_app by installed name to select a Mac app, even if running."
@@ -479,7 +485,7 @@ final class ComputerActions {
             let apps = try? manager.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isHiddenKey])
             for url in apps ?? [] where url.pathExtension == "app" {
                 let base = url.deletingPathExtension().lastPathComponent
-                let localized = manager.displayName(atPath: url.path)
+                let localized = ComputerSafety.appName(manager.displayName(atPath: url.path))
                 guard [base, localized].contains(where: { $0.caseInsensitiveCompare(lookup) == .orderedSame }) else { continue }
                 let resolved = url.resolvingSymlinksInPath()
                 // Safari ships as a hidden link to the system cryptex. Finder uses FNDR, not APPL.
