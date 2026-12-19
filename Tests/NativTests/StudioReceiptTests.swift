@@ -86,6 +86,10 @@ final class StudioReceiptTests: XCTestCase {
     func testRetryOnlyExplicitMemoryAdmissionConflicts() {
         let response = #"{"detail":{"code":"insufficient_memory","retryable":true}}"#
         XCTAssertTrue(StudioStore.memoryAdmissionRejected(.httpStatus(409, response)))
+        let busy = response.replacingOccurrences(of: "insufficient_memory", with: "compute_busy")
+        XCTAssertTrue(StudioStore.memoryAdmissionRejected(.httpStatus(409, busy)))
+        XCTAssertFalse(StudioStore.memoryAdmissionRejected(.httpStatus(409, busy.replacingOccurrences(of: "true", with: "false"))))
+        XCTAssertFalse(StudioStore.memoryAdmissionRejected(.httpStatus(409, busy.replacingOccurrences(of: "compute_busy", with: "job_submitted"))))
         XCTAssertFalse(StudioStore.memoryAdmissionRejected(.httpStatus(400, response)))
         XCTAssertFalse(StudioStore.memoryAdmissionRejected(.httpStatus(409, response.replacingOccurrences(of: "true", with: "false"))))
         XCTAssertFalse(StudioStore.memoryAdmissionRejected(.serverError("409: conflicting action")))

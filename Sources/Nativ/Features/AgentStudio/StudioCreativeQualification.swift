@@ -34,7 +34,8 @@ enum StudioCreativeQualification {
         let output = folder.appendingPathComponent("creative")
         let manager = FileManager.default
         try manager.createDirectory(at: output, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        let offline = ProcessInfo.processInfo.physicalMemory <= 32 * 1024 * 1024 * 1024
+        let edit = CommandLine.arguments.contains("--amsi-studio-offline-edit")
+        let offline = edit || ProcessInfo.processInfo.physicalMemory <= 32 * 1024 * 1024 * 1024
         let sources = offline ? folder.deletingLastPathComponent().appendingPathComponent("CreativeSource")
                               : output.appendingPathComponent("Sources")
         var report = ["mac": StudioSync.localName, "start": Date.now.ISO8601Format(),
@@ -62,18 +63,31 @@ enum StudioCreativeQualification {
             let first = output.appendingPathComponent("Noordzee.mp4")
             let second = output.appendingPathComponent("Noordzee-alternatief.mp4")
             try write(before, to: output.appendingPathComponent("montage.json"))
-            try await before.export(to: first)
+            if !edit { try await before.export(to: first) }
             let alternate = try verified("scene7.mp4", in: sources, package: package)
             var replacement = try await StudioMontageClip.read(alternate, job: package.jobs["scene7.mp4"]?.jobID)
             replacement.duration = 5
-            var after = before
-            after.replace(before.clips[2].id, with: replacement)
-            guard after.seconds == 30, before.music == after.music,
+            var expected = before
+            expected.replace(before.clips[2].id, with: replacement)
+            let after: StudioMontageProject
+            if edit {
+                report["mode"] = "Offline hermontage · Agent Studio"
+                for file in package.sources.keys { _ = try verified(file, in: sources, package: package) }
+                guard replacement.sourceDuration >= 5, package.sources["storyboard.img"] != nil, package.blocked.isEmpty else {
+                    throw StudioProblem("De offline bronset is niet volledig.")
+                }
+                let trial = StudioMontageQualification(original: before, replacement: replacement, first: first, second: second)
+                after = try await trial.run(using: store)
+                report["editor"] = "Agent Studio · twee voorvertoningen tot scène 3 · scène 7 gekozen · twee exports via Toegankelijkheid"
+            } else {
+                after = expected
+            }
+            guard after == expected, after.seconds == 30, before.music == after.music,
                   before.clips.indices.allSatisfy({ $0 == 2 || before.clips[$0] == after.clips[$0] }) else {
                 throw StudioProblem("De alternatieve scène veranderde de overige tijdcodes.")
             }
             try write(after, to: output.appendingPathComponent("alternatief.json"))
-            try await after.export(to: second)
+            if !edit { try await after.export(to: second) }
             let checks = try await compare(first, second)
             report.merge(checks, uniquingKeysWith: { _, new in new })
             try await playback(first)

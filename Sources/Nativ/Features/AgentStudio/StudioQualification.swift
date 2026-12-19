@@ -139,12 +139,14 @@ enum StudioQualification {
                 try? JSONEncoder().encode(report).write(to: folder.appendingPathComponent(name + ".json"), options: .atomic)
             }
             await trial("assistant-resume") { try await StudioAssistantQualification.resume(using: store, folder: folder) }
+            await trial("review-replay") { try await StudioLearningReplay.run(using: store, folder: folder) }
             await trial("research") { try await StudioResearchQualification.run(using: store, folder: folder) }
             await trial("software") { try await StudioSoftwareQualification.run(using: store, folder: folder) }
             await trial("chat-tool") { try await StudioChatToolQualification.run(using: store, folder: folder) }
             await trial("assistant") { try await StudioAssistantQualification.run(using: store, folder: folder) }
             await trial("learning") { try await StudioLearningQualification.run(using: store, folder: folder) }
             await trial("creative") { try await StudioCreativeQualification.run(using: store, folder: folder) }
+            await trial("idle") { try await StudioIdleQualification.run(using: store, folder: folder) }
         }
     }
 
