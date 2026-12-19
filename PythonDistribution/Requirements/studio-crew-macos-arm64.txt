@@ -1,0 +1,37 @@
+# Python 3.12 arm64. Additions to mlx-vlm-server-macos-arm64.txt, visible only
+# to the Studio worker. Lock the CrewAI in-process BaseLLM execution path.
+# Deliberately omit the CLI, cloud LLM clients, RAG and vector database stacks.
+# Refresh against the MLX lock, hash each release wheel and run the real kickoff
+# check in build_mlx_vlm_server.py whenever either environment changes.
+aiofiles==24.1.0 --hash=sha256:b4ec55f4195e3eb5d7abd1bf7e061763e864dd4954231fb8539a0ef8bb8260e5
+aiosqlite==0.21.0 --hash=sha256:2549cf4057f95f53dcba16f2b64e8e2791d7e1adedb13197dd8ed77bb226d7d0
+appdirs==1.4.4 --hash=sha256:a841dacd6b99318a741b166adb07e19ee71a274450e68237b4650ca1055ab128
+cel-python==0.5.0 --hash=sha256:d0f85008b89655c2bb18d797d2fa3f96f2ed80f4a3b43b0e8138c6646581e5f6
+crewai==1.15.54 --hash=sha256:912475bea4e0e6d5e9118a2507b6873e14f51e1568d89fefe2618b4b41aaba52
+crewai-core==1.15.54 --hash=sha256:e81b4b16d75666102c74d5b8bd59cbbb4e5564e6b8e8938489439749a460d76e
+google-re2==1.1.20251105 --hash=sha256:5320da07dc3b7ac7f407514f42ac17d67e771ac7c7562d449571185e6fb601b2
+googleapis-common-protos==1.76.0 --hash=sha256:59e13344a9f3651aa201a03e2bee815a3bf43a4baf1f9ff8a9b62a840ce25fac
+httpx-sse==0.4.3 --hash=sha256:0ac1c9fe3c0afad2e0ebb25a934a59f4c7823b60792691f779fad2c5568830fc
+jmespath==1.1.0 --hash=sha256:a5663118de4908c91729bea0acadca56526eb2698e83de10cd116ae0f4e97c64
+json-repair==0.60.1 --hash=sha256:ba6ff974f2a8bef2f7768144a7f03f870a816443f03da27a49cdd0ec31a78049
+json5==0.10.0 --hash=sha256:19b23410220a7271e8377f81ba8aacba2fdd56947fbb137ee5977cbe1f5e8dfa
+jsonref==1.1.0 --hash=sha256:590dc7773df6c21cbf948b5dac07a72a251db28b0238ceecce0a2abfa8ec30a9
+jsonschema==4.26.0 --hash=sha256:d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce
+jsonschema-specifications==2025.9.1 --hash=sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe
+lark==1.3.1 --hash=sha256:c629b661023a014c37da873b4ff58a817398d12635d3bbb2c5a03be7fe5d1e12
+mcp==1.30.0 --hash=sha256:666edb5009503e1047c9d60346a756f94b261f05cc2625f23d41c728ffc484d0
+opentelemetry-api==1.46.2 --hash=sha256:fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e
+opentelemetry-exporter-http-transport==0.67b2 --hash=sha256:028d48b43a204239f703361310256562f93632de60123f11c349c65376b74f99
+opentelemetry-exporter-otlp-common==0.67b2 --hash=sha256:8be5c186b010caef4bc3713f8736d4c46cd08f9c9d2f0c9501a2776c65dfbde8
+opentelemetry-exporter-otlp-proto-common==1.46.2 --hash=sha256:7015dd787cf1bd9ae1fe6f3b4069162f080ecb3e13b487357d1fad8e6e3d552d
+opentelemetry-exporter-otlp-proto-http==1.46.2 --hash=sha256:3a1d6fe871a6977a0a1cef5c2d55015b6e3cea62b0ef8e761bd55ed25a999b13
+opentelemetry-proto==1.46.2 --hash=sha256:541730434c7e286b36add8f6cb9ec999e5ba9d005486e2542d5abe6cab540872
+opentelemetry-sdk==1.46.2 --hash=sha256:97eb8db96090b74ef5532ffff5fa3af44ab2ff1bdf5406dca74940b499860af6
+opentelemetry-semantic-conventions==0.67b2 --hash=sha256:aae493a3c8c5947a905bc4ed4983b2a38d149f312e5cf43098bb697abcb3d8c5
+portalocker==2.7.0 --hash=sha256:a07c5b4f3985c3cf4798369631fb7011adb498e2a46d8440efc75a8f29a0f983
+pydantic-settings==2.16.4 --hash=sha256:4847e7bee4579e8cc3c74beb22e462807270811e6aaadb4d07271a481e9daa75
+pyjwt==2.15.1 --hash=sha256:42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193
+python-dotenv==1.2.4 --hash=sha256:42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc
+referencing==0.37.0 --hash=sha256:381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231
+rpds-py==2026.9.1 --hash=sha256:e21c1429e205828ea886a2293a4a2c8e01f4c25d9893ca330e97a6cf73f52e7b
+sse-starlette==4.0.1 --hash=sha256:6541e721b83e15231fff916d9880249e60a857076ef4366e0006b379584074c5

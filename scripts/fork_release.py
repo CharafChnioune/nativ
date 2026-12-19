@@ -164,6 +164,12 @@ def validate_bundle_resources(app, *, verify_imports=False):
             if not path.resolve().is_relative_to(app):
                 raise ValueError("Generation package directory escapes app")
         builder.install_nemochonk.verify(site)
+        studio = runtime / "python/studio"
+        inside(studio / "crewai/__init__.py")
+        for line in builder.STUDIO_REQUIREMENTS.read_text().splitlines():
+            if line and not line.startswith("#"):
+                name, version = line.split()[0].split("==")
+                inside(studio / f"{name.replace('-', '_')}-{version}.dist-info/METADATA")
         for source_tree in builder.OVERLAY_PACKAGES:
             if builder.tree_fingerprint(site / source_tree.name) != builder.tree_fingerprint(source_tree):
                 raise ValueError(f"Packaged overlay differs: {source_tree.name}")
@@ -217,6 +223,7 @@ print(json.dumps({'packaged_generation_imports':'ok'}))
                                         cwd=directory, env=env, capture_output=True, text=True, timeout=45)
                 if result.returncode or result.stdout.strip() != '{"packaged_generation_imports": "ok"}':
                     raise ValueError("Packaged generation imports failed outside source checkout")
+                builder.verify_studio(python)
             except (OSError, subprocess.TimeoutExpired) as error:
                 raise ValueError("Packaged generation imports did not complete") from error
 

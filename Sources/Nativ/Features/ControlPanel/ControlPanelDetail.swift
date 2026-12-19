@@ -39,6 +39,17 @@ extension ControlPanelView {
                 onExploreImageModels: navigation.openImageModelDiscovery,
                 onFindDraftModels: navigation.openDrafterModelDiscovery
             )
+        case .studio:
+            AgentStudioView(store: StudioStore.shared, chat: chat) {
+                if let id = StudioStore.shared.selected, let session = StudioStore.shared.teamChats[id],
+                   session != chat.currentSessionID {
+                    applySidebarSelection(.chat(session))
+                } else {
+                    chatWorkspaceMode = .chat
+                    selectedTab = .chat
+                    sidebarSelection = .tab(.chat)
+                }
+            }
         case .scheduled:
             ScheduledTasksView(
                 model: model,

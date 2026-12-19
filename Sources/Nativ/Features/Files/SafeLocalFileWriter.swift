@@ -99,7 +99,8 @@ struct SafeLocalFileWriter: Sendable {
         guard Darwin.fsync(descriptor) == 0 else { throw Self.error(for: errno) }
         let renameResult = temporaryName.withCString { temporaryPointer in
             name.withCString { namePointer in
-                Darwin.renameat(parent, temporaryPointer, parent, namePointer)
+                // A concurrent save may have appeared since the initial check.
+                Darwin.renameatx_np(parent, temporaryPointer, parent, namePointer, overwrite ? 0 : UInt32(RENAME_EXCL))
             }
         }
         guard renameResult == 0 else { throw Self.error(for: errno) }

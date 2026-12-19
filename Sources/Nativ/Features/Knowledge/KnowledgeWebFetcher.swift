@@ -31,18 +31,10 @@ enum KnowledgeWebFetcher {
 
     static func fetch(_ address: String) async throws -> Page {
         let typed = address.contains("://") ? address : "https://" + address
-        guard let normalized = WebReadURLPolicy.normalizedURL(typed), let url = URL(string: normalized),
-              await isPublic(url) else { throw Failure.notPublic }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
-        request.setValue("text/html,application/xhtml+xml,text/plain;q=0.8", forHTTPHeaderField: "Accept")
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpCookieStorage = nil
-        configuration.urlCredentialStorage = nil
-        configuration.httpShouldSetCookies = false
-        let transfer = Transfer()
-        let session = URLSession(configuration: configuration, delegate: transfer, delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await transfer.run(request, in: session)
+        guard let normalized = WebReadURLPolicy.normalizedURL(typed), let url = URL(string: normalized) else {
+            throw Failure.notPublic
+        }
+        let (data, response) = try await bytes(from: url, accept: "text/html,application/xhtml+xml,text/plain;q=0.8")
 
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw Failure.unreachable(HTTPURLResponse.localizedString(forStatusCode: (response as? HTTPURLResponse)?.statusCode ?? 0))
@@ -58,6 +50,26 @@ enum KnowledgeWebFetcher {
         let page = readable(html: data)
         guard page.text.count >= 40 else { throw Failure.noText }
         return Page(url: finalURL, title: page.title.isEmpty ? (url.host() ?? finalURL) : page.title, text: page.text)
+    }
+
+    /// Studio attachments use this same bounded, credential-free transfer,
+    /// including the address checks on each redirect and the final connection.
+    static func bytes(from url: URL, accept: String) async throws -> (Data, URLResponse) {
+        guard WebReadURLPolicy.normalizedURL(url.absoluteString) != nil, await isPublic(url) else {
+            throw Failure.notPublic
+        }
+        try Task.checkCancellation()
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        request.setValue(accept, forHTTPHeaderField: "Accept")
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.timeoutIntervalForResource = timeout
+        let transfer = Transfer()
+        let session = URLSession(configuration: configuration, delegate: transfer, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        return try await transfer.run(request, in: session)
     }
 
     /// The title and the readable text of an HTML page: navigation, scripts, forms and the like left out.
@@ -171,9 +183,20 @@ enum KnowledgeWebFetcher {
         private var continuation: CheckedContinuation<(Data, URLResponse), Error>?
 
         func run(_ request: URLRequest, in session: URLSession) async throws -> (Data, URLResponse) {
-            try await withCheckedThrowingContinuation { continuation in
-                lock.withLock { self.continuation = continuation }
-                session.dataTask(with: request).resume()
+            let task = session.dataTask(with: request)
+            do {
+                let result = try await withTaskCancellationHandler {
+                    try await withCheckedThrowingContinuation { continuation in
+                        lock.withLock { self.continuation = continuation }
+                        finishIfReady()
+                        task.resume()
+                    }
+                } onCancel: { task.cancel() }
+                try Task.checkCancellation()
+                return result
+            } catch {
+                try Task.checkCancellation()
+                throw error
             }
         }
 

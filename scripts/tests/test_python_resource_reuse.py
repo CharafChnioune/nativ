@@ -177,6 +177,7 @@ class PythonResourceReuseTests(unittest.TestCase):
         stages = Mock()
         for name in (
             "install_requirements",
+            "install_studio",
             "install_overlay",
             "install_model_capabilities_manifest",
             "write_or_build_launcher",
@@ -191,6 +192,7 @@ class PythonResourceReuseTests(unittest.TestCase):
             [call[0] for call in stages.mock_calls],
             [
                 "install_requirements",
+                "install_studio",
                 "install_overlay",
                 "install_model_capabilities_manifest",
                 "write_or_build_launcher",

@@ -133,6 +133,22 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(NATIV_SERVER_KIT_BUNDLE_IDENTIFIER)
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
+  StudioToolRunner:
+    type: xpc-service
+    platform: macOS
+    configFiles:
+      Debug: Configuration/Signing.xcconfig
+      Release: Configuration/Signing.xcconfig
+    sources:
+      - path: Sources/StudioToolRunner
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(NATIV_BUNDLE_IDENTIFIER).StudioToolRunner
+        INFOPLIST_FILE: Configuration/StudioToolRunner-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Configuration/StudioToolRunner.entitlements
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
   Nativ:
     type: application
     platform: macOS
@@ -140,6 +156,7 @@ targets:
       Debug: Configuration/Signing.xcconfig
       Release: Configuration/Signing.xcconfig
     sources:
+      - path: Sources/StudioToolRunner/StudioToolProtocol.swift
       - path: Sources/Nativ
         excludes:
           - ModelProviderIcons
@@ -167,6 +184,9 @@ targets:
       - target: WebRTCVAD
       - target: NativServerKit
       - target: NativExtensionSDK
+      - target: StudioToolRunner
+        embed: true
+        link: false
       - target: VoiceDictationExtensionRuntime
         embed: true
       - target: LiveTranslationExtensionRuntime
@@ -278,6 +298,8 @@ targets:
     platform: macOS
     sources:
       - path: Tests/NativTests
+      - path: Sources/StudioToolRunner/StudioToolProtocol.swift
+      - path: Sources/Nativ/Features/AgentStudio
       - path: Sources/Nativ/Features/ComputerUse
       - path: Sources/Nativ/Utilities/NativBuildIdentity.swift
       - path: Sources/Nativ/Utilities/GenerationComputeLease.swift

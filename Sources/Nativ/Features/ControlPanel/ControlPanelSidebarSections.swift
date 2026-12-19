@@ -321,7 +321,7 @@ extension ControlPanelView {
             true
         case .dev:
             selectedDevSection == .developer
-        case .scheduled, .artifacts, .dashboard, .system, .extensions, .settings:
+        case .studio, .scheduled, .artifacts, .dashboard, .system, .extensions, .settings:
             false
         }
     }

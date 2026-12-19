@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require executed Translate and Music/Video XCTest classes, not an empty plan."""
+"""Validate native XCTest coverage, including Agent Studio and MLX orchestration."""
 import argparse
 import json
 import subprocess
@@ -20,14 +20,21 @@ REQUIRED = {"ComputerChatToolTests", "ComputerChatVoiceTests", "ComputerSpeechTe
             "MeetingOCRDetectorTests", "MeetingNameInferenceTests",
             # Knowledge (fork): search in the user's own files from chats, libraries and Artifacts.
             "KnowledgeChunkerTests", "KnowledgeSearchMathTests", "KnowledgeStoreTests", "KnowledgeEngineTests",
-            "ChatKnowledgeTests", "KnowledgeLibraryTests"}
+            "ChatKnowledgeTests", "KnowledgeLibraryTests",
+            "StudioCalendarTests", "StudioCanvasTests", "StudioCrewTests", "StudioLibraryTests",
+            "StudioMontageTests", "StudioNativeTests", "StudioRunnerTests", "StudioScheduleTests",
+            "StudioTemplateEvidenceTests", "StudioWorkflowTests", "StudioJournalTests",
+            "StudioEventTests", "StudioFileTests", "StudioToolCatalogTests",
+            "StudioLearningTests", "StudioReceiptTests", "StudioDownloadTests", "StudioDiscoveryTests"}
 # Omni-only Translate (2026-12-06): voice per speaker, the Hugging Face model list, no cut-off speech, no rehashing.
 REQUIRED_CASES = {("LiveTranslationIntegrationTests", "testOlderCascadePreferencesBecomeOmniAndKeepTheRest"),
                   ("TranslationOmniCatalogTests", "testOnlyLFM3OmniBuildsWithASpeechCodecAreOffered"),
                   ("TranslationOmniCatalogTests", "testManifestHoldsEachPrecisionFolderWithTheHubDigestsAndNoScripts"),
                   ("TranslationModelStoreTests", "testVerifiedStampSkipsHashingUntilTheFileChanges"),
                   ("TranslationAudioTests", "testPlaybackQueueHoldsALongAnswerButNotAnEndlessOne"),
-                  ("LFM3BackendTests", "testSpeakerVoiceReachesTheInstructionsAndTheSpeechRequest")}
+                  ("LFM3BackendTests", "testSpeakerVoiceReachesTheInstructionsAndTheSpeechRequest"),
+                  ("StudioCrewTests", "testRealCrewKickoffWithLocalCallbackAndLongMultilineText"),
+                  ("StudioJournalTests", "testInterruptedMigrationIsRepeatableAndPreservesOpenActions")}
 # Real model inference is a separate explicit qualification job. Its absence must
 # be reported, and it cannot stand in for the deterministic runtime lifecycle tests.
 OPTIONAL_QUALIFICATION = {("TranslationRuntimeTests", "testExplicitLocalRuntimeIntegration")}

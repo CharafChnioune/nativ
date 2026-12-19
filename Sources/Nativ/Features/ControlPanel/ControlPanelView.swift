@@ -247,6 +247,8 @@ struct ControlPanelView: View {
             Text(alert.message)
         }
         .onAppear {
+            StudioStore.shared.attach(model, chat: chat, mcp: mcpHost)
+            chat.openStudio = { [weak navigation] in navigation?.open(.studio) }
             applySidebarSelection(
                 navigation.requestedTab.map(ControlPanelSidebarSelection.tab) ?? sidebarSelection)
             handleNewChatRequest()
@@ -348,6 +350,11 @@ struct ControlPanelView: View {
             )
 
             if showsModelConfigurationToggle && selectedTab == .chat && chatWorkspaceMode == .chat {
+                controlPanelTopButton(systemName: "person.3.sequence", help: "Agent Studio") {
+                    StudioStore.shared.attach(model, chat: chat, mcp: mcpHost)
+                    StudioStore.shared.linkChat()
+                    applySidebarSelection(.tab(.studio))
+                }
                 ChatWorkWindowControls(
                     chat: chat,
                     isConfigurationVisible: isModelConfigurationVisible,

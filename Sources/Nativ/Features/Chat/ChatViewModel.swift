@@ -195,6 +195,14 @@ final class ChatViewModel: ObservableObject {
         let imageGenerationModelID: String?
         let languageModelSupportsTools: Bool
         let languageModelSupportsVision: Bool
+        let studioPins = StudioChatToolPins()
+    }
+
+    /// One independent version map per chat turn. A newly tested tool can
+    /// join that turn; a remote replacement waits until the next turn.
+    @MainActor private final class StudioChatToolPins {
+        nonisolated init() {}
+        var versions = [String: String]()
     }
 
     private struct ComposerSnapshot {
@@ -342,6 +350,7 @@ final class ChatViewModel: ObservableObject {
     private var currentSession: ChatSession?
     private var liveDecodeRateRefreshDates: [UUID: Date] = [:]
     private weak var appModel: NativModel?
+    var openStudio: (() -> Void)?
     private let projectStore: ChatProjectStore
     private let toolConsentGate = ChatToolConsentGate()
     private let imageModelSelectionGate = ChatImageModelSelectionGate()
@@ -2250,13 +2259,16 @@ final class ChatViewModel: ObservableObject {
         startNextRequestIfNeeded()
     }
 
-    private func toolIsAvailable(
+    func toolIsAvailable(
         _ toolName: String,
         settings: NativSettings,
         scope: ChatToolScope
     ) -> Bool {
         guard ChatToolRegistry.alwaysOnToolNames.contains(toolName) || settings.isToolEnabled(toolName) else {
             return false
+        }
+        if toolName == "studio_download" {
+            return settings.isToolEnabled(ChatFileWriteToolRegistry.writeToolName) && scope.fileWriteToolsAreAvailable
         }
         if scope.isProject, ChatToolScope.projectToolNames.contains(toolName) {
             return scope.projectToolsAreAvailable
@@ -2919,6 +2931,7 @@ final class ChatViewModel: ObservableObject {
         try Task.checkCancellation()
         var preparedRequest = request
         preparedRequest.toolScope = toolScope(for: request.sessionID, settings: request.settings)
+        preparedRequest.studioPins.versions = StudioToolCatalog.shared.versions
         let queuedRequest = preparedRequest
         let responsesClient = NativResponsesClient(
             baseURL: queuedRequest.settings.serverBaseURL,
@@ -3424,7 +3437,43 @@ final class ChatViewModel: ObservableObject {
                         }
                     )
                     let outcome: ChatToolExecutionOutcome
-                    if let customTool {
+                    if let toolName, customTool != nil || isMCP || StudioToolCatalog.shared.handles(toolName)
+                        || toolName == StudioPracticeTool.definition.function.name {
+                        let latest = appModel?.settings ?? queuedRequest.settings
+                        let scope = toolScope(for: queuedRequest.sessionID, settings: latest)
+                        let live = availableToolDefinitions(canEditImage: true, settings: latest, scope: scope,
+                                                            studioPins: queuedRequest.studioPins.versions)
+                        guard let advertised = request.tools?.first(where: { $0.function.name == toolName }),
+                              live.contains(advertised), latest.customTools.first(where: { $0.toolName == toolName }) == customTool
+                        else { throw StudioToolFailure.disabled }
+                    }
+                    if let toolName, StudioToolCatalog.shared.handles(toolName) {
+                        guard customTool == nil, !isMCP else { throw StudioToolFailure.disabled }
+                        let catalog = StudioToolCatalog.shared
+                        let arguments = toolCall.function?.arguments ?? "{}"
+                        let result = try await catalog.execute(
+                            toolName, arguments: arguments, version: queuedRequest.studioPins.versions[toolName],
+                            canUse: { [weak self] child in
+                                guard let self else { return false }
+                                let settings = self.appModel?.settings ?? queuedRequest.settings
+                                return settings.isToolEnabled(child)
+                                    && !settings.customTools.contains { $0.toolName == child }
+                                    && self.mcpHost?.handlesTool(named: child) != true
+                                    && (child == toolName || queuedRequest.studioPins.versions[child] != nil)
+                            })
+                        if toolName == StudioToolSchema.make,
+                           let draft = try? JSONDecoder().decode(StudioToolDraft.self, from: Data(arguments.utf8)),
+                           queuedRequest.studioPins.versions[draft.toolName] == nil {
+                            queuedRequest.studioPins.versions[draft.toolName] = catalog.version(draft.toolName)
+                        }
+                        outcome = ChatToolExecutionOutcome(content: result, attachments: [])
+                    } else if toolName == StudioPracticeTool.definition.function.name {
+                        guard customTool == nil, !isMCP else { throw StudioToolFailure.disabled }
+                        let result = try StudioPracticeTool.execute(
+                            arguments: toolCall.function?.arguments ?? "{}",
+                            actionID: "\(queuedRequest.id)/\(toolCall.id ?? toolMessageID.uuidString)")
+                        outcome = ChatToolExecutionOutcome(content: result, attachments: [])
+                    } else if let customTool {
                         let result = try await CustomToolExecutor.execute(
                             customTool,
                             argumentsJSON: toolCall.function?.arguments
@@ -3648,7 +3697,8 @@ final class ChatViewModel: ObservableObject {
                     message.imageAttachments.contains { $0.chatAttachmentKind == .image }
                 },
                 settings: settings,
-                scope: queuedRequest.toolScope
+                scope: queuedRequest.toolScope,
+                studioPins: queuedRequest.studioPins.versions
             )
             : [], advertised: advertisesToolsForModel)
         let tools = toolDefinitions.isEmpty ? nil : toolDefinitions
@@ -3789,12 +3839,17 @@ final class ChatViewModel: ObservableObject {
     private func availableToolDefinitions(
         canEditImage: Bool,
         settings: NativSettings,
-        scope: ChatToolScope
+        scope: ChatToolScope,
+        studioPins: [String: String]
     ) -> [MLXChatToolDefinition] {
         let definitions = ChatToolRegistry.definitions(canEditImage: canEditImage)
             + settings.customTools.filter { $0.toolName != ComputerChatTool.name }.compactMap { try? $0.definition() }
             + (mcpHost?.toolDefinitions(projectScope: scope) ?? [])
+            + StudioToolCatalog.shared.definitions(pins: studioPins)
+            + [StudioPracticeTool.definition]
+        let byName = Dictionary(grouping: definitions, by: \.function.name)
         return definitions
+            .filter { byName[$0.function.name]?.count == 1 }
             .filter { toolIsAvailable($0.function.name, settings: settings, scope: scope) }
             .sorted { $0.function.name < $1.function.name }
     }
@@ -4082,6 +4137,28 @@ final class ChatViewModel: ObservableObject {
             responseMetrics: nil,
             isCancelled: true
         )
+    }
+
+    @discardableResult
+    func appendStudioMessage(_ text: String, to session: UUID, id: UUID = UUID(), user: Bool = false) -> Bool {
+        guard canModifySession(session), !isSessionBusy(session),
+              let transcript = sessionMessages(for: session) else { return false }
+        if transcript.contains(where: { $0.id == id }) { return true }
+        let item = ChatTranscriptMessage(id: id, role: user ? .user : .assistant, content: text)
+        if currentSessionID == session {
+            messages.append(item)
+            if persistCurrentSession(updateTimestamp: true) { return true }
+            messages.removeAll { $0.id == id }
+        } else if let i = storedSessions.firstIndex(where: { $0.id == session }) {
+            var value = storedSessions[i]
+            value.messages.append(item)
+            value.updatedAt = .now
+            guard saveSession(value) else { return false }
+            storedSessions[i] = value
+            refreshSessionList()
+            return true
+        }
+        return false
     }
 
     private func sessionMessages(for sessionID: UUID) -> [ChatTranscriptMessage]? {

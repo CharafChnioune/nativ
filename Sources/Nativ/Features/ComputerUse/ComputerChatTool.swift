@@ -89,6 +89,10 @@ final class ComputerChatTurn {
     private var pending: ComputerCommand?
     private var previousApplication = false
     private var controls: String?
+    var hasVerifiedObservation: Bool {
+        guard let controls else { return false }
+        return !controls.contains("No Accessibility permission") && !controls.hasPrefix("No target selected.")
+    }
     private var picture: Data?
     private(set) var declined = false
     private let imageKey: String?

@@ -207,6 +207,7 @@ class Network:
         self.models, self.grants = {}, {}
         self.private, self.connected, self.pending = {}, {}, {}
         self.listeners, self.calls = {}, {}
+        self.studio_publication = None
         self.issue = None
         self.last_discovery = 0
         self.sequence = 0
@@ -260,6 +261,7 @@ class Network:
             await self.refresh(discovery=True)
 
     def revoke(self, identity):
+        self.studio_publication = None
         self.private.pop(identity, None)
         self.disconnect(identity)
 
@@ -275,13 +277,15 @@ class Network:
             return None
         return next((k for k, v in self.nodes.items() if k in self.private and addr in v["ips"]), None)
 
-    def speech_pair(self, identity):
-        """Only an active pair at a current address can carry command audio."""
+    def active_pair(self, identity):
+        """Only use a current Tailscale address with an active pairing."""
         pair = self.connected.get(identity)
         if (self.enabled and identity in self.private and pair and pair.get("key")
                 and pair.get("url") in map(url, self.nodes.get(identity, {}).get("ips", []))):
             return pair
         return None
+
+    speech_pair = active_pair
 
     async def handshake(self, client, identity):
         peer = self.nodes[identity]
@@ -409,6 +413,14 @@ class Network:
                     task = asyncio.current_task()
                     self.calls[task] = identity
                     try:
+                        if method == "GET" and path == "/v1/amsi/studio-file":
+                            from nativ_generation import peer_studio
+                            response = await peer_studio.read_chunk(self, request)
+                            return await response(scope, receive, send)
+                        if method == "GET" and path == "/v1/amsi/studio":
+                            from nativ_generation import peer_studio
+                            response = peer_studio.read_publication(self, request)
+                            return await response(scope, receive, send)
                         if scope["type"] == "websocket" and path == "/v1/amsi/computer/speech":
                             from nativ_generation import computer
                             return await computer.speech(self, scope, receive, send, from_gateway=True)
@@ -437,6 +449,12 @@ class Network:
         if request.scope["path"] == "/v1/amsi/discover-fit":
             from nativ_discover_fit import preview
             return await preview(request, self)
+        if request.scope["path"] == "/v1/amsi/studio-file":
+            from nativ_generation import peer_studio
+            return await peer_studio.fetch_chunk(self, request)
+        if request.scope["path"] == "/v1/amsi/studio-sync":
+            from nativ_generation import peer_studio
+            return await peer_studio.exchange(self, request)
         if request.scope["path"] == "/v1/amsi/preview":
             import nativ_routing
             payload = await request.json()
