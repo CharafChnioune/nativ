@@ -123,6 +123,16 @@ final class StudioScheduleTests: XCTestCase {
         XCTAssertEqual(destination("pro", "pro", false, true), "local")
     }
 
+    func testManualAndAutomaticRoutesAreNotMislabelledAsLocal() {
+        let label = StudioRoles.routeDescription
+        let devices = ["primary": "Pro"]
+        XCTAssertEqual(label("primary", true, devices, "Air"), "Pro")
+        XCTAssertEqual(label("auto", true, devices, "Air"), "Automatisch")
+        XCTAssertEqual(label("primary", false, devices, "Air"), "Air")
+        XCTAssertEqual(label("local", true, devices, "Air"), "Air")
+        XCTAssertNotEqual(label("split", true, devices, "Air"), "Air")
+    }
+
     func testRoutingHeadersAreScopedToOneLoopbackInferenceRequest() throws {
         let payload = MLXChatCompletionRequest(
             model: "org/model", messages: [MLXChatMessage(role: "user", content: "Hallo")],

@@ -492,9 +492,20 @@ enum StudioAssistantQualification {
         let calendar = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(calendar, 0.3)
         let deadline = ContinuousClock.now + .seconds(5)
+        var closedReleaseNotes = false
         repeat {
             try await Task.sleep(for: .milliseconds(300))
             guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { continue }
+            if !closedReleaseNotes, let window = child(calendar, kAXFocusedWindowAttribute),
+               try dismissReleaseNotes(calendar, window: window) {
+                closedReleaseNotes = true
+                try await Task.sleep(for: .milliseconds(500))
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+                    throw ComputerActionError.stale
+                }
+                _ = try await NSWorkspace.shared.open([link], withApplicationAt: app, configuration: config)
+                continue
+            }
             if let window = child(calendar, kAXFocusedWindowAttribute),
                visibleSummary(pending.fixture.title, in: window),
                NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { return "afspraaklink" }
@@ -514,6 +525,31 @@ enum StudioAssistantQualification {
     private static func child(_ element: AXUIElement, _ key: String) -> AXUIElement? {
         guard let value = attribute(element, key), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
         return (value as! AXUIElement)
+    }
+
+    /// Only dismiss the Calendar release notes, never a permission dialog,
+    /// account setup screen or an existing event editor.
+    private static func dismissReleaseNotes(_ app: AXUIElement, window: AXUIElement) throws -> Bool {
+        let items = children(window)
+        guard items.count < 30, items.contains(where: {
+            attribute($0, kAXRoleAttribute) as? String == "AXStaticText" &&
+            ["Nieuw in Agenda", "What’s New in Calendar", "What's New in Calendar"]
+                .contains(attribute($0, kAXValueAttribute) as? String ?? "")
+        }) else { return false }
+        try checkIdle(app, window: window)
+        let buttons = items.filter {
+            attribute($0, kAXRoleAttribute) as? String == "AXButton" &&
+                attribute($0, kAXSubroleAttribute) == nil
+        }
+        guard items.allSatisfy({
+            ["AXStaticText", "AXImage", "AXButton"].contains(attribute($0, kAXRoleAttribute) as? String ?? "")
+        }), buttons.count == 1, let button = buttons.first,
+           ["Ga door", "Continue"].contains(attribute(button, kAXTitleAttribute) as? String ?? ""),
+           let focused = child(app, kAXFocusedWindowAttribute), CFEqual(focused, window),
+           AXUIElementPerformAction(button, kAXPressAction as CFString) == .success else {
+            throw StudioProblem("Sluit het welkomstscherm van Agenda op deze Mac.")
+        }
+        return true
     }
 
     private static func children(_ element: AXUIElement) -> [AXUIElement] {

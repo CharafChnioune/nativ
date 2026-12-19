@@ -300,7 +300,7 @@ extension StudioStore {
         if node.kind != .tool || run.simulated || (localTool && savedArguments == nil) {
             try chargeStep(id, repair: previous?.phase == .failed)
         }
-        state.compute = StudioSync.preferredInference(for: state.model, localTakeover: takeover)?.destination ?? StudioSync.localName
+        state.compute = StudioSync.routeDescription(for: state.model, localTakeover: takeover)
         state.attempts = previous?.attempts ?? 0
         state.evidence = previous?.evidence
         guard update(id, { $0.steps[node.id] = state }) else { throw CancellationError() }
