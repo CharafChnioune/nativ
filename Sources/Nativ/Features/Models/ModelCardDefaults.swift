@@ -315,6 +315,7 @@ private actor CardCache {
         var fallback = ModelCardDefaults()
         var id = key.id
         var seen = Set<String>()
+        var originalBase: String?
         var snapshot = key.snapshot?.resolvingSymlinksInPath()
         let cache = snapshot.flatMap(CardSource.hubRoot)?
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -330,7 +331,20 @@ private actor CardCache {
             async let generation = source.read("generation_config.json")
             async let config = source.read("config.json", remote: local == nil)
             async let template = source.read("chat_template.jinja", remote: local == nil && depth == 0)
-            let card = CardRecommendations(String(decoding: await markdown ?? Data(), as: UTF8.self))
+            let readme = String(decoding: await markdown ?? Data(), as: UTF8.self)
+            var card = CardRecommendations(readme)
+            // Locally repackaged Flash Next keeps its original card beside the wrapper.
+            // Read only the lineage. The intermediate fine-tune can be private.
+            if depth == 0, id.hasPrefix("/"), card.baseID == nil, readme.contains("README-bron.md"),
+               let original = await source.read("README-bron.md", remote: false) {
+                card.baseID = CardRecommendations(String(decoding: original, as: UTF8.self)).baseID
+                if let base = card.baseID,
+                   let tail = readme.range(of: "`\(base)` van ")?.upperBound,
+                   let match = readme[tail...].prefix(196).prefixMatch(of: /([\w.\-]+\/[\w.\-]*\w)\.?(?:\s|$)/) {
+                    let ancestor = String(match.1)
+                    if ModelCardDefaults.validID(ancestor) { originalBase = ancestor }
+                }
+            }
             var settings = ModelCardDefaults.configuration(await generation)
             settings.fill(from: .configuration(await config))
             if let data = await template,
@@ -350,10 +364,10 @@ private actor CardCache {
                 fallback.fill(from: card.general)
             }
             fallback.fill(from: settings)
-            guard let base = card.baseID, depth < 2 else { break }
+            guard depth < 2, let base = card.baseID ?? (depth == 1 ? originalBase : nil) else { break }
             id = base
             snapshot = cache.flatMap { CardSource.snapshot(id: base, cache: $0) }
-            if snapshot == nil && !key.network { break }
+            if snapshot == nil && !key.network && originalBase == nil { break }
         }
         result.on.fill(from: fallback)
         result.off.fill(from: fallback)

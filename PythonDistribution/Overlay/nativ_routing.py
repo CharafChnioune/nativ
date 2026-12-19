@@ -239,13 +239,14 @@ def choose(network, model, path, context, *, manual=False, flexible=False):
     result = dict(mode="local", repo=repo, ranks=[])
     if not network.enabled or (target == "local" and not manual):
         return result
+    if path in CHAT and (split or target == "auto"):
+        # A token-count request may already own a smaller split. Its child enforces the reserved window.
+        warm = nativ_cluster.active_plan(repo, 1 if flexible else context, revision=revision)
+        if warm:
+            return warm
     # For automatic output the target host sizes the row after tokenization.
     # Routing by the entire model window would reject a perfectly usable host.
     probe = min(context, 4096) if flexible else context
-    if path in CHAT and (split or target == "auto"):
-        warm = nativ_cluster.active_plan(repo, probe, revision=revision)
-        if warm:
-            return warm
     need = estimate(local, path, probe) if local else 0
     if not split:
         if local and target in ("auto", "split"):
