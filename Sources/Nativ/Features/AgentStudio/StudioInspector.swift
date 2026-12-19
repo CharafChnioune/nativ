@@ -102,7 +102,9 @@ struct StudioInspector: View {
         let names = store.definitions.map(\.function.name)
         Picker("Tool", selection: field(node, \.tool)) {
             Text("Kies…").tag("")
-            ForEach(names, id: \.self) { Text($0).tag($0) }
+            ForEach(names, id: \.self) { name in
+                Text(name == PublicSourceTool.name ? PublicSourceTool.title : name).tag(name)
+            }
             if !node.tool.isEmpty && !names.contains(node.tool) { Text(node.tool).tag(node.tool) }
         }
         if !node.tool.isEmpty && !names.contains(node.tool) {
@@ -115,11 +117,18 @@ struct StudioInspector: View {
                         model.settings.setToolEnabled(true, toolName: node.tool)
                     }
                 }
+            } else if node.tool == StudioDossier.name {
+                Label(StudioDossier.unavailable, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange).font(.caption)
             } else {
                 Label("Tool ontbreekt. Controleer de installatie en verbinding bij Extensies of kies een andere tool.",
                       systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange).font(.caption)
             }
+        }
+        if node.tool == PublicSourceTool.name {
+            Text("Gebruik /bronnen om de oorspronkelijke vraag lokaal te zoeken. Voeg een zoekterm toe voor een vaste zoekopdracht, bijvoorbeeld \(PublicSourceTool.example).")
+                .font(.caption).foregroundStyle(.secondary)
         }
         if let kind = ChatGenerationToolRegistry.modality(for: node.tool) {
             Picker("Mediamodel", selection: field(node, \.mediaProfile)) {
@@ -141,14 +150,25 @@ struct StudioInspector: View {
         }
         TextField("Gesimuleerd antwoord", text: field(node, \.fixture), axis: .vertical).lineLimit(2...6)
         if store.proposal == nil && !node.tool.isEmpty {
-            Text("Regels voor \(node.tool)").font(.subheadline.bold())
+            Text("Regels voor \(node.tool == PublicSourceTool.name ? PublicSourceTool.title : node.tool)").font(.subheadline.bold())
             Picker("Handeling", selection: rule(node, \.access)) {
                 ForEach(StudioAccess.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
             if ["terminal", "chat_work", "computer_use"].contains(node.tool) {
                 Text("Controleer interactief de concrete opdracht voor deze tool.").font(.caption).foregroundStyle(.secondary)
             }
-            if node.tool == StudioCalendar.definition.function.name {
+            if node.tool == PublicSourceTool.name {
+                Picker("Zoekresultaten beperken tot", selection: rule(node, \.action)) {
+                    Text("Alle openbare bronnen").tag("")
+                    ForEach(PublicSource.catalogue, id: \.code) { source in
+                        Text("\(source.title) [\(source.code)]").tag(source.code)
+                    }
+                }
+                if let code = team.policy.tools[node.tool]?.action, !code.isEmpty {
+                    Text("Gebruik /bronnen [\(code)] in de opdracht. Deze beperking geldt voor alle zoekstappen van dit team.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } else if node.tool == StudioCalendar.definition.function.name {
                 if calendars.isEmpty {
                     Button(team.policy.tools[node.tool]?.calendarTitle ?? "Kies agenda…") {
                         Task {
@@ -171,8 +191,11 @@ struct StudioInspector: View {
                         ForEach(calendars, id: \.id) { calendar in Text(calendar.title).tag(calendar.id) }
                     }
                 }
-            } else if ["read_file", "search_files", "write_file", "patch", "studio_download", "studio_deliver"].contains(node.tool) {
+            } else if ["read_file", "search_files", "write_file", "patch", "studio_download", "studio_deliver", StudioDossier.name].contains(node.tool) {
                 TextField("Beperk tot submap (absoluut pad)", text: rule(node, \.folder))
+                if node.tool == StudioDossier.name {
+                    Text(StudioDossier.help).font(.caption).foregroundStyle(.secondary)
+                }
             } else {
                 TextField("Alleen deze actie (optioneel)", text: rule(node, \.action))
                 TextField("Alleen deze ontvanger (optioneel)", text: rule(node, \.recipient))

@@ -43,6 +43,7 @@ extension StudioStore {
                 let available = Set(definitions.map(\.function.name))
                 for node in team.graph.nodes where node.kind == .tool && node.target == StudioSync.nodeID && (single == nil || single == node.id) {
                     if !available.contains(node.tool) {
+                        if node.tool == StudioDossier.name { throw StudioProblem(StudioDossier.unavailable, node.id) }
                         throw StudioProblem("Controleer \(node.tool) bij \(node.title). De tool ontbreekt of is uitgeschakeld.", node.id)
                     }
                     if node.tool == StudioCalendar.definition.function.name, team.policy.tools[node.tool]?.calendarID == nil {

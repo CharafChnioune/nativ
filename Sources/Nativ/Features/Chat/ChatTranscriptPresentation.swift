@@ -253,6 +253,7 @@ enum ChatToolUsageKind: Hashable {
     case modelLibrary
     case serverStats
     case modelSwitch
+    case publicSources
     case webSearch
     case webRead
     case fileRead
@@ -276,6 +277,8 @@ enum ChatToolUsageKind: Hashable {
             self = .serverStats
         case ChatSwitchModelToolRegistry.toolName:
             self = .modelSwitch
+        case PublicSourceTool.name:
+            self = .publicSources
         case ChatWebSearchToolRegistry.toolName:
             self = .webSearch
         case ChatWebReadToolRegistry.toolName:
@@ -306,11 +309,11 @@ enum ChatToolUsageKind: Hashable {
         case .waiting:
             waitingPhrase(count: count)
         case .failed:
-            "\(activityName(count: count)) failed"
+            self == .publicSources ? "zoeken in openbare bronnen mislukt" : "\(activityName(count: count)) failed"
         case .cancelled:
-            "\(activityName(count: count)) canceled"
+            self == .publicSources ? "zoeken in openbare bronnen geannuleerd" : "\(activityName(count: count)) canceled"
         case .declined:
-            "\(activityName(count: count)) declined"
+            self == .publicSources ? "zoeken in openbare bronnen geweigerd" : "\(activityName(count: count)) declined"
         }
     }
 
@@ -330,6 +333,8 @@ enum ChatToolUsageKind: Hashable {
             "switched models"
         case .webSearch:
             "searched the web"
+        case .publicSources:
+            "openbare bronnen doorzocht"
         case .webRead:
             count == 1 ? "read a web page" : "read web pages"
         case .fileRead:
@@ -363,6 +368,8 @@ enum ChatToolUsageKind: Hashable {
             "switching models…"
         case .webSearch:
             "searching the web…"
+        case .publicSources:
+            "openbare bronnen doorzoeken…"
         case .webRead:
             count == 1 ? "reading a web page…" : "reading web pages…"
         case .fileRead:
@@ -382,6 +389,8 @@ enum ChatToolUsageKind: Hashable {
 
     private func waitingPhrase(count: Int) -> String {
         switch self {
+        case .publicSources:
+            "wacht op toestemming om openbare bronnen te doorzoeken"
         case .imageGeneration:
             "waiting to generate an image"
         case .imageEdit:
@@ -415,6 +424,8 @@ enum ChatToolUsageKind: Hashable {
             count == 1 ? "model switch" : "model switches"
         case .webSearch:
             "web search"
+        case .publicSources:
+            "openbare bronnen doorzoeken"
         case .webRead:
             count == 1 ? "web read" : "web reads"
         case .fileRead:

@@ -33,9 +33,20 @@ struct StudioPolicy: Codable, Equatable {
             $0.restricting(agents[$1] ?? .automatic)
         }
         guard access != .deny else { return .deny }
-        if !rule.action.isEmpty, args["action"] as? String != rule.action { return .deny }
-        if !rule.folder.isEmpty, !["write_file", "patch", "read_file", "search_files", "studio_download", "studio_deliver"].contains(node.tool) {
+        if node.tool == PublicSourceTool.name {
+            guard let request = try? PublicSourceTool.Request(arguments: arguments),
+                  rule.action.isEmpty || request.source == rule.action else { return .deny }
+        } else if !rule.action.isEmpty, args["action"] as? String != rule.action { return .deny }
+        if !rule.folder.isEmpty, !["write_file", "patch", "read_file", "search_files", "studio_download", "studio_deliver", StudioDossier.name].contains(node.tool) {
             return .deny
+        }
+        if node.tool == StudioDossier.name {
+            guard rule.recipient.isEmpty else { return .deny }
+            return StudioDossier.requiredTools.reduce(access) { decision, tool in
+                var underlying = node
+                underlying.tool = tool
+                return decision.restricting(self.access(node: underlying, agents: owners, host: host, arguments: arguments))
+            }
         }
         if node.tool == "studio_deliver" || node.tool == "studio_download" {
             guard rule.recipient.isEmpty else { return .deny }

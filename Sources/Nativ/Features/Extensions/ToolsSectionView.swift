@@ -238,7 +238,7 @@ struct ToolsSectionView: View {
             return ToolItem(
                 name: name,
                 toolNames: configuration?.toolNames ?? [name],
-                title: configuration?.displayName ?? humanized(name).uiLocalized,
+                title: descriptor.displayTitle ?? configuration?.displayName ?? humanized(name).uiLocalized,
                 detail: descriptor.displayDescription,
                 parameters: descriptor.definition.function.parameters,
                 isRunnable: false,

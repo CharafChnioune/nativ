@@ -25,6 +25,7 @@ REQUIRED = {"ComputerChatToolTests", "ComputerChatVoiceTests", "ComputerSpeechTe
             "StudioMontageTests", "StudioNativeTests", "StudioRunnerTests", "StudioScheduleTests",
             "StudioTemplateEvidenceTests", "StudioWorkflowTests", "StudioJournalTests",
             "StudioEventTests", "StudioFileTests", "StudioToolCatalogTests",
+            "PublicSourceToolTests", "PublicSourcesTests", "StudioDossierTests", "StudioTemplateTests",
             "StudioLearningTests", "StudioReceiptTests", "StudioDownloadTests", "StudioDiscoveryTests"}
 # Omni-only Translate (2026-12-06): voice per speaker, the Hugging Face model list, no cut-off speech, no rehashing.
 REQUIRED_CASES = {("LiveTranslationIntegrationTests", "testOlderCascadePreferencesBecomeOmniAndKeepTheRest"),
