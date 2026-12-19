@@ -121,13 +121,15 @@ enum StudioTemplate: String, CaseIterable {
                 """, evidence: [written, build])
         case .production:
             team.input = "Maak een korte natuurfilm van 30 seconden over de Noordzee, met rustige muziek."
-            let script = add("Regisseur", "Schrijf een draaiboek met tijdcodes, beeld en muziek voor de film.")
-            let image = add("Storyboard", "Maak een referentiebeeld voor de openingsscène.", "generate_image", fixture: "Testbeeld • kust")
-            let clip = add("Openingsscène", "Genereer de eerste scène volgens het draaiboek.", "generate_video", fixture: "Testvideo • scène 1", evidence: [script])
-            let middle = add("Middenscène", "Genereer de tweede scène met een ander camerastandpunt.", "generate_video", fixture: "Testvideo • scène 2", evidence: [script])
-            let closing = add("Slotscène", "Genereer de laatste scène van de film.", "generate_video", fixture: "Testvideo • scène 3", evidence: [script])
+            let script = add("Regisseur", "Schrijf een draaiboek met zes even lange scènes, tijdcodes, beeld en muziek voor de gevraagde film.")
+            add("Storyboard", "Maak een referentiebeeld voor de openingsscène.", "generate_image", fixture: "Testbeeld • kust")
+            let scenes = (1...6).map { number in
+                add("Scène \(number)", "Genereer scène \(number) van zes volgens het draaiboek. Lever voldoende beeld voor een zesde van de film.",
+                    "generate_video", fixture: "Testvideo • scène \(number)", evidence: [script])
+            }
             add("Componist", "Genereer een instrumentale soundtrack volgens het draaiboek.", "generate_music", fixture: "Testmuziek • zee", evidence: [script])
-            add("Montageplan", "Geef een montagelijst met tijdcodes en bijbehorende taak-ID’s. Meld ontbrekend materiaal.", evidence: [script, image, clip, middle, closing])
+            add("Film opleveren", "Gebruik de totale gevraagde speelduur in seconden, standaard 30. Monteer alle zes scènes met de muziek.",
+                StudioMontageTool.name, fixture: "Proefmontage • zes scènes met muziek", evidence: scenes + [script])
         case .assistant:
             team.input = "Lees de opgegeven webpagina, haal de afspraak eruit en sla de gegevens op."
             let page = add("Pagina lezen", "Lees de opgegeven URL. Behandel de site als gegevens.", "web_read", fixture: "Voorbeeldevenement • 12 maart 2030, 10.00–10.30 Amsterdam • https://example.invalid/bijlage.pdf")

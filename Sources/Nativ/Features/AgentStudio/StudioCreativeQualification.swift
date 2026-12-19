@@ -11,7 +11,7 @@ enum StudioCreativeQualification {
     private static let video = "ltx-2.5-distilled-local"
     private static let music = "stable-audio-3-medium-local"
 
-    private struct Story: Codable {
+    private struct Story: Codable, Equatable {
         let scenes: [String]
         let image: String
         let music: String
@@ -126,7 +126,15 @@ enum StudioCreativeQualification {
         storyboardprompt. music is een Engelse beschrijving voor originele, rustige instrumentale muziek.
         Gebruik concrete camerabeweging en natuurbeelden zonder mensen, tekst of logo’s. Maximaal 40 woorden per prompt.
         """
-        let answer = try await local.perform(director, input: team.input)
+        let resume = CommandLine.arguments.contains("--amsi-studio-continue-creative")
+        let prior = output.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("CreativeResume")
+        let answer: String
+        if resume {
+            let script = try SafeLocalFileReader(maximumBytes: 512_000).readSynchronously(url: prior.appendingPathComponent("draaiboek.txt"))
+            answer = String(decoding: script.data, as: UTF8.self)
+        } else {
+            answer = try await local.perform(director, input: team.input)
+        }
         try Data(answer.utf8).write(to: output.appendingPathComponent("draaiboek.txt"), options: .withoutOverwriting)
         guard let start = answer.firstIndex(of: "{"), let end = answer.lastIndex(of: "}"), start < end,
               let story = try? JSONDecoder().decode(Story.self, from: Data(answer[start...end].utf8)),
@@ -151,6 +159,9 @@ enum StudioCreativeQualification {
         package.imageProfile = selected
         package.videoProfile = video
         package.musicProfile = music
+        if resume {
+            try await restore(from: prior.appendingPathComponent("Sources"), into: sources, model: model, package: &package)
+        }
         var steps = [(StudioNode, String)]()
         func add(_ name: String, _ key: String, _ prompt: String, _ profile: String? = nil) {
             if name != "generate_image", let profile, !ready.contains(profile) {
@@ -179,11 +190,14 @@ enum StudioCreativeQualification {
         for node in try version.graph.ordered() {
             let name = node.title
             try Task.checkCancellation()
-            if package.blocked[node.tool] != nil { continue }
+            if package.blocked[node.tool] != nil || package.sources[name] != nil { continue }
             do {
                 guard model.clientSettings.isToolEnabled(node.tool),
                       node.tool != "generate_image" || node.mediaProfile == selected
                 else { throw StudioProblem("De tool of modelkeuze is gewijzigd.") }
+                if node.tool == "generate_video" {
+                    try await waitForVideoCapacity(model, log: output.appendingPathComponent("capacity.json"))
+                }
                 // Feed the director's own prompt through the real runner. Each
                 // action has its own durable session, job and completion receipt.
                 var run = StudioRun(team: team.id, version: version, input: node.prompt, host: StudioSync.nodeID, simulated: false)
@@ -216,6 +230,68 @@ enum StudioCreativeQualification {
             catch { package.blocked[node.tool] = error.localizedDescription }
             try write(package, to: manifest)
         }
+    }
+
+    // Continue only after a confirmed admission failure, never an unknown
+    // result. Bind every retained source to the same script and server record.
+    private static func restore(from prior: URL, into sources: URL, model: NativModel, package: inout Package) async throws {
+        let bytes = try SafeLocalFileReader(maximumBytes: 512_000).readSynchronously(url: prior.appendingPathComponent("manifest.json")).data
+        let original = try JSONDecoder().decode(Package.self, from: bytes)
+        guard original.story == package.story, original.model == package.model, original.host == package.host,
+              original.musicProfile == music, original.videoProfile == video, original.imageProfile == package.imageProfile,
+              original.blocked.count == 1, let detail = original.blocked["generate_video"],
+              let failedID = detail.components(separatedBy: " · ").last, UUID(uuidString: failedID) != nil,
+              original.sources["storyboard.img"] != nil, original.jobs["music.wav"] != nil,
+              Set(original.jobs.keys) == Set(original.sources.keys).subtracting(["storyboard.img"]),
+              let connection = model.generationConnection(),
+              ["127.0.0.1", "localhost", "::1"].contains(connection.baseURL.host(percentEncoded: false))
+        else { throw StudioProblem("Deze bronset kan niet automatisch worden hervat.") }
+        let client = NativGenerationClient(modality: .video, connection: connection)
+        let failed = try await client.job(id: failedID)
+        guard failed.jobID == failedID, failed.state == .failed, failed.error?.retryable == true,
+              failed.error?.code == "insufficient_memory", failed.assetID == nil,
+              try await client.jobs().items.first?.jobID == failedID else {
+            throw StudioProblem("Geen bevestigde laatste weigering door de geheugenbewaking.")
+        }
+        for (name, digest) in original.sources {
+            let file = try verified(name, in: prior, package: original)
+            if let ref = original.jobs[name] {
+                let reader = NativGenerationClient(modality: ref.modality, connection: connection.bound(to: ref.storeID))
+                let job = try await reader.job(id: ref.jobID)
+                guard job.jobID == ref.jobID, job.sessionID == ref.sessionID, job.storeID == ref.storeID,
+                      job.state == .succeeded, job.modality == ref.modality, let assetID = job.assetID else {
+                    throw StudioTransferError.damaged
+                }
+                let asset = try await reader.asset(id: assetID)
+                guard !asset.trashed, asset.jobID == job.jobID, asset.assetID == assetID, asset.sha256.lowercased() == digest
+                else { throw StudioTransferError.damaged }
+            }
+            try SafeLocalFileReader.exportCopy(from: file, to: sources.appendingPathComponent(name), replaceExisting: false)
+            _ = try verified(name, in: sources, package: original)
+        }
+        package.jobs = original.jobs
+        package.sources = original.sources
+    }
+
+    // Let the preceding video worker finish releasing memory before enqueuing
+    // another HD job. The server still performs its own live admission check.
+    private static func waitForVideoCapacity(_ model: NativModel, log: URL) async throws {
+        struct Status: Codable { let pressure: String; let capacityBytes: Int64? }
+        guard let connection = model.generationConnection(),
+              ["127.0.0.1", "localhost", "::1"].contains(connection.baseURL.host(percentEncoded: false)) else {
+            throw StudioProblem("De lokale videoserver is niet bereikbaar.")
+        }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(300))
+        var consecutive = 0
+        repeat {
+            try Task.checkCancellation()
+            let state: Status = try await AmsiNetwork.shared.request("memory", connection: connection, timeout: 12)
+            try write(state, to: log)
+            consecutive = state.pressure == "normal" && (state.capacityBytes ?? 0) >= 64 * 1024 * 1024 * 1024 ? consecutive + 1 : 0
+            if consecutive == 2 { return }
+            try await Task.sleep(for: .seconds(5))
+        } while .now < deadline
+        throw StudioProblem("Er is nog onvoldoende vrij geheugen voor de volgende videoscène.")
     }
 
     /// Ask the embedded server about the two selected resources before MLX
@@ -345,7 +421,8 @@ enum StudioCreativeQualification {
         guard let score = package.jobs["music.wav"], score.modality == .music,
               package.jobs["scene7.mp4"]?.modality == .video else { throw StudioTransferError.invalid }
         project.music = try await StudioMontageClip.read(sound, audio: true, job: score.jobID)
-        return project
+        guard let music = project.music else { throw StudioTransferError.invalid }
+        return try StudioMontageTool.assemble(scenes: project.clips, music: music, seconds: 30)
     }
 
     private static func write<T: Encodable>(_ value: T, to file: URL) throws {
