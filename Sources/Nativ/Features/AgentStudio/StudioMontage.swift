@@ -41,6 +41,7 @@ private struct StudioMontageEditor: View {
         let reference: GenerationChatJobReference
         let archive: StudioFile?
         let available: Bool
+        let initialDuration: Double?
         var key: String { reference.storeID + "/" + reference.modality.rawValue + "/" + reference.jobID }
     }
 
@@ -53,13 +54,15 @@ private struct StudioMontageEditor: View {
     private var sources: [Source] {
         guard !run.simulated else { return [] }
         let nodes = (try? run.graph.ordered()) ?? run.graph.nodes
+        let durations = StudioMontageTool.initialDurations(run)
         return nodes.compactMap { node in
             guard node.kind == .tool, let step = run.steps[node.id], step.phase == .done,
                   let ref = GenerationChatJobReference.parse(step.output),
                   ChatGenerationToolRegistry.modality(for: node.tool) == ref.modality else { return nil }
             let archive = store.library.files?.last { $0.belongs(to: run) && $0.node == node.id && !$0.final }
             return Source(name: node.title, reference: ref, archive: archive,
-                          available: archive.flatMap { store.transfers.verified($0) } != nil)
+                          available: archive.flatMap { store.transfers.verified($0) } != nil,
+                          initialDuration: durations[node.id])
         }
     }
 
@@ -414,7 +417,9 @@ private struct StudioMontageEditor: View {
                         let index = document.clips.firstIndex { item in
                             item.sourceJob.map { !preceding.contains($0) } ?? false
                         } ?? document.clips.count
-                        document.clips.insert(clip, at: index)
+                        var initial = clip
+                        if let duration = source.initialDuration { initial.duration = min(duration, clip.sourceDuration) }
+                        document.clips.insert(initial, at: index)
                     }
                     if requestedSource == key { requestedSource = nil }
                     document.imported.insert(key)

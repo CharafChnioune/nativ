@@ -59,30 +59,52 @@ final class StudioReviewSurface {
     }
 
     // In-process AX calls synchronously render SwiftUI on the calling thread.
-    // Stay on the main actor and search only this trial's view or its own sheet.
-    fileprivate static func performPress(_ identifier: String, in root: NSView, sheet: Bool = false) throws -> Bool {
-        guard root.window?.isVisible == true, !root.isHiddenOrHasHiddenAncestor else { return false }
-        var pending = root.accessibilityChildren() ?? []
-        var visited = Set<ObjectIdentifier>()
-        var matches: [any NSAccessibilityProtocol] = []
-        var labels = Set<String>()
-        while let child = pending.popLast() {
-            guard let item = child as? any NSAccessibilityProtocol,
-                  visited.insert(ObjectIdentifier(item as AnyObject)).inserted else { continue }
-            guard visited.count <= 2500 else { return false }
-            let titles = [item.accessibilityLabel(), item.accessibilityTitle(), item.accessibilityValue() as? String].compactMap { $0 }
-            if sheet { labels.formUnion(titles) }
-            if item.accessibilityRole() == .button, item.isAccessibilityEnabled(),
-               item.accessibilityIdentifier() == identifier || (sheet && titles.contains("Herstel")) {
-                matches.append(item)
-            }
-            pending.append(contentsOf: item.accessibilityChildren() ?? [])
+    // Stay on the main actor. SwiftUI's virtual AX elements do not all conform
+    // to NSAccessibilityProtocol, so query the same tree as external clients.
+    struct ButtonInfo {
+        let element: AXUIElement
+        let identifier: String
+        let titles: [String]
+    }
+
+    static func buttons(in root: NSView, sheet: Bool = false) -> [ButtonInfo] {
+        guard NSApp.isActive, root.window?.isVisible == true, !root.isHiddenOrHasHiddenAncestor,
+              root.window === NSApp.keyWindow || (sheet && root.window?.sheetParent != nil) else { return [] }
+        let app = AXUIElementCreateApplication(getpid())
+        func get(_ item: AXUIElement, _ key: String) -> CFTypeRef? {
+            var value: CFTypeRef?
+            AXUIElementCopyAttributeValue(item, key as CFString, &value)
+            return value
         }
-        // NSAlert sometimes drops the SwiftUI identifier. Require the exact
-        // restore prompt on our attached sheet before accepting the button.
-        if sheet && !labels.contains("Vorige teamversie herstellen?") { return false }
+        guard let focused = get(app, kAXFocusedWindowAttribute),
+              CFGetTypeID(focused) == AXUIElementGetTypeID() else { return [] }
+        var pending = [focused as! AXUIElement]
+        var visited = Set<AXUIElement>()
+        var result: [ButtonInfo] = []
+        var prompt = false
+        while let item = pending.popLast() {
+            guard visited.insert(item).inserted else { continue }
+            guard visited.count <= 3500 else { return [] }
+            let role = get(item, kAXRoleAttribute) as? String
+            if role == kAXButtonRole, get(item, kAXEnabledAttribute) as? Bool == true {
+                let titles = [kAXTitleAttribute, kAXDescriptionAttribute].compactMap { get(item, $0) as? String }
+                result.append(ButtonInfo(element: item, identifier: get(item, kAXIdentifierAttribute) as? String ?? "", titles: titles))
+            }
+            if sheet && role == kAXStaticTextRole && get(item, kAXValueAttribute) as? String == "Vorige teamversie herstellen?" {
+                prompt = true
+            }
+            pending += get(item, kAXChildrenAttribute) as? [AXUIElement] ?? []
+        }
+        guard (!sheet || prompt), let current = get(app, kAXFocusedWindowAttribute), CFEqual(current, focused) else { return [] }
+        return result
+    }
+
+    fileprivate static func performPress(_ identifier: String, in root: NSView, sheet: Bool = false) throws -> Bool {
+        let matches = buttons(in: root, sheet: sheet).filter {
+            $0.identifier == identifier || (sheet && $0.titles.contains("Herstel"))
+        }
         guard matches.count == 1, let button = matches.first else { return false }
-        guard button.accessibilityPerformPress() else {
+        guard AXUIElementPerformAction(button.element, kAXPressAction as CFString) == .success else {
             throw StudioProblem("Toegankelijkheid kon de handeling niet bevestigen. Controleer het proefvenster.")
         }
         return true
