@@ -19,6 +19,7 @@ enum StudioCreativeQualification {
 
     private struct Package: Codable {
         let host: String
+        var nodeID: String?
         let model: String
         let story: Story
         var imageProfile: String?
@@ -142,7 +143,7 @@ enum StudioCreativeQualification {
               (story.scenes + [story.image, story.music]).allSatisfy({
                   !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.utf8.count <= 2000
               }) else { throw StudioProblem("Het echte draaiboek bevat geen zeven verschillende bruikbare scènes.") }
-        var package = Package(host: StudioSync.localName, model: modelID, story: story)
+        var package = Package(host: StudioSync.localName, nodeID: StudioSync.nodeID, model: modelID, story: story)
         let manifest = sources.appendingPathComponent("manifest.json")
         await local.refreshMediaProfiles()
         let settings = model.clientSettings
@@ -237,7 +238,8 @@ enum StudioCreativeQualification {
     private static func restore(from prior: URL, into sources: URL, model: NativModel, package: inout Package) async throws {
         let bytes = try SafeLocalFileReader(maximumBytes: 512_000).readSynchronously(url: prior.appendingPathComponent("manifest.json")).data
         let original = try JSONDecoder().decode(Package.self, from: bytes)
-        guard original.story == package.story, original.model == package.model, original.host == package.host,
+        let sameHost = original.nodeID.map { $0 == StudioSync.nodeID } ?? (original.host == package.host)
+        guard original.story == package.story, original.model == package.model, sameHost,
               original.musicProfile == music, original.videoProfile == video, original.imageProfile == package.imageProfile,
               original.blocked.count == 1, let detail = original.blocked["generate_video"],
               let failedID = detail.components(separatedBy: " · ").last, UUID(uuidString: failedID) != nil,

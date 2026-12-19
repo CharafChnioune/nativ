@@ -166,7 +166,11 @@ enum StudioChatToolQualification {
             guard folder.lastPathComponent.range(of: #"\A[0-9A-F]{8}\z"#, options: .regularExpression) != nil,
                   let bytes = try? reader.readSynchronously(url: folder.appending(path: "software/software.json")).data,
                   let result = try? JSONDecoder().decode([String: String].self, from: bytes),
-                  result["mac"] == StudioSync.localName, result["pdfTool"] != nil, result["finish"] != nil else { return nil }
+                  result["pdfTool"] != nil, result["finish"] != nil else { return nil }
+            // macOS may alternate the localized computer name and DNS label.
+            if let node = result["nodeID"] {
+                guard node == StudioSync.nodeID else { return nil }
+            } else if result["mac"] != StudioSync.localName { return nil }
             return (folder, result)
         }
         guard let (folder, result) = reports.max(by: { ($0.1["finish"] ?? "") < ($1.1["finish"] ?? "") }),
