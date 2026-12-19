@@ -327,6 +327,21 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
         self.network.target = "local"
         self.assertEqual(routing.choose(self.network, "local/test", "/v1/embeddings", 128)["mode"], "local")
 
+    def test_auto_output_reuses_a_split_smaller_than_the_cold_probe(self):
+        self.network.target = "split"
+        repo = "remote/test"
+        decision = dict(repo=repo, mode="split", context_tokens=2048, revision="a"*40,
+                        ranks=[dict(node=None), dict(node="b")])
+        session = nativ_cluster.SplitSession(decision, {}, [])
+        session.ready.set()
+        with patch.object(nativ_cluster, "_session", session), \
+                patch.object(nativ_cluster, "plan_model", return_value={"mode": "unavailable"}) as plan:
+            for path in ("/v1/responses/input_tokens", "/v1/responses", "/v1/chat/completions"):
+                self.assertEqual(routing.choose(self.network, repo, path, 65536, flexible=True), decision)
+            plan.assert_not_called()
+            self.assertEqual(routing.choose(self.network, repo, "/v1/responses", 65536)["mode"], "unavailable")
+            plan.assert_called_once()
+
     async def test_auto_output_routes_by_host_fit_and_preserves_chat_controls(self):
         body = dict(model="remote/test", nativ_max_output=True, max_tokens=262144, enable_thinking=True,
                     reasoning_effort="xhigh", presence_penalty=1.5, frequency_penalty=0.25)

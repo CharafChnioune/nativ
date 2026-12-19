@@ -101,6 +101,24 @@ final class ModelCardDefaultsTests: XCTestCase {
         ))
     }
 
+    func testLocalFlashNextWrapperFollowsOnlyTheOriginalCardsBaseModel() async throws {
+        let revision = String(repeating: "d", count: 40)
+        let cache = try fixture([
+            "models--author--base/refs/main": revision,
+            "models--author--base/snapshots/\(revision)/README.md":
+                "Non-thinking mode: temperature=0.7, top_p=0.8"
+        ])
+        let snapshot = try fixture([
+            "README.md": "Een kwantisatie van `author/private` van author/base. Zie `README-bron.md`.",
+            "README-bron.md": "---\nbase_model: author/private\n---\nRecommended sampling: top_k=9",
+            "generation_config.json": #"{"temperature":1,"top_k":20}"#
+        ], in: cache.appendingPathComponent("models--author--quant/snapshots/\(revision)"))
+        let defaults = await ModelCardDefaults.load(
+            modelID: snapshot.path, snapshot: snapshot, thinking: false, allowNetwork: false
+        )
+        XCTAssertEqual(defaults, .init(temperature: 0.7, topP: 0.8, topK: 20))
+    }
+
     func testConfigurationRangesAndUntrustedPeerValues() async throws {
         let snapshot = try fixture([
             "config.json": #"{"max_position_embeddings":2048,"generation_config":{"top_k":27,"min_p":0.2}}"#,
