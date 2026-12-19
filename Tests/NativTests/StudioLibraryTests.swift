@@ -218,7 +218,9 @@ extension StudioLibraryTests {
         XCTAssertEqual(moved.version, original.version)
         XCTAssertEqual(moved.host, "Air")
         XCTAssertEqual(moved.phase, .paused)
-        XCTAssertEqual(moved.steps[fixture.saved], original.steps[fixture.saved])
+        XCTAssertEqual(moved.steps[fixture.saved], original.steps[fixture.saved]?.sharedReceipt)
+        XCTAssertNotNil(moved.steps[fixture.saved]?.executedArgumentsDigest)
+        XCTAssertNil(moved.steps[fixture.saved]?.arguments)
         XCTAssertNil(moved.steps[fixture.air]?.arguments)
         XCTAssertNil(moved.chat)
         XCTAssertEqual(air.teams[0].policy.team, .deny)
@@ -238,7 +240,9 @@ extension StudioLibraryTests {
         offered.runs[0].updated = .distantFuture
         pro.receive(offered, host: "Pro")
         air.receive(offered, host: "Air")
-        XCTAssertEqual(pro.runs, air.runs)
+        XCTAssertEqual(pro.publication.runs, air.publication.runs)
+        XCTAssertEqual(pro.runs.first?.steps[fixture.air]?.executedArgumentsDigest,
+                       air.runs.first?.steps[fixture.air]?.sharedReceipt.executedArgumentsDigest)
         XCTAssertEqual(air.runs[0].host, "Pro")
     }
 

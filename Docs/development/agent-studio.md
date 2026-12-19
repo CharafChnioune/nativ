@@ -12,7 +12,13 @@ Open **Agent Studio** in de zijbalk of via het teamicoon in de chat. Je werkt in
 4. Kies per tool **Op Mac** en controleer de toegangsregels. Vul voor bestanden de toegestane projectmap in en kies voor agenda-acties een concrete agenda op de uitvoerende Mac. Kies **Start**. Bekijk in **Uitvoering** de argumenten, de gebruikte Mac, de uitkomst en de beschikbare bewijsstukken per stap.
 5. Bekijk het resultaat in het gekoppelde gesprek. Open een geleverd bestand via de bestandsknop of via **Uitvoering → Bestanden → Toon in Finder**. Controleer bijvoorbeeld in de PDF of de gevraagde tekst leesbaar is.
 
-Onder **Team** kies je een agent om die op het canvas te bewerken. Klik op een leeg deel van het canvas voor **Teaminstellingen**. De manager volgt bij **Vast** de verbindingen. Bij **Deels autonoom** maakt de manager eerst een taakverdeling. Bij **Autonoom** werkt de manager ook per agent of taak de volgende opdracht uit. De bestaande verbindingen en toolregels blijven gelden.
+Onder **Team** kies je een agent om die op het canvas te bewerken. Klik op een leeg deel van het canvas voor **Teaminstellingen** en kies de **Manager**.
+
+- **Vast** volgt de volgorde van de werkstroom.
+- **Deels autonoom** verdeelt maximaal zestien aanvullende deeltaken over bestaande agenten en taken binnen de vaste fasen.
+- **Autonoom** kan daarnaast bepalen welke van de beschikbare stappen voorrang krijgt en maximaal drie experts raadplegen. Elke expert adviseert één agent of taak aan de hand van de opdracht en de eigen adviesvraag. Experts hebben geen tools of toegang tot het opgeslagen geheugen.
+
+Bekijk de verdeling onder **Uitvoering → Plan van de manager** en het advies bij de invoer van de betreffende stap. Amsi bewaart het plan en ontvangen adviezen bij de opdracht. Bij hervatten blijven afgeronde stappen staan. De manager kan geen stappen schrappen, afhankelijkheden overslaan of zelf de doel-Mac, tools, modellen of rechten wijzigen. Een ongeldig plan stopt de uitvoering vóór de eerste actie.
 
 ### Werken vanuit de chat
 
@@ -41,6 +47,8 @@ Voor `studio_download` gelden ook de regels voor `write_file`. Voor `studio_deli
 Voor een bestaand projectbestand kan een toolblok met `studio_deliver` de levering controleren. Geef het pad binnen de toegestane leesmap en de SHA-256 uit de bouw- of exportstap. Bij een PDF is ook `pdf_text` met de verwachte tekst vereist. Ondersteunde formaten zijn Markdown, TXT, JSON, CSV, Swift, PDF, JPEG, PNG, MP4, WAV en M4A.
 
 ## Rechten en herstel
+
+Per opdracht gelden standaard 128 stappen, 48 toolaanroepen, 12 herstelpogingen en 120 minuten actieve tijd. Iedere toolstap mag maximaal drie keer worden uitgevoerd. Bij een pauze door een totaallimiet kun je onder **Uitvoering** eenmalig 50% extra ruimte geven. Een herstart bewaart het verbruik. Bij een onverwachte uitval kan de laatste halve minuut ontbreken. Bij herhaalde gelijke acties vraagt Amsi om controle.
 
 De strengste regel van het team, de betrokken blokken en de tool geldt op de uitvoerende Mac. **Blokkeren** gaat voor **Eerst vragen** en **Automatisch**. Tools vragen standaard toestemming. Je kunt per tool onder meer de Mac, submap, actie of ontvanger beperken. Terminal, `computer_use`, `chat_work` en een actie met een vastgelegde ontvanger vereisen beoordeling. Controleer de concrete argumenten in de chat of in **Uitvoering** en kies **Sta één keer toe** of **Weiger**. Een ingebouwde tool inschakelen voor Amsi heeft ook effect buiten dit team. De projecttoegang en macOS-machtigingen blijven gelden.
 
@@ -107,6 +115,8 @@ Amsi bewaart de werkstand in `AgentStudio/teams.json.sqlite3` onder de eigen App
 De [Swift-tests](../../Tests/NativTests) met het voorvoegsel `Studio` controleren onder meer de editor, uitvoering, leveringsbewijzen, leerproeven, toolversies, wachtrij en overdracht. [test_studio_peers.py](../../scripts/tests/test_studio_peers.py) controleert de uitwisseling via de peerverbinding. Controleer de bedoelde versie op elke Mac en inspecteer het geleverde werk.
 
 ### Opties voor een ondertekende Debug-app
+
+Combineer `--amsi-studio-review-ui` met `--amsi-studio-learning` voor de schermcontrole van de beoordeling en het terugzetten. Met `--amsi-studio-chat-tool` controleert de gewone chat een tweede proefdocument via de geteste PDF-tool. Daarvoor is op deze Mac eerst een geslaagde softwareproef nodig.
 
 Geef de opties als startargumenten aan een nieuw app-proces in een ontgrendelde macOS-sessie. Begin steeds met `--amsi-studio-check`. De controle werkt buiten XCTest en gebruikt echte apps en bestanden. Ze controleert de machtigingen, opent een nieuw TextEdit-proefbestand, typt een unieke zin en leest die via Toegankelijkheid terug. Ze kan ook `studio_qualification_equality` installeren in de gedeelde toolbibliotheek en de MLX-server starten. Houd de voorgrond vrij tijdens computerbediening. Controleer in `AgentStudio/Qualification/<id>/preflight.json` de afzonderlijke resultaten.
 

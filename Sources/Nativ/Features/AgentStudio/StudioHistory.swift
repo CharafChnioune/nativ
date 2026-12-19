@@ -18,6 +18,9 @@ struct StudioHistory: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         controls(run)
+                        if let budget = run.budget {
+                            Text(budget.summary).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        }
                         if !run.simulated { StudioFilesView(store: store, run: run) }
                         if let steering = store.steering, steering.runID == run.id {
                             HStack {
@@ -68,7 +71,9 @@ struct StudioHistory: View {
             if run.host != StudioSync.nodeID { Text(StudioSync.hostNames[run.host] ?? "Andere Mac") }
             else if !run.finished {
                 if run.phase == .running { Button("Pauzeer") { store.pause(run.id) } }
-                else if run.phase != .uncertain {
+                else if run.phase == .paused, run.budget?.canExtend == true {
+                    Button("Verhoog eenmalig met 50% en hervat") { store.extendBudget(run.id) }
+                } else if run.phase != .uncertain, run.budget?.stopped == nil || run.budget?.stopped == .repeated {
                     Button(run.phase == .failed ? "Probeer opnieuw" : "Hervat") { store.resume(run.id) }
                 }
                 Button("Stop", role: .destructive) { store.pause(run.id, stop: true) }

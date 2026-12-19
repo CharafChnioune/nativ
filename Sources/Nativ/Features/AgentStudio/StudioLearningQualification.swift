@@ -111,7 +111,13 @@ enum StudioLearningQualification {
         guard restored.selectedTeam?.active == original, restored.proposal?.graph == candidate else {
             throw StudioProblem("Beoordeling is niet bewaard na herstart.")
         }
-        restored.applyProposal()
+        let visible = CommandLine.arguments.contains("--amsi-studio-review-ui")
+        let surface = try visible ? await StudioReviewSurface(store: restored, team: team.id) : nil
+        defer { surface?.close() }
+        if let surface {
+            try await surface.press("studio.review.apply.")
+            report["reviewUI"] = "Toepassen · AX"
+        } else { restored.applyProposal() }
         guard let active = restored.selectedTeam?.active, active.graph == candidate,
               restored.run(paused.id)?.version == original else { throw StudioProblem("Beoordeling niet toegepast.") }
         report["reviewVersion"] = active.id.uuidString
@@ -131,7 +137,12 @@ enum StudioLearningQualification {
         report["automaticVersion"] = published.id.uuidString
         report["stage"] = "restore"
         restored.change { $0.policy.tools["write_file"] = StudioRule(access: .deny) }
-        restored.restoreLearningVersion(original.id)
+        if let surface {
+            try await surface.press("studio.restore.")
+            try await surface.press("studio.restore.confirm.", confirm: true)
+            report["restoreUI"] = "Vorige versie herstellen · Herstel · AX"
+            surface.close()
+        } else { restored.restoreLearningVersion(original.id) }
         guard let rollback = restored.selectedTeam?.active, rollback.graph == original.graph,
               restored.selectedTeam?.policy.tools["write_file"]?.access == .deny,
               restored.run(paused.id)?.version == original else { throw StudioProblem("Terugzetten is mislukt.") }

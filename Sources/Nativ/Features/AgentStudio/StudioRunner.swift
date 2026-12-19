@@ -20,8 +20,11 @@ extension StudioStore {
     @discardableResult
     func update(_ id: UUID, _ change: (inout StudioRun) -> Void) -> Bool {
         guard let i = library.runs.firstIndex(where: { $0.id == id && $0.host == StudioSync.nodeID }) else { return false }
+        let now = Date()
+        let elapsed = library.runs[i].phase == .running ? max(0, now.timeIntervalSince(library.runs[i].updated)) : 0
         change(&library.runs[i])
-        library.runs[i].updated = Date()
+        library.runs[i].budget?.seconds += elapsed
+        library.runs[i].updated = now
         return save()
     }
 
@@ -139,6 +142,7 @@ extension StudioStore {
 
     func resume(_ id: UUID) {
         guard jobs[id] == nil, let value = run(id), value.host == StudioSync.nodeID, !value.finished, canStartSlot(id),
+              value.budget?.stopped == nil || value.budget?.stopped == .repeated,
               !value.steps.values.contains(where: { $0.phase == .uncertain || $0.mediaStopRequested == true }) else { return }
         if value.event != nil {
             guard let team = owner(value), library.events?.allowsStart(value, team: team, host: StudioSync.nodeID) == true
@@ -165,10 +169,17 @@ extension StudioStore {
                 guard run(id)?.phase == value.phase else { return }
                 guard update(id, {
                     if !$0.simulated && $0.toolVersions == nil { $0.toolVersions = pinnedTools(in: $0.graph) }
+                    $0.budget = StudioBudget.recovered($0)
+                    $0.budget?.stopped = nil
                     $0.phase = .running
                     $0.detail = ""
                 }) else { return }
+                guard let budget = run(id)?.budget, budget.seconds < budget.maxSeconds else { throw StudioBudgetStop.time }
+                let watchdog = Task { await self.watchBudget(id, budget: budget) }
+                defer { watchdog.cancel() }
                 try await drive(id)
+            } catch let reason as StudioBudgetStop {
+                pauseForBudget(id, reason)
             } catch is CancellationError {
                 if run(id)?.phase == .running { update(id) { $0.interrupted() } }
             } catch {
@@ -184,19 +195,23 @@ extension StudioStore {
 
     private func drive(_ id: UUID) async throws {
         var value = try checkedRun(id)
-        let order: [StudioNode]
+        var order: [StudioNode]
         if let single = value.single, let node = value.graph.node(single) { order = [node] }
         else { order = try value.graph.ordered() }
-        if value.graph.mode != .fixed && value.plan.isEmpty && value.single == nil {
-            let manager = StudioNode(kind: .agent, title: "AI-manager",
-                prompt: value.graph.mode == .guided
-                    ? "Verdeel het werk binnen de vaste fasen. Noem voor iedere rol een concrete deeltaak en controle."
-                    : "Ontwerp een eigen stappenplan met rollen en controles voor dit doel. Houd alle verplichte controles intact.",
-                x: 0, y: 0)
-            let plan = try await perform(manager, input: value.input + "\n" + order.map(\.title).joined(separator: ", "),
-                                         localTakeover: value.localTakeover, quick: value.quick)
-            _ = try checkedRun(id)
-            update(id) { $0.plan = plan }
+        if let plan = value.managerPlan {
+            order = try plan.ordered(for: value)
+        } else if let manager = try StudioManagerPlan.request(for: value) {
+            try chargeStep(id)
+            let answer = try await perform(manager.agent, input: manager.input,
+                                           localTakeover: value.localTakeover, quick: value.quick)
+            let plan = try StudioManagerPlan.decode(answer, for: value)
+            let live = try checkedRun(id)
+            order = try plan.ordered(for: live)
+            guard live.managerPlan == nil, live.steps.isEmpty, live.plan.isEmpty,
+                  update(id, { run in
+                      run.managerPlan = plan
+                      run.plan = plan.summary(for: live, order: order)
+                  }) else { throw StudioProblem("Het managerplan kon niet worden vastgelegd.") }
         }
         for node in order {
             value = try checkedRun(id)
@@ -208,11 +223,25 @@ extension StudioStore {
             case .waiting: continue
             default: break
             }
+            if var plan = value.managerPlan, let expert = plan.consultation(for: node, in: value) {
+                try chargeStep(id)
+                let answer = try await perform(expert.agent, input: expert.input,
+                                               localTakeover: value.localTakeover, quick: value.quick)
+                let live = try checkedRun(id)
+                guard live.managerPlan == plan else { throw StudioProblem("Het managerplan is gewijzigd.") }
+                try plan.validate(for: live)
+                try plan.record(answer, for: node, in: live)
+                guard update(id, { $0.managerPlan = plan }) else { throw StudioProblem("Het expertadvies is niet opgeslagen.") }
+            }
             do { try await step(id, node: node) }
             catch is CancellationError { throw CancellationError() }
+            catch let reason as StudioBudgetStop { throw reason }
             catch let failure as StudioConfirmedFailure {
                 _ = try checkedRun(id)
                 update(id) { value in
+                    if let args = value.steps[node.id]?.arguments {
+                        value.budget?.failedActions[StudioBudget.action(node, args)] = node.tool
+                    }
                     value.steps[node.id]?.phase = .failed
                     value.steps[node.id]?.detail = failure.message
                     value.steps[node.id]?.output = failure.output
@@ -258,12 +287,19 @@ extension StudioStore {
             return result.output
         }
         let period = run.slot.map { "Geplande datum \($0.ISO8601Format()). Gebruik voor historische perioden uitsluitend gegevens van die dag en benoem wat ontbreekt." } ?? ""
-        let parts = [run.input, period, run.instructions, run.plan] + memories.map(\.text) + context
+        let advice = run.managerPlan?.context(for: node, in: run) ?? ""
+        let parts = [run.input, period, run.instructions, advice] + memories.map(\.text) + context
         let input = parts.filter { !$0.isEmpty }.joined(separator: "\n\n")
         var state = StudioStep(phase: .running, input: input,
                                model: node.model.isEmpty ? model?.clientSettings.languageModelID ?? "" : node.model,
                                host: StudioSync.localName, memory: memories.map(\.id), started: .now)
         let previous = run.steps[node.id]
+        let localTool = node.kind == .tool && !run.simulated && node.target == StudioSync.nodeID
+        if localTool { try run.budget?.checkTool(attempts: previous?.attempts ?? 0) }
+        let savedArguments = previous?.phase != .failed && previous?.input == input ? previous?.arguments : nil
+        if node.kind != .tool || run.simulated || (localTool && savedArguments == nil) {
+            try chargeStep(id, repair: previous?.phase == .failed)
+        }
         state.compute = StudioSync.preferredInference(for: state.model, localTakeover: takeover)?.destination ?? StudioSync.localName
         state.attempts = previous?.attempts ?? 0
         state.evidence = previous?.evidence
@@ -280,8 +316,7 @@ extension StudioStore {
                     return
                 }
                 let args: String
-                if let original = run.steps[node.id], original.phase != .failed, let saved = original.arguments,
-                   original.input == input { args = saved }
+                if let savedArguments { args = savedArguments }
                 else {
                     let repair = previous.flatMap { previous -> String? in
                         guard previous.phase == .failed, !previous.output.isEmpty else { return nil }
@@ -299,32 +334,39 @@ extension StudioStore {
                 let approval = StudioApproval(run: id, node: node, arguments: args, policy: team.policy,
                                               revision: team.revision, scope: context, version: state.version)
                 let owners = run.graph.predecessors(of: node.id).filter { run.steps[$0]?.phase == .done }
+                let action = StudioBudget.action(node, args)
+                if current.budget?.failedActions[action] != nil {
+                    // Keep the confirmed diagnostic for the next targeted repair.
+                    update(id) { $0.steps[node.id] = previous }
+                    throw StudioBudgetStop.repeated
+                }
+                let repeated = current.budget?.lastAction == action
                 let decision = team.policy.access(node: node, agents: Array(owners), host: StudioSync.nodeID, arguments: args)
+                    .restricting(repeated ? .ask : .automatic)
                 state.access = decision
                 if decision == .deny { throw StudioProblem("Geblokkeerd door de toegangsregels.") }
                 if decision == .ask && approvals[id] != approval {
                     state.phase = .waiting
                     state.reviewRevision = team.revision
                     state.detail = "Controleer \(node.tool) op \(state.host)."
+                    if repeated { state.detail += " De vorige actie was identiek. Controleer of herhalen nodig is." }
                     if let project = context?.projectName { state.detail += " Project · \(project)" }
                     if let title = team.policy.tools[node.tool]?.calendarTitle { state.detail += " Agenda · \(title)" }
                     update(id) { $0.steps[node.id] = state }
                     return
                 }
-                if (state.attempts ?? 0) >= 3 {
-                    throw StudioProblem("Drie pogingen gebruikt. Corrigeer de opdracht en start opnieuw.")
-                }
-                if previous?.phase == .failed && previous?.arguments == args && previous?.output.isEmpty == false {
-                    throw StudioProblem("Dezelfde actie gaf eerder een fout. Pas de opdracht aan.")
-                }
                 state.attempts = (state.attempts ?? 0) + 1
                 let dispatchState = state
                 let receipt = try await executeTool(node, run: current, policy: team.policy, args: args) {
                     let latest = try self.checkedRun(id)
+                    var budget = StudioBudget.recovered(latest)
+                    try budget.checkTime(since: latest.updated)
+                    try budget.chargeTool(attempts: previous?.attempts ?? 0, action: action)
                     guard self.owner(latest)?.revision == approval.revision,
                           self.scope(for: latest.chat) == approval.scope, self.update(id, {
                         var journal = dispatchState
                         journal.dispatched = true
+                        $0.budget = budget
                         $0.steps[node.id] = journal
                     }) else { throw StudioProblem("Regels gewijzigd of voortgang niet opgeslagen.") }
                 }
@@ -361,17 +403,17 @@ extension StudioStore {
         } else {
             var resolved = node
             resolved.model = state.model
-            if run.graph.mode == .autonomous {
-                let revised = try await completion("Manager, bepaal de volgende deeltaak voor \(node.title). Behoud deze eis: \(node.prompt)\n\(input)",
-                                                   modelID: state.model, localTakeover: takeover, quick: run.quick)
-                resolved.prompt += "\n" + revised.content
-            }
             state.output = try await perform(resolved, input: input, localTakeover: takeover, quick: run.quick)
         }
         _ = try checkedRun(id)
         state.finished = .now
         state.phase = .done
-        guard update(id, { $0.steps[node.id] = state }) else { throw CancellationError() }
+        guard update(id, {
+            $0.steps[node.id] = state
+            if state.dispatched && ["write_file", "patch"].contains(node.tool) {
+                $0.budget?.recordVerifiedEdit()
+            }
+        }) else { throw CancellationError() }
     }
 
     func rememberDestination(_ session: UUID, for id: UUID) {

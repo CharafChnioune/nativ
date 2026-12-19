@@ -226,7 +226,7 @@ extension StudioRunnerTests {
     }
 }
 
-private final class StudioStopTransport: URLProtocol, @unchecked Sendable {
+private final class StudioStopTransport: URLProtocol {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var requests: [URLRequest] = []
 

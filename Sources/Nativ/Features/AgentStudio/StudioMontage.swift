@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import AVKit
 import NativServerKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -20,6 +21,8 @@ private struct StudioMontageEditor: View {
     let connection: GenerationConnection?
 
     @State private var document = StudioMontageProject()
+    @State private var previewVisible = false
+    @State private var player: AVPlayer?
     @State private var selected: UUID?
     @State private var loaded = false
     @State private var issue: String?
@@ -62,12 +65,46 @@ private struct StudioMontageEditor: View {
                 Label("Montage", systemImage: "film.stack").font(.headline)
                 Spacer()
                 Text("\(document.seconds, specifier: "%.1f") s").monospacedDigit().foregroundStyle(.secondary)
+                if !document.clips.isEmpty {
+                    Button(previewVisible ? "Sluit voorvertoning" : "Speel af",
+                           systemImage: previewVisible ? "xmark.circle" : "play.fill") {
+                        previewVisible.toggle()
+                    }.disabled(!loaded || exportJob != nil)
+                }
                 if let exportJob {
                     ProgressView().controlSize(.small)
                     Button("Annuleer") { exportJob.cancel() }
                 } else {
                     Button("Exporteer MP4", systemImage: "square.and.arrow.up", action: export)
                         .disabled(document.clips.isEmpty)
+                }
+            }
+
+            if previewVisible && !document.clips.isEmpty {
+                Group {
+                    if let player { VideoPlayer(player: player) }
+                    else { ProgressView("Montage laden") }
+                }
+                .frame(maxWidth: .infinity, minHeight: 180, idealHeight: 260, maxHeight: 360)
+                .task(id: document) {
+                    player?.pause()
+                    player = nil
+                    do {
+                        let item = try await document.preview()
+                        try Task.checkCancellation()
+                        let fresh = AVPlayer(playerItem: item)
+                        player = fresh
+                        fresh.play()
+                    } catch {
+                        if !Task.isCancelled {
+                            issue = error.localizedDescription
+                            previewVisible = false
+                        }
+                    }
+                }
+                .onDisappear {
+                    player?.pause()
+                    player = nil
                 }
             }
 

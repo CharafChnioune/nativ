@@ -3,6 +3,33 @@ import AppKit
 import XCTest
 
 final class StudioReceiptTests: XCTestCase {
+    func testPeerGetsResultWithoutLocalApprovalOrDraftCall() throws {
+        let team = StudioTemplate.software.make(host: "work")
+        let node = try XCTUnwrap(team.graph.nodes.first { $0.kind == .tool })
+        var run = StudioRun(team: team.id, version: .init(graph: team.graph, reason: "Release"),
+                            input: "Exporteer", host: "work", chat: UUID(), simulated: false)
+        run.steps[node.id] = StudioStep(phase: .done, input: "private step context", output: "verified",
+            arguments: #"{"path":"/private/test"}"#, dispatched: true, reviewRevision: team.revision,
+            reviewScope: "/private/test", access: .automatic)
+        let local = StudioLibrary(teams: [team], runs: [run])
+        let received = try XCTUnwrap(local.publication.runs.first)
+        let result = try XCTUnwrap(received.steps[node.id])
+        XCTAssertNil(received.chat)
+        XCTAssertNil(result.arguments)
+        XCTAssertNil(result.reviewScope)
+        XCTAssertNil(result.reviewRevision)
+        XCTAssertNil(result.access)
+        XCTAssertEqual(result.input, "")
+        XCTAssertEqual(result.executedArgumentsDigest?.count, 64)
+        XCTAssertEqual(result.sharedReceipt, result)
+        var changed = try XCTUnwrap(run.steps[node.id])
+        changed.arguments = "{}"
+        XCTAssertNotEqual(changed.sharedReceipt, result)
+        XCTAssertTrue(result.dispatched)
+        XCTAssertEqual(result.output, "verified")
+        XCTAssertEqual(local.runs.first, run)
+    }
+
     @MainActor
     func testChatDocumentsUseFixedSystemViewers() {
         XCTAssertEqual(StudioChatFileButton.viewer(for: "Bronnen.MD")?.lastPathComponent, "TextEdit.app")

@@ -116,7 +116,7 @@ enum StudioSync {
         return id
     }()
 
-    static let localName = ProcessInfo.processInfo.hostName.replacingOccurrences(of: ".local", with: "")
+    static let localName = Host.current().localizedName ?? String(localized: "This Mac")
 
     private static var roles: StudioRoles {
         StudioRoles(local: StudioHostRank(node: nodeID, memory: ProcessInfo.processInfo.physicalMemory),

@@ -247,6 +247,7 @@ struct StudioStep: Codable, Equatable {
     var attempts: Int?
     var evidence: [String]?
     var access: StudioAccess?
+    var executedArgumentsDigest: String?
 }
 
 /// Each transfer names the exact run, immutable design and waiting action.
@@ -287,12 +288,14 @@ struct StudioRun: Codable, Identifiable, Equatable {
     var steps: [UUID: StudioStep] = [:]
     var instructions = ""
     var plan = ""
+    var managerPlan: StudioManagerPlan?
     var detail = ""
     var single: UUID?
     // Optional on disk so pre-transfer snapshots continue to load.
     var handoffs: [StudioHandoff]?
     var handoffRevision: UInt64?
     var localTakeoverFlag: Bool?
+    var budget: StudioBudget?
     var localTakeover: Bool {
         get { localTakeoverFlag == true }
         set { localTakeoverFlag = newValue ? true : nil }

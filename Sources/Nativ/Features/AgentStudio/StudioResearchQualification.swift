@@ -90,7 +90,10 @@ enum StudioResearchQualification {
             model: modelID, x: 0, y: 0)
         // Drive the same chat router, persisted session and Studio runner as the
         // composer, in private QA stores so no existing chat or draft is touched.
-        let chat = ChatViewModel(sessionDirectory: evidence.appendingPathComponent("Chat"))
+        let chat = ChatViewModel(
+            projectStore: ChatProjectStore(storageURL: evidence.appendingPathComponent("projects.json")),
+            sessionDirectory: evidence.appendingPathComponent("Chat"),
+            searchLibrary: ChatSearchLibrary(storageURL: evidence.appendingPathComponent("search.sqlite")))
         let studio = StudioStore(url: evidence.appendingPathComponent("teams.json"))
         studio.model = model
         studio.chat = chat

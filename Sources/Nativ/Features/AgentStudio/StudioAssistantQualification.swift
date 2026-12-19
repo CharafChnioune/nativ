@@ -4,6 +4,7 @@ import CryptoKit
 import EventKit
 import Foundation
 import NativServerKit
+import SystemConfiguration
 import WebKit
 
 /// Signed development builds only. The caller supplies the private qualification
@@ -49,6 +50,7 @@ enum StudioAssistantQualification {
         let itemID: String
         let process: Int32
         let host: String
+        let installation: String?
         var receipt: String { "assistant-qa/" + calendarID + "/" + fixture.id.uuidString }
     }
 
@@ -308,7 +310,13 @@ enum StudioAssistantQualification {
         let pending = try JSONDecoder().decode(Pending.self, from: snapshot.data)
         let fixture = pending.fixture
         let pid = ProcessInfo.processInfo.processIdentifier
-        guard pending.host == StudioSync.localName, pending.process > 0, pending.process != pid,
+        // Reverse DNS can change while a laptop is asleep. New checkpoints
+        // bind to this installation, and old ones still require their host.
+        let legacyName = SCDynamicStoreCopyLocalHostName(nil) as String?
+        let sameDevice = pending.installation.map { $0 == StudioSync.nodeID }
+            ?? (legacyName?.caseInsensitiveCompare(pending.host) == .orderedSame)
+        guard sameDevice else { throw StudioProblem("Deze proef hoort bij een andere Mac.") }
+        guard pending.process > 0, pending.process != pid,
               NSRunningApplication(processIdentifier: pending.process) == nil else {
             throw StudioProblem("Sluit de oorspronkelijke proef op deze Mac eerst volledig af.")
         }
@@ -363,7 +371,8 @@ enum StudioAssistantQualification {
             let entry = try uniqueEvent(in: reader, fixture: fixture, calendarID: id, sourceID: sourceID)
             guard dispatches == 1 else { throw StudioProblem("Aantal schrijfacties wijkt af.") }
             return Pending(fixture: fixture, sourceID: sourceID, calendarID: id, itemID: entry.calendarItemIdentifier,
-                           process: ProcessInfo.processInfo.processIdentifier, host: StudioSync.localName)
+                           process: ProcessInfo.processInfo.processIdentifier, host: StudioSync.localName,
+                           installation: StudioSync.nodeID)
         } catch {
             throw StudioProblem("\(error.localizedDescription) Controleer de nieuwe proefagenda \(fixture.calendarName).")
         }
@@ -412,8 +421,8 @@ enum StudioAssistantQualification {
         }
         let result: String
         do {
-            try await readCalendarUI(pending)
-            result = "Agenda · \(fixture.title) via Toegankelijkheid zichtbaar"
+            let route = try await readCalendarUI(pending)
+            result = "Agenda · \(fixture.title) via Toegankelijkheid zichtbaar · \(route)"
         } catch { result = "Geblokkeerd · " + error.localizedDescription }
         try await cleanUp(pending)
         return result
@@ -455,7 +464,7 @@ enum StudioAssistantQualification {
         try store.removeCalendar(calendar, commit: true)
     }
 
-    private static func readCalendarUI(_ pending: Pending) async throws {
+    private static func readCalendarUI(_ pending: Pending) async throws -> String {
         let app = try ComputerActions.installedApp(name: "Calendar")
         guard NativSystemPermissionController.hasAccessibilityAccess(),
               app.path == "/System/Applications/Calendar.app", Bundle(url: app)?.bundleIdentifier == "com.apple.iCal",
@@ -465,6 +474,12 @@ enum StudioAssistantQualification {
         let instant = pending.fixture.start.filter { $0 != ":" && $0 != "-" }
         guard let link = URL(string: "ical://ekevent/\(instant)/\(pending.itemID)?method=show&options=more") else {
             throw StudioProblem("De afspraaklink ontbreekt.")
+        }
+        for instance in NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.iCal") {
+            let calendar = AXUIElementCreateApplication(instance.processIdentifier)
+            if let window = child(calendar, kAXFocusedWindowAttribute) {
+                try checkIdle(calendar, window: window)
+            }
         }
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
@@ -476,43 +491,147 @@ enum StudioAssistantQualification {
         let pid = opened.processIdentifier
         let calendar = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(calendar, 0.3)
-        let deadline = ContinuousClock.now + .seconds(10)
+        let deadline = ContinuousClock.now + .seconds(5)
         repeat {
             try await Task.sleep(for: .milliseconds(300))
             guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { continue }
-            var focused: CFTypeRef?
-            if AXUIElementCopyAttributeValue(calendar, kAXFocusedWindowAttribute as CFString, &focused) == .success,
-               let focused, CFGetTypeID(focused) == AXUIElementGetTypeID(),
-               visibleSummary(pending.fixture.title, in: focused as! AXUIElement),
-               NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { return }
+            if let window = child(calendar, kAXFocusedWindowAttribute),
+               visibleSummary(pending.fixture.title, in: window),
+               NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { return "afspraaklink" }
         } while .now < deadline
-        throw StudioProblem("De unieke afspraaktitel is niet zichtbaar in Agenda.")
+        guard let window = child(calendar, kAXFocusedWindowAttribute) else { throw ComputerActionError.stale }
+        try checkIdle(calendar, window: window)
+        try await search(pending.fixture.title, in: window, app: calendar, pid: pid)
+        return "zoekresultaat"
     }
 
-    /// Compare only against the synthetic summary. No AX actions, screenshots,
-    /// text transcripts, personal names or calendar contents leave this function.
-    private static func visibleSummary(_ expected: String, in window: AXUIElement) -> Bool {
+    private static func attribute(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success else { return nil }
+        return value
+    }
+
+    private static func child(_ element: AXUIElement, _ key: String) -> AXUIElement? {
+        guard let value = attribute(element, key), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return (value as! AXUIElement)
+    }
+
+    private static func children(_ element: AXUIElement) -> [AXUIElement] {
+        let values = attribute(element, kAXChildrenAttribute) as? [AnyObject] ?? []
+        return values.prefix(100).compactMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
+    }
+
+    private static func searchControl(in window: AXUIElement) -> AXUIElement? {
+        let bars = children(window).filter { attribute($0, kAXRoleAttribute) as? String == "AXToolbar" }
+        guard bars.count == 1, let bar = bars.first else { return nil }
+        let controls = children(bar)
+        let candidates = controls + controls.filter { attribute($0, kAXRoleAttribute) as? String == "AXGroup" }.flatMap(children)
+        let matches = candidates.filter { attribute($0, kAXSubroleAttribute) as? String == "AXSearchField" }
+        return matches.count == 1 ? matches.first : nil
+    }
+
+    /// Do not navigate away from an edit, modal sheet or existing search.
+    private static func checkIdle(_ app: AXUIElement, window: AXUIElement) throws {
+        let blocked = StudioProblem("Agenda heeft een actief venster, bewerking of zoekopdracht. De proef laat die ongemoeid.")
+        guard attribute(window, kAXSubroleAttribute) as? String == "AXStandardWindow",
+              attribute(window, kAXModalAttribute) as? Bool == false,
+              !children(window).contains(where: {
+                  ["AXSheet", "AXPopover"].contains(attribute($0, kAXRoleAttribute) as? String ?? "")
+              }) else { throw blocked }
+        if let focus = child(app, kAXFocusedUIElementAttribute),
+           ["AXTextField", "AXTextArea", "AXComboBox"].contains(attribute(focus, kAXRoleAttribute) as? String ?? "") {
+            throw blocked
+        }
+        if let control = searchControl(in: window), attribute(control, kAXRoleAttribute) as? String != "AXButton",
+           attribute(control, kAXValueAttribute) as? String != "" { throw blocked }
+    }
+
+    private static func search(_ title: String, in window: AXUIElement, app: AXUIElement, pid: pid_t) async throws {
+        func current() -> Bool {
+            guard NativSystemPermissionController.hasAccessibilityAccess(),
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+                  let active = child(app, kAXFocusedWindowAttribute) else { return false }
+            return CFEqual(window, active)
+        }
+        guard current(), let control = searchControl(in: window),
+              attribute(control, kAXEnabledAttribute) as? Bool == true else {
+            throw StudioProblem("De zoekfunctie in de knoppenbalk van Agenda is niet beschikbaar.")
+        }
+        // Tahoe can collapse the search field to a toolbar button with the
+        // AXSearchField subrole. Never press a calendar entry or use keystrokes.
+        if attribute(control, kAXRoleAttribute) as? String == "AXButton" {
+            guard current(), AXUIElementPerformAction(control, kAXPressAction as CFString) == .success else {
+                throw ComputerActionError.stale
+            }
+            for _ in 0..<20 {
+                try await Task.sleep(for: .milliseconds(100))
+                guard current() else { throw ComputerActionError.stale }
+                if let field = searchControl(in: window), attribute(field, kAXRoleAttribute) as? String == "AXTextField" { break }
+            }
+        }
+        var settable = DarwinBoolean(false)
+        guard current(), let field = searchControl(in: window),
+              attribute(field, kAXRoleAttribute) as? String == "AXTextField",
+              attribute(field, kAXEnabledAttribute) as? Bool == true,
+              AXUIElementIsAttributeSettable(field, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue,
+              attribute(field, kAXValueAttribute) as? String == "",
+              AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, title as CFString) == .success else {
+            throw StudioProblem("Geen leeg bewerkbaar zoekveld in Agenda. Geen bestaande tekst vervangen.")
+        }
+        func ownsQuery() -> Bool {
+            guard current(), let active = searchControl(in: window), CFEqual(active, field) else { return false }
+            return attribute(field, kAXValueAttribute) as? String == title
+        }
+        defer {
+            if ownsQuery() {
+                _ = AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, "" as CFString)
+            }
+        }
+        guard ownsQuery() else { throw ComputerActionError.stale }
+        _ = AXUIElementPerformAction(field, kAXConfirmAction as CFString)
+        let deadline = ContinuousClock.now + .seconds(8)
+        repeat {
+            try await Task.sleep(for: .milliseconds(300))
+            guard ownsQuery() else { throw ComputerActionError.stale }
+            if visibleSummary(title, in: window, searching: true), ownsQuery() { return }
+        } while .now < deadline
+        throw StudioProblem("Geen zichtbare resultaatrij met de unieke afspraaktitel in Agenda.")
+    }
+
+    /// Exclude the toolbar, the query itself, suggestions and status labels.
+    /// Never record a screenshot or other calendar text.
+    private static func visibleSummary(_ expected: String, in window: AXUIElement, searching: Bool = false) -> Bool {
         let keys = ["AXHidden", "AXProtectedContent", "AXSubrole", "AXTitle", "AXDescription",
                     "AXVisibleChildren", "AXChildren", "AXRole"]
-        var queue = [window]
+        var queue = [(window, false)]
         let deadline = ContinuousClock.now + .seconds(2)
         for _ in 0..<1400 {
-            guard let item = queue.popLast(), ContinuousClock.now < deadline else { break }
+            guard let (item, inResults) = queue.popLast(), ContinuousClock.now < deadline else { break }
             AXUIElementSetMessagingTimeout(item, 0.15)
             var values: CFArray?
             guard AXUIElementCopyMultipleAttributeValues(item, keys as CFArray, [], &values) == .success,
                   let list = values as? [AnyObject], list.count == keys.count,
                   list[0] as? Bool != true, list[1] as? Bool != true,
-                  list[2] as? String != "AXSecureTextField" else { continue }
-            if list[3] as? String == expected || list[4] as? String == expected { return true }
-            if let role = list[7] as? String, ["AXStaticText", "AXTextField", "AXTextArea"].contains(role) {
+                  !["AXSecureTextField", "AXSearchField"].contains(list[2] as? String ?? ""),
+                  let role = list[7] as? String,
+                  !["AXToolbar", "AXMenu", "AXMenuItem"].contains(role) else { continue }
+            let result = inResults || ["AXGrid", "AXRow", "AXList", "AXCell"].contains(role)
+            if (!searching || result), ["AXStaticText", "AXCell", "AXRow", "AXLayoutItem", "AXButton"].contains(role) {
+                // Calendar adds the event time to the AX description in grid view.
+                for label in [list[3], list[4]].compactMap({ $0 as? String }) {
+                    if label.components(separatedBy: CharacterSet(charactersIn: ",·\n\t")).contains(where: {
+                        $0.trimmingCharacters(in: .whitespacesAndNewlines) == expected
+                    }) { return true }
+                }
+            }
+            if (role == "AXStaticText" && (!searching || result)) || (!searching && ["AXTextField", "AXTextArea"].contains(role)) {
                 var value: CFTypeRef?
                 if AXUIElementCopyAttributeValue(item, kAXValueAttribute as CFString, &value) == .success,
                    value as? String == expected { return true }
             }
             if let children = (list[5] as? [AnyObject]) ?? (list[6] as? [AnyObject]) {
                 for child in children.prefix(300) where CFGetTypeID(child) == AXUIElementGetTypeID() {
-                    queue.append(child as! AXUIElement)
+                    queue.append((child as! AXUIElement, result))
                 }
             }
         }

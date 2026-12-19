@@ -1,4 +1,21 @@
+import CryptoKit
 import Foundation
+
+extension StudioStep {
+    var sharedReceipt: StudioStep {
+        var copy = self
+        if dispatched, let arguments {
+            copy.executedArgumentsDigest = SHA256.hash(data: Data(arguments.utf8))
+                .map { String(format: "%02x", $0) }.joined()
+        }
+        copy.arguments = nil
+        copy.reviewScope = nil
+        copy.reviewRevision = nil
+        copy.access = nil
+        copy.input = ""
+        return copy
+    }
+}
 
 struct StudioLibrary: Codable, Equatable {
     var teams: [StudioTeam]
@@ -32,8 +49,12 @@ struct StudioLibrary: Codable, Equatable {
         copy.offlineTeams = nil
         copy.requestedFiles = nil
         copy.availability = nil
-        // Chat session IDs are local to the originating installation.
-        for i in copy.runs.indices { copy.runs[i].chat = nil }
+        // A receiving Mac uses the completed outputs and its own file vault.
+        // A local draft tool call or approval is never valid on that Mac.
+        for i in copy.runs.indices {
+            copy.runs[i].chat = nil
+            copy.runs[i].steps = copy.runs[i].steps.mapValues(\.sharedReceipt)
+        }
         for i in copy.teams.indices {
             copy.teams[i].policy = StudioPolicy()
             copy.teams[i].base = nil
@@ -306,10 +327,11 @@ struct StudioLibrary: Codable, Equatable {
                 } else if incoming.updated <= current.updated { return current }
             }
             for (id, step) in current.steps where step.phase == .done || step.phase == .skipped {
-                guard incoming.steps[id] == step else { return current }
+                guard incoming.steps[id]?.sharedReceipt == step.sharedReceipt else { return current }
             }
             for (id, step) in current.steps where step.dispatched {
-                guard let next = incoming.steps[id], next.arguments == step.arguments,
+                guard let next = incoming.steps[id],
+                      next.sharedReceipt.executedArgumentsDigest == step.sharedReceipt.executedArgumentsDigest,
                       next.dispatched || next.phase == .done,
                       step.phase != .done || next.phase == .done,
                       step.phase != .uncertain || next.phase == .uncertain || next.phase == .done else { return current }

@@ -66,12 +66,8 @@ struct StudioMontageProject: Codable, Equatable {
 
     /// Build a separate instruction per scene to respect rotation and aspect ratio.
     /// A chosen soundtrack replaces clip sound. Short scores repeat to the final frame.
-    func export(to destination: URL) async throws {
-        let sources = clips + [music].compactMap { $0 }
-        let target = destination.resolvingSymlinksInPath().standardizedFileURL
-        guard destination.isFileURL, !sources.contains(where: {
-            $0.file.resolvingSymlinksInPath().standardizedFileURL == target
-        }) else { throw StudioProblem("Kies een andere naam om de bronbestanden te behouden.") }
+    @MainActor
+    func preview() async throws -> AVPlayerItem {
         let composition = AVMutableComposition()
         guard !clips.isEmpty,
               let video = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
@@ -143,16 +139,31 @@ struct StudioMontageProject: Codable, Equatable {
             hasAudio = true
         }
         if !hasAudio { composition.removeTrack(audio) }
-        guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality)
-        else { throw StudioProblem("Kan de film niet voorbereiden voor export.") }
-        exporter.videoComposition = AVVideoComposition(configuration: .init(
+        let item = AVPlayerItem(asset: composition)
+        item.videoComposition = AVVideoComposition(configuration: .init(
             frameDuration: CMTime(value: 1, timescale: 30), instructions: instructions, renderSize: frame))
+        return item
+    }
+
+    @MainActor
+    func export(to destination: URL) async throws {
+        let sources = clips + [music].compactMap { $0 }
+        let target = destination.resolvingSymlinksInPath().standardizedFileURL
+        guard destination.isFileURL, !sources.contains(where: {
+            $0.file.resolvingSymlinksInPath().standardizedFileURL == target
+        }) else { throw StudioProblem("Kies een andere naam om de bronbestanden te behouden.") }
+        let item = try await preview()
+        let hasAudio = try await !item.asset.loadTracks(withMediaType: .audio).isEmpty
+        let cursor = try await item.asset.load(.duration)
+        guard let exporter = AVAssetExportSession(asset: item.asset, presetName: AVAssetExportPresetHighestQuality)
+        else { throw StudioProblem("Kan de film niet voorbereiden voor export.") }
+        exporter.videoComposition = item.videoComposition
         let temporary = destination.deletingLastPathComponent().appending(path: ".\(UUID().uuidString).mp4")
         defer { try? FileManager.default.removeItem(at: temporary) }
         try await exporter.export(to: temporary, as: .mp4)
         let result = try StudioMontageClip.asset(temporary)
         let (playable, length) = try await result.load(.isPlayable, .duration)
-        guard playable, abs(length.seconds - cursor.seconds) < 0.12,
+        guard playable, abs(length.seconds - cursor.seconds) <= 1.0 / 30 + 0.001,
               try await !result.loadTracks(withMediaType: .video).isEmpty
         else { throw StudioProblem("De film is onvolledig of niet afspeelbaar.") }
         if hasAudio, try await result.loadTracks(withMediaType: .audio).isEmpty {
