@@ -201,7 +201,7 @@ enum StudioAssistantQualification {
     private static func page(_ fixture: Fixture, complete: Bool) async throws -> String {
         guard let window = NSApp.mainWindow ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }),
               let content = window.contentView, content.bounds.width > 330, content.bounds.height > 260 else {
-            throw StudioProblem("Geen zichtbaar hoofdvenster van Amsi Nativ.")
+            throw StudioProblem("Geen zichtbaar hoofdvenster van Amsi Lab.")
         }
         try await StudioQualification.foreground(window)
         let browser = ChatWorkBrowser(profile: ChatWorkBrowserProfile(dataStore: .nonPersistent()))
@@ -348,7 +348,7 @@ enum StudioAssistantQualification {
 
     private static func createEvent(arguments: String, fixture: Fixture) throws -> Pending {
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
-            throw StudioProblem("Amsi Nativ heeft geen volledige Agenda-toegang. Er is geen toegang gevraagd.")
+            throw StudioProblem("Amsi Lab heeft geen volledige Agenda-toegang. Er is geen toegang gevraagd.")
         }
         let writer = EKEventStore()
         let local = writer.sources.first { $0.sourceType == .local }

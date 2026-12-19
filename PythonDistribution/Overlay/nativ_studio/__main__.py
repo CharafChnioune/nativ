@@ -70,7 +70,7 @@ def execute(request: dict[str, str], channel) -> str:
 
     agent = Agent(
         role=request["role"], goal=request["goal"],
-        backstory="Je werkt aan één opdracht in Amsi Nativ.",
+        backstory="Je werkt aan één opdracht in Amsi Lab.",
         llm=LocalMLX(model="amsi-mlx", provider="amsi"),
         allow_delegation=False, tools=[], max_iter=1, max_retry_limit=0,
     )

@@ -204,7 +204,7 @@ enum ChatReadFileToolError: Error, Equatable, Sendable {
         case .notFound:
             "The file was not found inside the authorized folder."
         case .permissionDenied:
-            "Amsi Nativ does not have permission to read this file."
+            "Amsi Lab does not have permission to read this file."
         case .fileTooLarge(let maximumBytes):
             "The file exceeds the \(ByteCountFormatter.string(fromByteCount: Int64(maximumBytes), countStyle: .file)) safety limit."
         case .changedDuringRead:

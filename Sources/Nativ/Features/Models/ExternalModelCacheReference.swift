@@ -25,7 +25,7 @@ struct ExternalModelCacheReference: Codable, Equatable, Sendable {
             case .modelSwitchInProgress:
                 String(localized: "Wait for the current model change to finish before changing model storage.")
             case .serverCouldNotStop:
-                String(localized: "Amsi Nativ could not stop the model server. Try again after stopping it manually.")
+                String(localized: "Amsi Lab could not stop the model server. Try again after stopping it manually.")
             }
         }
     }
@@ -46,7 +46,7 @@ struct ExternalModelCacheReference: Codable, Equatable, Sendable {
             case .unavailable:
                 String(localized: "The selected folder is unavailable. Make sure its drive is connected and try again.")
             case .notDirectory:
-                String(localized: "Choose a folder for Amsi Nativ’s model storage.")
+                String(localized: "Choose a folder for Amsi Lab’s model storage.")
             case .networkVolume:
                 String(localized: "Choose a folder on a locally attached drive. Network storage is not supported.")
             case .internalVolume:
@@ -56,9 +56,9 @@ struct ExternalModelCacheReference: Codable, Equatable, Sendable {
             case .readOnly:
                 String(localized: "The selected drive is read-only.")
             case .notReadable:
-                String(localized: "Amsi Nativ cannot read the selected folder.")
+                String(localized: "Amsi Lab cannot read the selected folder.")
             case .notWritable:
-                String(localized: "Amsi Nativ cannot write to the selected folder.")
+                String(localized: "Amsi Lab cannot write to the selected folder.")
             case .differentVolume:
                 String(localized: "A different drive is mounted at the selected location.")
             }

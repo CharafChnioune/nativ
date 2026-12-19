@@ -128,7 +128,7 @@ private struct NativApplication: App {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
-        WindowGroup("Amsi Nativ", id: "main") {
+        WindowGroup("Amsi Lab", id: "main") {
             NativWindowRoot(appDelegate: appDelegate)
         }
         .defaultLaunchBehavior(.presented)

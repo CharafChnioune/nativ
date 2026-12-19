@@ -1729,7 +1729,7 @@ struct ModelsView: View {
         panel.allowsMultipleSelection = false
         panel.directoryURL = URL(filePath: "/Volumes", directoryHint: .isDirectory)
         panel.prompt = String(localized: "Choose")
-        panel.message = String(localized: "Choose a folder on an external APFS drive. Amsi Nativ will unload selected models and restart the server.")
+        panel.message = String(localized: "Choose a folder on an external APFS drive. Amsi Lab will unload selected models and restart the server.")
         guard panel.runModal() == .OK, let selectedURL = panel.url else { return }
 
         do {
@@ -2224,7 +2224,7 @@ private struct InstalledModelRow: View, @MainActor Equatable {
                 .keyboardShortcut(.defaultAction)
         } message: {
             Text(
-                runtimeConfigurationError ?? String(localized: "\(localModel.repoID) is installed in your Hugging Face cache, but Amsi Nativ can’t use it for chat, image generation, text-to-speech, or speech-to-text.")
+                runtimeConfigurationError ?? String(localized: "\(localModel.repoID) is installed in your Hugging Face cache, but Amsi Lab can’t use it for chat, image generation, text-to-speech, or speech-to-text.")
             )
         }
         .alert("Delete \(modelName(localModel.repoID))?", isPresented: $showsDeleteConfirmation) {
@@ -2937,7 +2937,7 @@ private struct HubModelRow: View, @MainActor Equatable {
                         systemImage: "exclamationmark.triangle.fill",
                         color: .orange
                     )
-                    .help("This version of Amsi Nativ can’t run this MLX model. You can still read its model card.")
+                    .help("This version of Amsi Lab can’t run this MLX model. You can still read its model card.")
                 } else if let fit, (fit.rankCount ?? 0) > 1, !isDownloading {
                     Button("Use across Macs…", action: onDownload)
                         .disabled(DiscoverSplitChoice(model, estimate: fit) == nil)

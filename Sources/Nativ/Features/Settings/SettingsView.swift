@@ -89,10 +89,10 @@ struct SettingsView: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 80, height: 80)
                 .shadow(color: .black.opacity(0.2), radius: 12, y: 6)
-                .accessibilityLabel("Amsi Nativ app icon")
+                .accessibilityLabel("Amsi Lab app icon")
 
             VStack(spacing: 5) {
-                Text("Amsi Nativ")
+                Text("Amsi Lab")
                     .font(.largeTitle.weight(.semibold))
                 Text(appVersionLabel)
                     .font(.callout)
@@ -114,7 +114,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 settingsRow(
                     title: "Software Updates",
-                    description: "Check for a newer version of Amsi Nativ.",
+                    description: "Check for a newer version of Amsi Lab.",
                     systemImage: "arrow.triangle.2.circlepath"
                 ) {
                     CheckForUpdatesCommand(softwareUpdater: softwareUpdater)
@@ -173,7 +173,7 @@ struct SettingsView: View {
                     title: "Start at Login",
                     description: launchAtLogin.requiresApproval
                         ? "Approval is required in System Settings."
-                        : "Open Amsi Nativ automatically when you log in.",
+                        : "Open Amsi Lab automatically when you log in.",
                     systemImage: "person.crop.circle.badge.checkmark"
                 ) {
                     Toggle(
@@ -250,7 +250,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 settingsRow(
                     title: "Chat Response Timeout",
-                    description: "How long Amsi Nativ waits without receiving response data. Longer waits can help with large prompts.",
+                    description: "How long Amsi Lab waits without receiving response data. Longer waits can help with large prompts.",
                     systemImage: "clock"
                 ) {
                     chatResponseTimeoutControl
@@ -366,11 +366,11 @@ struct SettingsView: View {
         case .unknown:
             "Checking notification access…"
         case .notDetermined:
-            "Allow Amsi Nativ to send notifications."
+            "Allow Amsi Lab to send notifications."
         case .denied:
             "Notifications are blocked in System Settings."
         case .authorized:
-            "Amsi Nativ can send notifications."
+            "Amsi Lab can send notifications."
         }
     }
 
@@ -457,9 +457,9 @@ struct SettingsView: View {
         case .system:
             "Match your Mac’s appearance."
         case .light:
-            "Use Amsi Nativ’s light appearance."
+            "Use Amsi Lab’s light appearance."
         case .dark:
-            "Use Amsi Nativ’s dark appearance."
+            "Use Amsi Lab’s dark appearance."
         }
     }
 
@@ -489,7 +489,7 @@ struct PersonalizationView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Personalization")
                     .font(.title2.weight(.semibold))
-                Text("Make Amsi Nativ feel personal. All settings are stored locally.")
+                Text("Make Amsi Lab feel personal. All settings are stored locally.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -500,9 +500,9 @@ struct PersonalizationView: View {
 
             Form {
                 Section {
-                    profileField("What should Amsi Nativ call you?", placeholder: "Your preferred name", text: $profile.preferredName)
+                    profileField("What should Amsi Lab call you?", placeholder: "Your preferred name", text: $profile.preferredName)
                     profileField("What do you do?", placeholder: "Your work, studies, or interests", text: $profile.occupation)
-                    profileField("Anything else Amsi Nativ should know about you?", placeholder: "Anything you want Amsi Nativ to keep in mind", text: $profile.aboutYou)
+                    profileField("Anything else Amsi Lab should know about you?", placeholder: "Anything you want Amsi Lab to keep in mind", text: $profile.aboutYou)
                 } header: {
                     Text("Your profile")
                 } footer: {
@@ -520,7 +520,7 @@ struct PersonalizationView: View {
                 } header: {
                     Text("Conversation style")
                 } footer: {
-                    Text("Choose how Amsi Nativ responds. Style changes apply to new chats.")
+                    Text("Choose how Amsi Lab responds. Style changes apply to new chats.")
                 }
 
                 Section {
@@ -539,7 +539,7 @@ struct PersonalizationView: View {
                 } header: {
                     Text("Response formatting")
                 } footer: {
-                    Text("Choose how much emoji and formatting Amsi Nativ uses. Changes apply to new chats.")
+                    Text("Choose how much emoji and formatting Amsi Lab uses. Changes apply to new chats.")
                 }
             }
             .formStyle(.grouped)

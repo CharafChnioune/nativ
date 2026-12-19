@@ -11,6 +11,7 @@ from sign_generation_resources import prepare, refresh
 
 NAMESPACE = 'io.github.charafchnioune.nativ'
 MACH_O = {b'\xfe\xed\xfa\xce', b'\xce\xfa\xed\xfe', b'\xfe\xed\xfa\xcf', b'\xcf\xfa\xed\xfe', b'\xca\xfe\xba\xbe', b'\xbe\xba\xfe\xca'}
+# The certificate keeps the app's former name: a new certificate is a new code identity and loses every privacy grant.
 SIGNING_NAME = 'Amsi Nativ Local Signing'
 SIGNING_KEYCHAIN = pathlib.Path.home() / 'Library/Keychains/amsi-nativ-signing.keychain-db'
 

@@ -2449,7 +2449,7 @@ private struct MenuBarCustomizationMenuControl: NSViewRepresentable {
 
             menu.addItem(.sectionHeader(title: String(localized: "Menu Bar")))
             menu.addItem(menuItem(
-                title: String(localized: "Amsi Nativ Icon"),
+                title: String(localized: "Amsi Lab Icon"),
                 systemImage: SystemMenuBarMetric.nativ.systemImage,
                 optionID: SystemMenuBarMetric.nativ.rawValue,
                 isSelected: preferences.items.isEmpty

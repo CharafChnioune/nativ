@@ -102,7 +102,7 @@ struct GenerationComposer: View {
                         Text("Crop · centered fill").tag("crop")
                     }.font(.caption)
                 }
-                Text("Prepare References uploads a private snapshot to your Amsi Nativ server and shows its exact provider-bound preview. Contain preserves the full image with black padding; Crop fills the frame with a centered crop. Neither stretches the image.")
+                Text("Prepare References uploads a private snapshot to your Amsi Lab server and shows its exact provider-bound preview. Contain preserves the full image with black padding; Crop fills the frame with a centered crop. Neither stretches the image.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button(viewModel.isPreparingReferences ? "Preparing…" : viewModel.referencesArePrepared ? "Prepare References Again" : "Prepare References") {

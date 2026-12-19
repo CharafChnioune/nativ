@@ -159,10 +159,10 @@ private struct WelcomeView: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 72, height: 72)
                 .shadow(color: .black.opacity(0.22), radius: 16, y: 8)
-                .accessibilityLabel("Amsi Nativ app icon")
+                .accessibilityLabel("Amsi Lab app icon")
 
             VStack(spacing: 6) {
-                Text("Welcome to Amsi Nativ")
+                Text("Welcome to Amsi Lab")
                     .legacyTextStyle(.displayTitle)
                 Text(stepSubtitle)
                     .font(.body)
@@ -196,7 +196,7 @@ private struct WelcomeView: View {
         case .apiKey:
             String(localized: "Optionally protect the server’s management endpoints.")
         case .permissions:
-            String(localized: "Optional access for voice features — Amsi Nativ works fine without it.")
+            String(localized: "Optional access for voice features — Amsi Lab works fine without it.")
         }
     }
 
@@ -419,7 +419,7 @@ private struct WelcomeView: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Protect Management Access")
                                 .font(.headline)
-                            Text("An API key provides basic security if you’re running Amsi Nativ on a shared network.")
+                            Text("An API key provides basic security if you’re running Amsi Lab on a shared network.")
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -513,7 +513,7 @@ private struct WelcomeView: View {
                             Text("Optional Permissions")
                                 .font(.headline)
                             Text(
-                                "Amsi Nativ works fully without any of these. Enable them only if you want to dictate with \(VoiceShortcut.recordDefault.displayName), take voice notes, or capture meetings — audio and transcription stay local to your Mac."
+                                "Amsi Lab works fully without any of these. Enable them only if you want to dictate with \(VoiceShortcut.recordDefault.displayName), take voice notes, or capture meetings — audio and transcription stay local to your Mac."
                             )
                             .font(.callout)
                             .foregroundStyle(.secondary)

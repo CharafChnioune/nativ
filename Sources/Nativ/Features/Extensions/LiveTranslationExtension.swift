@@ -15,7 +15,7 @@ final class LiveTranslationExtension: NativHostExtension {
             .flatMap { try? JSONDecoder().decode(NativExtensionManifest.self, from: $0) }
             ?? NativExtensionManifest(
                 id: Self.identifier, version: "1.0.0", minimumNativVersion: "1.0.0", displayName: "Translate",
-                summary: "Private local translation of spoken turns.", developer: "Amsi Nativ fork contributors",
+                summary: "Private local translation of spoken turns.", developer: "Amsi Lab fork contributors",
                 systemImage: "bubble.left.and.text.bubble.right", included: true, enabledByDefault: false,
                 runtime: .extensionFoundation, extensionPoint: "io.github.charafchnioune.nativ.nativ-extension",
                 runtimeBundleIdentifier: "io.github.charafchnioune.nativ.LiveTranslationExtension",

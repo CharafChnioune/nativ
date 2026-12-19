@@ -23,7 +23,7 @@ enum StudioCalendar {
         ])
     ))
 
-    private static let accessError = StudioProblem("Geef Amsi Nativ volledige toegang tot Agenda en kies een beschrijfbare agenda.")
+    private static let accessError = StudioProblem("Geef Amsi Lab volledige toegang tot Agenda en kies een beschrijfbare agenda.")
 
     /// This is the only permission request. The owner invokes it from the calendar picker.
     static func calendars() async throws -> [(id: String, title: String)] {

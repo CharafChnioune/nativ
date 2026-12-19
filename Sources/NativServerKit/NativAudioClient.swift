@@ -313,9 +313,9 @@ public enum NativAudioAnalysisError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .serverNotRunning:
-            "The Amsi Nativ server could not start. Check the server status and retry."
+            "The Amsi Lab server could not start. Check the server status and retry."
         case .unavailable:
-            "This server does not support speaker analysis. Update the Amsi Nativ server to a release with diarization and speaker embedding endpoints."
+            "This server does not support speaker analysis. Update the Amsi Lab server to a release with diarization and speaker embedding endpoints."
         case .invalidResponse:
             "The server returned an invalid speaker analysis response."
         case .httpStatus(let status, let body):

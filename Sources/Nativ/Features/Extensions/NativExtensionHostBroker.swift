@@ -23,13 +23,13 @@ private enum NativExtensionHostBrokerError: LocalizedError {
         case .unsupportedOperation(let operation):
             "The host operation \(operation.rawValue) is not implemented."
         case .unavailableConfiguration:
-            "Amsi Nativ’s model configuration is unavailable."
+            "Amsi Lab’s model configuration is unavailable."
         case .serverNotRunning:
-            "The Amsi Nativ server is not running."
+            "The Amsi Lab server is not running."
         case .invalidStorageKey:
             "The extension storage key is invalid."
         case .insertionFailed:
-            "Amsi Nativ could not insert text at the cursor."
+            "Amsi Lab could not insert text at the cursor."
         }
     }
 }

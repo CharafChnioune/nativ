@@ -7,7 +7,7 @@ enum VoiceWakeWordModelError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingModel: String(localized: "The bundled Hey Nativ model is missing. Reinstall Amsi Nativ and try again.")
+        case .missingModel: String(localized: "The bundled Hey Nativ model is missing. Reinstall Amsi Lab and try again.")
         case let .invalidModel(message): message
         }
     }

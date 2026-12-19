@@ -33,7 +33,7 @@ enum CustomToolScriptLanguage: String, Codable, CaseIterable, Identifiable {
 
     var availabilityNote: String {
         switch self {
-        case .python: String(localized: "Uses Amsi Nativ’s bundled Python.")
+        case .python: String(localized: "Uses Amsi Lab’s bundled Python.")
         case .javaScript: String(localized: "Requires Node.js.")
         case .shell: String(localized: "Runs with macOS zsh.")
         }

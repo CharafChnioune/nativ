@@ -16,7 +16,7 @@ The helper is a module of the app's Python runtime and runs the speech model on 
 does, with the model folder Translate downloaded and a fresh key in a private file:
 
 ```sh
-python="/Applications/Amsi Nativ.app/Contents/Frameworks/NativServerKit.framework/Resources/mlx-vlm-server/python/bin/python3"
+python="/Applications/Amsi Lab.app/Contents/Frameworks/NativServerKit.framework/Resources/mlx-vlm-server/python/bin/python3"
 model="$HOME/.cache/huggingface/hub/nativ-translation/ORG--NAME/REVISION/8bit"
 (umask 077; head -c 24 /dev/urandom | base64 > PRIVATE_KEY_FILE)
 NATIV_SPEECH_KEY="$(cat PRIVATE_KEY_FILE)" "$python" -I -B -m nativ_speech_helper --model "$model"

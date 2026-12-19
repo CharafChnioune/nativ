@@ -360,7 +360,7 @@ final class VoiceCaptureCoordinator {
 
     private func confirmWakeWord(_ audio: Data) async throws -> VoiceWakeWordTranscription {
         guard let configuration = transcriptionConfigurationProvider?(), configuration.serverIsRunning else {
-            throw VoiceWakeWordModelError.invalidModel(String(localized: "Start the Amsi Nativ server to confirm wake words."))
+            throw VoiceWakeWordModelError.invalidModel(String(localized: "Start the Amsi Lab server to confirm wake words."))
         }
         let modelID = try await LocalModelDiscovery.speechToTextModelID(
             searchPaths: LocalModelSearchPaths(
@@ -478,8 +478,8 @@ final class VoiceCaptureCoordinator {
                     guard configuration.serverIsRunning else {
                         self.finishOverlayTranscription(overlayTranscriptionID)
                         self.showTranscriptionError(
-                            title: String(localized: "Amsi Nativ server is not running"),
-                            message: String(localized: "Start the Amsi Nativ server, then record again to transcribe the audio.")
+                            title: String(localized: "Amsi Lab server is not running"),
+                            message: String(localized: "Start the Amsi Lab server, then record again to transcribe the audio.")
                         )
                         return
                     }
@@ -663,10 +663,10 @@ final class VoiceCaptureCoordinator {
 
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = String(localized: "Amsi Nativ could not insert text")
+        alert.messageText = String(localized: "Amsi Lab could not insert text")
         alert.informativeText = String(localized: """
-        The transcript is on the clipboard. macOS denied Nativ permission to \
-        paste it at the cursor. Enable Nativ in System Settings to insert future \
+        The transcript is on the clipboard. macOS denied Amsi Lab permission to \
+        paste it at the cursor. Enable Amsi Lab in System Settings to insert future \
         transcripts automatically.
         """)
         alert.addButton(withTitle: String(localized: "Open System Settings"))
@@ -691,7 +691,7 @@ final class VoiceCaptureCoordinator {
         alert.alertStyle = .informational
         alert.messageText = String(localized: "Microphone access needed")
         alert.informativeText = String(localized: """
-        Nativ needs microphone access to record dictation. Enable Nativ under \
+        Amsi Lab needs microphone access to record dictation. Enable Amsi Lab under \
         Microphone in System Settings, then try the shortcut again.
         """)
         alert.addButton(withTitle: String(localized: "Open System Settings"))

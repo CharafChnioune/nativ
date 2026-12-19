@@ -162,9 +162,9 @@ enum HuggingFaceAuthenticationError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .environmentTokenCannotBeRemoved:
-            String(localized: "HF_TOKEN is managed by your environment. Remove it from your shell configuration, then restart Amsi Nativ.")
+            String(localized: "HF_TOKEN is managed by your environment. Remove it from your shell configuration, then restart Amsi Lab.")
         case .missingCredentialFile:
-            String(localized: "Amsi Nativ could not locate the Hugging Face login file.")
+            String(localized: "Amsi Lab could not locate the Hugging Face login file.")
         case .invalidResponse:
             String(localized: "Hugging Face returned an invalid authentication response.")
         case .requestFailed(let statusCode):

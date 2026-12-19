@@ -129,7 +129,7 @@ final class VoiceDictationExtension: NativHostExtension {
         minimumNativVersion: "0.1.0",
         displayName: "Audio",
         summary: "Private, local audio capabilities including meeting capture, voice notes, transcription, summaries, dictation, analytics, and shortcuts.",
-        developer: "Amsi Nativ",
+        developer: "Amsi Lab",
         systemImage: "waveform.badge.mic",
         included: true,
         enabledByDefault: false,

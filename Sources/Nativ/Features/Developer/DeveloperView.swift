@@ -451,7 +451,7 @@ struct DeveloperView: View {
         case .available:
             return nil
         case .addressInUse:
-            return String(localized: "\(settings.serverHost):\(String(settings.serverPort)) is already in use — Amsi Nativ can’t bind to that address.")
+            return String(localized: "\(settings.serverHost):\(String(settings.serverPort)) is already in use — Amsi Lab can’t bind to that address.")
         case .invalidAddress:
             return String(localized: "\(settings.serverHost):\(String(settings.serverPort)) can’t be used — check the host and port.")
         }
@@ -1113,7 +1113,7 @@ private struct HuggingFaceAuthenticationPanel: View {
 
                         tokenEditor
 
-                        Text("Amsi Nativ validates and saves this as your active Hugging Face login.")
+                        Text("Amsi Lab validates and saves this as your active Hugging Face login.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -1475,10 +1475,10 @@ private struct HuggingFaceAuthenticationPanel: View {
 
     private var logoutConfirmationMessage: String {
         if hasCustomToken, let systemTokenDescription {
-            return String(localized: "Amsi Nativ will remove its custom token, fall back to \(systemTokenDescription), and restart the running server.")
+            return String(localized: "Amsi Lab will remove its custom token, fall back to \(systemTokenDescription), and restart the running server.")
         }
         if hasCustomToken {
-            return String(localized: "Amsi Nativ will remove its custom token and restart the running server without Hugging Face authentication.")
+            return String(localized: "Amsi Lab will remove its custom token and restart the running server without Hugging Face authentication.")
         }
         return String(localized: "This removes the active Hugging Face CLI login file from this Mac and restarts the running server without it.")
     }

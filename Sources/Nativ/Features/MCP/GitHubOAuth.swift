@@ -584,7 +584,7 @@ enum GitHubOAuthError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            String(localized: "The Amsi Nativ GitHub App client ID is not configured.")
+            String(localized: "The Amsi Lab GitHub App client ID is not configured.")
         case .invalidAuthorizationURL:
             String(localized: "GitHub returned an invalid authorization URL.")
         case .invalidServerResponse:

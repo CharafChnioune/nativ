@@ -106,7 +106,7 @@ final class RoutineRunner {
         guard shouldContinue(routine) else { return }
 
         guard let baseURL = model.activeServerBaseURL else {
-            let message = String(localized: "The Amsi Nativ server isn’t running.")
+            let message = String(localized: "The Amsi Lab server isn’t running.")
             saveRunChat(
                 routine: routine,
                 sessionID: sessionID,

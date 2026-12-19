@@ -34,7 +34,7 @@ final class LocalForkUpdater: ObservableObject {
 
     func started() {
         if ProcessInfo.processInfo.arguments.contains("--amsi-verify-update"),
-           Self.validRevision(installed), Bundle.main.bundlePath == "/Applications/Amsi Nativ.app" {
+           Self.validRevision(installed), Bundle.main.bundlePath == "/Applications/Amsi Lab.app" {
             try? String(getpid()).write(to: cache.appending(path: "ready-" + installed), atomically: true, encoding: .utf8)
         }
         let rollback = cache.appending(path: "rollback")
@@ -84,7 +84,7 @@ final class LocalForkUpdater: ObservableObject {
 
     func prepare() {
         guard let job, result?.available == true, task == nil, phase == .available else { return }
-        guard Bundle.main.bundlePath == "/Applications/Amsi Nativ.app" else {
+        guard Bundle.main.bundlePath == "/Applications/Amsi Lab.app" else {
             fail(String(localized: "Install updates from the copy in Applications."))
             return
         }
@@ -189,7 +189,7 @@ final class LocalForkUpdater: ObservableObject {
                     phase = found.available ? .available : .current
                     detail = found.available
                         ? String(localized: "Build and test this update locally. Installation requires a separate restart.")
-                        : String(localized: "Amsi Nativ is up to date. No app changes are available.")
+                        : String(localized: "Amsi Lab is up to date. No app changes are available.")
                     if !found.available { try? FileManager.default.removeItem(at: job) }
                 } else {
                     phase = .ready
@@ -217,7 +217,7 @@ final class LocalForkUpdater: ObservableObject {
         case "tests": String(localized: "Running Python, Swift and app tests…")
         case "archive": String(localized: "Building the release archive…")
         case "signing": String(localized: "Verifying the bundle and local signature…")
-        default: String(localized: "Building Amsi Nativ…")
+        default: String(localized: "Building Amsi Lab…")
         }
     }
 
@@ -243,7 +243,7 @@ private struct ForkUpdateView: View {
             HStack {
                 Image(nsImage: NativApplicationIcon.image).resizable().frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Amsi Nativ").font(.title2.bold())
+                    Text("Amsi Lab").font(.title2.bold())
                     Text(verbatim: NativBuildIdentity.repository + " · main").foregroundStyle(.secondary)
                 }
                 Spacer()

@@ -21,7 +21,7 @@ struct GenerationResultCard: View {
     }
     private var deploymentTitle: String {
         switch job.profile["deployment"]?.stringValue {
-        case "local": String(localized: "Local · Amsi Nativ server")
+        case "local": String(localized: "Local · Amsi Lab server")
         case "remote_gpu": String(localized: "Remote GPU")
         case "hosted": String(localized: "Hosted provider")
         default: String(localized: "Deployment unavailable")
@@ -69,7 +69,7 @@ struct GenerationResultCard: View {
         .confirmationDialog("Release the remote reservation?", isPresented: $releasing) {
             Button("Acknowledge possible ongoing execution and charges") { Task { await viewModel.action("release", job: job) } }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("This frees Amsi Nativ's reserved capacity. It does not stop provider execution, cancel charges or make resubmission safe.") }
+        } message: { Text("This frees Amsi Lab's reserved capacity. It does not stop provider execution, cancel charges or make resubmission safe.") }
         .confirmationDialog("Create a new external generation?", isPresented: $confirmingRegeneration) {
             Button("Send again and accept possible new charges") { Task { await viewModel.regenerate(job) } }
             Button("Cancel", role: .cancel) {}

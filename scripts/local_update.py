@@ -19,7 +19,7 @@ from pathlib import Path
 REPO = "CharafChnioune/nativ"
 REMOTE = "https://github.com/" + REPO + ".git"
 ID = "io.github.charafchnioune.nativ"
-APP = Path("/Applications/Amsi Nativ.app")
+APP = Path("/Applications/Amsi Lab.app")
 CACHE = Path.home() / "Library/Caches" / ID / "LocalUpdates"
 SUPPORT = Path.home() / "Library/Application Support" / ID
 BACKUPS = SUPPORT.parent / (ID + ".backups")

@@ -11,7 +11,7 @@ enum StudioCrew {
 
         var errorDescription: String? {
             switch self {
-            case .runtime: "CrewAI ontbreekt of kan niet starten. Werk Amsi Nativ bij en probeer opnieuw."
+            case .runtime: "CrewAI ontbreekt of kan niet starten. Werk Amsi Lab bij en probeer opnieuw."
             case .input: "Vul de rol, het doel en de opdracht in. Controleer ook het modelantwoord."
             case .limit: "Deze stap is te groot voor CrewAI. Verdeel de invoer over meerdere stappen."
             case .protocolError: "CrewAI gaf een ongeldig antwoord. Controleer de invoer en probeer de stap opnieuw."

@@ -92,7 +92,7 @@ struct NativPermissionRow: View {
         case .granted, .notRequested:
             permission.summary
         case .needsAttention:
-            String(localized: "\(permission.summary) Turn it on for Amsi Nativ in System Settings.")
+            String(localized: "\(permission.summary) Turn it on for Amsi Lab in System Settings.")
         }
     }
 

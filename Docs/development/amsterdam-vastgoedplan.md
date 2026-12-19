@@ -1,4 +1,4 @@
-# Vastgoed en inkoop vanuit Amsi Nativ
+# Vastgoed en inkoop vanuit Amsi Lab
 
 Praktijkhandleiding en bouwplan voor de Amsterdamse projectleider • 19 december 2026
 

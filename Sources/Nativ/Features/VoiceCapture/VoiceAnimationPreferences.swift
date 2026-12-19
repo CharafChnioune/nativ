@@ -109,7 +109,7 @@ enum VoiceCaptureSoundStyle: String, CaseIterable, Codable, Identifiable, Sendab
     var title: String {
         switch self {
         case .nativChime:
-            String(localized: "Amsi Nativ Chime")
+            String(localized: "Amsi Lab Chime")
         case .minimalPlay:
             String(localized: "Minimal Play")
         case .none:
@@ -120,7 +120,7 @@ enum VoiceCaptureSoundStyle: String, CaseIterable, Codable, Identifiable, Sendab
     var subtitle: String {
         switch self {
         case .nativChime:
-            String(localized: "The original spacious Amsi Nativ start and finish chimes.")
+            String(localized: "The original spacious Amsi Lab start and finish chimes.")
         case .minimalPlay:
             String(localized: "A short, neutral UI SFX cue with a crisp start and stop.")
         case .none:

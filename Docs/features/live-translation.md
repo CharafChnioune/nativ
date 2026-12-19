@@ -114,7 +114,7 @@ runtime, [`nativ_speech_helper.py`](../../PythonDistribution/Overlay/nativ_speec
 
 ## Audio and privacy
 
-Microphone and system audio are separate sources. System audio uses ScreenCaptureKit, excludes Amsi Nativ's
+Microphone and system audio are separate sources. System audio uses ScreenCaptureKit, excludes Amsi Lab's
 output and the microphone, and defaults to captions; speech output for system audio requires the headphones
 option. Speaker mode pauses the microphone while a translation plays, to avoid feedback; with headphones, turns
 continue while speech plays. Playback holds up to 45 seconds of speech, enough for the longest answer
