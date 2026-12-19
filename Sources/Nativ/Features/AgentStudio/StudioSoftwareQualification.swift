@@ -219,9 +219,17 @@ enum StudioSoftwareQualification {
         let button = try control(in: ready, containing: "AXButton Exporteer PDF", action: "press")
         let export = ComputerCommand(action: "press", target: button)
         trace.append(try actor.proposal(for: export))
-        trace.append(try await actor.execute(export))
         let pdfURL = folder.appendingPathComponent("\(label).pdf")
+        guard !manager.fileExists(atPath: pdfURL.path) else { throw ComputerActionError.stale }
+        do {
+            trace.append(try await actor.execute(export))
+        } catch ComputerActionError.failed {
+            trace.append("AX-antwoord ontbreekt · controle van de nieuwe PDF zonder tweede klik")
+        }
         for _ in 0..<40 where !manager.fileExists(atPath: pdfURL.path) { try await Task.sleep(for: .milliseconds(100)) }
+        guard manager.fileExists(atPath: pdfURL.path),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == running.processIdentifier,
+              unchanged(stage, executable: fingerprint, plist: plist) else { throw ComputerActionError.failed }
         trace.append(try await actor.observe())
         let pdf = try SafeLocalFileReader().readSynchronously(url: pdfURL).data
         guard let document = PDFDocument(data: pdf), document.pageCount == 1, let page = document.page(at: 0) else {
