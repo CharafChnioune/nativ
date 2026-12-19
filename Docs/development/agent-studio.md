@@ -2,6 +2,8 @@
 
 Open **Agent Studio** in de zijbalk of via het teamicoon in de chat. Je werkt in het hoofdvenster van Amsi. Met **Chat** ga je terug naar het gesprek.
 
+Voor Amsterdamse projecten vind je onder **Vastgoed & inkoop** acht teams. Typ `/bronnen` in de gewone chat voor de beschikbare bronnen. De [praktijkhandleiding en het bouwplan](amsterdam-vastgoedplan.md) bevatten voorbeeldvragen, een oefendossier en de grenzen van de controles.
+
 **Test** gebruikt een echt taalmodel en voorbeeldantwoorden voor tools. **Start** voert het huidige ontwerp uit en kan bestanden schrijven, apps bedienen of afspraken maken. **Publiceer** bepaalt welke versie een planning of een nieuwe gebeurtenisregel kan starten.
 
 ## Van ontwerp naar resultaat

@@ -879,7 +879,7 @@ private enum KitComponentInventory {
             return KitComponentDescriptor(
                 component: component,
                 section: .tools,
-                title: descriptor.configuration?.displayName ?? humanized(name).uiLocalized,
+                title: descriptor.displayTitle ?? descriptor.configuration?.displayName ?? humanized(name).uiLocalized,
                 subtitle: descriptor.displayDescription,
                 symbol: "hammer",
                 tint: .accentColor,

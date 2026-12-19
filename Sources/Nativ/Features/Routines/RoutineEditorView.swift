@@ -118,7 +118,7 @@ struct RoutineEditor: View {
                 return ScheduledCapabilityOption(
                     capability: .tool(ScheduledTool(provider: .builtIn, name: definition.name)),
                     section: .tools,
-                    title: descriptor.configuration?.displayName ?? humanized(definition.name).uiLocalized,
+                    title: descriptor.displayTitle ?? descriptor.configuration?.displayName ?? humanized(definition.name).uiLocalized,
                     detail: ChatReadFileToolRegistry.toolNames.contains(definition.name)
                         ? String(localized: "Reads or searches only within \(fileReadFolder). Runs without confirmation in scheduled tasks.")
                         : descriptor.displayDescription,

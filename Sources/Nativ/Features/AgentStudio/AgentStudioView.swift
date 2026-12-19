@@ -69,6 +69,11 @@ struct AgentStudioView: View {
                     }
                     Divider()
                     Button("Nieuw team…") { store.select(nil) }
+                    Menu("Vastgoed & inkoop") {
+                        ForEach(StudioTemplate.property, id: \.self) { template in
+                            Button { create(template) } label: { Label(template.rawValue, systemImage: template.icon) }
+                        }
+                    }
                     Button("Exporteer ontwerp…") { store.exportTeam(team) }
                     Button("Archiveer team…", role: .destructive) { remove = true }
                 } label: {
@@ -149,16 +154,14 @@ struct AgentStudioView: View {
                     }
                 }
                 Text("Begin met een sjabloon").font(.headline)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 208), spacing: 12)], spacing: 12) {
-                    ForEach(Array(StudioTemplate.allCases.enumerated()), id: \.offset) { i, template in
-                        card(template.rawValue, detail: template.description, icon: template.icon,
-                             color: [.secondary, .blue, .teal, .indigo, .purple, .orange, .green][i]) {
-                            let enabled = store.model?.clientSettings
-                            let web = enabled?.isToolEnabled("web_search") == true && enabled?.isToolEnabled("web_read") == true
-                            store.create(template.makeForStudio(host: StudioSync.nodeID, configuredForWeb: web))
-                        }
-                    }
+                templateGrid(StudioTemplate.general, colors: [.secondary, .blue, .teal, .indigo, .purple, .orange, .green])
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Vastgoed & inkoop").font(.headline)
+                    Text("Amsterdam · Werk vanuit een projectchat met een vrijgegeven dossier. Openbare bronnen worden automatisch geraadpleegd. Je beoordeelt het lezen van de map en het opslaan van elk concept.")
+                    Text("Houd beschermde normteksten en vertrouwelijke gegevens zonder toestemming buiten de projectmap.")
                 }
+                .font(.callout).foregroundStyle(.secondary)
+                templateGrid(StudioTemplate.property, colors: [.indigo, .teal, .blue, .purple])
                 let archived = store.library.teams.filter(\.archived)
                 if !archived.isEmpty {
                     DisclosureGroup("Archief") {
@@ -171,6 +174,21 @@ struct AgentStudioView: View {
                     }
                 }
             }.frame(maxWidth: 1000, alignment: .leading).padding(32).frame(maxWidth: .infinity)
+        }
+    }
+
+    private func create(_ template: StudioTemplate) {
+        let enabled = store.model?.clientSettings
+        let web = enabled?.isToolEnabled("web_search") == true && enabled?.isToolEnabled("web_read") == true
+        store.create(template.makeForStudio(host: StudioSync.nodeID, configuredForWeb: web))
+    }
+
+    private func templateGrid(_ templates: [StudioTemplate], colors: [Color]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 208), spacing: 12)], spacing: 12) {
+            ForEach(Array(templates.enumerated()), id: \.element) { index, template in
+                card(template.rawValue, detail: template.description, icon: template.icon,
+                     color: colors[index % colors.count]) { create(template) }
+            }
         }
     }
 

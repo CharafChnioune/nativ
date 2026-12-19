@@ -56,6 +56,7 @@ extension StudioStore {
         values.append(StudioPracticeTool.definition)
         values.append(StudioDownload.definition)
         values.append(StudioFileDelivery.definition)
+        values.append(StudioDossier.definition)
         values.append(StudioMontageTool.definition)
         values += StudioToolCatalog.shared.definitions
         values += mcp?.toolDefinitions(projectScope: scope) ?? []
@@ -64,6 +65,13 @@ extension StudioStore {
         return values.filter {
             let name = $0.function.name
             guard name != ChatSwitchModelToolRegistry.toolName, counts[name]?.count == 1 else { return false }
+            if name == StudioDossier.name {
+                guard let chat, let scope, scope.projectToolsAreAvailable,
+                      settings.isToolEnabled(name) else { return false }
+                return StudioDossier.requiredTools.allSatisfy {
+                    settings.isToolEnabled($0) && chat.toolIsAvailable($0, settings: settings, scope: scope)
+                }
+            }
             if name == StudioFileDelivery.name {
                 guard settings.isToolEnabled("read_file"), (scope?.fileToolsAreAvailable ??
                     (session == nil && FileReadAccessPolicy.isConfigured(rootPath: settings.fileReadRootPath))) else { return false }
@@ -163,7 +171,17 @@ extension StudioStore {
     func arguments(for node: StudioNode, input: String, run: StudioRun? = nil) async throws -> String {
         let offered = run.map { definitions(for: $0.chat) } ?? definitions
         guard let tool = offered.first(where: { $0.function.name == node.tool }) else {
+            if node.tool == StudioDossier.name { throw StudioProblem(StudioDossier.unavailable, node.id) }
             throw StudioProblem("Tool \(node.tool) ontbreekt of is uitgeschakeld.", node.id)
+        }
+        if node.tool == StudioDossier.name { return try StudioDossier.arguments(node.prompt) }
+        if node.tool == PublicSourceTool.name,
+           let command = PublicSourceTool.command(node.prompt) {
+            // A bare /bronnen uses only the original question, never memories or previous steps.
+            return try PublicSourceTool.Request(command: command, fallback: run?.input ?? input).arguments()
+        }
+        if node.tool == "write_file", let payload = try StudioDraft.arguments(node, run: run) {
+            return payload
         }
         let response = try await completion("Roep uitsluitend \(node.tool) één keer aan. \(node.prompt)\n\(input)",
                                             modelID: node.model, tool: tool, localTakeover: run?.localTakeover == true,
@@ -173,15 +191,53 @@ extension StudioStore {
               (try? JSONSerialization.jsonObject(with: Data(json.utf8))) is [String: Any] else {
             throw StudioProblem("Het model gaf geen geldige aanroep voor \(node.tool).", node.id)
         }
+        if node.tool == PublicSourceTool.name {
+            return try PublicSourceTool.Request(arguments: json).arguments()
+        }
         return json
     }
 
     func executeTool(_ node: StudioNode, run: StudioRun, policy: StudioPolicy, args: String,
                      markDispatch: () throws -> Void) async throws -> StudioToolReceipt {
-        guard let model, let baseURL = model.activeServerBaseURL, node.target == StudioSync.nodeID,
+        guard let model, node.target == StudioSync.nodeID,
               definitions(for: run.chat).contains(where: { $0.function.name == node.tool }) else {
             throw StudioProblem("Deze tool is niet beschikbaar op de gekozen Mac.")
         }
+        if node.tool == PublicSourceTool.name {
+            let request = try PublicSourceTool.Request(arguments: args)
+            try markDispatch()
+            do {
+                return try await StudioToolReceipt(request.execute(runID: run.id))
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                let message = (error as? StudioProblem)?.message ?? "De openbare bronnen konden niet worden doorzocht."
+                throw StudioConfirmedFailure(message: message, output: message)
+            }
+        }
+        if node.tool == StudioDossier.name {
+            let project = scope(for: run.chat)
+            let location = try StudioDossier.Location(scope: project, policy: policy)
+            let offset = try StudioDossier.offset(args)
+            try markDispatch()
+            do {
+                let report = try await StudioDossier.read(location, offset: offset, question: run.input) { [weak self] in
+                    guard let self else { throw CancellationError() }
+                    let current = try self.checkedRun(run.id)
+                    guard self.owner(current)?.policy == policy,
+                          self.scope(for: current.chat) == project, let settings = self.model?.clientSettings,
+                          ([StudioDossier.name] + StudioDossier.requiredTools).allSatisfy({ settings.isToolEnabled($0) })
+                    else { throw StudioProblem(StudioDossier.unavailable) }
+                }
+                return StudioToolReceipt(report)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                let message = (error as? StudioProblem)?.message ?? "De projectmap kon niet worden doorzocht."
+                throw StudioConfirmedFailure(message: message, output: message)
+            }
+        }
+        guard let baseURL = model.activeServerBaseURL else { throw StudioProblem("Start de lokale MLX-server van Amsi.") }
         let settings = model.clientSettings
         let call = MLXChatToolCall(id: node.id.uuidString, function: .init(name: node.tool, arguments: args))
         let rule = policy.tools[node.tool] ?? StudioRule()

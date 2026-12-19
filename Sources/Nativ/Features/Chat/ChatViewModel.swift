@@ -279,6 +279,18 @@ final class ChatViewModel: ObservableObject {
         applyComposerEdit(pastedTextDraft.replacingText(in: range, with: replacement), undoManager: undoManager)
     }
 
+    func insertSourceCommand(undoManager: UndoManager?) {
+        if PublicSourceTool.command(draft) == nil {
+            let prefix = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? PublicSourceTool.example : "/bronnen "
+            // Pasted text cards can be anchored at column zero, before any visible text.
+            var cards = pendingPastedTexts
+            for index in cards.indices { cards[index].location += prefix.utf16.count }
+            applyComposerEdit(ChatPastedTextDraft(text: prefix + draft, pastedTexts: cards), undoManager: undoManager)
+        }
+        composerFocusToken += 1
+    }
+
     func commitComposerText(_ text: String, undoManager: UndoManager?) {
         applyComposerEdit(pastedTextDraft.replacingEditableText(with: text), undoManager: undoManager)
     }
@@ -2906,7 +2918,48 @@ final class ChatViewModel: ObservableObject {
         }
     }
 
+    /// Handle an explicit command before preparing worktrees, attachments, model context or inference.
+    /// Only the text typed in this turn can become the local query.
+    private func runSourceCommand(_ command: String, request: QueuedChatRequest) async throws {
+        let name = PublicSourceTool.name
+        updateMessage(request.assistantMessageID, in: request.sessionID) {
+            $0.modelID = nil
+            $0.isThinkingEnabled = false
+        }
+        let settings = appModel?.settings ?? request.settings
+        let operation = ChatToolOperation.classify(toolName: name, customKind: nil, workAction: nil,
+                                                   isMCP: false, usesNativeFilesystem: false, protectedWrite: false)
+        let answer: String
+        do {
+            guard !request.accessMode.requiresApproval(for: operation),
+                  request.settings.isToolEnabled(name), settings.isToolEnabled(name),
+                  !settings.customTools.contains(where: { $0.toolName == name }),
+                  mcpHost?.handlesTool(named: name) != true else {
+                throw StudioProblem("Schakel de ingebouwde tool ‘Openbare bronnen doorzoeken’ in bij Extensies en controleer op dubbele toolnamen.")
+            }
+            if command.isEmpty {
+                answer = PublicSources.overview + "\n\n" + PublicSourceTool.help
+            } else {
+                let query = try PublicSourceTool.Request(command: command)
+                answer = try await query.execute(runID: request.id)
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            answer = (error as? StudioProblem)?.message ?? "Openbare bronnen doorzoeken is niet gelukt."
+        }
+        try Task.checkCancellation()
+        guard ownsActiveRequest(request.id) else { throw CancellationError() }
+        finishAssistantMessage(request.assistantMessageID, in: request.sessionID, fallbackContent: answer,
+                               fallbackReasoningContent: nil, responseMetrics: nil, isCancelled: false)
+    }
+
     private func runChatLoop(_ request: QueuedChatRequest) async throws {
+        if let text = message(request.userMessageID, in: request.sessionID)?.content,
+           let command = PublicSourceTool.command(text) {
+            try await runSourceCommand(command, request: request)
+            return
+        }
         let client = NativChatClient(
             baseURL: request.settings.serverBaseURL,
             apiKey: request.settings.serverAPIKey,
@@ -3367,6 +3420,7 @@ final class ChatViewModel: ObservableObject {
                             context: [effectiveContextLimit, activeSettings.maxKVSize]
                                 .compactMap { $0 }.filter { $0 > 0 }.min() ?? 8192
                         ),
+                        sourceSearchRunID: queuedRequest.id,
                         knowledge: knowledge.toolScope(for: queuedRequest.id),
                         huggingFaceToken: imageModelPreparationContext.huggingFaceToken,
                         generationConnection: appModel.flatMap { GenerationConnectionProfiles.shared.connection(using: $0) },
@@ -3447,6 +3501,14 @@ final class ChatViewModel: ObservableObject {
                         }
                     )
                     let outcome: ChatToolExecutionOutcome
+                    if toolName == PublicSourceTool.name {
+                        let latest = appModel?.settings ?? queuedRequest.settings
+                        guard request.tools?.contains(PublicSourceTool.definition) == true,
+                              latest.isToolEnabled(PublicSourceTool.name), customTool == nil, !isMCP,
+                              !latest.customTools.contains(where: { $0.toolName == PublicSourceTool.name }),
+                              !StudioToolCatalog.shared.handles(PublicSourceTool.name)
+                        else { throw StudioProblem("Openbare bronnen doorzoeken is niet beschikbaar in deze chat.") }
+                    }
                     if let toolName, customTool != nil || isMCP || StudioToolCatalog.shared.handles(toolName)
                         || toolName == StudioPracticeTool.definition.function.name {
                         let latest = appModel?.settings ?? queuedRequest.settings

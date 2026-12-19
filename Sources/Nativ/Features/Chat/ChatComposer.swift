@@ -647,6 +647,16 @@ struct ChatComposer<ContextHeader: View>: View {
             onAttachImages: { dismissAddPanelAndPerform(viewModel.chooseAttachments) },
             onPasteImage: { dismissAddPanelAndPerform(viewModel.pasteImageFromClipboard) },
             onCaptureScreenshot: { dismissAddPanelAndPerform(viewModel.captureScreenshot) },
+            isSourceSearchEnabled: model.settings.isToolEnabled(PublicSourceTool.name),
+            onInsertSourceCommand: {
+                dismissAddPanelAndPerform {
+                    if model.settings.isToolEnabled(PublicSourceTool.name) {
+                        viewModel.insertSourceCommand(undoManager: undoManager)
+                    } else {
+                        showsCapabilities = true
+                    }
+                }
+            },
             onToggleWebSearch: {
                 toggleGlobalBrowsingTool(
                     ChatWebSearchToolRegistry.toolName,
@@ -2535,6 +2545,8 @@ struct ChatComposerActionPanel: View {
     let onAttachImages: () -> Void
     let onPasteImage: () -> Void
     let onCaptureScreenshot: () -> Void
+    var isSourceSearchEnabled = false
+    var onInsertSourceCommand: (() -> Void)? = nil
     var onToggleWebSearch: () -> Void = {}
     var onToggleWebRead: () -> Void = {}
     var onOpenKits: (() -> Void)? = nil
@@ -2570,6 +2582,22 @@ struct ChatComposerActionPanel: View {
 
                 if showsGlobalTools {
                     section("Tools") {
+                        if let onInsertSourceCommand {
+                            ChatComposerActionRow(
+                                title: "Openbare bronnen · /bronnen",
+                                detail: isSourceSearchEnabled
+                                    ? "Zoek lokaal, bijvoorbeeld \(PublicSourceTool.example)"
+                                    : "Uitgeschakeld. Open de toolinstellingen.",
+                                systemName: "books.vertical",
+                                showsDisclosure: !isSourceSearchEnabled,
+                                action: onInsertSourceCommand
+                            )
+                            .accessibilityIdentifier("chat.sources.command")
+                            .help(PublicSourceTool.help)
+                            .accessibilityHint(isSourceSearchEnabled
+                                ? "Voegt de opdracht aan het chatveld toe. Je kunt deze nog bewerken."
+                                : "Opent de toolinstellingen.")
+                        }
                         ChatComposerActionRow(
                             title: "Web Search",
                             detail: capabilityDetail(

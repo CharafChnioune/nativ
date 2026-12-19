@@ -120,7 +120,7 @@ struct ChatCapabilitiesSheet: View {
             return GlobalChatCapabilityItem(
                 id: "native-tool-\(toolName)",
                 target: .nativeTools(toolNames),
-                title: configuration?.displayName ?? humanized(toolName).uiLocalized,
+                title: descriptor.displayTitle ?? configuration?.displayName ?? humanized(toolName).uiLocalized,
                 detail: String(localized: "Tool · Built-in"),
                 kind: .tool,
                 systemImage: configuration?.systemImage ?? "wrench.and.screwdriver",

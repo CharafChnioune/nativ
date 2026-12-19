@@ -11,6 +11,7 @@ private let nativeToolNames = [
     ChatFileWriteToolRegistry.writeToolName,
     ChatFileWriteToolRegistry.patchToolName,
     ChatTerminalToolRegistry.toolName,
+    PublicSourceTool.name,
 ]
 
 private struct FakeToolError: Error, LocalizedError {
@@ -88,11 +89,33 @@ final class ChatToolRegistryTests: XCTestCase {
             ChatFileWriteToolRegistry.writeToolName,
             ChatFileWriteToolRegistry.patchToolName,
             ChatTerminalToolRegistry.toolName,
+            PublicSourceTool.name,
             ChatWebSearchToolRegistry.toolName,
             ChatWebReadToolRegistry.toolName,
             ChatWorkToolRegistry.toolName,
             ComputerChatTool.name,
         ])
+    }
+
+    func testPublicSourcesDispatcherPreservesRunAndBoundsPlainText() async throws {
+        let run = UUID()
+        var context = makeContext()
+        context.sourceSearchRunID = run
+        context.browsingMaximumResultBytes = 512
+        context.sourceSearch = { query, code, limit, id in
+            XCTAssertEqual(query, "gunning")
+            XCTAssertEqual(code, "aw")
+            XCTAssertEqual(limit, 3)
+            XCTAssertEqual(id, run)
+            return "Bron AW\n" + String(repeating: "€", count: 800)
+        }
+        let call = makeCall(name: PublicSourceTool.name, arguments: #"{"query":"gunning","source":"aw","limit":3}"#)
+        let outcome = try await ChatToolDispatcher.execute(call: call, context: context)
+        XCTAssertTrue(outcome.attachments.isEmpty)
+        XCTAssertTrue(outcome.content.hasPrefix("Bron AW"))
+        XCTAssertTrue(outcome.content.contains("Ingekort"))
+        XCTAssertFalse(outcome.content.contains("\u{fffd}"))
+        XCTAssertLessThanOrEqual(outcome.content.utf8.count, 512)
     }
 
     func testImageToolHasSeparateUserAndModelDescriptions() throws {

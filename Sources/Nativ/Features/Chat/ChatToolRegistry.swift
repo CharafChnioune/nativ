@@ -14,6 +14,8 @@ struct ChatToolExecutionContext: Sendable {
     let modelSearchPath: String
     let additionalModelSearchPaths: [String]
     var browsingMaximumResultBytes = ChatBrowsingBudget.maximumBytes(context: 8192)
+    var sourceSearchRunID: UUID? = nil
+    var sourceSearch: PublicSourceTool.Search = PublicSourceTool.search
     var knowledge: ChatKnowledgeToolScope? = nil
     var huggingFaceToken: String? = nil
     var analyticsDatabaseURL: URL? = nil
@@ -129,6 +131,7 @@ struct ChatNativeToolDescriptor {
     let definition: MLXChatToolDefinition
     let displayDescription: String
     let configuration: ChatNativeToolConfiguration?
+    var displayTitle: String? = nil
 }
 
 enum ChatToolRegistry {
@@ -205,6 +208,12 @@ enum ChatToolRegistry {
                     String(localized: "Run approved shell commands locally on this Mac."),
                 configuration: nil
             ))
+        tools.append(ChatNativeToolDescriptor(
+            definition: PublicSourceTool.definition,
+            displayDescription: "Zoek lokaal in openbare bronnen over vastgoed en inkoop. Alleen de vaste bronnen worden online bijgewerkt. " + PublicSourceTool.help,
+            configuration: nil,
+            displayTitle: PublicSourceTool.title
+        ))
         tools.append(
             ChatNativeToolDescriptor(
                 definition: ChatWebSearchToolRegistry.definition,
@@ -303,6 +312,13 @@ enum ChatToolDispatcher {
         ChatServerStatsToolRegistry.toolName: { call, context in
             try await executeServerStatsTool(call: call, context: context)
         },
+        PublicSourceTool.name: { call, context in
+            let request = try PublicSourceTool.Request(arguments: call.function?.arguments ?? "")
+            let content = try await request.execute(
+                runID: context.sourceSearchRunID ?? context.fileOperationRunID,
+                maximumBytes: context.browsingMaximumResultBytes, search: context.sourceSearch)
+            return ChatToolExecutionOutcome(content: content, attachments: [])
+        },
         ChatWebSearchToolRegistry.toolName: { call, context in
             try await executeWebSearchTool(call: call, context: context)
         },
@@ -350,6 +366,11 @@ enum ChatToolDispatcher {
         },
         ChatSwitchModelToolRegistry.toolName: { name, error in
             ChatSwitchModelToolExecutor().failurePayload(operation: name, error: error)
+        },
+        PublicSourceTool.name: { _, error in
+            let message = (error as? StudioProblem)?.message ?? "Openbare bronnen doorzoeken is niet gelukt."
+            return (try? encodedPayload(ChatUnknownToolResultPayload(ok: false, error: message)))
+                ?? #"{"ok":false,"error":"Bronnen doorzoeken mislukt."}"#
         },
         ChatWebSearchToolRegistry.toolName: { _, error in
             ChatWebSearchToolExecutor().failurePayload(error: error)
@@ -688,6 +709,8 @@ enum ChatToolOperation: CaseIterable, Sendable {
         if isMCP {
             return usesNativeFilesystem ? (protectedWrite ? .sensitive : .routine) : .external
         }
+        // Only fixed-source updates use the network. The actual query runs on this Mac.
+        if toolName == PublicSourceTool.name { return .routine }
         if toolName == ChatTerminalToolRegistry.toolName { return .command }
         if toolName == ChatWorkToolRegistry.toolName {
             guard let workAction else { return .sensitive }
@@ -746,6 +769,14 @@ enum ChatToolPresentation {
             return String(localized: "Computer Use")
         case ChatWorkToolRegistry.toolName:
             return String(localized: "Work pane")
+        case PublicSourceTool.name:
+            switch status {
+            case .running: return "Openbare bronnen doorzoeken…"
+            case .succeeded: return "Openbare bronnen doorzocht"
+            case .failed: return "Zoeken in openbare bronnen mislukt"
+            case .cancelled: return "Bronnen zoeken geannuleerd"
+            default: return PublicSourceTool.title
+            }
         case ChatWebSearchToolRegistry.toolName:
             return webSearchTitle(status: status)
         case ChatWebReadToolRegistry.toolName:
@@ -794,6 +825,8 @@ enum ChatToolPresentation {
                 return "cursorarrow.rays"
             case ChatWorkToolRegistry.toolName:
                 return "sidebar.right"
+            case PublicSourceTool.name:
+                return "books.vertical"
             case ChatWebSearchToolRegistry.toolName:
                 return "globe"
             case ChatWebReadToolRegistry.toolName:
