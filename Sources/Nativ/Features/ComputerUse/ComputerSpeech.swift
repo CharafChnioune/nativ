@@ -208,7 +208,7 @@ final class ComputerSpeech {
               url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
               !control.isEmpty, !model.isEmpty,
               let encoded = model.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-._"))) else {
-            throw ComputerSpeechFailure(String(localized: "Computer Use requires the local Amsi Nativ server."))
+            throw ComputerSpeechFailure(String(localized: "Computer Use requires the local Amsi Lab server."))
         }
         url.scheme = url.scheme == "https" ? "wss" : "ws"
         if url.host == "localhost" { url.host = "127.0.0.1" }

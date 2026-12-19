@@ -174,7 +174,7 @@ private struct ExtensionsSectionView: View {
     var body: some View {
         HubSectionScaffold(
             title: "Extensions",
-            subtitle: "Packages that add features to Amsi Nativ."
+            subtitle: "Packages that add features to Amsi Lab."
         ) {
             EmptyView()
         } content: {

@@ -93,7 +93,7 @@ enum StudioQualification {
             }
             do {
                 guard NativSystemPermissionController.hasAccessibilityAccess() else {
-                    throw StudioProblem("Toegankelijkheid ontbreekt voor Amsi Nativ.")
+                    throw StudioProblem("Toegankelijkheid ontbreekt voor Amsi Lab.")
                 }
                 try await checkEditor(in: folder, id: id)
                 report["readback"] = "passed"

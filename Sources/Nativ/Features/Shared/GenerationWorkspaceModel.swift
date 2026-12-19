@@ -329,7 +329,7 @@ class GenerationWorkspaceModel: ObservableObject {
 
 extension GenerationProfile {
     func stringList(_ key: String) -> [String] { capabilities[key]?.arrayValue?.compactMap(\.stringValue) ?? [] }
-    var deploymentLabel: String { deployment == "local" ? String(localized: "Local on Amsi Nativ server") : deployment == "remote_gpu" ? String(localized: "Remote GPU") : String(localized: "Hosted provider") }
+    var deploymentLabel: String { deployment == "local" ? String(localized: "Local on Amsi Lab server") : deployment == "remote_gpu" ? String(localized: "Remote GPU") : String(localized: "Hosted provider") }
     var readinessLabel: String {
         switch readiness ?? "configuration_required" {
         case "ready": String(localized: "Ready")

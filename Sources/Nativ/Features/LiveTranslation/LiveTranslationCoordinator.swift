@@ -246,7 +246,7 @@ final class LiveTranslationCoordinator: ObservableObject {
         try await prepareServer()
         try check(id)
         guard let configuration = configurationProvider?(), let key = configuration.serverAPIKey else {
-            throw TranslationFailure(code: .invalidConfiguration, message: String(localized: "Start the Amsi Nativ server to translate."))
+            throw TranslationFailure(code: .invalidConfiguration, message: String(localized: "Start the Amsi Lab server to translate."))
         }
         return try LFMRuntimeEndpoint(appServer: configuration.serverBaseURL, bearerToken: key,
                                       model: modelID, precision: values.quantization)

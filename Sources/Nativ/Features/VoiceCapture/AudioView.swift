@@ -1811,7 +1811,7 @@ struct AudioView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Transcription model")
                     .font(.subheadline.weight(.semibold))
-                Text("Choose an installed model, or use Automatic for Parakeet TDT on the Amsi Nativ server.")
+                Text("Choose an installed model, or use Automatic for Parakeet TDT on the Amsi Lab server.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -2251,11 +2251,11 @@ struct AudioView: View {
         }
         return switch style {
         case .notchShelf:
-            String(localized: "Widens the MacBook notch with the Amsi Nativ mark and recording controls.")
+            String(localized: "Widens the MacBook notch with the Amsi Lab mark and recording controls.")
         case .verticalRecorder:
             String(localized: "A vertical live meter you can drag anywhere along your screen.")
         case .cursorWaveform, .gradientIsland:
-            String(localized: "A compact Amsi Nativ recording pill with restart, delete, and finish controls.")
+            String(localized: "A compact Amsi Lab recording pill with restart, delete, and finish controls.")
         }
     }
 
@@ -2623,7 +2623,7 @@ struct AudioView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Label("Global Voice Shortcuts", systemImage: "keyboard")
                     .font(.headline)
-                Text("Changes take effect immediately, including outside Amsi Nativ.")
+                Text("Changes take effect immediately, including outside Amsi Lab.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -2737,7 +2737,7 @@ struct AudioView: View {
                 .fixedSize()
                 .disabled(excludableDevices.isEmpty)
             }
-            Text("These microphones are skipped for Hey Nativ and input previews. Amsi Nativ uses another available microphone, or pauses passive listening if none are allowed.")
+            Text("These microphones are skipped for Hey Nativ and input previews. Amsi Lab uses another available microphone, or pauses passive listening if none are allowed.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             ForEach(inputDevices.exclusions) { exclusion in
@@ -2763,7 +2763,7 @@ struct AudioView: View {
                         .accessibilityLabel("Remove exclusion for \(device?.name ?? exclusion.name)")
                 }
             }
-            Text("Exclusions are remembered when a microphone reconnects and only apply within Amsi Nativ.")
+            Text("Exclusions are remembered when a microphone reconnects and only apply within Amsi Lab.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

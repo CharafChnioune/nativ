@@ -245,7 +245,7 @@ final class WebBrowsingSettingsViewModel: ObservableObject {
                 } catch {
                     connectionStates[provider] = .disconnected
                     if provider == selectedProvider {
-                        status = .failure(String(localized: "Amsi Nativ could not read this provider’s API key from Keychain."))
+                        status = .failure(String(localized: "Amsi Lab could not read this provider’s API key from Keychain."))
                     }
                 }
             case .instanceURL:
@@ -496,7 +496,7 @@ struct WebBrowsingSettingsView: View {
         case .apiKey:
             String(localized: "Browsing requests are sent to the selected third-party provider. API keys stay in Keychain.")
         case .instanceURL:
-            String(localized: "Search requests are sent directly to this SearXNG instance. Amsi Nativ does not host or manage it.")
+            String(localized: "Search requests are sent directly to this SearXNG instance. Amsi Lab does not host or manage it.")
         }
     }
 

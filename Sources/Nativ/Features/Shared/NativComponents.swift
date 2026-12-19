@@ -500,9 +500,9 @@ private struct LegacyTypographyPreview: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 previewSection("Titles") {
-                    previewRow("Display title", sample: "Welcome to Amsi Nativ", style: .displayTitle)
+                    previewRow("Display title", sample: "Welcome to Amsi Lab", style: .displayTitle)
                     previewRow("Page title", sample: "Extensions", style: .pageTitle)
-                    previewRow("Brand title", sample: "Amsi Nativ", style: .brandTitle)
+                    previewRow("Brand title", sample: "Amsi Lab", style: .brandTitle)
                     previewRow("Sheet title", sample: "Edit Tool", style: .sheetTitle)
                     previewRow("Detail title", sample: "Featured Kit", style: .detailTitle)
                     previewRow("Card title", sample: "Scheduled Task", style: .cardTitle)

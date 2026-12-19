@@ -139,7 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
         if downloadShutdownTask == nil {
             downloadShutdownTask = Task { [weak self, weak sender] in
                 guard let self, let sender else { return }
-                guard await generationShutdown.confirmAndPrepareStop(connection: model.generationConnection(), reason: String(localized: "Quit Amsi Nativ")) else {
+                guard await generationShutdown.confirmAndPrepareStop(connection: model.generationConnection(), reason: String(localized: "Quit Amsi Lab")) else {
                     softwareUpdater.local?.quitCancelled()
                     downloadShutdownTask = nil
                     sender.reply(toApplicationShouldTerminate: false)
@@ -300,9 +300,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
                 button.image = image
                 button.imagePosition = .imageOnly
             } else {
-                button.title = "Amsi Nativ"
+                button.title = "Amsi Lab"
             }
-            button.toolTip = "Amsi Nativ Server"
+            button.toolTip = "Amsi Lab Server"
         }
 
         statusItem.menu = statusMenuController.menu
@@ -323,7 +323,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
             button.image?.isTemplate = true
             button.image?.size = NSSize(width: 18, height: 18)
             button.imagePosition = .imageOnly
-            button.toolTip = "Amsi Nativ Server"
+            button.toolTip = "Amsi Lab Server"
             return
         }
 

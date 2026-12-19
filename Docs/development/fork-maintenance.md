@@ -1,8 +1,8 @@
 # Fork maintenance and releases
 
 This is `CharafChnioune/nativ`, based on `Neywa-Labs/nativ`. The product and scheme
-remain `Nativ`; people see the display name `Amsi Nativ` (`NATIV_DISPLAY_NAME` in
-`Configuration/Fork.xcconfig`, installed locally as `/Applications/Amsi Nativ.app`); its app
+remain `Nativ`; people see the display name `Amsi Lab` (`NATIV_DISPLAY_NAME` in
+`Configuration/Fork.xcconfig`, installed locally as `/Applications/Amsi Lab.app`); its app
 identity is `io.github.charafchnioune.nativ`. It is not an
 official upstream distribution. The initial source baseline is
 `5cb79ed65659414774745c1331cce08397d16055`; upstream stable `v0.4.5`
@@ -118,7 +118,7 @@ certificate on this Mac. It exercises the packaged Python, SwiftPM and full nati
 suites before archiving and signing. A changed main requires another check.
 
 **Restart and Install** uses the normal shutdown and then a separate helper.
-Installation is limited to `/Applications/Amsi Nativ.app`, the same bundle identity
+Installation is limited to `/Applications/Amsi Lab.app`, the same bundle identity
 and signing certificate, using an atomic same-volume swap. A failed launch
 restores the previous app. The previous bundle and a private copy of settings,
 chats, audio and media databases remain in
@@ -155,6 +155,8 @@ Version suffixes outside the existing numeric/`rcN` grammar are not used.
 
 `scripts/sign_macos_local.py` signs with the certificate `Amsi Nativ Local Signing` when the
 keychain `~/Library/Keychains/amsi-nativ-signing.keychain-db` exists, and ad-hoc otherwise.
+The certificate, its keychain and the `amsi-nativ://` link scheme keep the app's former name
+(Amsi Nativ, until 19 December 2026): renaming them would change the code identity or break links.
 With the certificate every local build has the same designated requirement
 (`identifier … and certificate leaf = H"…"`) for privacy grants and updater checks.
 The login keychain can still associate an item with the specific code hash of a self-signed
@@ -559,7 +561,7 @@ call with a fresh result, then unloads the model.
 Set `HF_HUB_CACHE` if the app uses a custom cache.
 
 ```sh
-python="/Applications/Amsi Nativ.app/Contents/Frameworks/NativServerKit.framework/Resources/mlx-vlm-server/python/bin/python3"
+python="/Applications/Amsi Lab.app/Contents/Frameworks/NativServerKit.framework/Resources/mlx-vlm-server/python/bin/python3"
 "$python" -I -B scripts/verify_nemochonk.py mistralai/NemoChonk-Nano-95B-A7B-Preview
 ```
 

@@ -57,7 +57,7 @@ enum ChatArchiveError: Error, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidFormat:
-            String(localized: "This is not an Amsi Nativ chat export.")
+            String(localized: "This is not an Amsi Lab chat export.")
         case let .unsupportedVersion(version):
             String(localized: "This chat export uses unsupported version \(String(version)).")
         case .missingModelRepositoryID:

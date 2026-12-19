@@ -245,7 +245,7 @@ final class GenerationLibraryObserver: ObservableObject {
 
     func connectionBlocker(model: NativModel) -> String? {
         if GenerationConnectionProfiles.shared.selected.kind == .localEmbedded {
-            if !model.isRunning { return String(localized: "Amsi Nativ's server is not running. Choose Start Server at the bottom of the sidebar.") }
+            if !model.isRunning { return String(localized: "Amsi Lab's server is not running. Choose Start Server at the bottom of the sidebar.") }
             if connection == nil { return String(localized: "Restart the server to connect to the media library.") }
         } else if connection == nil {
             return String(localized: "This server's API key is missing. Connect the server again with its API key.")
@@ -256,7 +256,7 @@ final class GenerationLibraryObserver: ObservableObject {
         case nil: return String(localized: "Connecting to the media library…")
         case "authentication_required": return String(localized: "The server has no API token. Set one in Dev → Developer.")
         case "unauthorized": return String(localized: "The server rejected the API token. Check it in Dev → Developer, or connect a remote server again with its key.")
-        case "unreachable": return String(localized: "Can't reach the server at \(connection?.baseURL.absoluteString ?? ""). Amsi Nativ keeps trying.")
+        case "unreachable": return String(localized: "Can't reach the server at \(connection?.baseURL.absoluteString ?? ""). Amsi Lab keeps trying.")
         default: return String(localized: "The media library reported a problem: \(errorMessage?.uiLocalized ?? "")")
         }
     }

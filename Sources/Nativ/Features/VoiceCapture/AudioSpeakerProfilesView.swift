@@ -309,7 +309,7 @@ struct AudioSpeakerProfilesView: View {
                 .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
             VStack(spacing: 7) {
                 Text("A familiar name in every meeting").font(.title3.weight(.semibold))
-                Text("Amsi Nativ diarizes and transcribes new meetings first, then identifies speakers. Choose Process recordings to include older meetings.")
+                Text("Amsi Lab diarizes and transcribes new meetings first, then identifies speakers. Choose Process recordings to include older meetings.")
                     .font(.callout).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).frame(maxWidth: 420)
             }
@@ -572,7 +572,7 @@ struct AudioSpeakerProfilesView: View {
                     .font(.caption).foregroundStyle(Color.accentColor)
                     .fixedSize(horizontal: false, vertical: true)
             } else if profile.needsVoiceReenrollment {
-                Text("The voice model has been updated. Amsi Nativ will refresh this voice profile from linked recordings before finding new matches.")
+                Text("The voice model has been updated. Amsi Lab will refresh this voice profile from linked recordings before finding new matches.")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Refresh voice profile") { updateVoiceMatching(true, profile: profile) }
@@ -588,7 +588,7 @@ struct AudioSpeakerProfilesView: View {
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Link a recording to this profile first so Amsi Nativ can learn from confirmed speech.")
+                Text("Link a recording to this profile first so Amsi Lab can learn from confirmed speech.")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -69,13 +69,13 @@ enum SystemAudioMeetingRecorderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noDisplayAvailable:
-            String(localized: "Amsi Nativ could not find a display to use for system-audio capture.")
+            String(localized: "Amsi Lab could not find a display to use for system-audio capture.")
         case .recordingDidNotFinish:
             String(localized: "The meeting recording did not finish correctly.")
         case .noAudioCaptured:
             String(localized: "The meeting recording did not contain any audio.")
         case .couldNotCreateAudioFile:
-            String(localized: "Amsi Nativ could not create the meeting audio file.")
+            String(localized: "Amsi Lab could not create the meeting audio file.")
         }
     }
 }

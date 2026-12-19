@@ -1,6 +1,6 @@
 # Agent instructions
 
-Owner rules for this fork (Amsi Nativ). They hold for every change, by a person or by a coding agent.
+Owner rules for this fork (Amsi Lab). They hold for every change, by a person or by a coding agent.
 How to build, test, sign and release is in [Docs/development/fork-maintenance.md](Docs/development/fork-maintenance.md).
 
 ## Local models: MLX only, on the libraries of Nativ's founder

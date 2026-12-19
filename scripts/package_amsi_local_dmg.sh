@@ -40,9 +40,9 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir "$temporary/contents" "$mount"
-ditto "$app" "$temporary/contents/Amsi Nativ.app"
+ditto "$app" "$temporary/contents/Amsi Lab.app"
 ln -s /Applications "$temporary/contents/Applications"
-hdiutil create -quiet -fs HFS+ -format UDZO -volname 'Amsi Nativ' -srcfolder "$temporary/contents" "$image"
+hdiutil create -quiet -fs HFS+ -format UDZO -volname 'Amsi Lab' -srcfolder "$temporary/contents" "$image"
 
 python3 -IB - "$scripts" "$app" "$revision" "$image" <<'PY'
 import subprocess, sys
@@ -62,7 +62,7 @@ hdiutil verify -quiet "$image"
 hdiutil attach -quiet -readonly -nobrowse -mountpoint "$mount" "$image"
 attached=true
 [[ "$(readlink "$mount/Applications")" == /Applications ]] || fail "missing Applications shortcut"
-verify_app "$mount/Amsi Nativ.app"
+verify_app "$mount/Amsi Lab.app"
 hdiutil detach -quiet "$mount"
 attached=false
 

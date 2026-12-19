@@ -1013,7 +1013,7 @@ final class NativModel: ChatModelSwitchingSurface {
                 }
                 if let stopReason {
                     self.appendLog(
-                        "\nmlx-vlm-server stopped after Amsi Nativ requested \(stopReason.rawValue) (status \(status))\n"
+                        "\nmlx-vlm-server stopped after Amsi Lab requested \(stopReason.rawValue) (status \(status))\n"
                     )
                 } else if NativServerErrorMessage.isPortConflictFailure(in: self.currentServerOutput) {
                     let target = self.settingsAppliedAtServerStart ?? self.settings.normalized()
@@ -1022,7 +1022,7 @@ final class NativModel: ChatModelSwitchingSurface {
                     )
                 } else {
                     self.appendLog(
-                        "\nmlx-vlm-server stopped unexpectedly (status \(status); Amsi Nativ did not request a stop)\n"
+                        "\nmlx-vlm-server stopped unexpectedly (status \(status); Amsi Lab did not request a stop)\n"
                     )
                 }
                 self.isRunning = false

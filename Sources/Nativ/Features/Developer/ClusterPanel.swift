@@ -146,7 +146,7 @@ struct ClusterPanel: View {
             }
             if let catalog = device.catalog {
                 MemoryLine(value: catalog.memory)
-                DisclosureGroup("\(catalog.models.count + catalog.media.count) models · Amsi Nativ \(catalog.version)") {
+                DisclosureGroup("\(catalog.models.count + catalog.media.count) models · Amsi Lab \(catalog.version)") {
                     let names = catalog.models.map(\.id) + catalog.media
                     ForEach(names.sorted(), id: \.self) { name in
                         Text(verbatim: name).font(.caption.monospaced()).frame(maxWidth: .infinity, alignment: .leading)

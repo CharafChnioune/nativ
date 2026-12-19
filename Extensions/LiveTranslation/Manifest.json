@@ -5,7 +5,7 @@
   "minimumNativVersion": "1.0.0",
   "displayName": "Translate",
   "summary": "Private local translation of spoken turns, with explicit model and language capabilities.",
-  "developer": "Amsi Nativ fork contributors",
+  "developer": "Amsi Lab fork contributors",
   "systemImage": "bubble.left.and.text.bubble.right",
   "included": true,
   "enabledByDefault": false,

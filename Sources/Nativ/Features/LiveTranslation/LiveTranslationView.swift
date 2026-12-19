@@ -302,7 +302,7 @@ struct LiveTranslationView: View {
                     ForEach(inputs.recordingDevices.filter { !$0.id.isEmpty }) { Text($0.name).tag($0.id) }
                 }
             } else {
-                Text("Screen Recording permission is requested only at Start. Microphone and Amsi Nativ's own output are excluded.").legacyTextStyle(.supporting).foregroundStyle(.secondary)
+                Text("Screen Recording permission is requested only at Start. Microphone and Amsi Lab's own output are excluded.").legacyTextStyle(.supporting).foregroundStyle(.secondary)
             }
             Picker("Output", selection: $preferences.value.output) {
                 Text("Captions").tag(TranslationOutputMode.captions)

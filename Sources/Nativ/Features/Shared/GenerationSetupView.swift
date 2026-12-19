@@ -40,14 +40,14 @@ struct GenerationSetupView: View {
                 Text(library.modality == .music ? "Music providers and runtimes" : "Video providers and runtimes").font(.title2.weight(.semibold))
                 Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
-            Picker("Amsi Nativ server", selection: Binding(get: { connections.selectedID }, set: { id in
+            Picker("Amsi Lab server", selection: Binding(get: { connections.selectedID }, set: { id in
                 do { try connections.select(id) } catch { status = error.localizedDescription }
             })) { ForEach(connections.profiles) { Text($0.name).tag($0.id) } }
-            DisclosureGroup("Connect a remote Amsi Nativ server", isExpanded: $addingServer) {
+            DisclosureGroup("Connect a remote Amsi Lab server", isExpanded: $addingServer) {
                 VStack(alignment: .leading, spacing: 8) {
                     TextField("Name", text: $remoteName)
                     TextField("https://your-nativ-server", text: $remoteURL)
-                    SecureField("Amsi Nativ server API key", text: $remoteKey)
+                    SecureField("Amsi Lab server API key", text: $remoteKey)
                     Toggle("Allow HTTP to a private development address", isOn: $privateHTTP).font(.caption)
                     Button("Save and connect") {
                         do { try connections.add(name: remoteName, url: remoteURL, apiKey: remoteKey, allowPrivateHTTP: privateHTTP); remoteKey = ""; addingServer = false }
@@ -98,12 +98,12 @@ struct GenerationSetupView: View {
                         if let retention = profile.capabilities["provider_storage"]?.stringValue {
                             Text(retention.uiLocalized).font(.caption).foregroundStyle(.secondary)
                         }
-                        Text("Anyone with your Amsi Nativ server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks.")
+                        Text("Anyone with your Amsi Lab server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks.")
                             .font(.caption).foregroundStyle(.secondary)
                         TextField("Account identity (required for safe recovery)", text: $accountID)
                         if profile.deployment == "remote_gpu" { TextField("HTTPS endpoint", text: $endpoint) }
                         if connections.selected.kind == .localEmbedded { SecureField("Provider API key · saved in this Mac's Keychain", text: $secret) }
-                        Text("Saving a key requires restarting the embedded server before use. For a remote canonical Amsi Nativ server, configure the provider key on that server.").font(.caption).foregroundStyle(.secondary)
+                        Text("Saving a key requires restarting the embedded server before use. For a remote canonical Amsi Lab server, configure the provider key on that server.").font(.caption).foregroundStyle(.secondary)
                     }
                     HStack {
                         Button("Save configuration") { Task { await save() } }.disabled(busy || client == nil)

@@ -68,9 +68,9 @@ enum NativExtensionPackageError: LocalizedError {
         case .missingManifest:
             String(localized: "The extension package does not contain Manifest.json.")
         case .duplicateIdentifier(let identifier):
-            String(localized: "An extension with the identifier “\(identifier)” is already included with Amsi Nativ.")
+            String(localized: "An extension with the identifier “\(identifier)” is already included with Amsi Lab.")
         case .externalPackageClaimsIncluded:
-            String(localized: "Only extensions shipped inside Amsi Nativ can declare themselves as included.")
+            String(localized: "Only extensions shipped inside Amsi Lab can declare themselves as included.")
         case .runtimeUnavailable:
             String(localized: "The extension was installed, but its ExtensionFoundation runtime is not available yet.")
         }
@@ -581,7 +581,7 @@ final class NativExtensionManager: ObservableObject {
                 version: "1.0.0",
                 minimumNativVersion: "0.1.0",
                 displayName: identity.localizedName,
-                summary: String(localized: "A system extension available to Amsi Nativ."),
+                summary: String(localized: "A system extension available to Amsi Lab."),
                 developer: "Third-party developer",
                 systemImage: "puzzlepiece.extension",
                 included: false,

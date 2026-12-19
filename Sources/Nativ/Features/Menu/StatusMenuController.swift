@@ -555,7 +555,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         } else {
             let statusMenuItem = NSMenuItem(
                 title: model.isRunning
-                    ? model.unavailableMetricsText : String(localized: "Amsi Nativ Server is Not Running"),
+                    ? model.unavailableMetricsText : String(localized: "Amsi Lab Server is Not Running"),
                 action: nil,
                 keyEquivalent: ""
             )
@@ -1340,8 +1340,8 @@ private struct SessionStatsMenuView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(
             section == .header
-                ? "Amsi Nativ Server status"
-                : "Amsi Nativ Server session statistics")
+                ? "Amsi Lab Server status"
+                : "Amsi Lab Server session statistics")
     }
 
     private var statsBody: some View {
@@ -1374,7 +1374,7 @@ private struct SessionStatsMenuView: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("Amsi Nativ Server")
+                Text("Amsi Lab Server")
                     .font(.headline)
                 if let displayModelSubtitle {
                     HStack(spacing: 5) {
@@ -1596,8 +1596,8 @@ private struct SessionStatsLoadingMenuView: View {
         .accessibilityLabel(
             section == .header
                 ? failure == nil
-                    ? String(localized: "Amsi Nativ Server is loading \(modelName)")
-                    : String(localized: "Amsi Nativ Server could not load \(modelName)")
+                    ? String(localized: "Amsi Lab Server is loading \(modelName)")
+                    : String(localized: "Amsi Lab Server could not load \(modelName)")
                 : failure == nil
                     ? String(localized: "Waiting for session statistics")
                     : failure?.message ?? String(localized: "Model loading failed"))
@@ -1606,7 +1606,7 @@ private struct SessionStatsLoadingMenuView: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("Amsi Nativ Server")
+                Text("Amsi Lab Server")
                     .font(.headline)
                 if let modelSubtitle {
                     HStack(spacing: 5) {

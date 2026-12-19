@@ -1,4 +1,4 @@
-# Agent Studio in Amsi Nativ
+# Agent Studio in Amsi Lab
 
 Open **Agent Studio** in de zijbalk of via het teamicoon in de chat. Je werkt in het hoofdvenster van Amsi. Met **Chat** ga je terug naar het gesprek.
 

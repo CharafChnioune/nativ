@@ -262,12 +262,12 @@
         }
       }
     },
-    "%@ Turn it on for Amsi Nativ in System Settings." : {
+    "%@ Turn it on for Amsi Lab in System Settings." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ Schakel dit in voor Amsi Nativ in Systeeminstellingen."
+            "value" : "%@ Schakel dit in voor Amsi Lab in Systeeminstellingen."
           }
         }
       }
@@ -517,12 +517,12 @@
         }
       }
     },
-    "%@ is installed in your Hugging Face cache, but Amsi Nativ can’t use it for chat, image generation, text-to-speech, or speech-to-text." : {
+    "%@ is installed in your Hugging Face cache, but Amsi Lab can’t use it for chat, image generation, text-to-speech, or speech-to-text." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ staat in je Hugging Face-cache, maar Amsi Nativ kan het niet gebruiken voor chat, afbeeldingen maken, tekst naar spraak of spraak naar tekst."
+            "value" : "%@ staat in je Hugging Face-cache, maar Amsi Lab kan het niet gebruiken voor chat, afbeeldingen maken, tekst naar spraak of spraak naar tekst."
           }
         }
       }
@@ -1290,18 +1290,18 @@
         }
       }
     },
-    "%@:%@ is already in use — Amsi Nativ can’t bind to that address." : {
+    "%@:%@ is already in use — Amsi Lab can’t bind to that address." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@:%2$@ is already in use — Amsi Nativ can’t bind to that address."
+            "value" : "%1$@:%2$@ is already in use — Amsi Lab can’t bind to that address."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@:%@ is al in gebruik — Amsi Nativ kan niet aan dat adres binden."
+            "value" : "%@:%@ is al in gebruik — Amsi Lab kan niet aan dat adres binden."
           }
         }
       }
@@ -1830,18 +1830,18 @@
         }
       }
     },
-    "%lld models · Amsi Nativ %@" : {
+    "%lld models · Amsi Lab %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld models · Amsi Nativ %2$@"
+            "value" : "%1$lld models · Amsi Lab %2$@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld modellen · Amsi Nativ %@"
+            "value" : "%lld modellen · Amsi Lab %@"
           }
         }
       }
@@ -3036,12 +3036,12 @@
         }
       }
     },
-    "A compact Amsi Nativ recording pill with restart, delete, and finish controls." : {
+    "A compact Amsi Lab recording pill with restart, delete, and finish controls." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een compacte pilvormige recorder van Amsi Nativ met knoppen voor herstarten, verwijderen en afronden."
+            "value" : "Een compacte pilvormige recorder van Amsi Lab met knoppen voor herstarten, verwijderen en afronden."
           }
         }
       }
@@ -3273,12 +3273,12 @@
         }
       }
     },
-    "A system extension available to Amsi Nativ." : {
+    "A system extension available to Amsi Lab." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een systeemextensie die beschikbaar is voor Amsi Nativ."
+            "value" : "Een systeemextensie die beschikbaar is voor Amsi Lab."
           }
         }
       }
@@ -3450,12 +3450,12 @@
         }
       }
     },
-    "About Amsi Nativ" : {
+    "About Amsi Lab" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Over Amsi Nativ"
+            "value" : "Over Amsi Lab"
           }
         }
       }
@@ -4325,33 +4325,33 @@
         }
       }
     },
-    "Allow Amsi Nativ to send notifications." : {
+    "Allow Amsi Lab to send notifications." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sta Amsi Nativ toe om meldingen te sturen."
+            "value" : "Sta Amsi Lab toe om meldingen te sturen."
           }
         }
       }
     },
-    "Allow Amsi Nativ under Accessibility first." : {
+    "Allow Amsi Lab under Accessibility first." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sta Amsi Nativ eerst toe onder Toegankelijkheid."
+            "value" : "Sta Amsi Lab eerst toe onder Toegankelijkheid."
           }
         }
       }
     },
-    "Allow Amsi Nativ under Accessibility to read the meeting window. Until then names come from your microphone and known voices only." : {
+    "Allow Amsi Lab under Accessibility to read the meeting window. Until then names come from your microphone and known voices only." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sta Amsi Nativ toe onder Toegankelijkheid om het meetingvenster te lezen. Tot die tijd komen namen alleen van je microfoon en bekende stemmen."
+            "value" : "Sta Amsi Lab toe onder Toegankelijkheid om het meetingvenster te lezen. Tot die tijd komen namen alleen van je microfoon en bekende stemmen."
           }
         }
       }
@@ -4529,363 +4529,363 @@
         }
       }
     },
-    "Amsi Nativ" : {
+    "Amsi Lab" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ"
+            "value" : "Amsi Lab"
           }
         }
       }
     },
-    "Amsi Nativ Chime" : {
+    "Amsi Lab Chime" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ-klank"
+            "value" : "Amsi Lab-klank"
           }
         }
       }
     },
-    "Amsi Nativ Icon" : {
+    "Amsi Lab Icon" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ-symbool"
+            "value" : "Amsi Lab-symbool"
           }
         }
       }
     },
-    "Amsi Nativ Server" : {
+    "Amsi Lab Server" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ Server"
+            "value" : "Amsi Lab Server"
           }
         }
       }
     },
-    "Amsi Nativ Server could not load %@" : {
+    "Amsi Lab Server could not load %@" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ Server kon %@ niet laden"
+            "value" : "Amsi Lab Server kon %@ niet laden"
           }
         }
       }
     },
-    "Amsi Nativ Server is Not Running" : {
+    "Amsi Lab Server is Not Running" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ Server is niet actief"
+            "value" : "Amsi Lab Server is niet actief"
           }
         }
       }
     },
-    "Amsi Nativ Server is loading %@" : {
+    "Amsi Lab Server is loading %@" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ Server laadt %@"
+            "value" : "Amsi Lab Server laadt %@"
           }
         }
       }
     },
-    "Amsi Nativ Server session statistics" : {
+    "Amsi Lab Server session statistics" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessiestatistieken van Amsi Nativ Server"
+            "value" : "Sessiestatistieken van Amsi Lab Server"
           }
         }
       }
     },
-    "Amsi Nativ Server status" : {
+    "Amsi Lab Server status" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Status van Amsi Nativ Server"
+            "value" : "Status van Amsi Lab Server"
           }
         }
       }
     },
-    "Amsi Nativ app icon" : {
+    "Amsi Lab app icon" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appsymbool van Amsi Nativ"
+            "value" : "Appsymbool van Amsi Lab"
           }
         }
       }
     },
-    "Amsi Nativ can send notifications." : {
+    "Amsi Lab can send notifications." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kan meldingen sturen."
+            "value" : "Amsi Lab kan meldingen sturen."
           }
         }
       }
     },
-    "Amsi Nativ cannot read the selected folder." : {
+    "Amsi Lab cannot read the selected folder." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kan de gekozen map niet lezen."
+            "value" : "Amsi Lab kan de gekozen map niet lezen."
           }
         }
       }
     },
-    "Amsi Nativ cannot write to the selected folder." : {
+    "Amsi Lab cannot write to the selected folder." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kan niet naar de gekozen map schrijven."
+            "value" : "Amsi Lab kan niet naar de gekozen map schrijven."
           }
         }
       }
     },
-    "Amsi Nativ chat with a webpage open beside it, showing %@." : {
+    "Amsi Lab chat with a webpage open beside it, showing %@." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ-chat met ernaast een geopende webpagina waarop %@ te zien is."
+            "value" : "Amsi Lab-chat met ernaast een geopende webpagina waarop %@ te zien is."
           }
         }
       }
     },
-    "Amsi Nativ could not convert audio from the microphone’s current format." : {
+    "Amsi Lab could not convert audio from the microphone’s current format." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon de audio niet omzetten vanuit het huidige formaat van de microfoon."
+            "value" : "Amsi Lab kon de audio niet omzetten vanuit het huidige formaat van de microfoon."
           }
         }
       }
     },
-    "Amsi Nativ could not create the meeting audio file." : {
+    "Amsi Lab could not create the meeting audio file." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon het audiobestand van de meeting niet aanmaken."
+            "value" : "Amsi Lab kon het audiobestand van de meeting niet aanmaken."
           }
         }
       }
     },
-    "Amsi Nativ could not find a display to use for system-audio capture." : {
+    "Amsi Lab could not find a display to use for system-audio capture." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon geen beeldscherm vinden voor het opnemen van systeemaudio."
+            "value" : "Amsi Lab kon geen beeldscherm vinden voor het opnemen van systeemaudio."
           }
         }
       }
     },
-    "Amsi Nativ could not insert text" : {
+    "Amsi Lab could not insert text" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon geen tekst invoegen"
+            "value" : "Amsi Lab kon geen tekst invoegen"
           }
         }
       }
     },
-    "Amsi Nativ could not locate the Hugging Face login file." : {
+    "Amsi Lab could not locate the Hugging Face login file." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon het loginbestand van Hugging Face niet vinden."
+            "value" : "Amsi Lab kon het loginbestand van Hugging Face niet vinden."
           }
         }
       }
     },
-    "Amsi Nativ could not read this provider’s API key from Keychain." : {
+    "Amsi Lab could not read this provider’s API key from Keychain." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon de API-sleutel van deze aanbieder niet uit de sleutelhanger lezen."
+            "value" : "Amsi Lab kon de API-sleutel van deze aanbieder niet uit de sleutelhanger lezen."
           }
         }
       }
     },
-    "Amsi Nativ could not save the imported chat." : {
+    "Amsi Lab could not save the imported chat." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon de geïmporteerde chat niet bewaren."
+            "value" : "Amsi Lab kon de geïmporteerde chat niet bewaren."
           }
         }
       }
     },
-    "Amsi Nativ could not start audio recording." : {
+    "Amsi Lab could not start audio recording." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon de audio-opname niet starten."
+            "value" : "Amsi Lab kon de audio-opname niet starten."
           }
         }
       }
     },
-    "Amsi Nativ could not stop the model server. Try again after stopping it manually." : {
+    "Amsi Lab could not stop the model server. Try again after stopping it manually." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon de modelserver niet stoppen. Stop de server handmatig en probeer het opnieuw."
+            "value" : "Amsi Lab kon de modelserver niet stoppen. Stop de server handmatig en probeer het opnieuw."
           }
         }
       }
     },
-    "Amsi Nativ couldn’t read model capabilities from its bundled runtime. Reinstall or rebuild Amsi Nativ to restore model support detection. Your downloaded models are unaffected." : {
+    "Amsi Lab couldn’t read model capabilities from its bundled runtime. Reinstall or rebuild Amsi Lab to restore model support detection. Your downloaded models are unaffected." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ kon de modelmogelijkheden niet uit de meegeleverde runtime lezen. Installeer of bouw Amsi Nativ opnieuw om de detectie van modelondersteuning te herstellen. Je gedownloade modellen blijven ongewijzigd."
+            "value" : "Amsi Lab kon de modelmogelijkheden niet uit de meegeleverde runtime lezen. Installeer of bouw Amsi Lab opnieuw om de detectie van modelondersteuning te herstellen. Je gedownloade modellen blijven ongewijzigd."
           }
         }
       }
     },
-    "Amsi Nativ diarizes and transcribes new meetings first, then identifies speakers. Choose Process recordings to include older meetings." : {
+    "Amsi Lab diarizes and transcribes new meetings first, then identifies speakers. Choose Process recordings to include older meetings." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ diariseert en transcribeert nieuwe meetings eerst en identificeert daarna de sprekers. Kies “Verwerk opnamen” om ook oudere meetings mee te nemen."
+            "value" : "Amsi Lab diariseert en transcribeert nieuwe meetings eerst en identificeert daarna de sprekers. Kies “Verwerk opnamen” om ook oudere meetings mee te nemen."
           }
         }
       }
     },
-    "Amsi Nativ is up to date. No app changes are available." : {
+    "Amsi Lab is up to date. No app changes are available." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ is up-to-date. Er zijn geen wijzigingen aan de app."
+            "value" : "Amsi Lab is up-to-date. Er zijn geen wijzigingen aan de app."
           }
         }
       }
     },
-    "Amsi Nativ is waiting for its owned generation workers to stop. Try again after cleanup finishes." : {
+    "Amsi Lab is waiting for its owned generation workers to stop. Try again after cleanup finishes." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ wacht tot zijn eigen generatieworkers zijn gestopt. Probeer het opnieuw zodra het opruimen klaar is."
+            "value" : "Amsi Lab wacht tot zijn eigen generatieworkers zijn gestopt. Probeer het opnieuw zodra het opruimen klaar is."
           }
         }
       }
     },
-    "Amsi Nativ server" : {
+    "Amsi Lab server" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ-server"
+            "value" : "Amsi Lab-server"
           }
         }
       }
     },
-    "Amsi Nativ server API key" : {
+    "Amsi Lab server API key" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API-sleutel van Amsi Nativ-server"
+            "value" : "API-sleutel van Amsi Lab-server"
           }
         }
       }
     },
-    "Amsi Nativ server is not running" : {
+    "Amsi Lab server is not running" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ-server draait niet"
+            "value" : "Amsi Lab-server draait niet"
           }
         }
       }
     },
-    "Amsi Nativ validates and saves this as your active Hugging Face login." : {
+    "Amsi Lab validates and saves this as your active Hugging Face login." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ valideert dit en bewaart het als je actieve Hugging Face-login."
+            "value" : "Amsi Lab valideert dit en bewaart het als je actieve Hugging Face-login."
           }
         }
       }
     },
-    "Amsi Nativ will remove its custom token and restart the running server without Hugging Face authentication." : {
+    "Amsi Lab will remove its custom token and restart the running server without Hugging Face authentication." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ verwijdert zijn aangepaste token en herstart de actieve server zonder Hugging Face-authenticatie."
+            "value" : "Amsi Lab verwijdert zijn aangepaste token en herstart de actieve server zonder Hugging Face-authenticatie."
           }
         }
       }
     },
-    "Amsi Nativ will remove its custom token, fall back to %@, and restart the running server." : {
+    "Amsi Lab will remove its custom token, fall back to %@, and restart the running server." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ verwijdert zijn aangepaste token, valt terug op %@ en herstart de actieve server."
+            "value" : "Amsi Lab verwijdert zijn aangepaste token, valt terug op %@ en herstart de actieve server."
           }
         }
       }
     },
-    "Amsi Nativ works fully without any of these. Enable them only if you want to dictate with %@, take voice notes, or capture meetings — audio and transcription stay local to your Mac." : {
+    "Amsi Lab works fully without any of these. Enable them only if you want to dictate with %@, take voice notes, or capture meetings — audio and transcription stay local to your Mac." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ werkt volledig zonder deze opties. Schakel ze alleen in als je wilt dicteren met %@, spraaknotities wilt maken of meetings wilt vastleggen — audio en transcriptie blijven lokaal op je Mac."
+            "value" : "Amsi Lab werkt volledig zonder deze opties. Schakel ze alleen in als je wilt dicteren met %@, spraaknotities wilt maken of meetings wilt vastleggen — audio en transcriptie blijven lokaal op je Mac."
           }
         }
       }
     },
-    "Amsi Nativ writes only ~/.codex/nativ.config.toml. Your default Codex app and ~/.codex/config.toml are left unchanged; the local model is selected only for CLI launches using --profile nativ." : {
+    "Amsi Lab writes only ~/.codex/nativ.config.toml. Your default Codex app and ~/.codex/config.toml are left unchanged; the local model is selected only for CLI launches using --profile nativ." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ schrijft alleen naar ~/.codex/nativ.config.toml. Je standaard Codex-app en ~/.codex/config.toml blijven ongewijzigd; het lokale model wordt alleen geselecteerd wanneer de CLI wordt gestart met --profile nativ."
+            "value" : "Amsi Lab schrijft alleen naar ~/.codex/nativ.config.toml. Je standaard Codex-app en ~/.codex/config.toml blijven ongewijzigd; het lokale model wordt alleen geselecteerd wanneer de CLI wordt gestart met --profile nativ."
           }
         }
       }
     },
-    "Amsi Nativ's server is not running. Choose Start Server at the bottom of the sidebar." : {
+    "Amsi Lab's server is not running. Choose Start Server at the bottom of the sidebar." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Amsi Nativ-server draait niet. Kies Start Server onderaan de zijbalk."
+            "value" : "De Amsi Lab-server draait niet. Kies Start Server onderaan de zijbalk."
           }
         }
       }
@@ -4901,12 +4901,12 @@
         }
       }
     },
-    "An API key provides basic security if you’re running Amsi Nativ on a shared network." : {
+    "An API key provides basic security if you’re running Amsi Lab on a shared network." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een API-sleutel biedt basisbeveiliging als je Amsi Nativ op een gedeeld netwerk gebruikt."
+            "value" : "Een API-sleutel biedt basisbeveiliging als je Amsi Lab op een gedeeld netwerk gebruikt."
           }
         }
       }
@@ -4922,12 +4922,12 @@
         }
       }
     },
-    "An extension with the identifier “%@” is already included with Amsi Nativ." : {
+    "An extension with the identifier “%@” is already included with Amsi Lab." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een extensie met de ID ‘%@’ wordt al met Amsi Nativ meegeleverd."
+            "value" : "Een extensie met de ID ‘%@’ wordt al met Amsi Lab meegeleverd."
           }
         }
       }
@@ -4999,7 +4999,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een andere Amsi Nativ-generatieserver beheert deze bibliotheek."
+            "value" : "Een andere Amsi Lab-generatieserver beheert deze bibliotheek."
           }
         }
       }
@@ -5056,32 +5056,32 @@
         }
       }
     },
-    "Anyone with your Amsi Nativ server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks." : {
+    "Anyone with your Amsi Lab server API key can use enabled providers. Pricing and eligibility follow your configured provider account. No generation is performed by connection checks." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iedereen met de API-sleutel van je Amsi Nativ-server kan ingeschakelde aanbieders gebruiken. Prijzen en of je in aanmerking komt, hangen af van het account dat je bij de aanbieder hebt ingesteld. Bij verbindingscontroles wordt niets gegenereerd."
+            "value" : "Iedereen met de API-sleutel van je Amsi Lab-server kan ingeschakelde aanbieders gebruiken. Prijzen en of je in aanmerking komt, hangen af van het account dat je bij de aanbieder hebt ingesteld. Bij verbindingscontroles wordt niets gegenereerd."
           }
         }
       }
     },
-    "Anything else Amsi Nativ should know about you?" : {
+    "Anything else Amsi Lab should know about you?" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Is er nog iets dat Amsi Nativ over je moet weten?"
+            "value" : "Is er nog iets dat Amsi Lab over je moet weten?"
           }
         }
       }
     },
-    "Anything you want Amsi Nativ to keep in mind" : {
+    "Anything you want Amsi Lab to keep in mind" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alles waar Amsi Nativ rekening mee moet houden"
+            "value" : "Alles waar Amsi Lab rekening mee moet houden"
           }
         }
       }
@@ -5607,12 +5607,12 @@
         }
       }
     },
-    "Authorize Amsi Nativ on GitHub" : {
+    "Authorize Amsi Lab on GitHub" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriseer Amsi Nativ op GitHub"
+            "value" : "Autoriseer Amsi Lab op GitHub"
           }
         }
       }
@@ -6214,12 +6214,12 @@
         }
       }
     },
-    "Building Amsi Nativ…" : {
+    "Building Amsi Lab…" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ wordt gebouwd…"
+            "value" : "Amsi Lab wordt gebouwd…"
           }
         }
       }
@@ -6395,12 +6395,12 @@
         }
       }
     },
-    "Can't reach the server at %@. Amsi Nativ keeps trying." : {
+    "Can't reach the server at %@. Amsi Lab keeps trying." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kan de server op %@ niet bereiken. Amsi Nativ blijft het proberen."
+            "value" : "Kan de server op %@ niet bereiken. Amsi Lab blijft het proberen."
           }
         }
       }
@@ -6786,12 +6786,12 @@
         }
       }
     },
-    "Changes take effect immediately, including outside Amsi Nativ." : {
+    "Changes take effect immediately, including outside Amsi Lab." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wijzigingen gaan direct in, ook buiten Amsi Nativ."
+            "value" : "Wijzigingen gaan direct in, ook buiten Amsi Lab."
           }
         }
       }
@@ -6947,13 +6947,13 @@
         }
       }
     },
-    "Check for a newer version of Amsi Nativ." : {
+    "Check for a newer version of Amsi Lab." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controleer of er een nieuwere versie van Amsi Nativ is."
+            "value" : "Controleer of er een nieuwere versie van Amsi Lab is."
           }
         }
       }
@@ -7320,12 +7320,12 @@
         }
       }
     },
-    "Choose a folder Amsi Nativ can read and write for this project." : {
+    "Choose a folder Amsi Lab can read and write for this project." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een map die Amsi Nativ voor dit project kan lezen en beschrijven."
+            "value" : "Kies een map die Amsi Lab voor dit project kan lezen en beschrijven."
           }
         }
       }
@@ -7340,12 +7340,12 @@
         }
       }
     },
-    "Choose a folder for Amsi Nativ’s model storage." : {
+    "Choose a folder for Amsi Lab’s model storage." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een map voor de modelopslag van Amsi Nativ."
+            "value" : "Kies een map voor de modelopslag van Amsi Lab."
           }
         }
       }
@@ -7360,12 +7360,12 @@
         }
       }
     },
-    "Choose a folder on an external APFS drive. Amsi Nativ will unload selected models and restart the server." : {
+    "Choose a folder on an external APFS drive. Amsi Lab will unload selected models and restart the server." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een map op een externe APFS-schijf. Amsi Nativ haalt de geselecteerde modellen uit het geheugen en herstart de server."
+            "value" : "Kies een map op een externe APFS-schijf. Amsi Lab haalt de geselecteerde modellen uit het geheugen en herstart de server."
           }
         }
       }
@@ -7380,12 +7380,12 @@
         }
       }
     },
-    "Choose a folder that Amsi Nativ can read and write." : {
+    "Choose a folder that Amsi Lab can read and write." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een map die Amsi Nativ kan lezen en beschrijven."
+            "value" : "Kies een map die Amsi Lab kan lezen en beschrijven."
           }
         }
       }
@@ -7724,12 +7724,12 @@
         }
       }
     },
-    "Choose an existing folder that Amsi Nativ can read." : {
+    "Choose an existing folder that Amsi Lab can read." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een bestaande map die Amsi Nativ kan lezen."
+            "value" : "Kies een bestaande map die Amsi Lab kan lezen."
           }
         }
       }
@@ -7764,12 +7764,12 @@
         }
       }
     },
-    "Choose an installed model, or use Automatic for Parakeet TDT on the Amsi Nativ server." : {
+    "Choose an installed model, or use Automatic for Parakeet TDT on the Amsi Lab server." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een geïnstalleerd model of gebruik Automatisch voor Parakeet TDT op de Amsi Nativ-server."
+            "value" : "Kies een geïnstalleerd model of gebruik Automatisch voor Parakeet TDT op de Amsi Lab-server."
           }
         }
       }
@@ -7826,22 +7826,22 @@
         }
       }
     },
-    "Choose how Amsi Nativ asks for approval" : {
+    "Choose how Amsi Lab asks for approval" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies hoe Amsi Nativ om goedkeuring vraagt"
+            "value" : "Kies hoe Amsi Lab om goedkeuring vraagt"
           }
         }
       }
     },
-    "Choose how Amsi Nativ responds. Style changes apply to new chats." : {
+    "Choose how Amsi Lab responds. Style changes apply to new chats." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies hoe Amsi Nativ reageert. Stijlwijzigingen gelden voor nieuwe chats."
+            "value" : "Kies hoe Amsi Lab reageert. Stijlwijzigingen gelden voor nieuwe chats."
           }
         }
       }
@@ -7856,12 +7856,12 @@
         }
       }
     },
-    "Choose how much emoji and formatting Amsi Nativ uses. Changes apply to new chats." : {
+    "Choose how much emoji and formatting Amsi Lab uses. Changes apply to new chats." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies hoeveel emoji en opmaak Amsi Nativ gebruikt. Wijzigingen gelden voor nieuwe chats."
+            "value" : "Kies hoeveel emoji en opmaak Amsi Lab gebruikt. Wijzigingen gelden voor nieuwe chats."
           }
         }
       }
@@ -7948,22 +7948,22 @@
         }
       }
     },
-    "Choose the folder that Amsi Nativ's File Write tools may modify." : {
+    "Choose the folder that Amsi Lab's File Write tools may modify." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies de map die de tools voor ‘Bestand schrijven’ van Amsi Nativ mogen wijzigen."
+            "value" : "Kies de map die de tools voor ‘Bestand schrijven’ van Amsi Lab mogen wijzigen."
           }
         }
       }
     },
-    "Choose the folder that Amsi Nativ’s File Read tools may access." : {
+    "Choose the folder that Amsi Lab’s File Read tools may access." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies de map waartoe de tools voor ‘Bestand lezen’ van Amsi Nativ toegang hebben."
+            "value" : "Kies de map waartoe de tools voor ‘Bestand lezen’ van Amsi Lab toegang hebben."
           }
         }
       }
@@ -8924,13 +8924,13 @@
         }
       }
     },
-    "Computer Use requires the local Amsi Nativ server." : {
+    "Computer Use requires the local Amsi Lab server." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voor computerbediening is de lokale server van Amsi Nativ nodig."
+            "value" : "Voor computerbediening is de lokale server van Amsi Lab nodig."
           }
         }
       }
@@ -9035,7 +9035,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stel de API-sleutel van de Amsi Nativ-server in om de generatie-API’s in te schakelen."
+            "value" : "Stel de API-sleutel van de Amsi Lab-server in om de generatie-API’s in te schakelen."
           }
         }
       }
@@ -9132,12 +9132,12 @@
         }
       }
     },
-    "Connect a remote Amsi Nativ server" : {
+    "Connect a remote Amsi Lab server" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbind met een externe Amsi Nativ-server"
+            "value" : "Verbind met een externe Amsi Lab-server"
           }
         }
       }
@@ -13107,12 +13107,12 @@
         }
       }
     },
-    "Enter a valid Amsi Nativ MCP server JSON object." : {
+    "Enter a valid Amsi Lab MCP server JSON object." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voer een geldig JSON-object voor een Amsi Nativ MCP-server in."
+            "value" : "Voer een geldig JSON-object voor een Amsi Lab MCP-server in."
           }
         }
       }
@@ -13247,12 +13247,12 @@
         }
       }
     },
-    "Enter this Amsi Nativ server's API key." : {
+    "Enter this Amsi Lab server's API key." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voer de API-sleutel van deze Amsi Nativ-server in."
+            "value" : "Voer de API-sleutel van deze Amsi Lab-server in."
           }
         }
       }
@@ -13452,12 +13452,12 @@
         }
       }
     },
-    "Exclusions are remembered when a microphone reconnects and only apply within Amsi Nativ." : {
+    "Exclusions are remembered when a microphone reconnects and only apply within Amsi Lab." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uitsluitingen worden onthouden wanneer een microfoon opnieuw wordt aangesloten en gelden alleen binnen Amsi Nativ."
+            "value" : "Uitsluitingen worden onthouden wanneer een microfoon opnieuw wordt aangesloten en gelden alleen binnen Amsi Lab."
           }
         }
       }
@@ -14672,12 +14672,12 @@
         }
       }
     },
-    "Forget what Amsi Nativ kept about this meeting?" : {
+    "Forget what Amsi Lab kept about this meeting?" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vergeten wat Amsi Nativ over deze meeting heeft bewaard?"
+            "value" : "Vergeten wat Amsi Lab over deze meeting heeft bewaard?"
           }
         }
       }
@@ -15311,12 +15311,12 @@
         }
       }
     },
-    "GitHub authorization is complete. Select which repositories Amsi Nativ can use. You can change this later on GitHub." : {
+    "GitHub authorization is complete. Select which repositories Amsi Lab can use. You can change this later on GitHub." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De autorisatie bij GitHub is voltooid. Selecteer welke repository’s Amsi Nativ mag gebruiken. Je kunt dit later op GitHub wijzigen."
+            "value" : "De autorisatie bij GitHub is voltooid. Selecteer welke repository’s Amsi Lab mag gebruiken. Je kunt dit later op GitHub wijzigen."
           }
         }
       }
@@ -15624,12 +15624,12 @@
         }
       }
     },
-    "HF_TOKEN is managed by your environment. Remove it from your shell configuration, then restart Amsi Nativ." : {
+    "HF_TOKEN is managed by your environment. Remove it from your shell configuration, then restart Amsi Lab." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HF_TOKEN wordt beheerd door je omgeving. Verwijder het uit je shellconfiguratie en start Amsi Nativ daarna opnieuw."
+            "value" : "HF_TOKEN wordt beheerd door je omgeving. Verwijder het uit je shellconfiguratie en start Amsi Lab daarna opnieuw."
           }
         }
       }
@@ -16115,13 +16115,13 @@
         }
       }
     },
-    "How long Amsi Nativ waits without receiving response data. Longer waits can help with large prompts." : {
+    "How long Amsi Lab waits without receiving response data. Longer waits can help with large prompts." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoe lang Amsi Nativ wacht zonder antwoordgegevens te ontvangen. Langer wachten kan helpen bij grote prompts."
+            "value" : "Hoe lang Amsi Lab wacht zonder antwoordgegevens te ontvangen. Langer wachten kan helpen bij grote prompts."
           }
         }
       }
@@ -18365,12 +18365,12 @@
         }
       }
     },
-    "Link a recording to this profile first so Amsi Nativ can learn from confirmed speech." : {
+    "Link a recording to this profile first so Amsi Lab can learn from confirmed speech." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koppel eerst een opname aan dit profiel, zodat Amsi Nativ kan leren van bevestigde spraak."
+            "value" : "Koppel eerst een opname aan dit profiel, zodat Amsi Lab kan leren van bevestigde spraak."
           }
         }
       }
@@ -18917,12 +18917,12 @@
         }
       }
     },
-    "Local on Amsi Nativ server" : {
+    "Local on Amsi Lab server" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lokaal op de Amsi Nativ-server"
+            "value" : "Lokaal op de Amsi Lab-server"
           }
         }
       }
@@ -18947,12 +18947,12 @@
         }
       }
     },
-    "Local · Amsi Nativ server" : {
+    "Local · Amsi Lab server" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lokaal · Amsi Nativ-server"
+            "value" : "Lokaal · Amsi Lab-server"
           }
         }
       }
@@ -19300,12 +19300,12 @@
         }
       }
     },
-    "Make Amsi Nativ feel personal. All settings are stored locally." : {
+    "Make Amsi Lab feel personal. All settings are stored locally." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maak Amsi Nativ persoonlijk. Alle instellingen worden lokaal bewaard."
+            "value" : "Maak Amsi Lab persoonlijk. Alle instellingen worden lokaal bewaard."
           }
         }
       }
@@ -21055,12 +21055,12 @@
         }
       }
     },
-    "Nativ needs microphone access to record dictation. Enable Nativ under Microphone in System Settings, then try the shortcut again." : {
+    "Amsi Lab needs microphone access to record dictation. Enable Amsi Lab under Microphone in System Settings, then try the shortcut again." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ heeft toegang tot de microfoon nodig om dictaten op te nemen. Schakel Amsi Nativ in onder Microfoon in Systeeminstellingen en probeer de sneltoets daarna opnieuw."
+            "value" : "Amsi Lab heeft toegang tot de microfoon nodig om dictaten op te nemen. Schakel Amsi Lab in onder Microfoon in Systeeminstellingen en probeer de sneltoets daarna opnieuw."
           }
         }
       }
@@ -22275,12 +22275,12 @@
         }
       }
     },
-    "No meeting window has been read during a recording since Amsi Nativ started." : {
+    "No meeting window has been read during a recording since Amsi Lab started." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sinds Amsi Nativ is gestart, is er tijdens een opname nog geen meetingvenster uitgelezen."
+            "value" : "Sinds Amsi Lab is gestart, is er tijdens een opname nog geen meetingvenster uitgelezen."
           }
         }
       }
@@ -23357,12 +23357,12 @@
         }
       }
     },
-    "Only extensions shipped inside Amsi Nativ can declare themselves as included." : {
+    "Only extensions shipped inside Amsi Lab can declare themselves as included." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alleen extensies die met Amsi Nativ worden meegeleverd, mogen zichzelf als meegeleverd aanmerken."
+            "value" : "Alleen extensies die met Amsi Lab worden meegeleverd, mogen zichzelf als meegeleverd aanmerken."
           }
         }
       }
@@ -23576,13 +23576,13 @@
         }
       }
     },
-    "Open Amsi Nativ automatically when you log in." : {
+    "Open Amsi Lab automatically when you log in." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Amsi Nativ automatisch wanneer je inlogt."
+            "value" : "Open Amsi Lab automatisch wanneer je inlogt."
           }
         }
       }
@@ -24109,12 +24109,12 @@
         }
       }
     },
-    "Optional access for voice features — Amsi Nativ works fine without it." : {
+    "Optional access for voice features — Amsi Lab works fine without it." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optionele toegang voor spraakfuncties — Amsi Nativ werkt ook prima zonder."
+            "value" : "Optionele toegang voor spraakfuncties — Amsi Lab werkt ook prima zonder."
           }
         }
       }
@@ -24356,12 +24356,12 @@
         }
       }
     },
-    "Packages that add features to Amsi Nativ." : {
+    "Packages that add features to Amsi Lab." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pakketten die functies aan Amsi Nativ toevoegen."
+            "value" : "Pakketten die functies aan Amsi Lab toevoegen."
           }
         }
       }
@@ -24579,12 +24579,12 @@
         }
       }
     },
-    "Paste the executable and any arguments on one line. Amsi Nativ launches it directly over stdio without invoking a shell." : {
+    "Paste the executable and any arguments on one line. Amsi Lab launches it directly over stdio without invoking a shell." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plak het uitvoerbare bestand en eventuele argumenten op één regel. Amsi Nativ start het rechtstreeks via stdio, zonder een shell aan te roepen."
+            "value" : "Plak het uitvoerbare bestand en eventuele argumenten op één regel. Amsi Lab start het rechtstreeks via stdio, zonder een shell aan te roepen."
           }
         }
       }
@@ -25459,12 +25459,12 @@
         }
       }
     },
-    "Prepare References uploads a private snapshot to your Amsi Nativ server and shows its exact provider-bound preview. Contain preserves the full image with black padding; Crop fills the frame with a centered crop. Neither stretches the image." : {
+    "Prepare References uploads a private snapshot to your Amsi Lab server and shows its exact provider-bound preview. Contain preserves the full image with black padding; Crop fills the frame with a centered crop. Neither stretches the image." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Bereid referenties voor” uploadt een privésnapshot naar je Amsi Nativ-server en toont exact de voorvertoning die voor de aanbieder bestemd is. “Passend” behoudt de volledige afbeelding met zwarte balken; “Snijd bij” vult het kader met een gecentreerde uitsnede. In geen van beide gevallen wordt de afbeelding uitgerekt."
+            "value" : "“Bereid referenties voor” uploadt een privésnapshot naar je Amsi Lab-server en toont exact de voorvertoning die voor de aanbieder bestemd is. “Passend” behoudt de volledige afbeelding met zwarte balken; “Snijd bij” vult het kader met een gecentreerde uitsnede. In geen van beide gevallen wordt de afbeelding uitgerekt."
           }
         }
       }
@@ -26513,17 +26513,17 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop Amsi Nativ"
+            "value" : "Stop Amsi Lab"
           }
         }
       }
     },
-    "Quit Amsi Nativ" : {
+    "Quit Amsi Lab" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop Amsi Nativ"
+            "value" : "Stop Amsi Lab"
           }
         }
       }
@@ -27093,12 +27093,12 @@
         }
       }
     },
-    "Reconnect to this attachment's original Amsi Nativ server before attaching it." : {
+    "Reconnect to this attachment's original Amsi Lab server before attaching it." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maak opnieuw verbinding met de oorspronkelijke Amsi Nativ-server van deze bijlage voordat je hem toevoegt."
+            "value" : "Maak opnieuw verbinding met de oorspronkelijke Amsi Lab-server van deze bijlage voordat je hem toevoegt."
           }
         }
       }
@@ -28130,7 +28130,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herstel deze runtime: hij bevat workercode van een andere Amsi Nativ-build."
+            "value" : "Herstel deze runtime: hij bevat workercode van een andere Amsi Lab-build."
           }
         }
       }
@@ -29295,13 +29295,13 @@
         }
       }
     },
-    "Run one chat model across several Macs over Tailscale (plain LAN addresses are refused: cluster traffic is unencrypted). Every Mac needs this same Amsi Nativ build and the same server API token." : {
+    "Run one chat model across several Macs over Tailscale (plain LAN addresses are refused: cluster traffic is unencrypted). Every Mac needs this same Amsi Lab build and the same server API token." : {
       "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draai één chatmodel verdeeld over meerdere Macs via Tailscale (gewone LAN-adressen worden geweigerd: clusterverkeer is onversleuteld). Elke Mac heeft dezelfde Amsi Nativ-build als deze en hetzelfde API-token voor de server nodig."
+            "value" : "Draai één chatmodel verdeeld over meerdere Macs via Tailscale (gewone LAN-adressen worden geweigerd: clusterverkeer is onversleuteld). Elke Mac heeft dezelfde Amsi Lab-build als deze en hetzelfde API-token voor de server nodig."
           }
         }
       }
@@ -29781,22 +29781,22 @@
         }
       }
     },
-    "Saves what Amsi Nativ can read of the frontmost window as a JSON file, so the readers for speaker names can be corrected for your version and language of Teams, Meet or Zoom. The file contains everything visible in that window." : {
+    "Saves what Amsi Lab can read of the frontmost window as a JSON file, so the readers for speaker names can be corrected for your version and language of Teams, Meet or Zoom. The file contains everything visible in that window." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewaart wat Amsi Nativ van het voorste venster kan lezen als JSON-bestand, zodat de lezers voor sprekernamen kunnen worden gecorrigeerd voor jouw versie en taal van Teams, Meet of Zoom. Het bestand bevat alles wat in dat venster zichtbaar is."
+            "value" : "Bewaart wat Amsi Lab van het voorste venster kan lezen als JSON-bestand, zodat de lezers voor sprekernamen kunnen worden gecorrigeerd voor jouw versie en taal van Teams, Meet of Zoom. Het bestand bevat alles wat in dat venster zichtbaar is."
           }
         }
       }
     },
-    "Saving a key requires restarting the embedded server before use. For a remote canonical Amsi Nativ server, configure the provider key on that server." : {
+    "Saving a key requires restarting the embedded server before use. For a remote canonical Amsi Lab server, configure the provider key on that server." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na het bewaren van een sleutel moet de ingebouwde server opnieuw worden gestart voordat je de sleutel kunt gebruiken. Voor een externe canonieke Amsi Nativ-server configureer je de aanbiedersleutel op die server."
+            "value" : "Na het bewaren van een sleutel moet de ingebouwde server opnieuw worden gestart voordat je de sleutel kunt gebruiken. Voor een externe canonieke Amsi Lab-server configureer je de aanbiedersleutel op die server."
           }
         }
       }
@@ -30011,12 +30011,12 @@
         }
       }
     },
-    "Screen Recording permission is requested only at Start. Microphone and Amsi Nativ's own output are excluded." : {
+    "Screen Recording permission is requested only at Start. Microphone and Amsi Lab's own output are excluded." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toestemming voor schermopname wordt alleen bij Start gevraagd. De microfoon en de eigen uitvoer van Amsi Nativ worden uitgesloten."
+            "value" : "Toestemming voor schermopname wordt alleen bij Start gevraagd. De microfoon en de eigen uitvoer van Amsi Lab worden uitgesloten."
           }
         }
       }
@@ -30343,12 +30343,12 @@
         }
       }
     },
-    "Search requests are sent directly to this SearXNG instance. Amsi Nativ does not host or manage it." : {
+    "Search requests are sent directly to this SearXNG instance. Amsi Lab does not host or manage it." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zoekverzoeken worden rechtstreeks naar deze SearXNG-instantie verstuurd. Amsi Nativ host of beheert deze instantie niet."
+            "value" : "Zoekverzoeken worden rechtstreeks naar deze SearXNG-instantie verstuurd. Amsi Lab host of beheert deze instantie niet."
           }
         }
       }
@@ -31496,12 +31496,12 @@
         }
       }
     },
-    "Ships with Amsi Nativ" : {
+    "Ships with Amsi Lab" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meegeleverd met Amsi Nativ"
+            "value" : "Meegeleverd met Amsi Lab"
           }
         }
       }
@@ -32788,12 +32788,12 @@
         }
       }
     },
-    "Start Amsi Nativ’s server and load a model from the Models page." : {
+    "Start Amsi Lab’s server and load a model from the Models page." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start de server van Amsi Nativ en laad een model via de pagina Modellen."
+            "value" : "Start de server van Amsi Lab en laad een model via de pagina Modellen."
           }
         }
       }
@@ -32870,32 +32870,32 @@
         }
       }
     },
-    "Start the Amsi Nativ server before transcribing or summarizing a recording." : {
+    "Start the Amsi Lab server before transcribing or summarizing a recording." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start de Amsi Nativ-server voordat je een opname transcribeert of samenvat."
+            "value" : "Start de Amsi Lab-server voordat je een opname transcribeert of samenvat."
           }
         }
       }
     },
-    "Start the Amsi Nativ server to confirm wake words." : {
+    "Start the Amsi Lab server to confirm wake words." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start de Amsi Nativ-server om activeringswoorden te bevestigen."
+            "value" : "Start de Amsi Lab-server om activeringswoorden te bevestigen."
           }
         }
       }
     },
-    "Start the Amsi Nativ server, then record again to transcribe the audio." : {
+    "Start the Amsi Lab server, then record again to transcribe the audio." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start de Amsi Nativ-server en neem daarna opnieuw op om de audio te transcriberen."
+            "value" : "Start de Amsi Lab-server en neem daarna opnieuw op om de audio te transcriberen."
           }
         }
       }
@@ -34263,22 +34263,22 @@
         }
       }
     },
-    "The Amsi Nativ GitHub App client ID is not configured." : {
+    "The Amsi Lab GitHub App client ID is not configured." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De client-ID van de GitHub App van Amsi Nativ is niet geconfigureerd."
+            "value" : "De client-ID van de GitHub App van Amsi Lab is niet geconfigureerd."
           }
         }
       }
     },
-    "The Amsi Nativ server isn’t running." : {
+    "The Amsi Lab server isn’t running." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Amsi Nativ-server is niet actief."
+            "value" : "De Amsi Lab-server is niet actief."
           }
         }
       }
@@ -34586,12 +34586,12 @@
         }
       }
     },
-    "The bundled Hey Nativ model is missing. Reinstall Amsi Nativ and try again." : {
+    "The bundled Hey Nativ model is missing. Reinstall Amsi Lab and try again." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het meegeleverde Hey Nativ-model ontbreekt. Installeer Amsi Nativ opnieuw en probeer het daarna nog eens."
+            "value" : "Het meegeleverde Hey Nativ-model ontbreekt. Installeer Amsi Lab opnieuw en probeer het daarna nog eens."
           }
         }
       }
@@ -34739,12 +34739,12 @@
         }
       }
     },
-    "The chat was imported, but Amsi Nativ could not check the local model library: %@" : {
+    "The chat was imported, but Amsi Lab could not check the local model library: %@" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De chat is geïmporteerd, maar Amsi Nativ kon de lokale modelbibliotheek niet controleren: %@"
+            "value" : "De chat is geïmporteerd, maar Amsi Lab kon de lokale modelbibliotheek niet controleren: %@"
           }
         }
       }
@@ -35923,12 +35923,12 @@
         }
       }
     },
-    "The original spacious Amsi Nativ start and finish chimes." : {
+    "The original spacious Amsi Lab start and finish chimes." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De oorspronkelijke, ruimtelijke start- en eindklanken van Amsi Nativ."
+            "value" : "De oorspronkelijke, ruimtelijke start- en eindklanken van Amsi Lab."
           }
         }
       }
@@ -37547,12 +37547,12 @@
         }
       }
     },
-    "The transcript is on the clipboard. macOS denied Nativ permission to paste it at the cursor. Enable Nativ in System Settings to insert future transcripts automatically." : {
+    "The transcript is on the clipboard. macOS denied Amsi Lab permission to paste it at the cursor. Enable Amsi Lab in System Settings to insert future transcripts automatically." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het transcript staat op het klembord. macOS heeft Amsi Nativ geen toestemming gegeven om het bij de cursor te plakken. Schakel Amsi Nativ in bij Systeeminstellingen om volgende transcripten automatisch in te voegen."
+            "value" : "Het transcript staat op het klembord. macOS heeft Amsi Lab geen toestemming gegeven om het bij de cursor te plakken. Schakel Amsi Lab in bij Systeeminstellingen om volgende transcripten automatisch in te voegen."
           }
         }
       }
@@ -37699,12 +37699,12 @@
         }
       }
     },
-    "The voice model has been updated. Amsi Nativ will refresh this voice profile from linked recordings before finding new matches." : {
+    "The voice model has been updated. Amsi Lab will refresh this voice profile from linked recordings before finding new matches." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het stemmodel is bijgewerkt. Amsi Nativ vernieuwt dit stemprofiel op basis van gekoppelde opnamen voordat er nieuwe overeenkomsten worden gezocht."
+            "value" : "Het stemmodel is bijgewerkt. Amsi Lab vernieuwt dit stemprofiel op basis van gekoppelde opnamen voordat er nieuwe overeenkomsten worden gezocht."
           }
         }
       }
@@ -37934,12 +37934,12 @@
         }
       }
     },
-    "These microphones are skipped for Hey Nativ and input previews. Amsi Nativ uses another available microphone, or pauses passive listening if none are allowed." : {
+    "These microphones are skipped for Hey Nativ and input previews. Amsi Lab uses another available microphone, or pauses passive listening if none are allowed." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze microfoons worden overgeslagen voor Hey Nativ en invoervoorvertoningen. Amsi Nativ gebruikt een andere beschikbare microfoon, of pauzeert passief luisteren als er geen enkele is toegestaan."
+            "value" : "Deze microfoons worden overgeslagen voor Hey Nativ en invoervoorvertoningen. Amsi Lab gebruikt een andere beschikbare microfoon, of pauzeert passief luisteren als er geen enkele is toegestaan."
           }
         }
       }
@@ -38015,12 +38015,12 @@
         }
       }
     },
-    "This Mac · Embedded Amsi Nativ server" : {
+    "This Mac · Embedded Amsi Lab server" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze Mac · ingebouwde Amsi Nativ-server"
+            "value" : "Deze Mac · ingebouwde Amsi Lab-server"
           }
         }
       }
@@ -38375,12 +38375,12 @@
         }
       }
     },
-    "This frees Amsi Nativ's reserved capacity. It does not stop provider execution, cancel charges or make resubmission safe." : {
+    "This frees Amsi Lab's reserved capacity. It does not stop provider execution, cancel charges or make resubmission safe." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiermee komt de gereserveerde capaciteit van Amsi Nativ vrij. De uitvoering bij de aanbieder wordt hierdoor niet gestopt, kosten worden niet geannuleerd en opnieuw indienen wordt er niet veilig door."
+            "value" : "Hiermee komt de gereserveerde capaciteit van Amsi Lab vrij. De uitvoering bij de aanbieder wordt hierdoor niet gestopt, kosten worden niet geannuleerd en opnieuw indienen wordt er niet veilig door."
           }
         }
       }
@@ -38503,12 +38503,12 @@
         }
       }
     },
-    "This is not an Amsi Nativ chat export." : {
+    "This is not an Amsi Lab chat export." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dit is geen chatexport van Amsi Nativ."
+            "value" : "Dit is geen chatexport van Amsi Lab."
           }
         }
       }
@@ -38613,7 +38613,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze mediabibliotheek vereist een nieuwere versie van Amsi Nativ."
+            "value" : "Deze mediabibliotheek vereist een nieuwere versie van Amsi Lab."
           }
         }
       }
@@ -39126,7 +39126,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze runtime bevat workercode van een andere Amsi Nativ-build. Herstel hem voordat je genereert."
+            "value" : "Deze runtime bevat workercode van een andere Amsi Lab-build. Herstel hem voordat je genereert."
           }
         }
       }
@@ -39242,12 +39242,12 @@
         }
       }
     },
-    "This stops the embedded Amsi Nativ server. Active local generation is interrupted; undispatched queued jobs require Resume after restart. Saved originals remain intact. Remote providers may continue execution and charge your account. Amsi Nativ never automatically resubmits uncertain requests." : {
+    "This stops the embedded Amsi Lab server. Active local generation is interrupted; undispatched queued jobs require Resume after restart. Saved originals remain intact. Remote providers may continue execution and charge your account. Amsi Lab never automatically resubmits uncertain requests." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiermee stopt de ingebouwde Amsi Nativ-server. Actieve lokale generatie wordt onderbroken; taken in de wachtrij die nog niet zijn gestart, moet je na de herstart hervatten. Bewaarde originelen blijven intact. Externe aanbieders kunnen doorgaan met uitvoeren en kosten op je account in rekening brengen. Amsi Nativ dient onzekere verzoeken nooit automatisch opnieuw in."
+            "value" : "Hiermee stopt de ingebouwde Amsi Lab-server. Actieve lokale generatie wordt onderbroken; taken in de wachtrij die nog niet zijn gestart, moet je na de herstart hervatten. Bewaarde originelen blijven intact. Externe aanbieders kunnen doorgaan met uitvoeren en kosten op je account in rekening brengen. Amsi Lab dient onzekere verzoeken nooit automatisch opnieuw in."
           }
         }
       }
@@ -39273,12 +39273,12 @@
         }
       }
     },
-    "This version of Amsi Nativ can’t run this MLX model. You can still read its model card." : {
+    "This version of Amsi Lab can’t run this MLX model. You can still read its model card." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze versie van Amsi Nativ kan dit MLX-model nog niet uitvoeren. Je kunt de modelkaart wel lezen."
+            "value" : "Deze versie van Amsi Lab kan dit MLX-model nog niet uitvoeren. Je kunt de modelkaart wel lezen."
           }
         }
       }
@@ -41177,24 +41177,24 @@
         }
       }
     },
-    "Use Amsi Nativ’s dark appearance." : {
+    "Use Amsi Lab’s dark appearance." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gebruik de donkere weergave van Amsi Nativ."
+            "value" : "Gebruik de donkere weergave van Amsi Lab."
           }
         }
       }
     },
-    "Use Amsi Nativ’s light appearance." : {
+    "Use Amsi Lab’s light appearance." : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gebruik de lichte weergave van Amsi Nativ."
+            "value" : "Gebruik de lichte weergave van Amsi Lab."
           }
         }
       }
@@ -41315,12 +41315,12 @@
         }
       }
     },
-    "Use an HTTPS Amsi Nativ server URL without credentials, query or fragment. Private HTTP requires the explicit development option." : {
+    "Use an HTTPS Amsi Lab server URL without credentials, query or fragment. Private HTTP requires the explicit development option." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gebruik een HTTPS-URL voor de Amsi Nativ-server zonder inloggegevens, query of fragment. HTTP naar een privéadres vereist de expliciete ontwikkeloptie."
+            "value" : "Gebruik een HTTPS-URL voor de Amsi Lab-server zonder inloggegevens, query of fragment. HTTP naar een privéadres vereist de expliciete ontwikkeloptie."
           }
         }
       }
@@ -41599,12 +41599,12 @@
         }
       }
     },
-    "Uses Amsi Nativ’s bundled Python." : {
+    "Uses Amsi Lab’s bundled Python." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gebruikt de Python die met Amsi Nativ is meegeleverd."
+            "value" : "Gebruikt de Python die met Amsi Lab is meegeleverd."
           }
         }
       }
@@ -41650,13 +41650,13 @@
         }
       }
     },
-    "Using Amsi Nativ Tools" : {
+    "Using Amsi Lab Tools" : {
       "extractionState" : "manual",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tools van Amsi Nativ gebruiken"
+            "value" : "Tools van Amsi Lab gebruiken"
           }
         }
       }
@@ -42482,12 +42482,12 @@
         }
       }
     },
-    "Welcome to Amsi Nativ" : {
+    "Welcome to Amsi Lab" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Welkom bij Amsi Nativ"
+            "value" : "Welkom bij Amsi Lab"
           }
         }
       }
@@ -42512,32 +42512,32 @@
         }
       }
     },
-    "What should Amsi Nativ call you?" : {
+    "What should Amsi Lab call you?" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoe moet Amsi Nativ je noemen?"
+            "value" : "Hoe moet Amsi Lab je noemen?"
           }
         }
       }
     },
-    "What's new in Amsi Nativ" : {
+    "What's new in Amsi Lab" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nieuw in Amsi Nativ"
+            "value" : "Nieuw in Amsi Lab"
           }
         }
       }
     },
-    "When Amsi Nativ asks for approval in this chat." : {
+    "When Amsi Lab asks for approval in this chat." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wanneer Amsi Nativ in deze chat om goedkeuring vraagt."
+            "value" : "Wanneer Amsi Lab in deze chat om goedkeuring vraagt."
           }
         }
       }
@@ -42622,12 +42622,12 @@
         }
       }
     },
-    "Widens the MacBook notch with the Amsi Nativ mark and recording controls." : {
+    "Widens the MacBook notch with the Amsi Lab mark and recording controls." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbreedt de MacBook-notch met het Amsi Nativ-beeldmerk en opnameknoppen."
+            "value" : "Verbreedt de MacBook-notch met het Amsi Lab-beeldmerk en opnameknoppen."
           }
         }
       }
@@ -44761,12 +44761,12 @@
         }
       }
     },
-    "“%@” will be removed from Amsi Nativ. Its local folder and files will not be deleted. Deleting its chats saves recoverable worktree snapshots before removing their checkouts and branches. Ignored files require confirmation and aren’t saved." : {
+    "“%@” will be removed from Amsi Lab. Its local folder and files will not be deleted. Deleting its chats saves recoverable worktree snapshots before removing their checkouts and branches. Ignored files require confirmation and aren’t saved." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” wordt uit Amsi Nativ verwijderd. De lokale map en bestanden worden niet verwijderd. Bij het verwijderen van de bijbehorende chats worden herstelbare worktree-snapshots bewaard voordat de checkouts en branches ervan worden verwijderd. Genegeerde bestanden vereisen bevestiging en worden niet bewaard."
+            "value" : "“%@” wordt uit Amsi Lab verwijderd. De lokale map en bestanden worden niet verwijderd. Bij het verwijderen van de bijbehorende chats worden herstelbare worktree-snapshots bewaard voordat de checkouts en branches ervan worden verwijderd. Genegeerde bestanden vereisen bevestiging en worden niet bewaard."
           }
         }
       }

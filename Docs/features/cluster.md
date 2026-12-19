@@ -1,6 +1,6 @@
 # Run one chat model on several Macs
 
-Amsi Nativ can use one Mac as the client and another as the inference server, or divide a single chat model's decoder layers between Macs. In automatic mode, a whole model that fits on one available Mac takes priority. Splitting increases the amount of usable model memory. It also introduces network traffic at every decoding step.
+Amsi Lab can use one Mac as the client and another as the inference server, or divide a single chat model's decoder layers between Macs. In automatic mode, a whole model that fits on one available Mac takes priority. Splitting increases the amount of usable model memory. It also introduces network traffic at every decoding step.
 
 ## Pair Macs
 

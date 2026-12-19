@@ -422,7 +422,7 @@ final class ComputerActions {
         } else {
             let message = pid == hostPID
                 ? "No target selected. Use open_app by installed name to select a Mac app, even if running."
-                : "App opened. No Accessibility permission. Ask the user to enable Amsi Nativ in System Settings > Privacy & Security > Accessibility, then call open_app again. Do not retry other actions."
+                : "App opened. No Accessibility permission. Ask the user to enable Amsi Lab in System Settings > Privacy & Security > Accessibility, then call open_app again. Do not retry other actions."
             snapshot = ComputerScene(title: message)
         }
         try await validateTarget()

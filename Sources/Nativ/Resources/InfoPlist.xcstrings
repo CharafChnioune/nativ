@@ -6,13 +6,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ records your microphone for dictation, voice notes, and meeting capture."
+            "value" : "Amsi Lab records your microphone for dictation, voice notes, and meeting capture."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ neemt je microfoon op voor dicteren, spraaknotities en meeting-opnames."
+            "value" : "Amsi Lab neemt je microfoon op voor dicteren, spraaknotities en meeting-opnames."
           }
         }
       }
@@ -22,13 +22,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ records system audio when you start an audio capture."
+            "value" : "Amsi Lab records system audio when you start an audio capture."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ neemt het systeemgeluid op wanneer je een audio-opname start."
+            "value" : "Amsi Lab neemt het systeemgeluid op wanneer je een audio-opname start."
           }
         }
       }
@@ -38,13 +38,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ uses ScreenCaptureKit to record system audio when you start an audio capture. If you turn on screen reading for speaker names, it also looks at the meeting window during a recording. Pictures are never saved."
+            "value" : "Amsi Lab uses ScreenCaptureKit to record system audio when you start an audio capture. If you turn on screen reading for speaker names, it also looks at the meeting window during a recording. Pictures are never saved."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ gebruikt ScreenCaptureKit om het systeemgeluid op te nemen wanneer je een audio-opname start. Als je schermlezen voor sprekernamen aanzet, kijkt het tijdens een opname ook naar het meeting-venster. Beelden worden nooit bewaard."
+            "value" : "Amsi Lab gebruikt ScreenCaptureKit om het systeemgeluid op te nemen wanneer je een audio-opname start. Als je schermlezen voor sprekernamen aanzet, kijkt het tijdens een opname ook naar het meeting-venster. Beelden worden nooit bewaard."
           }
         }
       }
@@ -54,13 +54,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When enabled, Amsi Nativ uses the current event to title recordings and suggest speakers. Agent Studio can check for duplicates and add appointments to the calendar you select."
+            "value" : "When enabled, Amsi Lab uses the current event to title recordings and suggest speakers. Agent Studio can check for duplicates and add appointments to the calendar you select."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Als je dit aanzet gebruikt Amsi Nativ de huidige afspraak voor de opnametitel en suggesties voor sprekers. Agent Studio kan dubbele afspraken controleren en afspraken toevoegen aan de agenda die je kiest."
+            "value" : "Als je dit aanzet gebruikt Amsi Lab de huidige afspraak voor de opnametitel en suggesties voor sprekers. Agent Studio kan dubbele afspraken controleren en afspraken toevoegen aan de agenda die je kiest."
           }
         }
       }
