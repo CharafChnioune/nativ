@@ -145,7 +145,8 @@ extension StudioStore {
                 return
             }
             if job.state.isTerminal {
-                throw StudioProblem(GenerationPresentation.status(job) + " · " + ref.jobID)
+                let reason = job.error.map { " · " + String($0.message.prefix(600)) } ?? ""
+                throw StudioProblem(GenerationPresentation.status(job) + reason + " · " + ref.jobID)
             }
             guard current.host == StudioSync.nodeID else { throw CancellationError() }
             try await Task.sleep(for: .seconds(3))

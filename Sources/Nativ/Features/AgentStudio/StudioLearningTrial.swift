@@ -9,20 +9,18 @@ extension StudioStore {
         decide: (@MainActor (StudioNode, String) async throws -> String)? = nil,
         request: (@MainActor (StudioNode, String) async throws -> String)? = nil
     ) async throws -> StudioLearningTrace {
-        let order = try graph.ordered()
+        var order = try graph.ordered()
         var trial = StudioRun(team: team.id, version: .init(graph: graph, reason: "Leerproef"), input: input,
                               host: StudioSync.nodeID, chat: teamChats[team.id], simulated: true)
         let execute = role ?? { [self] node, text in try await perform(node, input: text) }
         let choose = decide ?? { [self] node, text in
             try await completion("Beoordeel: \(node.prompt)\n\(text)\nAntwoord alleen met ja of nee.", modelID: node.model).content
         }
-        if graph.mode != .fixed {
-            let manager = StudioNode(kind: .agent, title: "AI-manager",
-                prompt: graph.mode == .guided
-                    ? "Verdeel het werk binnen de vaste fasen. Noem voor iedere rol een concrete deeltaak en controle."
-                    : "Ontwerp een eigen stappenplan met rollen en controles voor dit doel. Houd alle verplichte controles intact.",
-                x: 0, y: 0)
-            trial.plan = try await execute(manager, input + "\n" + order.map(\.title).joined(separator: ", "))
+        if let manager = try StudioManagerPlan.request(for: trial) {
+            let answer = try await execute(manager.agent, manager.input)
+            let plan = try StudioManagerPlan.decode(answer, for: trial)
+            order = try plan.ordered(for: trial)
+            trial.managerPlan = plan
         }
         var actions = [UUID]()
         var branches = [UUID: Bool]()
@@ -41,7 +39,13 @@ extension StudioStore {
                       edge.branch == nil || step.branch == edge.branch else { return nil }
                 return step.output
             }
-            let text = ([input, trial.plan] + context).filter { !$0.isEmpty }.joined(separator: "\n\n")
+            if var plan = trial.managerPlan, let expert = plan.consultation(for: node, in: trial) {
+                let reply = try await execute(expert.agent, expert.input)
+                try plan.record(reply, for: node, in: trial)
+                trial.managerPlan = plan
+            }
+            let advice = trial.managerPlan?.context(for: node, in: trial) ?? ""
+            let text = ([input, advice] + context).filter { !$0.isEmpty }.joined(separator: "\n\n")
             var step = StudioStep(phase: .done, input: text)
             reached.append(node.id)
             if let result = try StudioLearningSources.route(node, input: input, context: context) {
@@ -78,14 +82,7 @@ extension StudioStore {
                 step.branch = answer == "ja"
                 step.output = text + "\n" + answer
             case .task, .agent:
-                var resolved = node
-                if graph.mode == .autonomous {
-                    let manager = StudioNode(kind: .agent, title: "AI-manager",
-                        prompt: "Bepaal de volgende deeltaak voor \(node.title). Behoud deze eis: \(node.prompt)",
-                        model: node.model, x: 0, y: 0)
-                    resolved.prompt += "\n" + (try await execute(manager, text))
-                }
-                step.output = try await execute(resolved, text)
+                step.output = try await execute(node, text)
             }
             trial.steps[node.id] = step
         }

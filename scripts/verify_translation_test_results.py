@@ -21,7 +21,7 @@ REQUIRED = {"ComputerChatToolTests", "ComputerChatVoiceTests", "ComputerSpeechTe
             # Knowledge (fork): search in the user's own files from chats, libraries and Artifacts.
             "KnowledgeChunkerTests", "KnowledgeSearchMathTests", "KnowledgeStoreTests", "KnowledgeEngineTests",
             "ChatKnowledgeTests", "KnowledgeLibraryTests",
-            "StudioCalendarTests", "StudioCanvasTests", "StudioCrewTests", "StudioLibraryTests",
+            "StudioBudgetTests", "StudioManagerTests", "StudioCalendarTests", "StudioCanvasTests", "StudioCrewTests", "StudioLibraryTests",
             "StudioMontageTests", "StudioNativeTests", "StudioRunnerTests", "StudioScheduleTests",
             "StudioTemplateEvidenceTests", "StudioWorkflowTests", "StudioJournalTests",
             "StudioEventTests", "StudioFileTests", "StudioToolCatalogTests",

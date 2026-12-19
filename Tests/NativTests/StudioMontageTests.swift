@@ -2,6 +2,16 @@ import Foundation
 import XCTest
 
 final class StudioMontageTests: XCTestCase {
+    @MainActor
+    func testPreviewRequiresAtLeastOneScene() async throws {
+        do {
+            _ = try await StudioMontageProject().preview()
+            XCTFail("Geen film zonder scènes")
+        } catch let error as StudioProblem {
+            XCTAssertTrue(error.message.contains("scène"))
+        }
+    }
+
     private func clip(name: String, seconds: Double) -> StudioMontageClip {
         .init(file: URL(fileURLWithPath: "/tmp/\(name).mp4"), name: name,
               sourceDuration: seconds, duration: seconds)

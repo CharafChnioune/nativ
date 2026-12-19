@@ -350,6 +350,10 @@ final class ChatViewModel: ObservableObject {
     private var currentSession: ChatSession?
     private var liveDecodeRateRefreshDates: [UUID: Date] = [:]
     private weak var appModel: NativModel?
+    #if DEBUG
+    // Only the isolated qualification chat supplies this additional restriction.
+    var pdfQualification: StudioChatToolQualification.Restriction?
+    #endif
     var openStudio: (() -> Void)?
     private let projectStore: ChatProjectStore
     private let toolConsentGate = ChatToolConsentGate()
@@ -2076,6 +2080,9 @@ final class ChatViewModel: ObservableObject {
 
     private func submissionSettings(using appModel: NativModel) throws -> NativSettings {
         var settings = appModel.clientSettings
+        #if DEBUG
+        try pdfQualification?.prepare(&settings)
+        #endif
         guard appModel.isRunning, !appModel.isModelLoading, settings.languageModelID != nil else {
             throw ChatWorkError.invalid(String(localized: "Select a model and start the server before sending a request."))
         }
@@ -3109,6 +3116,9 @@ final class ChatViewModel: ObservableObject {
                 throw error
             }
             let toolCalls = normalizedToolCalls(completion.toolCalls)
+            #if DEBUG
+            try pdfQualification?.validate(toolCalls, round: toolRounds, advertised: request.tools)
+            #endif
             finishAssistantMessage(
                 assistantMessageID,
                 in: queuedRequest.sessionID,
@@ -3848,10 +3858,16 @@ final class ChatViewModel: ObservableObject {
             + StudioToolCatalog.shared.definitions(pins: studioPins)
             + [StudioPracticeTool.definition]
         let byName = Dictionary(grouping: definitions, by: \.function.name)
-        return definitions
+        let available = definitions
             .filter { byName[$0.function.name]?.count == 1 }
             .filter { toolIsAvailable($0.function.name, settings: settings, scope: scope) }
             .sorted { $0.function.name < $1.function.name }
+        #if DEBUG
+        if let pdfQualification {
+            return available.filter { $0 == pdfQualification.release.definition && studioPins[$0.function.name] == pdfQualification.release.id }
+        }
+        #endif
+        return available
     }
 
     private func insertAssistantMessage(for queuedRequest: QueuedChatRequest) -> Bool {

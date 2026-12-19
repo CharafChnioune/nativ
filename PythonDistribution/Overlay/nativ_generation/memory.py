@@ -268,6 +268,37 @@ def checkpoint_estimate(model, kind, *, revision=None, context_tokens=None):
     return model_estimate(weights, config, kind, context_tokens)
 
 
+_LTX25_STAGES = (
+    {"gemma4-12b-ltx-v1/model.safetensors": 23_814_788_105, "connector.safetensors": 6_344_495_770},
+    {"transformer-distilled.safetensors": 20_595_218_444, "vae_encoder.safetensors": 637_885_335,
+     "spatial_upscaler_x2_v1_1.safetensors": 995_745_061},
+    {"vae_decoder.safetensors": 814_349_515, "audio_vae.safetensors": 106_509_020,
+     "vocoder.safetensors": 258_314_115},
+)
+
+
+def _ltx25_peak(manifest, payload, folder, total):
+    """Only the pinned low_memory text pipeline releases each stage before loading the next."""
+    request = payload["request"]
+    if (manifest.get("id") != "ltx-2-mlx-8ebae0a" or manifest.get("provider") != "ltx25_mlx" or
+            manifest.get("source", {}).get("revision") != "8ebae0a7cb08312fbf884790b91b4d155e714cdc" or
+            manifest.get("models", {}).get("revision") != "891eef810a598b93817afd2b592501a911290e21" or
+            payload["profile"].get("id") != "ltx-2.5-distilled-local" or
+            request.get("operation") != "text_to_video" or request.get("inputs") or
+            payload["prepared"].get("inputs") or
+            tuple(request.get(k) for k in ("width", "height", "frame_count", "fps")) != (1280, 704, 121, 24)):
+        return None
+    expected = {name: size for stage in _LTX25_STAGES for name, size in stage.items()}
+    if total != sum(expected.values()):
+        return None
+    try:
+        if any((Path(folder) / name).stat().st_size != size for name, size in expected.items()):
+            return None
+    except OSError:
+        return None
+    return max(sum(stage.values()) for stage in _LTX25_STAGES)
+
+
 def media_estimate(manifest, payload):
     kind = payload["profile"]["modality"]
     prepared = payload["prepared"]
@@ -285,6 +316,12 @@ def media_estimate(manifest, payload):
         if not all(_positive(value) for value in dimensions):
             raise _unknown("The frame size and count are required to estimate video working memory.")
         pixels = dimensions[0] * dimensions[1] * dimensions[2]
+        peak = _ltx25_peak(manifest, payload, folder, estimate["weights_bytes"])
+        if peak is not None:
+            # At 121 HD frames this exact worker peaked at 31.87 GB in MLX.
+            # Reserve two peak stages plus all frame planes (67.30 GB). The
+            # OS headroom, cross-process ledger and live worker guard still apply.
+            estimate = dict(weights_bytes=peak, kv_bytes=0, workspace_bytes=peak, estimated_bytes=2 * peak)
         # Decode and encode keep multiple frame planes live; a larger clip must
         # reserve extra working space even with an identical checkpoint.
         extra = pixels * 64

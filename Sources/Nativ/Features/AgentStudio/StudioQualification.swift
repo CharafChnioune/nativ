@@ -69,6 +69,10 @@ enum StudioQualification {
             var report: [String: String] = [
                 "id": id, "host": StudioSync.localName, "date": Date().ISO8601Format(),
                 "version": Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "",
+                "revision": Bundle.main.infoDictionary?["NativForkRevision"] as? String ?? "development",
+                "application": Bundle.main.bundleIdentifier ?? "",
+                "physicalBytes": String(ProcessInfo.processInfo.physicalMemory),
+                "freeBytes": String((try? folder.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity ?? 0),
                 "os": ProcessInfo.processInfo.operatingSystemVersionString,
                 "ax": String(NativSystemPermissionController.hasAccessibilityAccess()),
                 "screen": String(NativSystemPermissionController.hasScreenCaptureAccess()),
@@ -137,6 +141,7 @@ enum StudioQualification {
             await trial("assistant-resume") { try await StudioAssistantQualification.resume(using: store, folder: folder) }
             await trial("research") { try await StudioResearchQualification.run(using: store, folder: folder) }
             await trial("software") { try await StudioSoftwareQualification.run(using: store, folder: folder) }
+            await trial("chat-tool") { try await StudioChatToolQualification.run(using: store, folder: folder) }
             await trial("assistant") { try await StudioAssistantQualification.run(using: store, folder: folder) }
             await trial("learning") { try await StudioLearningQualification.run(using: store, folder: folder) }
             await trial("creative") { try await StudioCreativeQualification.run(using: store, folder: folder) }

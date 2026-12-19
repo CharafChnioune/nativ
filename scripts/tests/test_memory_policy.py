@@ -45,6 +45,32 @@ def contend(root, ready, start, release, result):
 
 
 class MemoryPolicyTests(unittest.TestCase):
+    def test_pinned_ltx25_low_memory_peak_is_scoped_to_the_verified_stages(self):
+        manifest = json.loads((Path(__file__).resolve().parents[2] /
+            "PythonDistribution/VideoRuntimes/ltx-2.5-distilled-local.json").read_text())
+        for item in manifest["models"]["files"]:
+            if not item["path"].endswith(".safetensors"):
+                continue
+            blob = self.root / item["path"]
+            blob.parent.mkdir(parents=True, exist_ok=True)
+            # Sparse files exercise the real inventory without loading any weights.
+            with blob.open("wb") as stream:
+                stream.truncate(item["bytes"])
+        request = dict(operation="text_to_video", width=1280, height=704, frame_count=121, fps=24)
+        payload = dict(request=request, prepared=dict(model_path=str(self.root)),
+                       profile=dict(id=manifest["profile_id"], modality="video"))
+        estimate = media_estimate(manifest, payload)
+        self.assertEqual(estimate["weights_bytes"], 30_159_283_875)
+        self.assertEqual(estimate["estimated_bytes"], 2 * 30_159_283_875 + 1280 * 704 * 121 * 64)
+        self.assertGreater(estimate["estimated_bytes"], 2 * 31_873_251_974)
+        for altered in (dict(operation="image_to_video"), dict(fps=25), dict(inputs=["first_frame"]),
+                        dict(frame_count=129), dict(width=1344)):
+            self.assertGreater(media_estimate(manifest, dict(payload, request=request | altered))["estimated_bytes"],
+                               150_000_000_000)
+        self.assertGreater(media_estimate(dict(manifest, source={}), payload)["estimated_bytes"], 150_000_000_000)
+        (self.root / "connector.safetensors").unlink()
+        self.assertGreater(media_estimate(manifest, payload)["estimated_bytes"], 150_000_000_000)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

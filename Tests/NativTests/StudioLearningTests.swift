@@ -34,6 +34,9 @@ final class StudioLearningTests: XCTestCase {
             for yes in [true, false] {
                 let trace = try await store.replayLearning(graph, team: team, input: "Proef", role: { node, context in
                     XCTAssertFalse(context.contains("Privé-geheim"))
+                    if node.title == "AI-manager" {
+                        return #"{"assignments":[{"step":0,"task":"Controleer de codes."}]}"#
+                    }
                     if node.title == "Redactie" {
                         XCTAssertTrue(context.contains(yes ? "Positieve tak" : "Negatieve tak"))
                         XCTAssertFalse(context.contains(yes ? "Negatieve tak" : "Positieve tak"))

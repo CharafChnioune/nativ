@@ -304,6 +304,7 @@ struct StudioLearningView: View {
                     if team.pendingReview != nil { reviewActions }
                     if let id = evidence.previousVersion, team.active?.learningEvidence == evidence {
                         Button("Vorige versie herstellen…", systemImage: "arrow.uturn.backward") { restore = id }
+                            .accessibilityIdentifier("studio.restore." + team.id.uuidString)
                             .disabled(locked || team.active?.graph != team.graph)
                     }
                 }
@@ -328,6 +329,7 @@ struct StudioLearningView: View {
         .alert("Vorige teamversie herstellen?", isPresented: Binding(
             get: { restore != nil }, set: { if !$0 { restore = nil } }), presenting: restore) { version in
             Button("Herstel") { store.restoreLearningVersion(version) }
+                .accessibilityIdentifier("studio.restore.confirm." + team.id.uuidString)
             Button("Annuleer", role: .cancel) {}
         } message: { _ in
             Text("Nieuwe opdrachten gebruiken de vorige werkstroom. De huidige rechten, proeven en lopende opdrachten blijven behouden.")
@@ -342,6 +344,7 @@ struct StudioLearningView: View {
             Button("Bekijk op canvas") { store.panel = "Ontwerp" }.disabled(off)
             Button("Afwijzen", role: .destructive) { store.dismissProposal() }
             Button(team.learningEvidence?.verdict == .uncertain ? "Bewaar als concept" : "Toepassen") { store.applyProposal() }
+                .accessibilityIdentifier("studio.review.apply." + team.id.uuidString)
                 .buttonStyle(.borderedProminent)
                 .disabled(off || team.pendingReview?.revision != team.revision || team.pendingReview?.candidate == nil)
         }
