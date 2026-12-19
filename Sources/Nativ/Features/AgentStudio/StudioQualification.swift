@@ -83,6 +83,14 @@ enum StudioQualification {
                 }.joined(separator: ","),
                 "model": store.model?.clientSettings.languageModelID ?? "—"
             ]
+            let flags = CommandLine.arguments.filter { $0.hasPrefix("--amsi-studio-") }
+            if flags.contains("--amsi-studio-events"), Set(flags).isSubset(of: ["--amsi-studio-events", "--amsi-studio-check"]),
+               !CommandLine.arguments.contains("--amsi-event-run-team") {
+                do { report["events"] = try await StudioEventQualification.run(using: store, folder: folder) }
+                catch { report["events"] = error.localizedDescription }
+                try? JSONEncoder().encode(report).write(to: folder.appendingPathComponent("events.json"), options: .atomic)
+                return
+            }
             do {
                 guard NativSystemPermissionController.hasAccessibilityAccess() else {
                     throw StudioProblem("Toegankelijkheid ontbreekt voor Amsi Nativ.")
@@ -140,6 +148,8 @@ enum StudioQualification {
             }
             await trial("assistant-resume") { try await StudioAssistantQualification.resume(using: store, folder: folder) }
             await trial("review-replay") { try await StudioLearningReplay.run(using: store, folder: folder) }
+            await trial("canvas") { try await StudioCanvasQualification.run(using: store, folder: folder) }
+            await trial("events") { try await StudioEventQualification.run(using: store, folder: folder) }
             await trial("research") { try await StudioResearchQualification.run(using: store, folder: folder) }
             await trial("software") { try await StudioSoftwareQualification.run(using: store, folder: folder) }
             await trial("chat-tool") { try await StudioChatToolQualification.run(using: store, folder: folder) }

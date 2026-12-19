@@ -48,7 +48,8 @@ final class StudioReviewSurface {
             guard view.window === window, NSApp.isActive, window.isVisible else { throw ComputerActionError.stale }
             if confirm && window.attachedSheet == nil { continue }
             if !confirm && !window.isKeyWindow { throw ComputerActionError.stale }
-            let pressed = try await Self.performPress(identifier)
+            guard let root = confirm ? window.attachedSheet?.contentView : view else { continue }
+            let pressed = try Self.performPress(identifier, in: root, sheet: confirm)
             if pressed {
                 try await Task.sleep(for: .milliseconds(500))
                 return
@@ -57,54 +58,45 @@ final class StudioReviewSurface {
         throw StudioProblem("De knop \(identifier) is niet uniek gevonden of uitgeschakeld.")
     }
 
-    // AX talks to our own app. Run off the main actor so AppKit can answer.
-    fileprivate static func performPress(_ identifier: String) async throws -> Bool {
-        let result = await Task.detached { Self.pressSelf(identifier) }.value
-        switch result {
-        case .success: return true
-        case .noValue: return false
-        default: throw StudioProblem("Toegankelijkheid kon de handeling niet bevestigen. Controleer het proefvenster.")
+    // In-process AX calls synchronously render SwiftUI on the calling thread.
+    // Stay on the main actor and search only this trial's view or its own sheet.
+    fileprivate static func performPress(_ identifier: String, in root: NSView, sheet: Bool = false) throws -> Bool {
+        guard root.window?.isVisible == true, !root.isHiddenOrHasHiddenAncestor else { return false }
+        var pending = root.accessibilityChildren() ?? []
+        var visited = Set<ObjectIdentifier>()
+        var matches: [any NSAccessibilityProtocol] = []
+        var labels = Set<String>()
+        while let child = pending.popLast() {
+            guard let item = child as? any NSAccessibilityProtocol,
+                  visited.insert(ObjectIdentifier(item as AnyObject)).inserted else { continue }
+            guard visited.count <= 2500 else { return false }
+            let titles = [item.accessibilityLabel(), item.accessibilityTitle(), item.accessibilityValue() as? String].compactMap { $0 }
+            if sheet { labels.formUnion(titles) }
+            if item.accessibilityRole() == .button, item.isAccessibilityEnabled(),
+               item.accessibilityIdentifier() == identifier || (sheet && titles.contains("Herstel")) {
+                matches.append(item)
+            }
+            pending.append(contentsOf: item.accessibilityChildren() ?? [])
         }
-    }
-
-    private nonisolated static func pressSelf(_ identifier: String) -> AXError {
-        let app = AXUIElementCreateApplication(getpid())
-        func get(_ item: AXUIElement, _ key: String) -> CFTypeRef? {
-            var value: CFTypeRef?
-            AXUIElementCopyAttributeValue(item, key as CFString, &value)
-            return value
+        // NSAlert sometimes drops the SwiftUI identifier. Require the exact
+        // restore prompt on our attached sheet before accepting the button.
+        if sheet && !labels.contains("Vorige teamversie herstellen?") { return false }
+        guard matches.count == 1, let button = matches.first else { return false }
+        guard button.accessibilityPerformPress() else {
+            throw StudioProblem("Toegankelijkheid kon de handeling niet bevestigen. Controleer het proefvenster.")
         }
-        guard let focused = get(app, kAXFocusedWindowAttribute),
-              CFGetTypeID(focused) == AXUIElementGetTypeID() else { return .noValue }
-        let window = focused as! AXUIElement
-        var matches: [AXUIElement] = []
-        var queue = [window]
-        var visited = 0
-        while let item = queue.popLast() {
-            visited += 1
-            if visited > 2500 { return .noValue }
-            if get(item, kAXRoleAttribute) as? String == kAXButtonRole,
-               get(item, kAXIdentifierAttribute) as? String == identifier,
-               get(item, kAXEnabledAttribute) as? Bool == true { matches.append(item) }
-            queue += get(item, kAXChildrenAttribute) as? [AXUIElement] ?? []
-        }
-        guard matches.count == 1, let button = matches.first,
-              let current = get(app, kAXFocusedWindowAttribute), CFEqual(current, focused),
-              get(button, kAXIdentifierAttribute) as? String == identifier else { return .noValue }
-        let result = AXUIElementPerformAction(button, kAXPressAction as CFString)
-        // Never repeat after dispatch, even if the AX reply was lost.
-        return result == .success ? .success : .cannotComplete
+        return true
     }
 }
 
 extension StudioQualification {
-    static func press(_ identifier: String) async throws {
+    static func press(_ identifier: String, in view: NSView) async throws {
         guard identifier.range(of: #"^studio\.montage\.[0-9A-F]{8}\.(preview|export|scene3|replace|scene7)$"#,
                                options: .regularExpression) != nil else { throw ComputerActionError.stale }
         for _ in 0..<24 {
             try await Task.sleep(for: .milliseconds(200))
             guard NSApp.isActive, NSApp.keyWindow?.isVisible == true else { throw ComputerActionError.stale }
-            if try await StudioReviewSurface.performPress(identifier) {
+            if try StudioReviewSurface.performPress(identifier, in: view) {
                 try await Task.sleep(for: .milliseconds(500))
                 return
             }

@@ -56,6 +56,7 @@ extension StudioStore {
         values.append(StudioPracticeTool.definition)
         values.append(StudioDownload.definition)
         values.append(StudioFileDelivery.definition)
+        values.append(StudioMontageTool.definition)
         values += StudioToolCatalog.shared.definitions
         values += mcp?.toolDefinitions(projectScope: scope) ?? []
         values += settings.customTools.compactMap { try? $0.definition() }
@@ -208,6 +209,9 @@ extension StudioStore {
         }
         let readPath = ["read_file", "search_files"].contains(node.tool) ? try root(read, rule.folder) : read
         let writePath = ["write_file", "patch"].contains(node.tool) ? try root(write, rule.folder) : write
+        if node.tool == StudioMontageTool.name {
+            return try await deliverMontage(args, run: run, node: node, markDispatch: markDispatch)
+        }
         if node.tool == StudioFileDelivery.name {
             let path = try root(root(read, policy.tools["read_file"]?.folder ?? ""), rule.folder)
             return try await deliverProjectFile(args, root: path, runID: run.id, nodeID: node.id, markDispatch: markDispatch)

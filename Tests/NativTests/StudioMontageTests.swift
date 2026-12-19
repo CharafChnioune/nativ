@@ -2,6 +2,32 @@ import Foundation
 import XCTest
 
 final class StudioMontageTests: XCTestCase {
+    func testProductionTemplateDeliversFilmFromAllSixScenesAndMusic() throws {
+        let graph = StudioTemplate.production.make(host: "mac").graph
+        let export = try XCTUnwrap(graph.nodes.last)
+        let sources = try StudioMontageTool.inputs(export, in: graph)
+        XCTAssertEqual(sources.map(\.title), (1...6).map { "Scène \($0)" } + ["Componist"])
+        var disconnected = graph
+        disconnected.edges.removeAll { $0.from == sources.last?.id && $0.to == export.id }
+        XCTAssertThrowsError(try StudioMontageTool.inputs(export, in: disconnected))
+        XCTAssertEqual(try StudioMontageTool.seconds(#"{"seconds":30}"#), 30)
+        for json in [#"{"seconds":30,"path":"a"}"#, #"{"seconds":0}"#, #"{"seconds":true}"#, #"{"seconds":601}"#] {
+            XCTAssertThrowsError(try StudioMontageTool.seconds(json))
+        }
+    }
+
+    func testAutomaticEditTrimsSourcesAndRejectsShortOrMissingClips() throws {
+        let clips = (1...6).map { clip(name: "Zee\($0)", seconds: 121.0 / 24) }
+        let music = clip(name: "Piano", seconds: 30)
+        let project = try StudioMontageTool.assemble(scenes: clips, music: music, seconds: 30)
+        XCTAssertEqual(project.clips.map(\.id), clips.map(\.id))
+        XCTAssertEqual(project.clips.map(\.duration), Array(repeating: 5, count: 6))
+        XCTAssertEqual(project.music, music)
+        XCTAssertEqual(project.seconds, 30)
+        XCTAssertThrowsError(try StudioMontageTool.assemble(scenes: [], music: music, seconds: 30))
+        XCTAssertThrowsError(try StudioMontageTool.assemble(scenes: clips, music: music, seconds: 31))
+    }
+
     @MainActor
     func testPreviewRequiresAtLeastOneScene() async throws {
         do {

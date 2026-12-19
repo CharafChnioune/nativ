@@ -92,7 +92,7 @@ final class StudioMontageQualification {
         }
         func press(_ action: String) async throws {
             try ensureVisible()
-            try await StudioQualification.press(selector(action))
+            try await StudioQualification.press(selector(action), in: view)
             try record("AXPress · " + selector(action))
         }
         func wait(_ description: String, seconds: Int = 10, until ready: () -> Bool) async throws {
