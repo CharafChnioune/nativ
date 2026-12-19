@@ -1,66 +1,125 @@
 # Agent Studio in Amsi Nativ
 
-Open **Agent Studio** in de zijbalk of via het teamicoon rechtsboven in een chat. De editor gebruikt het bestaande hoofdvenster. Met **Chat** keer je terug. Amsi bewaart teams in de eigen Application Support-map onder `AgentStudio/teams.json`.
+Open **Agent Studio** in de zijbalk of via het teamicoon in de chat. Je werkt in het hoofdvenster van Amsi. Met **Chat** ga je terug naar het gesprek.
 
-## Eerste opdracht
+**Test** gebruikt een echt taalmodel en voorbeeldantwoorden voor tools. **Start** voert het huidige ontwerp uit en kan bestanden schrijven, apps bedienen of afspraken maken. **Publiceer** bepaalt welke versie een planning of een nieuwe gebeurtenisregel kan starten.
 
-1. Kies **Samenvatter**, plak een tekst in **Opdracht voor het team** en kies **Test**. Deze korte proef gebruikt je geselecteerde taalmodel via de lokale Amsi-server met maximaal 512 tokens per antwoord. Waar het model dat ondersteunt, schakelt Amsi het uitgebreide denkproces voor de korte proef uit. Kies **Volledige simulatie met modelinstellingen** in het menu naast **Test** om je gewone instellingen te gebruiken. Toolblokken krijgen tijdens beide proeven alleen hun ingestelde voorbeeldantwoord. Ontbreekt dat, dan stopt die stap.
-2. Open **Uitvoering** voor de invoer, het antwoord en de gebruikte Mac. Met **Start** voer je het huidige ontwerp uit. Een afgerond resultaat gaat naar het gekoppelde gesprek. Een start kan echte tools gebruiken. Controleer de regels en de doel-Mac vóór het starten.
-3. Klik of sleep nieuwe blokken op het canvas. Verbind de uitgang met een invoer. Een voorwaarde heeft een Ja- en een Nee-uitgang. De editor weigert lussen. Versleep meerdere blokken samen met Shift of Command. Je kunt vanuit **Team** dezelfde agent bewerken.
-4. Met **Publiceer** leg je de versie voor geplande taken vast. **Versies** laat je wijzigingen vergelijken en een ontwerp herstellen. De lokale rechten blijven apart bewaard. Een lopende opdracht houdt zijn eigen werkstroom.
-5. Met het menu naast de teamnaam exporteer je een bewerkbaar JSON-bestand. Een import krijgt een nieuwe teamidentiteit, een uitgeschakelde planning en geen automatisch toegekende rechten. Instructies, voorbeeldgegevens en invoer staan in de export. Verwijder daarin opgenomen privégegevens vóór het delen.
+## Van ontwerp naar resultaat
 
-## Ontwerpen en bijsturen
+1. Kies **Samenvatter**, open **Ontwerp** en plak een tekst in **Opdracht voor het team**. Kies bij een agent **Model** of laat **Amsi-standaard** staan.
+2. Kies **Test** en open **Uitvoering**. De korte proef beperkt elk modelantwoord tot maximaal 512 tokens. Kies **Volledige simulatie met modelinstellingen** voor je gewone modelinstellingen. Ook **Test dit blok** gebruikt bij een tool het veld **Gesimuleerd antwoord**. Zonder dat antwoord stopt de toolstap.
+3. Voeg op het canvas agenten, taken, voorwaarden en tools toe. Verbind een uitgang met de invoer van de volgende stap. Verbind bij een voorwaarde de Ja- en Nee-uitgang. Een stap ontvangt de opdracht en de uitvoer van zijn directe voorgangers. Verbind een bron dus ook rechtstreeks met de controleur die haar moet lezen. Lussen zijn uitgesloten.
+4. Kies per tool **Op Mac** en controleer de toegangsregels. Vul voor bestanden de toegestane projectmap in en kies voor agenda-acties een concrete agenda op de uitvoerende Mac. Kies **Start**. Bekijk in **Uitvoering** de argumenten, de gebruikte Mac, de uitkomst en de beschikbare bewijsstukken per stap.
+5. Bekijk het resultaat in het gekoppelde gesprek. Open een geleverd bestand via de bestandsknop of via **Uitvoering → Bestanden → Toon in Finder**. Controleer bijvoorbeeld in de PDF of de gevraagde tekst leesbaar is.
 
-Begin in een chat met ‘Maak een team dat modelkaarten vergelijkt’. Gebruik in de gekoppelde chat bijvoorbeeld `/team Noem de redacteur Eindredactie` of `/team start Vergelijk deze twee rapporten`. Selecteer eerst het bedoelde team. De invoerbalk in de studio werkt ook zonder voorvoegsel.
+Onder **Team** kies je een agent om die op het canvas te bewerken. Klik op een leeg deel van het canvas voor **Teaminstellingen**. De manager volgt bij **Vast** de verbindingen. Bij **Deels autonoom** maakt de manager eerst een taakverdeling. Bij **Autonoom** werkt de manager ook per agent of taak de volgende opdracht uit. De bestaande verbindingen en toolregels blijven gelden.
 
-De editor kan een hernoeming direct verwerken. Voor grotere wijzigingen verschijnt een voorstel. Je kunt daarin blokken bewerken, het voorstel afwijzen of toepassen. De studio herkent onder meer ‘voortaan’ en ‘vanaf de volgende keer’. Tijdens een opdracht pas je de gekozen geldigheid aan in **Uitvoering**. Een aanwijzing beïnvloedt volgende stappen. Afgeronde handelingen veranderen hierdoor niet.
+### Werken vanuit de chat
 
-## Uitvoering en bevoegdheden
+Schrijf bijvoorbeeld ‘Maak een team dat modelkaarten vergelijkt’. Voor een bestaand team selecteer je eerst het team in de studio. Stuur de opdracht in een vrij gesprek zonder bijlagen.
 
-- **Vast** volgt de verbindingen. **Deels autonoom** maakt eerst een taakverdeling. **Autonoom** laat de manager daarnaast per agent een vervolgopdracht uitwerken. De manager houdt de vastgelegde controles en toolblokken aan.
-- Elk agentblok start een afgeschermde CrewAI-opdracht. Het gebundelde Python-proces heeft geen rechtstreekse netwerktoegang nodig. Een modelvraag gaat terug naar Swift en via de bestaande MLX-server naar het geschikte apparaat. CrewAI gebruikt geen externe modeldienst of ingebouwde clouddatabase.
-- Kies per toolblok een echte actie, de doel-Mac, een voorbeeldantwoord en een regel. Team-, agent- en toolregels gelden samen. Blokkeren gaat voor vragen, vragen gaat voor automatisch. Terminal, computerbediening, het werkpaneel en acties met een afgeschermde ontvanger vereisen een concrete beoordeling. De machtigingen van macOS blijven van toepassing.
-- Bij **Start** controleert de studio vooraf of de tools voor deze Mac beschikbaar zijn. Een uitgeschakelde ingebouwde tool kun je in het eigenschappenpaneel weer inschakelen voor Amsi. Dat verandert ook de beschikbaarheid buiten de studio. Per team blijven de toegangsregels gelden.
-- De agendatool gebruikt de agenda die je in het blok kiest. Geef begin en einde met tijdzone op. Controleer de actie voordat je haar toestaat. Gebruik voor praktijktests een aparte testagenda. Een mislukte bevestiging van een mogelijk uitgevoerde handeling vereist controle. De studio herhaalt die stap niet automatisch.
-- **Geheugen** ondersteunt opdracht, agent, team, project en persoonlijk gebruik. De voorgestelde reikwijdte is aanpasbaar. Verwijderen sluit de herinnering uit van nieuwe aanvragen. Bestaande resultaten, opdrachten en eerdere chatberichten blijven in de geschiedenis staan.
-- **Leren** vergelijkt een aanpassing aan de instructie van de eerste agent met de oorspronkelijke instructie. Geef oefenvoorbeelden en apart gehouden controlevoorbeelden. De vergelijking gebruikt vaste tekstcriteria en gesimuleerde tools. Automatische publicatie vereist een hogere score en alle controles geslaagd. Met **Eerst beoordelen** blijft een geteste verbetering na het wisselen van team of herstarten beschikbaar in **Ontwerp**. Een gewijzigde instructie wordt een concept. Bij een gewijzigde testset moet de vergelijking opnieuw plaatsvinden. Werkstromen met voorwaarden vergen handmatige beoordeling.
-- Kies in het creatief sjabloon een lokale videobron en muziek. In **Uitvoering** kun je scènes vervangen, herschikken, inkorten en een film exporteren. De montagelijst vraagt redactionele controle.
+| Bericht | Wat er gebeurt |
+| --- | --- |
+| `/team ontwerp Voeg een broncontroleur toe` | Vraagt een aanpassing van het ontwerp, ook tijdens een lopende opdracht. |
+| `/team start Vergelijk twee MLX-varianten van Qwen3-4B` | Start een echte uitvoering met de opgegeven tekst. |
+| `/team Controleer voortaan de bron van ieder cijfer` | Geeft het lopende team een aanwijzing voor nu en voor volgende opdrachten. |
 
-## Samenwerking tussen Macs
+De invoerbalk in de studio werkt ook zonder `/team`. Een eenvoudige hernoeming kan direct ingaan. Bij een voorstel kun je de blokken op het canvas bekijken en kiezen tussen **Toepassen** en **Afwijzen**. Bij een lopende opdracht kun je in **Uitvoering** de geldigheid wijzigen tussen **Alleen nu**, **Nu en voortaan** en **Volgende keer**. Afgeronde handelingen blijven staan. **Koppel los** verbreekt de koppeling met het gesprek.
 
-Beide Macs moeten dezelfde Studio-versie draaien, met de bestaande Amsi-koppeling via Tailscale. De studio synchroniseert ontwerp, geheugen en voortgang. De lokale toegangsregels en agenda blijven per Mac ingesteld. De status staat in **Planning**. Een aanroep op de Air kan op de Pro worden berekend. Dit verplaatst geen handeling in een app.
+## Vijf teams die werk kunnen opleveren
 
-De Mac met het meeste fysieke geheugen plant de dagelijkse uitvoering. Kies **Alleen de laatste** of **Elke gemiste dag** en stel de tijdzone in. Per team is er één dagelijkse planning. Amsi controleert die tijdens het draaien van de app en haalt gemiste tijdstippen bij de volgende start in. Bij uitval van de primaire Mac kan een andere gekoppelde Mac een taak zonder toolblokken overnemen als het model daar beschikbaar is. Bij herstel kan de primaire Mac een mislukte berekening één keer overnemen. **Alleen de laatste** laat een nieuw overzicht doorgaan na een eerdere mislukte berekening zonder tools. Een onzekere of nog te beoordelen handeling blijft wachten. Grote taken zijn afhankelijk van de bestaande MLX-geheugenbewaking.
+| Sjabloon | Inrichting en controle |
+| --- | --- |
+| **Onderzoeksbureau** | Geef concrete modelnamen en een schrijfmap voor het bewerkbare Markdown-bestand. Als `web_search` en `web_read` beide aanstaan, gebruikt een nieuw team de webtools. Anders gebruikt het `studio_mlx_search` en `studio_mlx_card` voor openbare MLX-kaarten en bronpublicaties op Hugging Face. Controleer versie, URL en aantallen. De schatting `parameters × bits / 8 / 2^30` geeft alleen het gewichtengeheugen in GiB. Context, werkgeheugen en reserves komen erbij. |
+| **Softwareteam** | Gebruik een aparte projectmap met lees- en schrijftoegang en de ontwikkelgereedschappen van Xcode. Controleer de gegenereerde Swift-bron en de terminalopdracht vóór toestemming. Het sjabloon laat de notitie-app compileren en de PDF-export via `--pdf-proef` controleren. Vergelijk de bronhash met de geteste versie en open de opgeleverde PDF. De bediening van de interface vergt een afzonderlijke controle. |
+| **Creatieve studio** | Kies beschikbare lokale profielen voor beeld, video en muziek. Controleer de gereedheid per tool. Open **Uitvoering → Montage** bij een opdracht met video. Haal bronnen op, vervang of verplaats een scène, stel de duur in, voeg muziek toe en kies **Exporteer MP4**. Controleer beeld, duur en geluid in de film. |
+| **Mac-assistent** | Geef een openbare pagina met een bijlagelink en een afspraak met begin, einde en tijdzone. `studio_download` gebruikt een relatief pad in de toegestane schrijfmap. `studio_calendar_event` gebruikt de gekozen agenda. Controleer de inhoud van de bijlage en de afspraak in Agenda. |
+| **Lerend team** | Kies **Leren → Gebruik vijf bronproeven** om broncodes, aantallen en de status van bronnen te controleren. Vergelijk de bestaande en voorgestelde versie en voer desgewenst de afzonderlijke bestandsproef uit. |
 
-Een tool voor een andere Mac wacht op overdracht. Draag de taak vanuit **Uitvoering** over en kies **Hervat** op de doel-Mac. Die controleert de bevoegdheden opnieuw. Onzekere acties blokkeren overdracht. Bewerkingsconflicten staan bij **Versies** of **Geheugen**. Bij meer dan 16 MB per synchronisatiebericht stopt de synchronisatie met een melding.
+Voor `studio_download` gelden ook de regels voor `write_file`. Voor `studio_deliver` gelden ook de regels voor `read_file`.
 
-## Validatie
+Voor een bestaand projectbestand kan een toolblok met `studio_deliver` de levering controleren. Geef het pad binnen de toegestane leesmap en de SHA-256 uit de bouw- of exportstap. Bij een PDF is ook `pdf_text` met de verwachte tekst vereist. Ondersteunde formaten zijn Markdown, TXT, JSON, CSV, Swift, PDF, JPEG, PNG, MP4, WAV en M4A.
 
-De Swift-bronnen staan onder `Sources/Nativ/Features/AgentStudio`, de interne worker in `PythonDistribution/Overlay/nativ_studio` en de vastgezette extra pakketten in `PythonDistribution/Requirements/studio-crew-macos-arm64.txt`. Maak na nieuwe bronbestanden het project opnieuw aan met XcodeGen. Volg de [bouwprocedure van de fork](fork-maintenance.md). De eerste bouw moet de Python-resources installeren.
+## Rechten en herstel
 
-De tests `Studio*Tests` controleren onder meer de native weergaven, de CrewAI-koppeling, gesimuleerde tools, onzekere uitkomsten, interacties op het canvas, versiebeheer, agendacontroles, tijdzones en overdracht. `scripts/tests/test_studio_peers.py` controleert de uitwisseling via de bestaande peerverbinding. Voor een vrijgave blijven praktijktests op beide Macs met de doelmodellen en echte, vooraf gekozen testbestanden nodig.
+De strengste regel van het team, de betrokken blokken en de tool geldt op de uitvoerende Mac. **Blokkeren** gaat voor **Eerst vragen** en **Automatisch**. Tools vragen standaard toestemming. Je kunt per tool onder meer de Mac, submap, actie of ontvanger beperken. Terminal, `computer_use`, `chat_work` en een actie met een vastgelegde ontvanger vereisen beoordeling. Controleer de concrete argumenten in de chat of in **Uitvoering** en kies **Sta één keer toe** of **Weiger**. Een ingebouwde tool inschakelen voor Amsi heeft ook effect buiten dit team. De projecttoegang en macOS-machtigingen blijven gelden.
 
+- **Pauzeer** bewaart afgeronde stappen. Een ingediende mediataak kan doorlopen. **Hervat** controleert dezelfde taak. Na **Stop** kan Amsi nog wachten op een bevestiging van de mediaserver.
+- Bij **Mislukt** kun je de oorzaak en de vorige uitvoer bekijken en **Probeer opnieuw** kiezen. Bij **Controle nodig** kan de handeling al zijn uitgevoerd. Controleer de doelapp of het bestand voordat je **Ik heb de uitvoering bevestigd** kiest. Met **Sluit af zonder herhaling** beëindig je die opdracht.
+- **Versies → Herstel als ontwerp** zet een ontwerp klaar. Publiceer het wanneer nieuwe geplande opdrachten het mogen gebruiken. Een lopende opdracht houdt zijn eigen werkstroom. Los gelijktijdige wijzigingen op via **Versies** of **Geheugen**.
+- Via het menu naast de teamnaam exporteer je een bewerkbaar JSON-bestand. Controleer instructies, invoer en voorbeeldgegevens vóór delen. Import geeft het team een nieuwe identiteit, schakelt de planning uit en laat tools om toestemming vragen.
 
-## Praktijkverslag van de lokale testversie
+## Gedeelde tools
 
-De proef van 19 december 2026 gebruikte de werkmap bovenop Git-versie `86f735f2`, de lokaal ondertekende Debug-app, CrewAI 1.15.54 en het bestaande MLX-model `Huihui-Qwen4-35B-A3B-abliterated-4bit`. De volledige productietest van de vijf scenario’s staat nog open.
+Open **Ontwerp → Teaminstellingen → Gedeelde tools**. Hier beheer je op deze Mac het maken en ontvangen van tools, de inventaris en de beschikbaarheid per functie voor chat en teams. Onder **Herkomst en werking** vind je invoer, uitvoer, broncode of stappen, versie en ontvangst per Mac. **Herstel versie** test de gekozen versie opnieuw. Bekijk mislukte installaties onder **Afgekeurde versies**.
 
-Op de Pro zijn alle vijf teams via het native venster gestart met **Test**. De tabel geeft de tijd tussen het aanmaken en afronden van de opgeslagen opdracht. De agenten gebruikten het echte taalmodel. De toolblokken gebruikten voorbeeldgegevens. Bij alle vijf proeven bleef het aantal echte toolaanroepen nul. De Air ontving deze vijf afgeronde opdrachten via de bestaande koppeling.
+Vraag bijvoorbeeld in de gewone chat ‘Zoek een bestaande functie die dubbele broncodes verwijdert. Maak er zo nodig een met fictieve testgegevens en controleer haar ook met een lege lijst.’ Het model kan `studio_list_tools` en `studio_make_tool` gebruiken. In een werkstroom kies je hiervoor expliciet toolblokken.
 
-| Team | Stappen en tijd op de Pro | Bewijs | Openstaande praktijkproef |
-| --- | --- | --- | --- |
-| Onderzoeksbureau | 5 in 32,64 s | Twee fictieve bronnen gaven 4 en 6 bits voor 8 miljard parameters. In het rapport staan beide bronnen, de afwijking en de berekende 3,73 en 5,59 GiB. | Met ingeschakelde zoektool actuele modelkaarten ophalen en de claims toetsen. |
-| Softwareteam | 6 in 43,52 s | De tester kreeg de voorbeeldgegevens van de schrijfactie en de PDF-controle. Een test controleert of beide versiebewijzen aankomen. | Dezelfde bron op beide Macs bouwen, de notitie-app bedienen en de geëxporteerde PDF met PDFKit lezen. |
-| Creatieve studio | 5 in 19,05 s | De montageplanner kreeg het draaiboek en alle gesimuleerde mediaresultaten. De AVFoundation-proef leverde daarnaast een film van 30 seconden met audio en een variant met een vervangen scène op. | Alle bronmedia met de gekozen lokale modellen maken en het eindresultaat inhoudelijk beoordelen. |
-| Mac-assistent | 4 in 6,74 s | De proef gebruikte een voorbeeldpagina, een bestandsbewijs en een agendaresultaat. Losse tests controleerden tijdzones en onzekere uitkomsten. | Op de Air een bijlage opslaan en precies één gebeurtenis in een gekozen testagenda verifiëren na een onderbreking. |
-| Lerend team | 1 in 3,32 s | Het model beantwoordde de telvraag. Afzonderlijke tests met vaste antwoorden meten een verbetering van 1/3 naar 3/3, automatische en handmatige invoering, regressies en versieherstel. | De volledige verbetercyclus met vrije modelantwoorden vergelijken en op beide Macs terugdraaien. |
+- Een nieuwe tool verwerkt JSON met een JavaScript-functie in een afzonderlijk XPC-proces of combineert twee tot zes bestaande Studio-functies. De uitvoerder biedt de functie alleen de opgegeven gegevens. Voor bestanden, netwerk en appbediening gebruik je aparte acties met hun eigen toegangsregels.
+- Geef twee tot acht proeven met minstens twee verschillende invoeren en verwachte uitkomsten. Gebruik fictieve waarden. Gekoppelde Macs ontvangen de functie **inclusief code en proeven** en toetsen die lokaal vóór installatie. Een samengestelde tool vereist toegang tot de gebruikte functies.
+- Een update verwijst naar de huidige versie en doorloopt ook de proeven van de vorige versie. Amsi legt de gebruikte toolversies bij de start van een chatopdracht of werkstroom vast. Beschikbaarheid en rechten worden op de uitvoerende Mac opnieuw getoetst.
 
-### Overige controles
+## Geheugen en zelfverbetering
 
-- De samenvatter leverde op de Pro een Nederlands antwoord via de gebundelde CrewAI-worker en MLX. Een gestopte opdracht kon opnieuw worden uitgevoerd. Een eerste langdurige onderzoeksproef hield de rekenvergrendeling na stoppen vast. Na omschakeling naar streaming kwam die bij een herhaling binnen 0,24 seconde vrij. Dit is één meting.
-- Op beide Macs renderden de bibliotheek en 49 combinaties van teams en tabbladen met een bewaard chatconcept. De test gebruikte native AppKit-weergaven op twee vensterformaten en licht en donker uiterlijk. Op de Air ontbrak toegang voor bediening via de externe testverbinding. Handmatige bediening en een VoiceOver-controle op de Air staan open.
-- In de native prestatietest met 100 blokken en 150 verbindingen bleven alle 100 selecties per Mac onder 100 ms. Het 95e percentiel was 15,54 ms op de Pro en 26,02 ms op de Air, gemeten tot en met het verwerken van de weergave buiten beeld. De proef meet geen schermverversing of langdurige belasting.
-- De apps meldden twee verbonden Macs. Zowel op de Pro als op de Air zijn de vijf voltooide proeven teruggevonden. De onderbrekings-, overdrachts- en inhaaltests gebruikten gecontroleerde toestanden. Een fysieke verbindingsonderbreking tijdens een echte toolactie is nog niet beproefd.
-- De volledige Xcode-controle vóór de laatste aanpassing aan het bewaren van leeradviezen doorliep 2.096 XCTest-gevallen met 8 overgeslagen en nul fouten. De verplichte testklassen zijn gecontroleerd via `verify_translation_test_results.py`. De afzonderlijke optionele kwalificatie van het vertaalmodel is overgeslagen. De Swift Testing-reeksen van 92 en 34 tests slaagden, evenals de 34 SwiftPM-tests. De Python-controle doorliep 486 tests waarvan 3 overgeslagen.
-- Na de laatste wijziging zijn alle 61 Studio-tests op de Pro en alle 61 op de Air geslaagd. Daaronder vallen het bewaren en afwijzen van een leeradvies na een herstart. De Pro heeft daarnaast de vertaaltests opnieuw doorlopen met alleen de optionele lokale kwalificatie overgeslagen.
+Kies in **Geheugen** voor opdracht, agent, team, project of persoonlijk gebruik. Je kunt de automatische suggestie wijzigen. Gebruik **Koppel projectkennis** voor gedeelde kennis tussen teams. Via **Geheugen gebruiken** bepaal je per blok of het herinneringen mag lezen. Verwijderen sluit de herinnering uit van nieuwe aanvragen. Eerdere antwoorden kunnen de informatie nog bevatten.
+
+1. Kies onder **Leren** de modus **Uit**, **Eerst beoordelen** of **Na geslaagde proef**. Stel desgewenst een vergelijking in na een fout of een geslaagde opdracht. Controleer een opgeslagen foutmelding, kies **Maak oefenvoorbeeld** en vul het juiste resultaat in.
+2. Geef minstens één oefenvoorbeeld en één apart controlevoorbeeld met verschillende opdrachten. Geef bij eigen voorbeelden aan welke tekst moet voorkomen en welke tekst je wilt uitsluiten. De ontwerper krijgt alleen de oefenvoorbeelden. De ingebouwde set van vijf bronproeven vervangt de ongewijzigde drie startvoorbeelden en houdt vier gevallen apart voor controle.
+3. Markeer verplichte controles. Voor een nieuwe tool in een leervoorstel leg je vooraf de verwachte JSON-aanroep en het testantwoord vast. **Analyseer en vergelijk** kan rollen, instructies, modelkeuzes, tools, voorwaarden en verbindingen wijzigen. De proef gebruikt modelantwoorden en vaste toolresultaten. Ze leest geen opgeslagen herinneringen en verstuurt geen werkelijke toolacties.
+4. Vergelijk de resultaten per geval. Amsi meet beide versies tweemaal en herhaalt bij wisselende scores of routes. Een verbetering vereist minstens één extra juist geval, alle controles geslaagd, geen achteruitgang en uitvoering van alle stappen en van beide uitgangen van elke voorwaarde in de meetreeks. Een wisselend resultaat kan hoogstens een concept opleveren. Gewijzigde rechten, proeven of versies kunnen een voorstel ongeldig maken.
+5. Kies bij **Eerst beoordelen** voor **Bekijk op canvas**. Controleer en accepteer of verwerp het voorstel. Bewerk je het voorstel, dan krijg je een concept waarvoor de eerdere meting niet meer geldt. Met **Vorige versie herstellen…** activeer je de vorige werkstroom voor nieuwe opdrachten. De geldende rechten, proeven en lopende opdrachten blijven behouden.
+
+**Proef met bestanden…** voert echte bestandsacties uit voor een gepubliceerd team met bronproeven. Kies dezelfde toegestane lees- en schrijfmap. Controleer de twee bestandsnamen en bevestig met **Schrijven en teruglezen**. Amsi gebruikt `write_file` en `read_file` voor de invoer en de modelantwoorden en beoordeelt de teruggelezen resultaten.
+
+## Planning, meldingen en samenwerking tussen Macs
+
+Gebruik op beide Macs dezelfde Amsi-versie en koppel ze in Amsi via Tailscale. Kijk onder **Planning** naar de verbindingsstatus en kies zo nodig **Synchroniseer nu**. De koppeling deelt onder meer teams, geheugen, voorbeelden, gebeurtenissen, opdrachtgegevens en voortgang. De toegangsregels, agendakeuze, chatkoppelingen en offlinekeuze blijven per Mac ingesteld. Houd rekening met de inhoud van invoer, toolresultaten en herinneringen bij het delen.
+
+### Rekenen, uitvoeren en afleveren
+
+- Bij automatische routering kan de Air een beschikbaar model op de primaire Mac gebruiken. De Mac waarop een app moet worden bediend staat apart bij **Op Mac**. Kijk bij een stap in **Uitvoering** naar **Modelroute** en de uitvoerende Mac.
+- Een toolstap voor een andere Mac wacht op overdracht. Kies **Draag over aan …** en vervolgens **Hervat** op de doel-Mac. Controleer daar de projectkoppeling en de lokale rechten. Een onzekere handeling blokkeert de overdracht.
+- Bij een handmatige start is de startende Mac de bestemming voor eindbestanden. Kies voor geplande taken de bestemming onder **Bestanden van geplande taken**. De opdracht wacht bij overdracht op een gecontroleerde kopie van ieder geregistreerd eindbestand op de werk-Mac.
+- Haal bronnen op met **Haal op** of **Hervat**. De overdracht verloopt in delen van 1 MiB. Amsi controleert grootte en SHA-256 en houdt bij het reserveren 512 MiB schijfruimte vrij. Maak bij ruimtegebrek plaats en hervat. Met **Bewaar als nieuwe versie** behoud je een gewijzigde kopie naast het oorspronkelijke bestand.
+- Kies **Houd het hele project offline beschikbaar** voor de geregistreerde bestanden van dit team op deze Mac. Wacht tot alle bestanden lokaal gecontroleerd zijn. Modellen en externe tools kunnen nog een verbinding vereisen. **Lokale kopie vrijgeven** verschijnt voor een bron van een andere Mac als die Mac een complete kopie meldt en de offlinekeuze uitstaat.
+
+### Dagelijkse taken
+
+Vul de teamopdracht in, publiceer het ontwerp en kies onder **Planning** het tijdstip, de tijdzone en **Planning actief**. Per team is er één dagelijkse planning. Amsi verwerkt die zolang de app draait. Kies **Alleen de laatste** om gemiste dagen samen te voegen of **Elke gemiste dag** om ze afzonderlijk in te halen.
+
+De gekoppelde Mac met het meeste fysieke geheugen verzorgt de planning. Bij uitval kan een andere Mac berekeningen zonder toolblokken overnemen als **Laat een andere Mac veilig werk overnemen** aanstaat en het model daar beschikbaar is. Bij herstel kan de primaire Mac een mislukte overgenomen berekening eenmaal terugnemen. Controleer wachtende acties in **Uitvoering**.
+
+### Een team laten reageren op een oefenticket
+
+De ingebouwde proefkoppeling werkt met oefentickets in Amsi. Chrome en TOPdesk hebben hier nog geen eigen koppeling.
+
+1. Kies onder **Planning → Bij een oefenmelding** het gebeurtenistype, een optioneel tekstfilter en de werk-Mac. Kies **Markeer als verwerkt**, **Start de werkstroom** of **Markeer en start**. Voor een teamstart heb je een gepubliceerde versie en een ingevulde opdracht nodig.
+2. Geef een fictief ticket en voorbeeldtekst op. Kies **Bekijk voorbeeld**, controleer de versie en tools en kies **Activeer deze regel**. Na een nieuwe publicatie controleer je de regel opnieuw. Deactiveer een verouderde regel en maak er een voor de bedoelde versie.
+3. **Plaats oefenmelding** wijzigt het lokale ticket. Alle passende regels kunnen een **echte uitvoering** starten. Probeer dit eerst met een team zonder externe acties. De gewone chat en een toolblok kunnen met `studio_ticket` een ticket lezen en met de actuele `event_id` als verwerkt markeren.
+4. Met **Test verloren bevestiging** stel je de bevestiging uit. Kies **Verwerk wachtrij opnieuw** en controleer of dezelfde melding één verwerking per regel heeft. Een eigen terugmelding activeert geen volgende regel. Bij ontbrekende historie wacht Amsi op de bron-Mac. Bij strijdige gegevens stopt de verwerking van die bron.
+
+## Ontwikkeling en praktijkproeven
+
+De Swift-code staat in [AgentStudio](../../Sources/Nativ/Features/AgentStudio). [StudioRunner.swift](../../Sources/Nativ/Features/AgentStudio/StudioRunner.swift) voert de werkstroom uit. [StudioInference.swift](../../Sources/Nativ/Features/AgentStudio/StudioInference.swift) gebruikt de bestaande MLX-server en toolkoppelingen. De [CrewAI-worker](../../PythonDistribution/Overlay/nativ_studio) stuurt modelvragen terug naar Swift. De [vastgezette pakketten](../../PythonDistribution/Requirements/studio-crew-macos-arm64.txt) horen bij de gebundelde Python-omgeving. De [StudioToolRunner](../../Sources/StudioToolRunner) voert de gegevensfuncties uit. Volg de [bouwprocedure van de fork](fork-maintenance.md) en vernieuw het Xcode-project na toevoeging van bronbestanden.
+
+Amsi bewaart de werkstand in `AgentStudio/teams.json.sqlite3` onder de eigen Application Support-map. De migratie van `teams.json` maakt een gecontroleerde reservekopie in `teams.json.before-studio`. De toolbibliotheek staat in `tools.json` en gecontroleerde kopieën staan in `Bestanden/`. De grens van 16 MiB per synchronisatiebericht geldt voor de gesynchroniseerde administratie. De bestandsoverdracht verloopt afzonderlijk.
+
+De [Swift-tests](../../Tests/NativTests) met het voorvoegsel `Studio` controleren onder meer de editor, uitvoering, leveringsbewijzen, leerproeven, toolversies, wachtrij en overdracht. [test_studio_peers.py](../../scripts/tests/test_studio_peers.py) controleert de uitwisseling via de peerverbinding. Controleer de bedoelde versie op elke Mac en inspecteer het geleverde werk.
+
+### Opties voor een ondertekende Debug-app
+
+Geef de opties als startargumenten aan een nieuw app-proces in een ontgrendelde macOS-sessie. Begin steeds met `--amsi-studio-check`. De controle werkt buiten XCTest en gebruikt echte apps en bestanden. Ze controleert de machtigingen, opent een nieuw TextEdit-proefbestand, typt een unieke zin en leest die via Toegankelijkheid terug. Ze kan ook `studio_qualification_equality` installeren in de gedeelde toolbibliotheek en de MLX-server starten. Houd de voorgrond vrij tijdens computerbediening. Controleer in `AgentStudio/Qualification/<id>/preflight.json` de afzonderlijke resultaten.
+
+| Aanvullend argument | Reikwijdte en controle |
+| --- | --- |
+| `--amsi-studio-paired` | Wacht op de gekoppelde primaire Mac en het gedeelde proefmodel `Huihui-Qwen4-35B-A3B-abliterated-4bit`. Als de koppeling of het model ontbreekt, kijk dan in `paired.json`. Deze optie verandert de gewone modelvoorkeur niet. |
+| `--amsi-studio-research` | Leest openbare Hugging Face-kaarten en hun bronpublicatie, start de modelkeuze vanuit een proefchat en opent de geleverde `research/Vergelijking.md` in TextEdit. Controleer de berekening, links en `research/chat.json`. |
+| `--amsi-studio-software` | Bouwt en bedient een afgebakende notitie-app met een bekende fout. Controleert de correctie, de bewaarde tekst en de PDF. Kan een gedeelde PDF-controlefunctie installeren. Voor vergelijking met de andere Mac kan `Qualification/SoftwareSource/Notities.swift` de eerder gecontroleerde bron bevatten. Vergelijk beide bronhashes. |
+| `--amsi-studio-assistant` | Bedient een afzonderlijke proefpagina in de Amsi-browser, haalt een openbare bijlage op en gebruikt een tijdelijke agenda zonder genodigden. Volledige agendatoegang is vereist. De proef gebruikt een lokale bron of anders de persoonlijke iCloud-bron. Bekijk in `assistant-evidence.json` of de invoer echt uit de browser kwam en welke stappen geblokkeerd waren. |
+| `--amsi-studio-assistant-stage` | Combineer met `--amsi-studio-assistant` om de bijlage, afspraak en `Qualification/assistant-pending.json` voor een herstart te bewaren. Wacht op **Klaar voor herstart** en sluit het proces volledig af. |
+| `--amsi-studio-assistant-resume` | Start op dezelfde Mac met alleen deze optie naast `--amsi-studio-check`. De proef controleert de oorspronkelijke bijlage en afspraak en ruimt de gecontroleerde proefagenda op. Bekijk `assistant-resume-evidence.json`. |
+| `--amsi-studio-learning` | Vergelijkt vijf bronproeven via MLX en echte bestandsbewerkingen in een tijdelijke map. Controleer `learning/planner-input.txt`, `comparison.json` en `summary.json`. Alleen `verified` bevestigt ook handmatige en automatische invoering en terugzetten in de aparte proefbibliotheek. `incomplete` vermeldt de laatst bereikte stap. `not_promoted` betekent dat de kandidaat geen nieuwe actieve versie werd. |
+| `--amsi-studio-creative` | Boven 32 GiB fysiek geheugen probeert de proef lokaal bronnen te maken. Op een Mac met maximaal 32 GiB gebruikt ze het gecontroleerde pakket `creative/Sources` van de productie-Mac, aangeleverd als `Qualification/CreativeSource`. Controleer `creative/checks.json`, beide films van 30 seconden en de vervanging van de derde scène. |
+| `--amsi-studio-repair-media` | Alleen samen met de creatieve productieproef. Kan een geïnstalleerde muziek- of videoruntime met verouderde werkercode herstellen. Dit vereist een al ingeschakeld lokaal profiel met aanvaarde licentie. De proef richt zich op `ltx-2.5-distilled-local` en `stable-audio-3-medium-local`. |
+
+Deze gerichte proeven gebruiken afgebakende opdrachten en eigen proefgegevens. Controleer daarnaast de normale bediening van elk sjabloon met een eigen testproject. Lees ook het verslag per gekozen proef in `AgentStudio/Qualification/<id>/<naam>.json`. Controleer zowel de opgeslagen bestanden als de uitkomsten van alle stappen. Voer zware modelproeven bij geheugenconcurrentie achtereenvolgens uit en laat de geheugenbewaking ingeschakeld. Leg per Mac de geteste revisie, het model, de uitvoerende Mac, de uitkomst en eventuele ontbrekende controles vast.
