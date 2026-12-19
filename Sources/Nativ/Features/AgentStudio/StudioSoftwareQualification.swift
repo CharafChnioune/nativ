@@ -41,7 +41,7 @@ enum StudioSoftwareQualification {
         let sentence = "Amsi notitie " + randomLetters()
         var report = [
             "team": team.title, "teamID": team.id.uuidString, "model": modelID,
-            "mac": StudioSync.localName, "start": Date.now.ISO8601Format(), "sentence": sentence
+            "mac": StudioSync.localName, "nodeID": StudioSync.nodeID, "start": Date.now.ISO8601Format(), "sentence": sentence
         ]
         defer {
             report["finish"] = Date.now.ISO8601Format()
