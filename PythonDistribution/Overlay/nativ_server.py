@@ -999,6 +999,19 @@ def current_runtime_snapshot() -> dict[str, Any]:
     }
 
 
+def object_stream_error(chunk):
+    """mlx-vlm 0.8.4 ends a failed stream with {"error": "text"}. OpenAI clients such as OpenCode accept only an object there."""
+    text = chunk.decode("utf-8", errors="replace") if isinstance(chunk, (bytes, bytearray)) else str(chunk)
+    if not text.startswith('data: {"error": "'):
+        return chunk
+    try:
+        message = json.loads(text[6:])["error"]
+    except ValueError:
+        return chunk
+    fixed = "data: " + json.dumps({"error": {"message": message, "code": "runtime_error"}}) + "\n\n"
+    return fixed.encode() if isinstance(chunk, (bytes, bytearray)) else fixed
+
+
 class StreamAccumulator:
     def __init__(self, observation: RequestObservation, kind: str) -> None:
         self.observation = observation
@@ -1407,6 +1420,7 @@ def install_metrics_overlay() -> None:
                 buffer = ""
                 try:
                     async for chunk in original_iterator:
+                        chunk = object_stream_error(chunk)
                         text = (
                             chunk.decode("utf-8", errors="replace")
                             if isinstance(chunk, (bytes, bytearray))
