@@ -62,7 +62,9 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
                       reasoningEfforts=["off", "low", "high", "xhigh"], supportsThinkingToggle=True,
                       defaults={"topK": 20, "temperature": 1.0, "reasoningEffort": "high", "systemPrompt": self.path},
                       defaultsWithoutThinking={"topP": 0.95, "minP": self.path}, readme=self.path)
-        with patch("nativ_generation.peer_translation.inventory", return_value={}):
+        translation = Mock()
+        translation.inventory.return_value = {}
+        with patch("nativ_generation.peer_translation", translation, create=True):
             exported, = net.public_models(net.inventory([source]))
         self.assertNotIn(self.path, json.dumps(exported))
         self.assertTrue(exported["id"].startswith("external/"))
