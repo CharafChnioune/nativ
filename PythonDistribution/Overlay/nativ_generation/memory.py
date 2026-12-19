@@ -63,12 +63,10 @@ def snapshot():
         pages = read("/usr/bin/vm_stat")
         page_size = re.search(r"page size of (\d+) bytes", pages)
         counts = dict(re.findall(r"^([^:\n]+):\s*(\d+)\.", pages, re.M))
-        if page_size and {"Pages free", "Pages inactive", "File-backed pages"} <= counts.keys():
-            # Avoid counting speculative/purgeable pages a second time. Count only the
-            # smaller of inactive pages and file-backed pages as potentially reclaimable.
-            value["available_bytes"] = int(page_size[1]) * (
-                int(counts["Pages free"]) + min(int(counts["Pages inactive"]), int(counts["File-backed pages"]))
-            )
+        if page_size and {"Pages free", "File-backed pages"} <= counts.keys():
+            # File-backed pages are reclaimable whether macOS lists them as active or inactive. Capping them
+            # at the inactive count dropped 6 GB during a generation and refused a 2.4 GB row on a 128 GiB Mac.
+            value["available_bytes"] = int(page_size[1]) * (int(counts["Pages free"]) + int(counts["File-backed pages"]))
         try:
             level = int(read("/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level").strip())
             value["pressure"] = {1: "normal", 2: "warning", 4: "critical"}.get(level, "unknown")

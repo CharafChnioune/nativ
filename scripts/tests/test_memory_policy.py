@@ -89,6 +89,15 @@ class MemoryPolicyTests(unittest.TestCase):
         self.value["available_bytes"] = 34 * GIB
         self.assertEqual(self.budget.capacity(), 18 * GIB)
 
+    def test_available_ram_counts_file_cache_that_macos_still_lists_as_active(self):
+        from nativ_generation import memory
+        outputs = {"/usr/bin/memory_pressure": "System-wide memory free percentage: 40%\n",
+                   "/usr/sbin/sysctl": "vm.swapusage: total = 1024.00M  used = 0.25M  free = 1023.75M\nhw.memsize: 137438953472\n",
+                   "/usr/bin/vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 100.\nPages inactive: 10.\nFile-backed pages: 300.\n"}
+        with patch.object(memory.sys, "platform", "darwin"), \
+                patch.object(memory.subprocess, "check_output", side_effect=lambda command, **_: outputs[command[0]]):
+            self.assertEqual(memory.snapshot()["available_bytes"], 400 * 16384)
+
     def test_system_reserve_is_a_quarter_of_memory_between_4_and_16_gib(self):
         for physical, reserve in [(8, 4), (16, 4), (32, 8), (64, 16), (96, 16), (128, 16), (512, 16)]:
             self.value.update(sensor(physical=physical, available=physical, device=physical))

@@ -16,14 +16,14 @@ class StreamingRequestDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
     def setUpClass(cls):
         source = Path(__file__).resolve().parents[2] / 'PythonDistribution/Overlay/nativ_server.py'
         parsed = ast.parse(source.read_text())
-        names = {'StreamAccumulator', 'install_metrics_overlay'}
+        names = {'StreamAccumulator', 'install_metrics_overlay', 'object_stream_error'}
         definitions = [node for node in parsed.body if isinstance(node, (ast.ClassDef, ast.FunctionDef)) and node.name in names]
         cls.code = compile(ast.fix_missing_locations(ast.Module(
             body=ast.parse('from __future__ import annotations').body + definitions,
             type_ignores=[],
         )), str(source), 'exec')
 
-    async def run_stream(self, path, chunks):
+    async def run_stream(self, path, chunks, sent=None):
         app = types.SimpleNamespace(state=types.SimpleNamespace())
         def middleware(_):
             def register(handler):
@@ -52,9 +52,17 @@ class StreamingRequestDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         response = types.SimpleNamespace(status_code=200, headers={'content-type': 'text/event-stream'}, body_iterator=body())
         request = types.SimpleNamespace(url=types.SimpleNamespace(path=path), body=AsyncMock(return_value=b'{}'))
         returned = await app.handler(request, AsyncMock(return_value=response))
-        self.assertEqual([chunk async for chunk in returned.body_iterator], chunks)
+        self.assertEqual([chunk async for chunk in returned.body_iterator], sent or chunks)
         tracker.record_started.assert_called_once_with(observation)
         return tracker, observation
+
+    async def test_a_text_error_reaches_the_client_as_an_object(self):
+        refused = "409: {'code': 'insufficient_memory'}"
+        for encode in (str, str.encode):
+            tracker, observation = await self.run_stream(
+                '/v1/chat/completions', [encode('data: ' + json.dumps({'error': refused}) + '\n\n')],
+                [encode('data: ' + json.dumps({'error': {'message': refused, 'code': 'runtime_error'}}) + '\n\n')])
+            tracker.record_failed.assert_called_once_with(observation, 'runtime_error')
 
     async def test_error_events_fail_once_without_persisting_their_content(self):
         cases = [
