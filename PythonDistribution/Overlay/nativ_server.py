@@ -1645,6 +1645,34 @@ def install_nano_discovery() -> None:
     model_discovery.is_model_directory = is_model_directory
 
 
+def install_parallel_mistral_tool_calls(parser) -> None:
+    """mlx-vlm 0.8.4 reads "a[ARGS]{..}[TOOL_CALLS]b[ARGS]{..}" as one call, so every parallel call of Mistral 5 failed."""
+    if getattr(parser, "_nativ_parallel_calls_installed", False):
+        return
+    original = parser.parse_tool_call
+
+    def parse_tool_call(text, tools=None):
+        try:
+            return original(text, tools)
+        except ValueError:
+            parts = [part for part in text.split(parser.tool_call_start) if part.strip()]
+            if len(parts) < 2:
+                raise
+            calls = []
+            for part in parts:
+                parsed = original(part, tools)
+                calls.extend(parsed if isinstance(parsed, list) else [parsed])
+            return calls
+
+    parser.parse_tool_call = parse_tool_call
+    parser._nativ_parallel_calls_installed = True
+
+
+def install_mistral_tool_calls() -> None:
+    import importlib
+    install_parallel_mistral_tool_calls(importlib.import_module("mlx_vlm.tools.parsers.mistral"))
+
+
 def install_speech_preload_on_audio_thread(app, audio) -> None:
     """mlx-vlm 0.8.3 preloads speech models on a pool thread, but speech runs on the audio worker thread.
 
@@ -1704,6 +1732,7 @@ install_model_load_progress()
 # Without this a question asked after a picture was indexed is compared through a distorted vector.
 install_fork_feature("embedding-positions", install_embedding_positions)
 install_fork_feature("nano-discovery", install_nano_discovery)
+install_fork_feature("parallel-mistral-tool-calls", install_mistral_tool_calls)
 install_runtime_settings_overlay()
 install_metrics_overlay()
 
