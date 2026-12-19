@@ -13728,6 +13728,16 @@
         }
       }
     },
+    "Extra high" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra hoog"
+          }
+        }
+      }
+    },
     "FILE" : {
       "localizations" : {
         "nl" : {
@@ -14790,6 +14800,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frans"
+          }
+        }
+      }
+    },
+    "Frequency penalty" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straf voor herhalingsfrequentie"
           }
         }
       }
@@ -20192,6 +20212,16 @@
         }
       }
     },
+    "Minimal" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimaal"
+          }
+        }
+      }
+    },
     "Minimal Play" : {
       "localizations" : {
         "nl" : {
@@ -20359,6 +20389,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Standaard van model"
+          }
+        }
+      }
+    },
+    "Model default: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standaard van het model: %@"
           }
         }
       }
@@ -22485,6 +22525,16 @@
         }
       }
     },
+    "No recommendations found. Using app defaults." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen aanbevelingen gevonden. Amsi gebruikt de standaardinstellingen."
+          }
+        }
+      }
+    },
     "No recommended models are available right now." : {
       "localizations" : {
         "nl" : {
@@ -24236,6 +24286,16 @@
         }
       }
     },
+    "Output ceiling" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bovengrens in tokens"
+          }
+        }
+      }
+    },
     "Output quiet" : {
       "localizations" : {
         "nl" : {
@@ -25612,6 +25672,16 @@
         }
       }
     },
+    "Presence penalty" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straf voor eerder gebruikte tokens"
+          }
+        }
+      }
+    },
     "Preset" : {
       "localizations" : {
         "nl" : {
@@ -26757,6 +26827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bestand lezen…"
+          }
+        }
+      }
+    },
+    "Reading model recommendations…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelinstellingen ophalen…"
           }
         }
       }
@@ -35705,6 +35785,16 @@
         }
       }
     },
+    "The model uses the space left after input and tools, within its output and memory limits." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De ruimte die overblijft na je invoer en tools is beschikbaar voor het antwoord, binnen de model- en geheugenlimieten."
+          }
+        }
+      }
+    },
     "The model wants to modify a protected instruction or credential configuration file in your authorized folder. Confirm to allow this change." : {
       "localizations" : {
         "nl" : {
@@ -38579,6 +38669,16 @@
         }
       }
     },
+    "This model does not advertise configurable reasoning." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit model geeft geen instelbare redeneeropties aan."
+          }
+        }
+      }
+    },
     "This model doesn’t have a Hugging Face Hub repository." : {
       "localizations" : {
         "nl" : {
@@ -41307,6 +41407,26 @@
         }
       }
     },
+    "Use maximum available output" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik maximale antwoordlengte"
+          }
+        }
+      }
+    },
+    "Use model recommendations" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik aanbevolen modelinstellingen"
+          }
+        }
+      }
+    },
     "Use my calendar" : {
       "localizations" : {
         "nl" : {
@@ -41506,6 +41626,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gebruikt een destructieve Git-bewerking."
+          }
+        }
+      }
+    },
+    "Uses the model card and generation configuration for the selected reasoning mode." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi gebruikt de modelkaart en de generatie-instellingen voor de gekozen redeneerstand."
           }
         }
       }

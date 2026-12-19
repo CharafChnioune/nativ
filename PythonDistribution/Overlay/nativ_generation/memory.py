@@ -450,11 +450,23 @@ class MemoryBudget:
             error.can_wait = size <= status["budget_bytes"] and status["reserved_bytes"] > 0
             raise error
 
-    def reserve(self, owner, estimated_bytes):
+    def reserve(self, owner, estimated_bytes, *, flexible_output=None):
         if not _positive(estimated_bytes):
             raise _unknown("A positive local memory estimate is required.")
         with self.transaction():
-            self.validate(self._status(), estimated_bytes)
+            status = self._status()
+            if flexible_output is not None:
+                # Choose the largest safe number of KV rows and claim them in the
+                # same cross-process transaction. Prompt, media and workspace are fixed.
+                output_tokens, token_bytes = flexible_output
+                if not _positive(output_tokens) or not _positive(token_bytes):
+                    raise _unknown("A positive output and KV estimate are required.")
+                fixed = estimated_bytes - output_tokens * token_bytes
+                if fixed < 0:
+                    raise _unknown("Invalid generation memory estimate.")
+                fit = ((status["capacity_bytes"] or 0) - fixed) // token_bytes
+                estimated_bytes = fixed + min(output_tokens, max(1, fit)) * token_bytes
+            self.validate(status, estimated_bytes)
             file = tempfile.NamedTemporaryFile(mode="w+", prefix="claim-", suffix=".json", dir=self.root, delete=False)
             try:
                 fcntl.flock(file, fcntl.LOCK_EX)

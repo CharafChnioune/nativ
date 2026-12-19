@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import threading
 from .contracts import GenerationError
+from . import automatic_output
 from .memory import IDLE_TIMEOUT_SECONDS, MIB, memory_budget
 from .model_memory import ModelMemory, PendingRows, check_loading_memory, guarded, mlx_usage, set_allocator_limits
 from .resources import ComputeAdmission
@@ -376,6 +377,7 @@ def install(base):
         return await scoped_to_thread(current,func,*args,**kwargs)
     asyncio.to_thread=protected_to_thread
     generation=importlib.import_module('mlx_vlm.server.generation')
+    automatic_output.install(generation, importlib.import_module("mlx_vlm.server.request_normalization"))
     cls=generation.ResponseGenerator
     cls._initialize_model=_sync_wrapper(cls._initialize_model,host)
     original_collect=cls._collect_pending_requests

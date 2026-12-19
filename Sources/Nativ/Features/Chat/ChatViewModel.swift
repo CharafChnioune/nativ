@@ -2935,6 +2935,9 @@ final class ChatViewModel: ObservableObject {
         var tracksWorkSaves = workState(for: request.sessionID)?.items.contains(where: \.canEdit) == true
         var savedWorkFiles: [UUID: String] = [:]
         var activeSettings = queuedRequest.settings
+        var generation = await ChatGeneration.load(settings: activeSettings)
+        try Task.checkCancellation()
+        activeSettings.thinkingEnabled = generation.reasoning.enabled
         var activeImageModelID = queuedRequest.imageGenerationModelID
         let fileReadTracker = ChatReadFileTracker()
         let fileSearchTracker = ChatSearchFilesTracker()
@@ -2968,8 +2971,8 @@ final class ChatViewModel: ObservableObject {
             result: try await knowledge.contexts(for: documentMessages, request: queuedRequest.id, builder: documentContextBuilder),
             characterLimit: ChatDocumentContextBuilder.defaultMaximumCharactersPerRequest
         )
-        var effectiveContextLimit: Int?
-        if !documentContext.result.contexts.isEmpty || queuedRequest.languageModelSupportsTools {
+        var effectiveContextLimit = generation.contextLimit
+        if effectiveContextLimit == nil && (!documentContext.result.contexts.isEmpty || queuedRequest.languageModelSupportsTools) {
             effectiveContextLimit = try? await NativMetricsClient(
                 baseURL: queuedRequest.settings.serverBaseURL
             )
@@ -2986,6 +2989,7 @@ final class ChatViewModel: ObservableObject {
                 for: queuedRequest,
                 before: assistantMessageID,
                 advertisesTools: advertisesTools,
+                generation: generation,
                 settings: activeSettings,
                 effectiveContextLimit: effectiveContextLimit,
                 client: client,
@@ -3000,6 +3004,7 @@ final class ChatViewModel: ObservableObject {
                     for: queuedRequest,
                     before: assistantMessageID,
                     advertisesTools: advertisesTools,
+                    generation: generation,
                     settings: activeSettings,
                     documentContexts: documentContext.result.contexts,
                     effectiveContextLimit: effectiveContextLimit
@@ -3042,6 +3047,7 @@ final class ChatViewModel: ObservableObject {
                             break
                         }
                     }
+                    if let limit = generation.contextLimit { contextLimit = min(contextLimit ?? limit, limit) }
                     effectiveContextLimit = contextLimit
                     let threshold = ChatCompactionState.threshold(
                         modelContext: contextLimit,
@@ -3282,8 +3288,10 @@ final class ChatViewModel: ObservableObject {
                     do {
                         let content = try await ChatSwitchModelToolExecutor().execute(
                             call: toolCall, appModel: appModel)
-                        activeSettings.languageModelID =
-                            appModel.settings.normalized().languageModelID
+                        activeSettings.setModelID(appModel.settings.normalized().languageModelID, for: .language)
+                        generation = await ChatGeneration.load(settings: activeSettings)
+                        activeSettings.thinkingEnabled = generation.reasoning.enabled
+                        effectiveContextLimit = generation.contextLimit
                         updateToolMessage(
                             toolMessageID,
                             in: queuedRequest.sessionID,
@@ -3514,6 +3522,7 @@ final class ChatViewModel: ObservableObject {
         for queuedRequest: QueuedChatRequest,
         before assistantMessageID: UUID,
         advertisesTools: Bool,
+        generation: ChatGeneration,
         settings: NativSettings,
         effectiveContextLimit: Int?,
         client: NativChatClient,
@@ -3542,6 +3551,7 @@ final class ChatViewModel: ObservableObject {
                         for: queuedRequest,
                         before: assistantMessageID,
                         advertisesTools: advertisesTools,
+                        generation: generation,
                         settings: settings,
                         documentContexts: prepared.result.contexts,
                         effectiveContextLimit: effectiveContextLimit
@@ -3550,7 +3560,7 @@ final class ChatViewModel: ObservableObject {
                 guard let promptTokens = try await count(request) else { return prepared }
                 let promptLimit = ChatDocumentTokenBudget.promptLimit(
                     contextLimit: effectiveContextLimit,
-                    maximumOutputTokens: request.maxTokens,
+                    maximumOutputTokens: request.automaticMaxOutput ? 1 : request.maxTokens,
                     compactionEnabled: settings.compactionEnabled
                 )
                 guard promptTokens > promptLimit else { return prepared }
@@ -3561,6 +3571,7 @@ final class ChatViewModel: ObservableObject {
                             for: queuedRequest,
                             before: assistantMessageID,
                             advertisesTools: advertisesTools,
+                            generation: generation,
                             settings: settings,
                             documentContexts: [:],
                             effectiveContextLimit: effectiveContextLimit
@@ -3574,7 +3585,7 @@ final class ChatViewModel: ObservableObject {
                     basePromptTokens: basePromptTokens,
                     documentPromptTokens: promptTokens,
                     contextLimit: effectiveContextLimit,
-                    maximumOutputTokens: request.maxTokens,
+                    maximumOutputTokens: request.automaticMaxOutput ? 1 : request.maxTokens,
                     compactionEnabled: settings.compactionEnabled
                 )
                 if nextLimit >= prepared.characterLimit {
@@ -3610,6 +3621,7 @@ final class ChatViewModel: ObservableObject {
         for queuedRequest: QueuedChatRequest,
         before assistantMessageID: UUID,
         advertisesTools: Bool,
+        generation: ChatGeneration,
         settings: NativSettings,
         documentContexts: [UUID: String],
         effectiveContextLimit: Int?
@@ -3660,27 +3672,8 @@ final class ChatViewModel: ObservableObject {
             transcript: precedingMessages[...],
             includesImages: queuedRequest.languageModelSupportsVision
         )
-        var request = MLXChatCompletionRequest(
-            model: modelID,
-            messages: requestMessages,
-            maxTokens: settings.maxTokens,
-            temperature: settings.temperature,
-            topK: settings.topK,
-            topP: settings.topP,
-            minP: settings.minP,
-            repetitionPenalty: settings.repetitionPenaltyEnabled ? settings.repetitionPenalty : nil,
-            enableThinking: settings.thinkingEnabled,
-            thinkingBudget: settings.thinkingEnabled
-                && settings.thinkingBudgetEnabled
-                && !settings.speculativeDecodingActive
-                ? settings.thinkingBudget
-                : nil,
-            thinkingStartToken: settings.thinkingEnabled ? settings.thinkingStartToken : nil,
-            thinkingEndToken: settings.thinkingEnabled ? settings.thinkingEndToken : nil,
-            responseFormat: tools == nil ? settings.chatResponseFormat : nil,
-            tools: tools,
-            toolChoice: tools == nil ? nil : "auto",
-            stream: true
+        var request = generation.request(
+            settings: settings, modelID: modelID, messages: requestMessages, tools: tools, stream: true
         )
         request.resumable = true
         if queuedRequest.appendsToResponse, assistantMessageID == queuedRequest.assistantMessageID {

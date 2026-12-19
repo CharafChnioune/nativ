@@ -57,6 +57,26 @@ class PlacementTests(unittest.TestCase):
         self.assertEqual(len(decision["ranks"]), 2)
         self.assertEqual(self.plan([8*GIB]*16)["code"], "cluster_insufficient_memory")
 
+    def test_auto_output_fits_the_largest_window_across_both_reserved_ranks(self):
+        sizes = {f"language.layers.{i}.a": GIB for i in range(2)}
+        metadata = dict(repo=REPO, revision=SHA, config=dict(CONFIG, num_hidden_layers=2),
+                        sizes=sizes, weight_map={k: "model.safetensors" for k in sizes},
+                        files={"model.safetensors": {"size": 2*GIB}}, present=["model.safetensors"])
+        # 1 GiB weights, 512 MiB workspace, 2048 bytes per context token per rank.
+        capacity = GIB + GIB//2 + 2048*12345 + 1
+        remote = dict(node="peer", capacity=capacity, disk=10*GIB, busy=False)
+        with patch.object(cluster, "_local_meta", return_value=metadata), \
+                patch.object(cluster, "capacity_bytes", return_value=capacity), \
+                patch.object(cluster, "_parallel", return_value=[(remote, metadata)]), \
+                patch.object(cluster, "_remember", side_effect=lambda plan, *_: plan):
+            explicit = cluster.plan_model(REPO, ["peer"], revision=SHA, context_tokens=65536, force_split=True)
+            self.assertEqual(explicit["code"], "cluster_insufficient_memory")
+            auto = cluster.plan_model(REPO, ["peer"], revision=SHA, context_tokens=65536,
+                                      force_split=True, flexible=True)
+            self.assertEqual(auto["mode"], "split")
+            self.assertEqual(auto["context_tokens"], 12345)
+            self.assertTrue(all(r["estimated_bytes"] <= capacity for r in auto["ranks"]))
+
     def test_explicit_split_checks_architecture_and_unavailable_host(self):
         self.assertEqual(self.plan([800*GIB]*2, force=True)["mode"], "split")
         data = dict(CONFIG, model_type="llama")

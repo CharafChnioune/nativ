@@ -183,6 +183,9 @@ struct ModelConfigurationView: View {
     let runtimeSettings: NativRuntimeSettingsController?
     let onReset: () -> Void
     @State private var modelConfiguration: LocalModelConfigurationMetadata?
+    @State private var generationModel: LocalModel?
+    @State private var recommendations = ModelCardDefaults()
+    @State private var readingRecommendations = false
     @State private var isLoadingModelConfiguration = false
     @State private var modelConfigurationRevision = 0
     @State private var isConfirmingReset = false
@@ -210,6 +213,20 @@ struct ModelConfigurationView: View {
         }
         .task(id: modelConfigurationLookupID) {
             await loadModelConfiguration(for: modelConfigurationLookupID)
+        }
+        .task(id: generationLookupID) {
+            let lookupID = generationLookupID
+            let snapshot = settings.normalized()
+            readingRecommendations = true
+            if generationModel?.represents(snapshot.languageModelID) != true {
+                generationModel = nil
+                recommendations = ModelCardDefaults()
+            }
+            let resolved = await ChatGeneration.load(settings: snapshot)
+            guard !Task.isCancelled, lookupID == generationLookupID else { return }
+            generationModel = resolved.model
+            recommendations = resolved.card
+            readingRecommendations = false
         }
         .task(id: draftModelScanKey) {
             scanDraftModelLibraryIfNeeded()
@@ -350,12 +367,30 @@ struct ModelConfigurationView: View {
                 }
             }
 
-            ConfigurationIntegerField(
-                title: "Max output",
-                value: $settings.maxTokens,
-                range: 1...262_144
-            )
-            .help("Maximum tokens per response. With Auto compact, generation is also limited by the space remaining in the context window.")
+            Toggle("Use maximum available output", isOn: Binding(
+                get: { generation.automaticOutput },
+                set: { settings.chatGeneration.outputLimit = $0 ? nil : min(settings.maxTokens, generation.outputLimit) }
+            ))
+            .configurationToggleStyle()
+            .disabled(settings.languageModelID == nil)
+
+            if generation.automaticOutput {
+                if generation.contextLimit != nil || recommendations.maxOutputTokens != nil {
+                    LabeledContent("Output ceiling", value: generation.outputLimit.formatted())
+                        .monospacedDigit()
+                }
+                Text("The model uses the space left after input and tools, within its output and memory limits.")
+                    .configurationHintStyle()
+            } else {
+                ConfigurationIntegerField(
+                    title: "Max output",
+                    value: Binding(
+                        get: { settings.chatGeneration.outputLimit ?? settings.maxTokens },
+                        set: { settings.chatGeneration.outputLimit = min(max($0, 1), 16_777_216) }
+                    ),
+                    range: 1...16_777_216
+                )
+            }
 
             ConfigurationIntegerField(
                 title: "Context window",
@@ -403,10 +438,23 @@ struct ModelConfigurationView: View {
     private var modelConfigurationLookupID: String {
         let normalizedSettings = settings.normalized()
         return [
-            normalizedSettings.modelSearchPath,
+            normalizedSettings.localModelSearchPaths.cacheKey,
             normalizedSettings.languageModelID ?? "",
             String(modelConfigurationRevision)
         ].joined(separator: "\u{0}")
+    }
+
+    private var generationLookupID: String {
+        [modelConfigurationLookupID, settings.chatGeneration.reasoningEffort ?? "",
+         String(settings.thinkingEnabled)].joined(separator: "\u{0}")
+    }
+
+    private var generation: ChatGeneration {
+        ChatGeneration(settings: settings, model: generationModel, card: recommendations)
+    }
+
+    private var declaredContextSize: Int? {
+        generationModel?.contextSize ?? modelConfiguration?.contextSize
     }
 
     private func loadModelConfiguration(for lookupID: String) async {
@@ -433,10 +481,10 @@ struct ModelConfigurationView: View {
             get: {
                 settings.maxKVSize > 0
                     ? settings.maxKVSize
-                    : (modelConfiguration?.contextSize ?? 0)
+                    : (declaredContextSize ?? 0)
             },
             set: { value in
-                if value == modelConfiguration?.contextSize {
+                if value == declaredContextSize {
                     settings.maxKVSize = 0
                 } else {
                     settings.maxKVSize = value
@@ -501,10 +549,29 @@ struct ModelConfigurationView: View {
 
     private var thinkingSection: some View {
         ChatConfigurationSection(title: "Thinking") {
-            Toggle("Enable Thinking", isOn: $settings.thinkingEnabled)
-                .configurationToggleStyle()
+            let controls = generation.reasoning
+            if let target = generationModel, !controls.levels.isEmpty {
+                Picker("Reasoning", selection: Binding(
+                    get: { controls.selected },
+                    set: { settings.selectReasoning($0, for: target) }
+                )) {
+                    ForEach(controls.options, id: \.self) { value in
+                        Text(ChatReasoning.title(value)).tag(value)
+                    }
+                }
+                if controls.selected == "auto", let level = controls.effort(card: recommendations) {
+                    Text("Model default: \(ChatReasoning.title(level))")
+                        .configurationHintStyle()
+                }
+            } else if controls.supported && controls.canDisable {
+                Toggle("Enable Thinking", isOn: $settings.thinkingEnabled)
+                    .configurationToggleStyle()
+            } else if !controls.supported {
+                Text("This model does not advertise configurable reasoning.")
+                    .configurationHintStyle()
+            }
 
-            if settings.thinkingEnabled {
+            if controls.enabled {
                 Toggle("Limit thinking", isOn: thinkingBudgetBinding)
                     .configurationToggleStyle()
                     .disabled(settings.speculativeDecodingActive)
@@ -525,39 +592,53 @@ struct ModelConfigurationView: View {
         }
     }
 
+    private func samplingValue<Value>(_ key: WritableKeyPath<ChatSampling, Value>) -> Binding<Value> {
+        Binding(
+            get: { generation.sampling[keyPath: key] },
+            set: { value in
+                guard var manual = settings.chatGeneration.sampling else { return }
+                manual[keyPath: key] = value
+                settings.chatGeneration.sampling = manual.normalized
+            }
+        )
+    }
+
     private var samplingSection: some View {
         ChatConfigurationSection(title: "Sampling") {
-            ConfigurationDoubleField(
-                title: "Temperature",
-                value: $settings.temperature,
-                range: 0...2
-            )
-            ConfigurationIntegerField(
-                title: "Top K",
-                value: $settings.topK,
-                range: 0...10_000
-            )
-            ConfigurationDoubleField(
-                title: "Top P",
-                value: $settings.topP,
-                range: 0...1
-            )
-            ConfigurationDoubleField(
-                title: "Min P",
-                value: $settings.minP,
-                range: 0...1
-            )
+            let automatic = settings.chatGeneration.sampling == nil
+            Toggle("Use model recommendations", isOn: Binding(
+                get: { automatic },
+                set: { settings.chatGeneration.sampling = $0 ? nil : generation.sampling }
+            ))
+            .configurationToggleStyle()
+            .disabled(settings.languageModelID == nil || readingRecommendations)
 
-            Toggle("Repetition penalty", isOn: $settings.repetitionPenaltyEnabled)
-                .configurationToggleStyle()
-
-            if settings.repetitionPenaltyEnabled {
-                ConfigurationDoubleField(
-                    title: "Penalty",
-                    value: $settings.repetitionPenalty,
-                    range: 0...4
-                )
+            if automatic {
+                if readingRecommendations {
+                    Text("Reading model recommendations…").configurationHintStyle()
+                } else if recommendations == ModelCardDefaults() {
+                    Text("No recommendations found. Using app defaults.").configurationHintStyle()
+                } else {
+                    Text("Uses the model card and generation configuration for the selected reasoning mode.")
+                        .configurationHintStyle()
+                }
             }
+
+            Group {
+                ConfigurationDoubleField(title: "Temperature", value: samplingValue(\.temperature), range: 0...2)
+                ConfigurationIntegerField(title: "Top K", value: samplingValue(\.topK), range: 0...10_000)
+                ConfigurationDoubleField(title: "Top P", value: samplingValue(\.topP), range: 0...1)
+                ConfigurationDoubleField(title: "Min P", value: samplingValue(\.minP), range: 0...1)
+                ConfigurationDoubleField(title: "Presence penalty", value: samplingValue(\.presencePenalty), range: -2...2)
+                ConfigurationDoubleField(title: "Frequency penalty", value: samplingValue(\.frequencyPenalty), range: -2...2)
+
+                Toggle("Repetition penalty", isOn: samplingValue(\.repetitionPenaltyEnabled))
+                    .configurationToggleStyle()
+                if generation.sampling.repetitionPenaltyEnabled {
+                    ConfigurationDoubleField(title: "Penalty", value: samplingValue(\.repetitionPenalty), range: 0.001...4)
+                }
+            }
+            .disabled(automatic)
         }
     }
 
@@ -856,7 +937,7 @@ private struct ConfigurationIntegerField: View {
                 .multilineTextAlignment(.trailing)
                 .frame(width: 104)
                 .onChange(of: value) { _, newValue in
-                    value = min(max(newValue, range.lowerBound), range.upperBound)
+                    if !range.contains(newValue) { value = min(max(newValue, range.lowerBound), range.upperBound) }
                 }
         }
     }
@@ -882,7 +963,7 @@ private struct ConfigurationDoubleField: View {
             .multilineTextAlignment(.trailing)
             .frame(width: 104)
             .onChange(of: value) { _, newValue in
-                value = min(max(newValue, range.lowerBound), range.upperBound)
+                if !range.contains(newValue) { value = min(max(newValue, range.lowerBound), range.upperBound) }
             }
         }
     }

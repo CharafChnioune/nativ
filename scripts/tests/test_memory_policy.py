@@ -289,6 +289,45 @@ class ModelLifecycleTests(unittest.TestCase):
                                          estimate={"kv_bytes": 64, "weights_bytes": GIB})
         self.addCleanup(lease.close)
 
+    def test_auto_output_reserves_only_safe_tokens_including_prompt_and_media(self):
+        from nativ_generation.memory import MIB, TEXT_ROW_OVERHEAD_BYTES
+        self.add("text_generation")
+        self.policy.models["text_generation"]["estimate"]["kv_bytes"] = MIB
+        generator = SimpleNamespace(model_path="model")
+        args = SimpleNamespace(max_tokens=262144)
+        request = SimpleNamespace(args=args, prompt_tokens=1300, session=None, rqueue=object(),
+                                  raw_inputs={"image": SimpleNamespace(nbytes=2*MIB+5)})
+        with self.assertRaises(GenerationError) as denied:
+            self.policy.reserve_row(generator, request)
+        self.assertEqual(denied.exception.code, "insufficient_memory")
+        self.assertEqual(args.max_tokens, 262144)
+        args._nativ_max_output = True
+        initial = self.budget.capacity()
+        self.policy.reserve_row(generator, request)
+        self.addCleanup(self.policy.rows[id(request.rqueue)][1].close)
+        expected = (initial - TEXT_ROW_OVERHEAD_BYTES - 2*MIB - 5) // MIB - request.prompt_tokens
+        self.assertEqual(args.max_tokens, expected)
+        self.assertEqual(self.budget.capacity(), MIB - 5)
+        # A second simultaneous request cannot consume even one unreserved token.
+        with self.assertRaises(GenerationError) as denied:
+            self.policy.reserve_row(generator, request)
+        self.assertEqual(denied.exception.code, "insufficient_memory")
+        self.assertEqual(len(self.policy.rows), 1)
+
+    def test_auto_output_preserves_smaller_caps_and_requires_telemetry(self):
+        self.add("text_generation")
+        generator = SimpleNamespace(model_path="model")
+        args = SimpleNamespace(max_tokens=1024, _nativ_max_output=True)
+        request = SimpleNamespace(args=args, prompt_tokens=112, session=None, rqueue=object(), raw_inputs={})
+        for failure, value in (("memory_telemetry_unavailable", None), ("system_memory_pressure", sensor(pressure="critical"))):
+            with patch.object(self.budget, "read", return_value=value), self.assertRaises(GenerationError) as denied:
+                self.policy.reserve_row(generator, request)
+            self.assertEqual(denied.exception.code, failure)
+            self.assertFalse(self.policy.rows)
+        self.policy.reserve_row(generator, request)
+        self.addCleanup(self.policy.rows[id(request.rqueue)][1].close)
+        self.assertEqual(args.max_tokens, 1024)
+
     def test_nano_load_and_admission_use_one_offline_snapshot(self):
         try:
             import fastapi

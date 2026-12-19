@@ -57,6 +57,20 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
         return httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=(addr, 123)),
                                  base_url="http://test", headers={"authorization": "Bearer " + token})
 
+    def test_external_catalog_forwards_only_typed_model_defaults(self):
+        source = dict(id=self.path, path=self.path, capabilities=["text", "reasoning"], contextSize=131072,
+                      reasoningEfforts=["off", "low", "high", "xhigh"], supportsThinkingToggle=True,
+                      defaults={"topK": 20, "temperature": 1.0, "reasoningEffort": "high", "systemPrompt": self.path},
+                      defaultsWithoutThinking={"topP": 0.95, "minP": self.path}, readme=self.path)
+        with patch("nativ_generation.peer_translation.inventory", return_value={}):
+            exported, = net.public_models(net.inventory([source]))
+        self.assertNotIn(self.path, json.dumps(exported))
+        self.assertTrue(exported["id"].startswith("external/"))
+        for key in ("contextSize", "reasoningEfforts", "supportsThinkingToggle"):
+            self.assertEqual(exported[key], source[key])
+        self.assertEqual(exported["defaults"], {"topK": 20, "temperature": 1.0, "reasoningEffort": "high"})
+        self.assertEqual(exported["defaultsWithoutThinking"], {"topP": 0.95})
+
     def test_discovery_forces_tailscale_cli_when_only_the_gui_is_installed(self):
         executable = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
         def status(args, **options):
@@ -311,6 +325,24 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
         self.network.target = "local"
         self.assertEqual(routing.choose(self.network, "local/test", "/v1/embeddings", 128)["mode"], "local")
 
+    async def test_auto_output_routes_by_host_fit_and_preserves_chat_controls(self):
+        body = dict(model="remote/test", nativ_max_output=True, max_tokens=262144, enable_thinking=True,
+                    reasoning_effort="xhigh", presence_penalty=1.5, frequency_penalty=0.25)
+        router = routing.Router(self.echo, self.network)
+        async with self.client(router, "127.0.0.1", "server-only") as client:
+            original = httpx.AsyncClient
+            with patch.object(routing.Invocation, "context", return_value=262144), \
+                    patch.object(routing, "estimate", side_effect=lambda _, path, tokens: tokens * 1024**2) as estimate, \
+                    patch.object(httpx, "AsyncClient", side_effect=lambda **opts: original(
+                        transport=httpx.ASGITransport(app=self.echo), **opts)):
+                for path in ("/v1/chat/completions", "/v1/responses", "/v1/responses/input_tokens"):
+                    if path == "/v1/responses":
+                        body["max_output_tokens"] = body.pop("max_tokens")
+                    response = await client.post(path, json=body)
+                    self.assertEqual(response.headers["x-amsi-route"], "peer")
+                    self.assertEqual(response.json(), body)
+                    self.assertEqual(estimate.call_args.args[-1], 4096)
+
     def test_multipart_rewrites_only_model_field(self):
         raw = b'--b\r\nContent-Disposition: form-data; name="model"\r\n\r\nlocal/test\r\n--b\r\nfile: local/test\r\n--b--\r\n'
         request = routing.Invocation(raw, "multipart/form-data; boundary=b")
@@ -326,7 +358,8 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
             async def parts():
                 yield b"data: hello\n\n"
                 yield b"data: [DONE]\n\n"
-            await StreamingResponse(parts(), media_type="text/event-stream")(scope, receive, send)
+            await StreamingResponse(parts(), media_type="text/event-stream",
+                                    headers={"x-mlx-continuation": "1"})(scope, receive, send)
         router = routing.Router(self.echo, self.network)
         async with self.client(router, "127.0.0.1", "server-only") as c:
             original = httpx.AsyncClient
@@ -336,6 +369,7 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
                                  headers={"x-amsi-control": "control"})
                 self.assertEqual(r.content, b"data: hello\n\ndata: [DONE]\n\n")
                 self.assertEqual(r.headers["x-amsi-route"], "peer")
+                self.assertEqual(r.headers["x-mlx-continuation"], "1")
         self.assertFalse(self.calls)
 
     async def test_command_routes_require_this_local_session_and_never_switch_macs(self):

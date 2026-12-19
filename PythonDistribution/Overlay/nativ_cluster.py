@@ -340,7 +340,8 @@ def _remember(decision, meta, sources):
         return decision
 
 
-def plan_model(model_path, nodes=None, *, context_tokens=4096, force_split=False, allow_hub=False, revision=None):
+def plan_model(model_path, nodes=None, *, context_tokens=4096, force_split=False, allow_hub=False, revision=None,
+               flexible=False):
     """Return a JSON-safe, non-mutating placement decision. Planning never downloads weights."""
     from nativ_generation.contracts import GenerationError
     from nativ_generation.memory import model_estimate as full_estimate
@@ -405,7 +406,21 @@ def plan_model(model_path, nodes=None, *, context_tokens=4096, force_split=False
     known.update({c["node"]: set(i.get("present", [])) if i and i["revision"] == meta["revision"] else set() for c, i in replies})
     disks = {c["node"]: c.get("disk") for c in candidates}
     disks[None] = assets.free_disk()
+    if flexible:
+        from nativ_generation.automatic_output import context_limit
+        context_tokens = context_limit(meta["config"], context_tokens)
     result = placement(meta, candidates, known, disks, model_estimate, context_tokens, force_split)
+    if flexible and result.get("code") == "cluster_insufficient_memory":
+        # Split ranks reserve their KV before loading. Reuse the same measured
+        # capacities and metadata to find the largest viable shared window.
+        low, high = 1, context_tokens - 1
+        while low <= high:
+            size = (low + high) // 2
+            attempt = placement(meta, candidates, known, disks, model_estimate, size, force_split)
+            if attempt["mode"] == "unavailable":
+                high = size - 1
+            else:
+                result, low = attempt, size + 1
     return _remember(result, meta, sources) if result["mode"] == "split" else result
 
 

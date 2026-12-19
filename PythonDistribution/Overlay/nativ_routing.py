@@ -112,6 +112,11 @@ class Invocation:
         # The child enforces this context ceiling for the entire prefill and decode.
         from mlx_vlm.server.generation import get_configured_context_limit
         configured = get_configured_context_limit()
+        if self.data.get("nativ_max_output") is True:
+            from nativ_generation.automatic_output import caller_limit
+            caller = caller_limit(self.data.get("nativ_context_limit"))
+            if caller:
+                return min(configured, caller) if configured else caller
         if configured and configured > 0:
             return configured
         output = self.data.get("max_completion_tokens") or self.data.get("max_output_tokens") or self.data.get("max_tokens")
@@ -223,7 +228,7 @@ def estimate(record, path, context):
     return int(size * (3 if "/images/" in path else 2 if "/audio/" in path else 1.25))
 
 
-def choose(network, model, path, context, *, manual=False):
+def choose(network, model, path, context, *, manual=False, flexible=False):
     """No client body or URL is ever used as a peer address."""
     import nativ_cluster
     repo = repo_id(network, model)
@@ -234,11 +239,14 @@ def choose(network, model, path, context, *, manual=False):
     result = dict(mode="local", repo=repo, ranks=[])
     if not network.enabled or (target == "local" and not manual):
         return result
+    # For automatic output the target host sizes the row after tokenization.
+    # Routing by the entire model window would reject a perfectly usable host.
+    probe = min(context, 4096) if flexible else context
     if path in CHAT and (split or target == "auto"):
-        warm = nativ_cluster.active_plan(repo, context, revision=revision)
+        warm = nativ_cluster.active_plan(repo, probe, revision=revision)
         if warm:
             return warm
-    need = estimate(local, path, context) if local else 0
+    need = estimate(local, path, probe) if local else 0
     if not split:
         if local and target in ("auto", "split"):
             status = nativ_peers.memory(include_models=True)
@@ -253,7 +261,7 @@ def choose(network, model, path, context, *, manual=False):
             if not remote or (revision and revision != remote.get("revision")):
                 continue
             room = catalog["memory"].get("capacity_bytes") or 0
-            if target == identity or remote.get("resident") or room >= (need or estimate(remote, path, context)):
+            if target == identity or remote.get("resident") or room >= (need or estimate(remote, path, probe)):
                 candidates.append((room, identity, pair["url"]))
         if candidates:
             _, identity, endpoint = max(candidates)
@@ -270,12 +278,12 @@ def choose(network, model, path, context, *, manual=False):
         if split:
             raise ClusterError("cluster_model_not_on_hub", "Splitting requires a pinned Hugging Face model.")
         return result
-    decision = nativ_cluster.plan_model(repo, context_tokens=context, force_split=split or (not local and repo in network.grants),
-                                        revision=revision, allow_hub=manual or repo in network.grants)
+    options = dict(context_tokens=context, revision=revision, allow_hub=manual or repo in network.grants,
+                   flexible=flexible)
+    decision = nativ_cluster.plan_model(repo, force_split=split or (not local and repo in network.grants), **options)
     # Never fetch a full checkpoint implicitly. Only split files can be approved here.
     if decision["mode"] in ("local", "peer") and not decision.get("cached", False):
-        decision = nativ_cluster.plan_model(repo, context_tokens=context, force_split=True, revision=revision,
-                                            allow_hub=manual or repo in network.grants)
+        decision = nativ_cluster.plan_model(repo, force_split=True, **options)
     if decision["mode"] == "peer":
         identity = nativ_peers.identity_for(decision["endpoint"])
         if not identity:
@@ -331,7 +339,8 @@ async def forward(request, send, call, decision):
                 async with client.stream("POST", endpoint + request.scope["path"], headers=headers,
                                          content=call.with_model(decision["repo"])) as response:
                     output = [(k.lower(), v) for k, v in response.headers.raw if k.lower() in
-                              {b"content-type", b"cache-control", b"retry-after", b"x-request-id"}]
+                              {b"content-type", b"cache-control", b"retry-after", b"x-request-id",
+                               b"x-mlx-continuation"}]
                     output.append((b"x-amsi-route", decision["mode"].encode()))
                     await send({"type": "http.response.start", "status": response.status_code, "headers": output})
                     started = True
@@ -440,7 +449,9 @@ class Router:
                     raise ClusterError("peer_unavailable", "The chosen Mac or model is unavailable.")
                 decision = dict(mode="peer", device=command, endpoint=pair["url"], repo=call.model)
             else:
-                decision = await asyncio.to_thread(choose, network, call.model, path, call.context())
+                flexible = (path in {"/v1/chat/completions", "/v1/responses", "/v1/responses/input_tokens"}
+                            and call.data.get("nativ_max_output") is True)
+                decision = await asyncio.to_thread(choose, network, call.model, path, call.context(), flexible=flexible)
             if decision["mode"] == "unavailable":
                 raise ClusterError(decision.get("code", "unavailable"), decision["reason"])
             if decision["mode"] == "local":
