@@ -129,8 +129,11 @@ enum StudioCreativeQualification {
         let installed = try? await LocalModelLibrary.availableModels(searchPaths: settings.localModelSearchPaths)
         let choices = (installed ?? []).filter {
             $0.source != .peer && $0.capabilities.contains(.imageGeneration)
-        }.map(\.repoID).sorted()
-        let selected = choices.first(where: { $0 == settings.imageGenerationModelID }) ?? choices.first
+        }.sorted { ($0.sizeBytes ?? .max, $0.repoID) < ($1.sizeBytes ?? .max, $1.repoID) }
+        // Use the app's small MLX fallback for the storyboard when present.
+        // This is a per-trial choice and never modifies the user's preferences.
+        let selected = (choices.first { $0.represents(ImageGenerationViewModel.fallbackModelID) }
+            ?? choices.first { $0.repoID == settings.imageGenerationModelID } ?? choices.first)?.repoID
         package.imageProfile = selected
         package.videoProfile = video
         package.musicProfile = music
