@@ -199,6 +199,9 @@ final class RoutineRunner {
         capabilities: ResolvedCapabilities,
         baseURL: URL
     ) async throws -> ScheduledExecutionResult {
+        var settings = settings
+        settings.setModelID(routine.modelID, for: .language)
+        let generation = await ChatGeneration.load(settings: settings)
         let client = NativChatClient(
             baseURL: baseURL, apiKey: settings.serverAPIKey,
             idleTimeout: settings.chatResponseTimeout.idleTimeout,
@@ -226,28 +229,9 @@ final class RoutineRunner {
                 advertisesTools
                 ? capabilities.tools.map(\.definition)
                 : nil
-            let request = MLXChatCompletionRequest(
-                model: routine.modelID,
-                messages: requestMessages,
-                maxTokens: settings.maxTokens,
-                temperature: settings.temperature,
-                topK: settings.topK,
-                topP: settings.topP,
-                minP: settings.minP,
-                repetitionPenalty: settings.repetitionPenaltyEnabled
-                    ? settings.repetitionPenalty
-                    : nil,
-                enableThinking: settings.thinkingEnabled,
-                thinkingBudget: settings.thinkingEnabled
-                    && settings.thinkingBudgetEnabled
-                    && !settings.speculativeDecodingActive
-                    ? settings.thinkingBudget
-                    : nil,
-                thinkingStartToken: settings.thinkingEnabled ? settings.thinkingStartToken : nil,
-                thinkingEndToken: settings.thinkingEnabled ? settings.thinkingEndToken : nil,
-                responseFormat: toolDefinitions == nil ? settings.chatResponseFormat : nil,
-                tools: toolDefinitions,
-                toolChoice: toolDefinitions == nil ? nil : "auto"
+            let request = generation.request(
+                settings: settings, modelID: routine.modelID,
+                messages: requestMessages, tools: toolDefinitions, stream: false
             )
             let completion: MLXChatCompletion
             do {

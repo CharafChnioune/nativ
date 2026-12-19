@@ -564,6 +564,18 @@ public struct MLXChatCompletionRequest: Encodable, Equatable, Sendable {
     public var topP: Double
     public var minP: Double
     public var repetitionPenalty: Double?
+    public var typicalP: Double?
+    public var topNSigma: Double?
+    public var pLess: Bool?
+    public var repetitionContextSize: Int?
+    public var presenceContextSize: Int?
+    public var frequencyContextSize: Int?
+    public var presencePenalty: Double?
+    public var frequencyPenalty: Double?
+    public var reasoningEffort: String?
+    /// The server caps this ceiling after formatting the prompt and checking KV memory.
+    public var automaticMaxOutput = false
+    public var automaticContextLimit: Int?
     public var enableThinking: Bool?
     public var thinkingBudget: Int?
     public var thinkingStartToken: String?
@@ -595,6 +607,11 @@ public struct MLXChatCompletionRequest: Encodable, Equatable, Sendable {
         topP: Double,
         minP: Double,
         repetitionPenalty: Double? = nil,
+        presencePenalty: Double? = nil,
+        frequencyPenalty: Double? = nil,
+        reasoningEffort: String? = nil,
+        automaticMaxOutput: Bool = false,
+        automaticContextLimit: Int? = nil,
         enableThinking: Bool? = nil,
         thinkingBudget: Int? = nil,
         thinkingStartToken: String? = nil,
@@ -613,6 +630,11 @@ public struct MLXChatCompletionRequest: Encodable, Equatable, Sendable {
         self.topP = topP
         self.minP = minP
         self.repetitionPenalty = repetitionPenalty
+        self.presencePenalty = presencePenalty
+        self.frequencyPenalty = frequencyPenalty
+        self.reasoningEffort = reasoningEffort
+        self.automaticMaxOutput = automaticMaxOutput
+        self.automaticContextLimit = automaticContextLimit
         self.enableThinking = enableThinking
         self.thinkingBudget = thinkingBudget
         self.thinkingStartToken = thinkingStartToken
@@ -638,6 +660,17 @@ public struct MLXChatCompletionRequest: Encodable, Equatable, Sendable {
         case topP = "top_p"
         case minP = "min_p"
         case repetitionPenalty = "repetition_penalty"
+        case typicalP = "typical_p"
+        case topNSigma = "top_n_sigma"
+        case pLess = "p_less"
+        case repetitionContextSize = "repetition_context_size"
+        case presenceContextSize = "presence_context_size"
+        case frequencyContextSize = "frequency_context_size"
+        case presencePenalty = "presence_penalty"
+        case frequencyPenalty = "frequency_penalty"
+        case automaticMaxOutput = "nativ_max_output"
+        case automaticContextLimit = "nativ_context_limit"
+        case reasoningEffort = "reasoning_effort"
         case enableThinking = "enable_thinking"
         case thinkingBudget = "thinking_budget"
         case thinkingStartToken = "thinking_start_token"
@@ -664,6 +697,19 @@ public struct MLXChatCompletionRequest: Encodable, Equatable, Sendable {
         try container.encode(topP, forKey: .topP)
         try container.encode(minP, forKey: .minP)
         try container.encodeIfPresent(repetitionPenalty, forKey: .repetitionPenalty)
+        try container.encodeIfPresent(typicalP, forKey: .typicalP)
+        try container.encodeIfPresent(topNSigma, forKey: .topNSigma)
+        try container.encodeIfPresent(pLess, forKey: .pLess)
+        try container.encodeIfPresent(repetitionContextSize, forKey: .repetitionContextSize)
+        try container.encodeIfPresent(presenceContextSize, forKey: .presenceContextSize)
+        try container.encodeIfPresent(frequencyContextSize, forKey: .frequencyContextSize)
+        try container.encodeIfPresent(presencePenalty, forKey: .presencePenalty)
+        try container.encodeIfPresent(frequencyPenalty, forKey: .frequencyPenalty)
+        try container.encodeIfPresent(reasoningEffort, forKey: .reasoningEffort)
+        if automaticMaxOutput {
+            try container.encode(true, forKey: .automaticMaxOutput)
+            try container.encodeIfPresent(automaticContextLimit, forKey: .automaticContextLimit)
+        }
         try container.encodeIfPresent(enableThinking, forKey: .enableThinking)
         try container.encodeIfPresent(thinkingBudget, forKey: .thinkingBudget)
         try container.encodeIfPresent(thinkingStartToken, forKey: .thinkingStartToken)
@@ -1050,10 +1096,14 @@ public final class NativChatClient: @unchecked Sendable {
 
 private struct PromptTokenCountRequest: Encodable {
     let input: [MLXChatMessage]
+    let automaticMaxOutput: Bool?
+    let automaticContextLimit: Int?
+    let maxOutputTokens: Int?
     let requestContext: String?
     let model: String
     let tools: [MLXChatToolDefinition]?
     let toolChoice: String?
+    let reasoningEffort: String?
     let enableThinking: Bool?
     let thinkingBudget: Int?
     let thinkingStartToken: String?
@@ -1061,10 +1111,14 @@ private struct PromptTokenCountRequest: Encodable {
 
     init(_ request: MLXChatCompletionRequest) {
         input = request.messages
+        automaticMaxOutput = request.automaticMaxOutput ? true : nil
+        automaticContextLimit = request.automaticMaxOutput ? request.automaticContextLimit : nil
+        maxOutputTokens = request.automaticMaxOutput ? request.maxTokens : nil
         requestContext = request.requestContext
         model = request.model
         tools = request.tools
         toolChoice = request.toolChoice
+        reasoningEffort = request.reasoningEffort
         enableThinking = request.enableThinking
         thinkingBudget = request.thinkingBudget
         thinkingStartToken = request.thinkingStartToken
@@ -1073,10 +1127,14 @@ private struct PromptTokenCountRequest: Encodable {
 
     enum CodingKeys: String, CodingKey {
         case input
+        case automaticMaxOutput = "nativ_max_output"
+        case automaticContextLimit = "nativ_context_limit"
+        case maxOutputTokens = "max_output_tokens"
         case requestContext = "transient_context"
         case model
         case tools
         case toolChoice = "tool_choice"
+        case reasoningEffort = "reasoning_effort"
         case enableThinking = "enable_thinking"
         case thinkingBudget = "thinking_budget"
         case thinkingStartToken = "thinking_start_token"

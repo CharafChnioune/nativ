@@ -15,6 +15,22 @@ struct AmsiCatalog: Decodable, Equatable {
         let capabilities: [String]
         let bytes: Int64?
         let resident: Bool?
+        var contextSize: Int?
+        var reasoningEfforts: [String]?
+        var supportsThinkingToggle: Bool?
+        var defaults: ModelCardDefaults?
+        var defaultsWithoutThinking: ModelCardDefaults?
+
+        var peerModel: LocalModel {
+            var model = LocalModel.peer(
+                repoID: id, capabilities: Set(capabilities.compactMap(LocalModelCapability.init(rawValue:))),
+                contextSize: contextSize, reasoningEfforts: reasoningEfforts ?? [],
+                supportsThinkingToggle: supportsThinkingToggle
+            )
+            model.peerDefaults = defaults?.validated
+            model.peerDefaultsWithoutThinking = defaultsWithoutThinking?.validated
+            return model
+        }
     }
     let models: [Model]
     let memory: AmsiMemory
@@ -128,10 +144,37 @@ final class AmsiNetwork {
     }
 
     struct Configuration: Encodable {
-        struct Model: Encodable {
+        struct Model: Encodable, Equatable {
             let id, path: String
             let bytes: Int64?
             let capabilities: [String]
+            var contextSize: Int?
+            var reasoningEfforts: [String]?
+            var supportsThinkingToggle: Bool?
+            var defaults: ModelCardDefaults?
+            var defaultsWithoutThinking: ModelCardDefaults?
+
+            static func record(for model: LocalModel, allowNetwork: Bool = false) async -> Self? {
+                guard let path = model.snapshotURL?.path else { return nil }
+                var record = Self(
+                    id: model.repoID, path: path, bytes: model.sizeBytes,
+                    capabilities: model.capabilities.map(\.rawValue).sorted(), contextSize: model.contextSize,
+                    reasoningEfforts: model.reasoningEfforts, supportsThinkingToggle: model.supportsThinkingToggle
+                )
+                // Use the installed revision. A peer may be offline or only know an external model's alias.
+                guard model.isEligibleForLanguageModelPicker else { return record }
+                func sampling(_ thinking: Bool) async -> ModelCardDefaults {
+                    if !allowNetwork, let cached = await ModelCardDefaults.cached(
+                        modelID: model.repoID, snapshot: model.snapshotURL, thinking: thinking
+                    ) { return cached }
+                    return await ModelCardDefaults.load(
+                        modelID: model.repoID, snapshot: model.snapshotURL, thinking: thinking, allowNetwork: allowNetwork
+                    )
+                }
+                record.defaults = await sampling(true)
+                record.defaultsWithoutThinking = await sampling(false)
+                return record
+            }
         }
         let enabled: Bool
         let sequence: Int
@@ -174,6 +217,8 @@ final class AmsiNetwork {
     @ObservationIgnored private var sequence = 0
     @ObservationIgnored private var current: GenerationConnection?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var cardTask: Task<Void, Never>?
+    @ObservationIgnored private var lastCardRefresh = Date.distantPast
     @ObservationIgnored private var lastFetch = Date.distantPast
     @ObservationIgnored private var lastInventory = Date.distantPast
     @ObservationIgnored private var renewingPair = false
@@ -256,6 +301,7 @@ final class AmsiNetwork {
     private func resetConnection() {
         refreshTask?.cancel()
         refreshTask = nil
+        resetCardRefresh()
         current = nil
         devices = []
         memory = nil
@@ -265,7 +311,32 @@ final class AmsiNetwork {
         LocalModelLibrary.setPeerModels([])
     }
 
+    private func resetCardRefresh() {
+        cardTask?.cancel()
+        cardTask = nil
+        lastCardRefresh = .distantPast
+    }
+
+    /// Fetch missing public recommendations separately from pairing. The cache keeps both
+    /// modes together. Re-publishing a result must never trigger another fetch on each heartbeat.
+    private func refreshSharedDefaults(_ models: [LocalModel], records: [Configuration.Model]) {
+        guard !models.isEmpty, cardTask == nil, Date().timeIntervalSince(lastCardRefresh) >= 60 else { return }
+        lastCardRefresh = Date()
+        cardTask = Task { [weak self] in
+            defer { if !Task.isCancelled { self?.cardTask = nil } }
+            for entry in models where entry.isEligibleForLanguageModelPicker {
+                guard !Task.isCancelled else { return }
+                let full = await Configuration.Model.record(for: entry, allowNetwork: true)
+                guard !Task.isCancelled else { return }
+                if full != records.first(where: { $0.id == entry.repoID }) {
+                    self?.lastInventory = .distantPast
+                }
+            }
+        }
+    }
+
     func refresh(_ model: NativModel, configure: Bool = false, visible: Bool = false) {
+        if !enabled || paired.isEmpty { resetCardRefresh() }
         guard !renewingPair, let connection = model.generationConnection() else { return }
         let initial = current != connection
         if initial { resetConnection() }
@@ -283,18 +354,19 @@ final class AmsiNetwork {
                 if configure || initial || Date().timeIntervalSince(lastInventory) > 60 {
                     let local = enabled && !paired.isEmpty
                         ? (try? await LocalModelDiscovery.scan(searchPaths: paths)) ?? [] : []
-                    try Task.checkCancellation()
-                    let records = local.compactMap { model -> Configuration.Model? in
-                        guard let path = model.snapshotURL?.path else { return nil }
-                        return .init(id: model.repoID, path: path, bytes: model.sizeBytes,
-                                     capabilities: model.capabilities.map(\.rawValue).sorted())
+                    var records: [Configuration.Model] = []
+                    for entry in local {
+                        try Task.checkCancellation()
+                        if let record = await Configuration.Model.record(for: entry) { records.append(record) }
                     }
+                    try Task.checkCancellation()
                     sequence += 1
                     let data = Configuration(enabled: enabled, sequence: sequence, target: target,
                                              paired: paired, grants: grants, models: records)
                     snapshot = try await request("configure", body: JSONEncoder().encode(data))
                     try Task.checkCancellation()
                     lastInventory = Date()
+                    refreshSharedDefaults(local, records: records)
                 } else {
                     snapshot = try await request("network")
                 }
@@ -310,9 +382,7 @@ final class AmsiNetwork {
                 }
                 if changed {
                     generation += 1
-                    var remote = devices.flatMap { $0.catalog?.models ?? [] }.map {
-                        LocalModel.peer(repoID: $0.id, capabilities: Set($0.capabilities.compactMap(LocalModelCapability.init(rawValue:))))
-                    }
+                    var remote = devices.flatMap { $0.catalog?.models ?? [] }.map(\.peerModel)
                     if enabled {
                         remote += grants.keys.map { LocalModel.peer(repoID: $0, capabilities: [.text]) }
                     }

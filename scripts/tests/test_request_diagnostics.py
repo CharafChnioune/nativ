@@ -56,6 +56,21 @@ class RequestDiagnosticsTests(unittest.TestCase):
             self.assertEqual(payload["enable_thinking"], expected)
             self.assertEqual(self.ns["resolve_thinking_enabled"](payload), expected)
 
+    def test_explicit_chat_modes_do_not_inherit_stale_profile_limits(self):
+        self.ns["_PER_MODEL_CONFIGS"] = {"demo": {
+            "thinkingEnabled": True, "thinkingBudgetEnabled": True, "thinkingBudget": 64,
+        }}
+        apply = self.ns["apply_per_model_request_defaults"]
+        for values in ({"enable_thinking": False}, {"enable_thinking": True},
+                       {"reasoning_effort": "max"}, {"reasoning": {"effort": "low"}},
+                       {"enable_thinking": True, "reasoning_effort": "high", "thinking_budget": 128}):
+            payload = dict(values, model="demo")
+            self.assertFalse(apply(payload))
+            self.assertEqual(payload, dict(values, model="demo"))
+        untouched = {"model": "demo"}
+        self.assertTrue(apply(untouched))
+        self.assertEqual(untouched, {"model": "demo", "enable_thinking": True, "thinking_budget": 64})
+
     def test_failure_categories(self):
         class UnprintableError(RuntimeError):
             def __str__(self):

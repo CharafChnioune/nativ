@@ -86,6 +86,24 @@ class GatewayInferenceTests(unittest.TestCase):
                 self.assertEqual(c.get("/v1/amsi/memory").json()["reserved_bytes"], 0)
             baseline = chat(str(a.base_url).rstrip("/"), keys["a"])
             self.assertEqual(chat(str(b.base_url).rstrip("/"), keys["b"], stream=True), baseline)
+            def automatic_output(client, route):
+                # The sender's ceiling is larger than both the model and the host's 128-token KV.
+                body = dict(model=REPO, nativ_max_output=True, nativ_context_limit=100,
+                            temperature=0, enable_thinking=False,
+                            presence_penalty=0.1, frequency_penalty=0.1, reasoning_effort="off")
+                for endpoint, options in (
+                    ("chat/completions", dict(max_tokens=262144, messages=[dict(role="user", content="hello")],
+                                              context_management=[])),
+                    ("responses", dict(max_output_tokens=262144, input="hello",
+                                       context_management=[dict(type="compaction", compact_threshold=96)])),
+                ):
+                    response = client.post("/v1/" + endpoint, json={**body, **options})
+                    self.assertEqual(response.status_code, 200, response.text)
+                    self.assertEqual(response.headers["x-amsi-route"], route)
+                    usage = response.json()["usage"]
+                    self.assertGreater(usage["total_tokens"], 0)
+                    self.assertLessEqual(usage["total_tokens"], 100)
+            automatic_output(b, "peer")
             self.assertFalse(b.get("/health").json()["loaded_models"])
             self.assertTrue(a.post("/v1/amsi/unload-idle", json={}).json()["unloaded"])
             configure("a", target="split")
@@ -95,6 +113,7 @@ class GatewayInferenceTests(unittest.TestCase):
             self.assertEqual(plan["download_bytes"], 0)
             self.assertEqual(chat(str(a.base_url).rstrip("/"), keys["a"], stream=True), baseline)
             self.assertEqual(chat(str(a.base_url).rstrip("/"), keys["a"]), baseline)
+            automatic_output(a, "split")
             self.assertTrue(a.post("/v1/amsi/unload-idle", json={}).json()["unloaded"])
             for c in (a, b):
                 self.assertEqual(c.get("/v1/amsi/memory").json()["reserved_bytes"], 0)

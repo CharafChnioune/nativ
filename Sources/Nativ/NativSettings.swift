@@ -247,6 +247,7 @@ enum ModelPreloadSlot: String, CaseIterable, Identifiable, Sendable {
 }
 
 struct ModelConfigProfile: Codable, Equatable {
+    var generation = ChatGenerationPreferences()
     var thinkingEnabled: Bool
     var thinkingBudgetEnabled: Bool
     var thinkingBudget: Int
@@ -271,6 +272,7 @@ struct ModelConfigProfile: Codable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
+        case generation
         case thinkingEnabled, thinkingBudgetEnabled, thinkingBudget
         case speculativeDecodingEnabled, draftModelID, draftKind
     }
@@ -278,6 +280,8 @@ struct ModelConfigProfile: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let defaults = ModelConfigProfile()
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        generation = try container.decodeIfPresent(ChatGenerationPreferences.self, forKey: .generation)
+            ?? defaults.generation
         thinkingEnabled =
             try container.decodeIfPresent(Bool.self, forKey: .thinkingEnabled)
             ?? defaults.thinkingEnabled
@@ -1015,7 +1019,7 @@ struct NativSettings: Codable, Equatable {
     }
 
     var currentModelProfile: ModelConfigProfile {
-        ModelConfigProfile(
+        var profile = ModelConfigProfile(
             thinkingEnabled: thinkingEnabled,
             thinkingBudgetEnabled: thinkingBudgetEnabled,
             thinkingBudget: thinkingBudget,
@@ -1023,6 +1027,19 @@ struct NativSettings: Codable, Equatable {
             draftModelID: draftModelID,
             draftKind: draftKind
         )
+        profile.generation = chatGeneration
+        return profile
+    }
+
+    /// Only explicit overrides are saved. Card defaults follow the currently installed revision.
+    var chatGeneration: ChatGenerationPreferences {
+        get { languageModelID.flatMap { modelConfigs[$0]?.generation } ?? ChatGenerationPreferences() }
+        set {
+            guard let languageModelID, !languageModelID.isEmpty else { return }
+            var profile = currentModelProfile
+            profile.generation = newValue
+            modelConfigs[languageModelID] = profile
+        }
     }
 
     func modelProfile(for modelID: String) -> ModelConfigProfile? {
@@ -1033,7 +1050,11 @@ struct NativSettings: Codable, Equatable {
         guard !modelID.isEmpty else {
             return
         }
-        modelConfigs[modelID] = currentModelProfile
+        var profile = currentModelProfile
+        if modelID != languageModelID {
+            profile.generation = modelConfigs[modelID]?.generation ?? ChatGenerationPreferences()
+        }
+        modelConfigs[modelID] = profile
     }
 
     mutating func applyProfile(_ profile: ModelConfigProfile) {
@@ -1250,6 +1271,7 @@ struct NativSettings: Codable, Equatable {
 
     mutating func resetModelConfiguration() {
         let defaults = NativSettings()
+        chatGeneration = ChatGenerationPreferences()
         maxTokens = defaults.maxTokens
         maxKVSize = defaults.maxKVSize
         compactionEnabled = defaults.compactionEnabled
@@ -1526,7 +1548,10 @@ struct NativSettings: Codable, Equatable {
     mutating func setModelID(_ modelID: String?, for slot: ModelPreloadSlot) {
         switch slot {
         case .language:
+            guard languageModelID != modelID else { return }
+            if let languageModelID { rememberProfile(forModel: languageModelID) }
             languageModelID = modelID
+            applyProfile(modelID.flatMap { modelConfigs[$0] } ?? ModelConfigProfile())
         case .imageGeneration:
             imageGenerationModelID = modelID
         case .textToSpeech:

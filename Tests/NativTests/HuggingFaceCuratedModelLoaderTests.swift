@@ -91,7 +91,7 @@ final class HuggingFaceCuratedModelLoaderTests: XCTestCase {
             XCTAssertEqual(model.id, release.rawValue)
             XCTAssertEqual(model.support, .supported)
             XCTAssertEqual(model.provider, .mistral)
-            XCTAssertEqual(model.capabilities, [.text, .vision, .tools])
+            XCTAssertEqual(model.capabilities, [.text, .vision, .tools, .reasoning])
             XCTAssertEqual(model.quantizationLabel, release == .duckets ? "MXFP4 + BF16" : "MXFP4 + FP8")
             XCTAssertTrue(model.matchesDiscoverFilters(capabilities: [.text], access: .open, bits: 4, fit: .local, hasQuery: false))
             XCTAssertFalse(model.matchesDiscoverFilters(capabilities: [], access: .all, bits: 4, fit: .split, hasQuery: true))

@@ -10,6 +10,88 @@ import tempfile
 import unittest
 
 
+def automatic_output_smoke():
+    """Run the pinned token budget and argument code, replacing only the tokenizer and GPU queue."""
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    import mlx.core as mx
+    from mlx_vlm.server import generation, openai, compaction
+    from mlx_vlm.server.schemas import ChatRequest
+    from nativ_generation import automatic_output
+    from nativ_routing import Invocation
+
+    def build(**options):
+        body = dict(model="test/model", messages=[{"role": "user", "content": "hello"}],
+                    nativ_max_output=True, max_tokens=262144, presence_penalty=1.5, frequency_penalty=0.25)
+        return openai._build_gen_args(ChatRequest(**{**body, **options}))
+
+    with patch.dict(os.environ, {"MLX_VLM_THINKING_BUDGET": "64"}):
+        for enabled, effort in ((False, "off"), (True, "max"), (True, "xhigh")):
+            args = build(enable_thinking=enabled, reasoning_effort=effort)
+            assert args.thinking_budget is None
+            assert args.to_template_kwargs()["reasoning_effort"] == effort
+            assert args.to_template_kwargs()["enable_thinking"] is enabled
+            assert args.to_generate_kwargs()["presence_penalty"] == 1.5
+            assert args.to_generate_kwargs()["frequency_penalty"] == 0.25
+        assert build(thinking_budget=128).thinking_budget == 128
+
+    queued = []
+    def acknowledge(request):
+        queued.append((request.prompt_tokens, request.args.max_tokens))
+        request.rqueue.put(generation.GenerationContext(1, request.prompt_tokens))
+    generator = generation.ResponseGenerator.__new__(generation.ResponseGenerator)
+    generator.config = SimpleNamespace(text_config={"max_position_embeddings": 256})
+    generator.wait_until_ready = lambda: None
+    generator.draft_model = None
+    generator._cancel = lambda uid: None
+    generator._preprocess_request = lambda text, *_: {"input_ids": mx.array(list(range(len(text))))}
+    generator.requests = SimpleNamespace(put=acknowledge)
+    case = unittest.TestCase()
+    with patch.object(generation, "get_configured_context_limit", return_value=128):
+        args = build()
+        generator.validate_context_budget("x"*35, args=args)
+        assert args.max_tokens == 93
+        # A resumed generation may include a new prefix. Recalculate rather than double subtract.
+        generator.generate("x"*40, None, None, args)[1].close()
+        assert queued[-1] == (40, 88)
+        with case.assertRaises(generation.PromptTooLongError):
+            generator.validate_context_budget("x"*128, args=build())
+        with case.assertRaises(generation.PromptTooLongError):
+            generator.validate_context_budget("x"*40, args=build(nativ_max_output=False))
+        # Compacted chat and its token count use OpenAIRequest via this distinct parser.
+        responses = openai._parse_response_request(dict(
+            model="test/model", input="hello", nativ_max_output=True, max_output_tokens=262144,
+            nativ_context_limit=120, context_management=[{"type": "compaction", "compact_threshold": 90}],
+            enable_thinking=True, reasoning_effort="high", stream=True,
+        ))
+        args = openai._build_gen_args(responses)
+        assert args.max_tokens == 262144
+        assert args.to_template_kwargs()["reasoning_effort"] == "high"
+        generator.validate_context_budget("x"*35, args=args)
+        assert args.max_tokens == 85
+        args.max_tokens = 78  # The responses compactor can return a smaller ceiling.
+        generator.generate("x"*40, args=args)[1].close()
+        assert queued[-1] == (40, 78)
+        assert Invocation(responses.model_dump_json().encode(), "application/json").context() == 120
+
+        async def compact(_):
+            await asyncio.sleep(0)
+            return compaction._context_limit(generator.config)
+
+        async def paired():
+            return await asyncio.gather(*(automatic_output.forward(None, compact, size)
+                                          for size in (120, 400, True, 40)))
+
+        assert asyncio.run(paired()) == [120, 128, 128, 40]
+    with patch.object(generation, "get_configured_context_limit", return_value=None):
+        for ceiling, expected in ((262144, 216), (32, 32)):
+            generator.generate("x"*40, args=build(max_tokens=ceiling))[1].close()
+            assert queued[-1] == (40, expected)
+        generator.generate("x"*40, args=build(nativ_context_limit=60))[1].close()
+        assert queued[-1] == (40, 20)
+
+
 def smoke(root):
     sys.path.insert(0,str(Path(__file__).resolve().parents[2] / "PythonDistribution/Overlay"))
     from fastapi import FastAPI
@@ -47,6 +129,7 @@ def smoke(root):
             patch.object(host,"set_allocator_limits"),patch.object(host,"mlx_usage",return_value=usage), \
             patch.object(model_memory,"mlx_usage",return_value=usage),patch.object(app,"_get_cached_model",factory):
         manager = host.install(base)
+        automatic_output_smoke()
         @base.app.post("/test-load")
         def load():
             base.get_cached_model(str(model),model_kind="embedding")

@@ -14,7 +14,9 @@ enum NemoChonkNano: String, CaseIterable, Sendable {
     case openUncensored = "OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored"
     case duckets = "Duckets/NemoChonk-Nano-95B-A7B-MLX-MXFP4"
 
-    static let capabilities: Set<LocalModelCapability> = [.text, .vision, .tools]
+    static let capabilities: Set<LocalModelCapability> = [.text, .vision, .tools, .reasoning]
+    // The pinned mlx-vlm Mistral5 processor supplies this template, not the Tekken snapshot.
+    static let reasoningEfforts = ["low", "high", "max"]
     static let expertBits = 4
 
     // The four indexed shards already include the edit. Keep the standalone copy out of the loader.

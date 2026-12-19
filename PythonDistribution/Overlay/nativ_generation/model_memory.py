@@ -232,15 +232,15 @@ class ModelMemory:
                 released = self.retire(candidate) or released
         return released
 
-    def _reserve(self, group, size, *, protected_group=None):
+    def _reserve(self, group, size, *, protected_group=None, flexible_output=None):
         try:
-            return self.budget.reserve(group, size)
+            return self.budget.reserve(group, size, flexible_output=flexible_output)
         except GenerationError as error:
             if error.code != "insufficient_memory" or self.unload is None:
                 raise
             if not self._trim(protected_group or group):
                 raise
-            return self.budget.reserve(group, size)
+            return self.budget.reserve(group, size, flexible_output=flexible_output)
 
     def cached(self, app, original, model, args, kwargs):
         from fastapi import HTTPException
@@ -402,8 +402,12 @@ class ModelMemory:
             row_bytes = entry["estimate"]["kv_bytes"]
         context = max(1, prompt_tokens + max_tokens)
         media = sum(getattr(v, "nbytes", 0) for v in (request.raw_inputs or {}).values())
-        lease = self._reserve("text-generation-request", row_bytes * context + TEXT_ROW_OVERHEAD_BYTES + media,
-                              protected_group="text_generation")
+        flexible = getattr(request.args, "_nativ_max_output", False)
+        size = row_bytes * context + TEXT_ROW_OVERHEAD_BYTES + media
+        lease = self._reserve("text-generation-request", size, protected_group="text_generation",
+                              flexible_output=(max_tokens, row_bytes) if flexible else None)
+        if flexible:
+            request.args.max_tokens -= (size - lease.record["estimated_bytes"]) // row_bytes
         with self.lock:
             self.allocation_epoch += 1
             self.rows[id(request.session or request.rqueue)] = (generator, lease)

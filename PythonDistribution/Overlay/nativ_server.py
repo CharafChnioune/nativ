@@ -898,6 +898,10 @@ def apply_per_model_request_defaults(payload: dict[str, Any]) -> bool:
         if isinstance(alias, bool):
             payload["enable_thinking"] = alias
             changed = True
+    # The client already chose a mode (possibly unlimited). A saved per-model
+    # budget can be stale, particularly when a paired Mac handles inference.
+    if any(payload.get(key) is not None for key in ("enable_thinking", "reasoning_effort", "reasoning")):
+        return changed
     model_id = payload.get("model")
     if not isinstance(model_id, str):
         return changed
@@ -1373,7 +1377,11 @@ def install_metrics_overlay() -> None:
         capture_token = _BASE_METRICS_CAPTURE.set(metrics_capture)
 
         try:
-            response = await call_next(request)
+            if isinstance(payload, dict) and payload.get("nativ_max_output") is True:
+                from nativ_generation import automatic_output
+                response = await automatic_output.forward(request, call_next, payload.get("nativ_context_limit"))
+            else:
+                response = await call_next(request)
         except asyncio.CancelledError:
             TRACKER.record_failed(observation, cancelled=True)
             raise

@@ -328,7 +328,6 @@ struct ChatComposer<ContextHeader: View>: View {
     let onBackdropHeightChange: (CGFloat) -> Void
     let contextHeader: ContextHeader
     @State private var editorContentHeight: CGFloat = 0
-    @State private var didApplyInitialReasoningDefault = false
     @State private var showsKits = false
     @State private var showsCapabilities = false
     @State private var showsAddPanel = false
@@ -587,18 +586,22 @@ struct ChatComposer<ContextHeader: View>: View {
         .onReceive(NotificationCenter.default.publisher(for: .localModelLibraryDidChange)) { _ in
             localLibrary.scan(searchPaths: model.settings.localModelSearchPaths)
         }
-        .onChange(of: localLibrary.models) { _, models in
-            disableThinkingIfUnsupported(modelID: selectedModelID, models: models)
-            applyInitialReasoningDefaultIfNeeded(modelID: selectedModelID, models: models)
+        .onChange(of: selectedLocalModel, initial: true) { _, selected in
+            guard let selected else { return }
+            var settings = model.settings
+            let profile = modelPickerProfile(for: selected.repoID)
+            settings.thinkingEnabled = ChatReasoning(model: selected, profile: profile).enabled
+            settings.rememberProfile(forModel: selected.repoID)
+            if settings != model.settings { model.settings = settings }
         }
-        .onChange(of: selectedModelID) { oldModelID, newModelID in
-            applyModelConfigOnSwitch(from: oldModelID, to: newModelID, models: localLibrary.models)
-        }
-        .onChange(of: model.settings.currentModelProfile) { _, _ in
-            guard let modelID = selectedModelID, !modelID.isEmpty else {
-                return
+        .onChange(of: model.settings.currentModelProfile) { _, profile in
+            guard let modelID = selectedModelID else { return }
+            var updated = model.settings
+            if let target = selectedLocalModel {
+                updated.thinkingEnabled = ChatReasoning(model: target, profile: profile).enabled
             }
-            model.settings.rememberProfile(forModel: modelID)
+            updated.rememberProfile(forModel: modelID)
+            if updated != model.settings { model.settings = updated }
         }
         .onDisappear {
             chatVoice.stop()
@@ -715,9 +718,7 @@ struct ChatComposer<ContextHeader: View>: View {
             selectedModelID: selectedModelID,
             selectedModelLabel: selectedModelLabel,
             selectedModelProvider: selectedModelProvider,
-            selectedModelDetail: selectedModelSupportsThinking
-                ? reasoningLevel.rawValue.uiLocalized
-                : nil,
+            selectedModelDetail: reasoningSummary,
             showsFastIndicator: model.settings.speculativeDecodingActive,
             secondarySections: modelPickerSecondarySections,
             secondarySectionsForModel: modelPickerSecondarySections(for:),
@@ -795,8 +796,8 @@ struct ChatComposer<ContextHeader: View>: View {
 
     private var modelPickerAccessibilityValue: String {
         var components = [selectedModelLabel]
-        if selectedModelSupportsThinking {
-            components.append(String(localized: "reasoning \(reasoningLevel.rawValue.uiLocalized)"))
+        if let reasoningSummary {
+            components.append(String(localized: "reasoning \(reasoningSummary)"))
         }
         if model.settings.speculativeDecodingActive {
             components.append(String(localized: "speed Fast"))
@@ -966,18 +967,13 @@ struct ChatComposer<ContextHeader: View>: View {
         return provider(for: selectedModelID)
     }
 
-    private var selectedModelSupportsThinking: Bool {
-        guard let selectedModelID else {
-            return model.settings.thinkingEnabled
-        }
-        return modelSupportsThinking(
-            selectedModelID,
-            profile: model.settings.currentModelProfile
-        )
-    }
-
-    private var reasoningLevel: ChatReasoningLevel {
-        reasoningLevel(for: model.settings.currentModelProfile)
+    private var reasoningSummary: String? {
+        let profile = model.settings.currentModelProfile
+        let reasoning = ChatReasoning(model: selectedLocalModel, profile: profile)
+        guard reasoning.supported else { return nil }
+        return reasoning.levels.isEmpty
+            ? reasoningLevel(for: profile).rawValue.uiLocalized
+            : ChatReasoning.title(reasoning.selected)
     }
 
     private func reasoningLevel(for profile: ModelConfigProfile) -> ChatReasoningLevel {
@@ -1011,8 +1007,21 @@ struct ChatComposer<ContextHeader: View>: View {
         for modelID: String,
         profile: ModelConfigProfile
     ) -> ComposerModelPickerSecondarySection? {
-        guard modelSupportsThinking(modelID, profile: profile) else {
-            return nil
+        guard let target = localLibrary.models.first(where: { $0.represents(modelID) }) else { return nil }
+        let controls = ChatReasoning(model: target, profile: profile)
+        guard controls.supported else { return nil }
+        if !controls.levels.isEmpty {
+            return ComposerModelPickerSecondarySection(
+                id: "reasoning", title: String(localized: "Reasoning"),
+                selectedID: controls.selected, selectedLabel: ChatReasoning.title(controls.selected),
+                options: controls.options.map {
+                    ComposerModelPickerSecondaryOption(
+                        id: $0, title: ChatReasoning.title($0),
+                        detail: $0 == "auto" ? String(localized: "Model default") : ""
+                    )
+                },
+                onSelect: { model.settings.selectReasoning($0, for: target) }
+            )
         }
         let level = reasoningLevel(for: profile)
         return ComposerModelPickerSecondarySection(
@@ -1020,7 +1029,7 @@ struct ChatComposer<ContextHeader: View>: View {
             title: String(localized: "Reasoning"),
             selectedID: level.rawValue,
             selectedLabel: level.rawValue.uiLocalized,
-            options: availableReasoningLevels(for: profile).map {
+            options: availableReasoningLevels(for: profile).filter { controls.canDisable || $0 != .off }.map {
                 ComposerModelPickerSecondaryOption(
                     id: $0.rawValue,
                     title: $0.rawValue.uiLocalized,
@@ -1064,7 +1073,7 @@ struct ChatComposer<ContextHeader: View>: View {
     }
 
     private func modelPickerProfile(for modelID: String) -> ModelConfigProfile {
-        if modelID == selectedModelID {
+        if modelID == selectedModelID, model.settings.modelProfile(for: modelID) != nil {
             return model.settings.currentModelProfile
         }
         if let profile = model.settings.modelProfile(for: modelID) {
@@ -1074,15 +1083,6 @@ struct ChatComposer<ContextHeader: View>: View {
             $0.repoID == modelID
         }?.capabilities.contains(.reasoning) == true
         return ModelConfigProfile(thinkingEnabled: supportsReasoning)
-    }
-
-    private func modelSupportsThinking(
-        _ modelID: String,
-        profile: ModelConfigProfile
-    ) -> Bool {
-        profile.thinkingEnabled
-            || localLibrary.models.first { $0.repoID == modelID }?
-                .capabilities.contains(.reasoning) == true
     }
 
     private func compatibleDrafters(for modelID: String) -> [LocalModel] {
@@ -1229,68 +1229,6 @@ struct ChatComposer<ContextHeader: View>: View {
                 model.settings.thinkingBudget = level.tokenBudget ?? model.settings.thinkingBudget
             }
         }
-    }
-
-    private func disableThinkingIfUnsupported(modelID: String?, models: [LocalModel]) {
-        guard model.settings.thinkingEnabled,
-              let modelID,
-              let localModel = models.first(where: { $0.repoID == modelID }),
-              !localModel.capabilities.contains(.reasoning)
-        else {
-            return
-        }
-        model.settings.thinkingEnabled = false
-    }
-
-    private func applyInitialReasoningDefaultIfNeeded(
-        modelID: String?,
-        models: [LocalModel]
-    ) {
-        guard !didApplyInitialReasoningDefault,
-              let modelID,
-              models.contains(where: { $0.repoID == modelID })
-        else {
-            return
-        }
-
-        didApplyInitialReasoningDefault = true
-        if let profile = model.settings.modelProfile(for: modelID) {
-            model.settings.applyProfile(profile)
-            disableThinkingIfUnsupported(modelID: modelID, models: models)
-        } else {
-            model.settings.rememberProfile(forModel: modelID)
-        }
-    }
-
-    private func applyModelConfigOnSwitch(
-        from oldModelID: String?,
-        to newModelID: String?,
-        models: [LocalModel]
-    ) {
-        if let oldModelID, !oldModelID.isEmpty {
-            model.settings.rememberProfile(forModel: oldModelID)
-        }
-        guard let newModelID, !newModelID.isEmpty else {
-            return
-        }
-        applyModelConfig(to: newModelID, models: models)
-    }
-
-    private func applyModelConfig(to modelID: String, models: [LocalModel]) {
-        if let profile = model.settings.modelProfile(for: modelID) {
-            model.settings.applyProfile(profile)
-            disableThinkingIfUnsupported(modelID: modelID, models: models)
-            return
-        }
-        let isReasoning = models.first(where: { $0.repoID == modelID })?
-            .capabilities.contains(.reasoning) == true
-        if isReasoning {
-            applyReasoningLevel(.max)
-        } else {
-            model.settings.thinkingEnabled = false
-        }
-        model.settings.speculativeDecodingEnabled = false
-        model.settings.rememberProfile(forModel: modelID)
     }
 
     private func provider(for modelID: String) -> LocalModelProvider? {

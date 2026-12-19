@@ -146,8 +146,14 @@ def resident(record, status):
     return any(m["model"] in names for m in status.get("loaded_models", []))
 
 
+_MODEL_SETTINGS = ("contextSize", "reasoningEfforts", "supportsThinkingToggle", "defaults", "defaultsWithoutThinking")
+_SAMPLING = ("temperature", "topK", "topP", "minP", "repetitionPenalty", "presencePenalty",
+             "frequencyPenalty", "maxOutputTokens", "typicalP", "topNSigma",
+             "repetitionContextSize", "presenceContextSize", "frequencyContextSize")
+
+
 def public_models(models, status=None):
-    return [dict({k: m[k] for k in ("id", "capabilities", "bytes", "revision") if k in m},
+    return [dict({k: m[k] for k in ("id", "capabilities", "bytes", "revision", *_MODEL_SETTINGS) if k in m},
                  resident=resident(m, status or {})) for m in models.values()]
 
 
@@ -162,6 +168,19 @@ def inventory(records):
             # External directories have absolute local IDs. Only publish an opaque alias.
             repo = "external/" + (re.sub(r"[^\w.-]+", "-", path.name)[:80] or "model") + "-" + hashlib.sha256(repo.encode()).hexdigest()[:8]
         models[repo] = dict(id=repo, path=str(path), capabilities=item["capabilities"], bytes=item.get("bytes", 0))
+        # Forward typed settings only. Local paths and raw model cards stay on their owner.
+        for key in ("contextSize", "reasoningEfforts", "supportsThinkingToggle"):
+            if key in item:
+                models[repo][key] = item[key]
+        for key in ("defaults", "defaultsWithoutThinking"):
+            settings = item.get(key)
+            if isinstance(settings, dict):
+                values = {k: settings[k] for k in _SAMPLING if type(settings.get(k)) in (int, float)}
+                if isinstance(settings.get("pLess"), bool):
+                    values["pLess"] = settings["pLess"]
+                if settings.get("reasoningEffort") in ("minimal", "low", "medium", "high", "xhigh", "max"):
+                    values["reasoningEffort"] = settings["reasoningEffort"]
+                models[repo][key] = values
         if re.fullmatch("[0-9a-f]{40}", path.name):
             models[repo]["revision"] = path.name
     from nativ_generation import peer_translation

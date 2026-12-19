@@ -70,7 +70,9 @@ final class LocalModelDiscoveryTests: XCTestCase {
         for model in models {
             XCTAssertTrue(model.isEligibleForLanguageModelPicker)
             XCTAssertEqual(model.provider, .mistral)
-            XCTAssertEqual(model.capabilities, [.text, .vision, .tools])
+            XCTAssertEqual(model.capabilities, [.text, .vision, .tools, .reasoning])
+            XCTAssertEqual(model.reasoningEfforts, ["low", "high", "max"])
+            XCTAssertFalse(model.supportsThinkingToggle)
             XCTAssertEqual(model.parameterCount, 95_000_000_000)
             XCTAssertEqual(model.quantizationBits, 4)
             XCTAssertEqual(model.quantizationLabel, NemoChonkNano(rawValue: model.repoID)?.quantizationLabel)
@@ -78,6 +80,108 @@ final class LocalModelDiscoveryTests: XCTestCase {
             let metadata = await LocalModelDiscovery.configurationMetadata(repoID: model.repoID, path: temporaryCache.path)
             XCTAssertEqual(metadata?.contextSize, model.contextSize)
         }
+    }
+
+    func testNativeEffortsRequireAnExplicitValidatedList() {
+        let qwen = """
+            {%- set resolved_reasoning_effort = reasoning_effort|default('medium') %}
+            {%- if resolved_reasoning_effort not in ('xhigh', 'medium', 'low') %}
+              {{- raise_exception('Unexpected effort') }}
+            {%- endif %}
+            """
+        let other = """
+            {% if reasoning_strength not in ['low', 'high'] %}
+              {{ raise_exception('Unsupported') }}
+            {% endif %}
+            """
+        XCTAssertEqual(LocalModelDiscovery.declaredReasoningEfforts(in: qwen), ["low", "medium", "xhigh"])
+        XCTAssertEqual(LocalModelDiscovery.declaredReasoningEfforts(in: other), ["low", "high"])
+        XCTAssertEqual(LocalModelDiscovery.declaredReasoningEfforts(in: qwen + other), [])
+        XCTAssertEqual(LocalModelDiscovery.declaredReasoningEfforts(in:
+            "{% if reasoning_effort not in ['low', 'max'] %}formatting{% endif %}"), [])
+        XCTAssertEqual(LocalModelDiscovery.declaredReasoningEfforts(in:
+            "{{ 'plain' if reasoning_effort == 'none' else 'thinking' }}"), ["none"])
+    }
+
+    func testEffortsUseActiveTemplateAndKeepTheClassicThinkingToggle() async throws {
+        let named = "test/named", classic = "test/classic"
+        for id in [named, classic] {
+            try makeDrafterSnapshot(repoID: id, config: ["model_type": "qwen3", "architectures": ["Qwen3ForCausalLM"]])
+            try writeJSON(["chat_template": [
+                ["name": "other", "template": "{{ enable_thinking }}"],
+                ["name": "default", "template": "{% if reasoning_effort not in ['high', 'low'] %}{{ raise_exception('bad') }}{% endif %}"],
+            ]], to: snapshotURL(repoID: id).appendingPathComponent("tokenizer_config.json"))
+        }
+        try write("{{ enable_thinking }}", to: snapshotURL(repoID: classic).appendingPathComponent("chat_template.jinja"))
+        try writeJSON(["top_k": 27], to: snapshotURL(repoID: classic).appendingPathComponent("generation_config.json"))
+        let models = try await LocalModelDiscovery.scan(searchPaths: searchPaths)
+        let mandatory = try XCTUnwrap(models.first(where: { $0.repoID == named }))
+        XCTAssertTrue(mandatory.capabilities.contains(.reasoning))
+        XCTAssertEqual(mandatory.reasoningEfforts, ["low", "high"])
+        XCTAssertFalse(mandatory.supportsThinkingToggle)
+        let toggle = try XCTUnwrap(models.first(where: { $0.repoID == classic }))
+        XCTAssertTrue(toggle.supportsThinkingToggle)
+        XCTAssertTrue(toggle.reasoningEfforts.isEmpty)
+        let record = await AmsiNetwork.Configuration.Model.record(for: toggle)
+        XCTAssertEqual(record?.defaults?.topK, 27)
+        XCTAssertEqual(record?.defaultsWithoutThinking?.topK, 27)
+    }
+
+    @MainActor
+    func testExternalQwen4CatalogPreservesEffortsContextAndSamplingAcrossRefreshes() async throws {
+        let directory = temporaryCache.appendingPathComponent("Qwen4")
+        try writeJSON(["model_type": "qwen3", "architectures": ["Qwen3ForCausalLM"], "max_position_embeddings": 131072],
+                      to: directory.appendingPathComponent("config.json"))
+        try writeJSON(["temperature": 1.0, "top_k": 20, "top_p": 0.95], to: directory.appendingPathComponent("generation_config.json"))
+        try write("weights", to: directory.appendingPathComponent("model.safetensors"))
+        try write("""
+            {%- set enable_thinking = enable_thinking | default(none) -%}
+            {%- if reasoning_effort is not none and reasoning_effort not in ('xhigh', 'high', 'low', 'off') -%}
+              {{- raise_exception('Unexpected reasoning effort') -}}
+            {%- endif -%}
+            """, to: directory.appendingPathComponent("chat_template.jinja"))
+        let local = try await LocalModelDiscovery.scan(searchPaths: .init(primary: temporaryCache.path, additional: [directory.path]))
+        let source = try XCTUnwrap(local.first)
+        XCTAssertEqual(source.source, .external)
+        let record = await AmsiNetwork.Configuration.Model.record(for: source)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(record)) as? [String: Any])
+        object["id"] = "external/qwen4-test"
+        object["path"] = nil
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let remote = try decoder.decode(AmsiCatalog.Model.self, from: JSONSerialization.data(withJSONObject: object))
+        defer { LocalModelLibrary.setPeerModels([]) }
+        let library = LocalModelLibrary()
+        let grant = LocalModel.peer(repoID: remote.id, capabilities: [.text])
+        LocalModelLibrary.setPeerModels([grant, remote.peerModel])
+        let peer = try XCTUnwrap(library.models.first)
+        XCTAssertEqual(peer.contextSize, 131072)
+        XCTAssertEqual(peer.reasoningEfforts, ["off", "low", "high", "xhigh"])
+        XCTAssertTrue(peer.supportsThinkingToggle)
+        XCTAssertTrue(peer.capabilities.contains(.reasoning))
+        XCTAssertEqual(peer.peerDefaults?.temperature, 1)
+        XCTAssertEqual(peer.peerDefaultsWithoutThinking?.topK, 20)
+        var update = remote
+        update.defaults?.topP = 0.8
+        update.defaults?.topK = -1
+        update.defaults?.reasoningEffort = "invalid"
+        LocalModelLibrary.setPeerModels([grant, update.peerModel])
+        XCTAssertEqual(library.models.first?.peerDefaults?.topP, 0.8)
+        XCTAssertNil(library.models.first?.peerDefaults?.topK)
+        XCTAssertNil(library.models.first?.peerDefaults?.reasoningEffort)
+    }
+
+    func testLegacyPeerInventoriesKeepCapabilityFallbacks() throws {
+        let json = #"{"id":"test/old","capabilities":["text","reasoning"]}"#
+        let peer = try JSONDecoder().decode(AmsiCatalog.Model.self, from: Data(json.utf8)).peerModel
+        XCTAssertTrue(peer.supportsThinkingToggle)
+        XCTAssertTrue(peer.reasoningEfforts.isEmpty)
+        XCTAssertNil(peer.peerDefaults)
+        XCTAssertNil(peer.contextSize)
+        let nano = LocalModel.peer(repoID: NemoChonkNano.openUncensored.rawValue, capabilities: [.text, .tools])
+        XCTAssertEqual(nano.reasoningEfforts, ["low", "high", "max"])
+        XCTAssertTrue(nano.capabilities.contains(.reasoning))
+        XCTAssertFalse(nano.supportsThinkingToggle)
     }
 
     func testScanStartedBeforeDownloadCannotReplaceNewerModels() async throws {

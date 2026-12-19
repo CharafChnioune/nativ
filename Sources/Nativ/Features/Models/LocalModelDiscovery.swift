@@ -107,12 +107,35 @@ struct LocalModel: Identifiable, Equatable, Sendable {
     let drafterKind: String?
     let hiddenSize: Int?
     var source: LocalModelSource = .huggingFaceCache
+    var reasoningEfforts: [String] = []
+    var supportsThinkingToggle = false
+    var peerDefaults: ModelCardDefaults?
+    var peerDefaultsWithoutThinking: ModelCardDefaults?
 
-    static func peer(repoID: String, capabilities: Set<LocalModelCapability>) -> LocalModel {
-        LocalModel(repoID: repoID, snapshotURL: nil, modifiedAt: nil, sizeBytes: nil,
-                   parameterCount: nil, quantizationBits: nil, quantizationGroupSize: nil,
-                   contextSize: nil, provider: nil, capabilities: capabilities, drafterKind: nil,
-                   hiddenSize: nil, source: .peer)
+    static func peer(
+        repoID: String, capabilities: Set<LocalModelCapability>,
+        contextSize: Int? = nil, reasoningEfforts: [String] = [], supportsThinkingToggle: Bool? = nil
+    ) -> LocalModel {
+        let nano = NemoChonkNano(rawValue: repoID) != nil
+        let efforts = nano ? NemoChonkNano.reasoningEfforts : normalizedEfforts(reasoningEfforts)
+        let features = efforts.isEmpty ? capabilities : capabilities.union([.reasoning])
+        let toggle = !nano && (supportsThinkingToggle ?? (features.contains(.reasoning) && efforts.isEmpty))
+        return LocalModel(repoID: repoID, snapshotURL: nil, modifiedAt: nil, sizeBytes: nil,
+                          parameterCount: nil, quantizationBits: nil, quantizationGroupSize: nil,
+                          contextSize: contextSize.flatMap { (1...10_000_000).contains($0) ? $0 : nil },
+                          provider: nil, capabilities: features, drafterKind: nil,
+                          hiddenSize: nil, source: .peer, reasoningEfforts: efforts, supportsThinkingToggle: toggle)
+    }
+
+    static func normalizedEfforts(_ efforts: [String]) -> [String] {
+        guard efforts.count <= 16, efforts.allSatisfy({
+            $0.wholeMatch(of: #/[a-z][a-z0-9_-]{0,31}/#) != nil
+        }) else { return [] }
+        let order = ["none", "off", "disabled", "minimal", "low", "medium", "high", "xhigh", "max"]
+        var seen = Set<String>()
+        let unique = efforts.filter { seen.insert($0).inserted }
+        guard seen.isSubset(of: order) else { return unique }
+        return order.filter(seen.contains)
     }
 
     static func languagePickerModels(_ installed: [LocalModel], activeID: String?) -> [LocalModel] {
@@ -847,6 +870,7 @@ enum LocalModelDiscovery {
                 at: snapshotURL,
                 fileManager: fileManager
             )
+            let features = modelCapabilities(model: repoID, at: snapshotURL, fileManager: fileManager)
             return LocalModel(
                 repoID: repoID,
                 snapshotURL: snapshotURL,
@@ -861,13 +885,11 @@ enum LocalModelDiscovery {
                     snapshotURL: snapshotURL,
                     fileManager: fileManager
                 ),
-                capabilities: modelCapabilities(
-                    model: repoID,
-                    at: snapshotURL,
-                    fileManager: fileManager
-                ),
+                capabilities: features.capabilities,
                 drafterKind: speculativeMetadata.drafterKind,
-                hiddenSize: speculativeMetadata.hiddenSize
+                hiddenSize: speculativeMetadata.hiddenSize,
+                reasoningEfforts: features.efforts,
+                supportsThinkingToggle: features.toggle
             )
         }
 
@@ -956,6 +978,7 @@ enum LocalModelDiscovery {
             at: modelURL,
             fileManager: fileManager
         )
+        let features = modelCapabilities(model: standardizedPath, at: modelURL, fileManager: fileManager)
         return LocalModel(
             repoID: standardizedPath,
             snapshotURL: modelURL,
@@ -970,14 +993,12 @@ enum LocalModelDiscovery {
                 snapshotURL: modelURL,
                 fileManager: fileManager
             ),
-            capabilities: modelCapabilities(
-                model: standardizedPath,
-                at: modelURL,
-                fileManager: fileManager
-            ),
+            capabilities: features.capabilities,
             drafterKind: speculativeMetadata.drafterKind,
             hiddenSize: speculativeMetadata.hiddenSize,
-            source: .external
+            source: .external,
+            reasoningEfforts: features.efforts,
+            supportsThinkingToggle: features.toggle
         )
     }
 
@@ -1720,8 +1741,10 @@ enum LocalModelDiscovery {
         model: String,
         at snapshotURL: URL,
         fileManager: FileManager
-    ) -> Set<LocalModelCapability> {
-        if NemoChonkNano(rawValue: model) != nil { return NemoChonkNano.capabilities }
+    ) -> (capabilities: Set<LocalModelCapability>, efforts: [String], toggle: Bool) {
+        if NemoChonkNano(rawValue: model) != nil {
+            return (NemoChonkNano.capabilities, NemoChonkNano.reasoningEfforts, false)
+        }
         let configURL = snapshotURL.appendingPathComponent("config.json")
         let config: [String: Any]
         if fileManager.fileExists(atPath: configURL.path),
@@ -1844,26 +1867,25 @@ enum LocalModelDiscovery {
             capabilities.insert(.audio)
         }
 
-        if capabilities.contains(.text)
-            && (descriptors.contains("reasoning")
-                || descriptors.contains("thinking")
-                || keys.contains("thinking_config")
-                || supportsThinkingMode(
-                    at: snapshotURL,
-                    fileManager: fileManager
-                )) {
+        guard capabilities.contains(.text) else { return (capabilities, [], false) }
+
+        let templates = chatTemplates(at: snapshotURL)
+        let active = templates.active ?? ""
+        // DeepSeek-V4's mlx-vlm processor handles effort in code, outside the stored Jinja.
+        let deepSeek = config["model_type"] as? String == "deepseek_v4"
+        let efforts = deepSeek ? ["low", "high", "max"] : declaredReasoningEfforts(in: active)
+        let toggle = deepSeek || active.contains("enable_thinking")
+            || efforts.contains { ["none", "off", "disabled"].contains($0) }
+        if !efforts.isEmpty || descriptors.contains("reasoning") || descriptors.contains("thinking")
+            || keys.contains("thinking_config") || templates.all.contains(where: containsThinkingMarkers) {
             capabilities.insert(.reasoning)
         }
 
-        if capabilities.contains(.text)
-            && supportsToolCalling(
-                at: snapshotURL,
-                fileManager: fileManager
-            ) {
+        if templates.all.contains(where: containsToolCallingMarkers) {
             capabilities.insert(.tools)
         }
 
-        return capabilities
+        return (capabilities, efforts, toggle)
     }
 
     private static func primaryTask(
@@ -1877,45 +1899,59 @@ enum LocalModelDiscovery {
         )
     }
 
-    private static func supportsThinkingMode(
-        at snapshotURL: URL,
-        fileManager: FileManager
-    ) -> Bool {
-        let templateURL = snapshotURL.appendingPathComponent("chat_template.jinja")
-        if fileManager.fileExists(atPath: templateURL.path),
-           let template = try? String(contentsOf: templateURL, encoding: .utf8),
-           containsThinkingMarkers(template) {
-            return true
-        }
-
-        for filename in ["tokenizer_config.json", "processor_config.json"] {
-            let metadataURL = snapshotURL.appendingPathComponent(filename)
-            guard fileManager.fileExists(atPath: metadataURL.path),
-                  let data = try? Data(contentsOf: metadataURL),
+    /// Match mlx-vlm's default-template order. Other named variants still inform capability badges.
+    private static func chatTemplates(at snapshot: URL) -> (active: String?, all: [String]) {
+        var active = try? String(contentsOf: snapshot.appendingPathComponent("chat_template.jinja"), encoding: .utf8)
+        var templates = active.map { [$0] } ?? []
+        for filename in ["processor_config.json", "tokenizer_config.json"] {
+            guard let data = try? Data(contentsOf: snapshot.appendingPathComponent(filename)),
                   let metadata = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let chatTemplate = metadata["chat_template"]
-            else {
-                continue
-            }
-            if templateContainsThinkingMarkers(chatTemplate) {
-                return true
+                  let value = metadata["chat_template"] else { continue }
+            templates.append(contentsOf: templateStrings(in: value))
+            if active == nil {
+                active = value as? String ?? (value as? [String: String])?["default"]
+                    ?? (value as? [[String: String]])?.first(where: { $0["name"] == "default" })?["template"]
             }
         }
-
-        return false
+        return (active, templates)
     }
 
-    private static func templateContainsThinkingMarkers(_ value: Any) -> Bool {
-        if let template = value as? String {
-            return containsThinkingMarkers(template)
+    /// Inspect validation statements, never execute a downloaded template. A formatting branch
+    /// alone doesn't declare which values a model accepts. Qwen uses aliases and optional guards.
+    static func declaredReasoningEfforts(in template: String) -> [String] {
+        guard template.utf8.count <= 1_048_576,
+              template.contains("reasoning_effort") || template.contains("reasoning_strength") else { return [] }
+        var aliases: Set<String> = ["reasoning_effort", "reasoning_strength"]
+        var declared: [String]?
+        for tag in template.matches(of: #/\{%-?\s*(set|if|elif)\s+(\S[^%]{0,2047})%\}/#) {
+            let body = tag.2.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "-")))
+            if tag.1 == "set" {
+                if let assignment = body.wholeMatch(of: #/(\w+)\s*=\s*(\w+)(?:\s*(?:\|\s*(?:default|d|lower)\b|or\s+['"]).*)?/#),
+                   aliases.contains(String(assignment.2)) {
+                    aliases.insert(String(assignment.1))
+                }
+                continue
+            }
+            guard let condition = body.wholeMatch(of: #/(?:(\w+)\s+is\s+(?:not\s+none|defined)\s+and\s+)?(\w+)\s+not\s+in\s*[\[(]([^\])]+)[\])]/#),
+                  aliases.contains(String(condition.2)),
+                  condition.1 == nil || condition.1 == condition.2,
+                  template[tag.range.upperBound...].prefixMatch(of: #/\s*\{\{-?\s*raise_exception\s*\(/#) != nil
+            else { continue }
+            let items = condition.3.split(separator: ",")
+            let values = items.compactMap { item in
+                item.wholeMatch(of: #/\s*['"]([a-z][a-z0-9_-]{0,31})['"]\s*/#).map { String($0.1) }
+            }
+            guard items.count == values.count, !values.isEmpty else { return [] }
+            let levels = LocalModel.normalizedEfforts(values)
+            if let declared, Set(declared) != Set(levels) { return [] }
+            declared = levels
         }
-        if let templates = value as? [Any] {
-            return templates.contains(where: templateContainsThinkingMarkers)
+        if let declared { return declared }
+        // Some templates only expose an explicit off value in a conditional expression.
+        if template.contains(#/\b(?:reasoning_effort|reasoning_strength)\s*==\s*['"]none['"]/#) {
+            return ["none"]
         }
-        if let templates = value as? [String: Any] {
-            return templates.values.contains(where: templateContainsThinkingMarkers)
-        }
-        return false
+        return []
     }
 
     private static func containsThinkingMarkers(_ template: String) -> Bool {
@@ -1932,47 +1968,6 @@ enum LocalModelDiscovery {
             "</thinking>"
         ]
         return markers.contains(where: normalized.contains)
-    }
-
-    private static func supportsToolCalling(
-        at snapshotURL: URL,
-        fileManager: FileManager
-    ) -> Bool {
-        let templateURL = snapshotURL.appendingPathComponent("chat_template.jinja")
-        if fileManager.fileExists(atPath: templateURL.path),
-           let template = try? String(contentsOf: templateURL, encoding: .utf8),
-           containsToolCallingMarkers(template) {
-            return true
-        }
-
-        for filename in ["tokenizer_config.json", "processor_config.json"] {
-            let metadataURL = snapshotURL.appendingPathComponent(filename)
-            guard fileManager.fileExists(atPath: metadataURL.path),
-                  let data = try? Data(contentsOf: metadataURL),
-                  let metadata = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let chatTemplate = metadata["chat_template"]
-            else {
-                continue
-            }
-            if templateContainsToolCallingMarkers(chatTemplate) {
-                return true
-            }
-        }
-
-        return false
-    }
-
-    private static func templateContainsToolCallingMarkers(_ value: Any) -> Bool {
-        if let template = value as? String {
-            return containsToolCallingMarkers(template)
-        }
-        if let templates = value as? [Any] {
-            return templates.contains(where: templateContainsToolCallingMarkers)
-        }
-        if let templates = value as? [String: Any] {
-            return templates.values.contains(where: templateContainsToolCallingMarkers)
-        }
-        return false
     }
 
     private static func containsToolCallingMarkers(_ template: String) -> Bool {
@@ -2167,11 +2162,24 @@ final class LocalModelLibrary: ObservableObject {
     }
 
     static func setPeerModels(_ models: [LocalModel]) {
-        var unique: [String: Set<LocalModelCapability>] = [:]
-        for model in models where model.source == .peer && !model.repoID.isEmpty {
-            unique[model.repoID, default: []].formUnion(model.capabilities)
+        // A split-model grant may repeat a live catalog ID with only a text capability.
+        // Preserve the advertised limits and defaults when combining these entries.
+        let grouped = Dictionary(grouping: models.filter { $0.source == .peer && !$0.repoID.isEmpty }, by: \.repoID)
+        let next = grouped.keys.sorted().compactMap { id -> LocalModel? in
+            guard let copies = grouped[id] else { return nil }
+            let features = copies.reduce(into: Set<LocalModelCapability>()) { $0.formUnion($1.capabilities) }
+            let reasoning = copies.filter { $0.capabilities.contains(.reasoning) }
+            let advertised = reasoning.map(\.reasoningEfforts).filter { !$0.isEmpty }
+            let efforts = advertised.first?.filter { level in advertised.allSatisfy { $0.contains(level) } } ?? []
+            var peer = LocalModel.peer(
+                repoID: id, capabilities: features, contextSize: copies.compactMap(\.contextSize).min(),
+                reasoningEfforts: efforts,
+                supportsThinkingToggle: !reasoning.isEmpty && reasoning.allSatisfy(\.supportsThinkingToggle)
+            )
+            peer.peerDefaults = copies.compactMap(\.peerDefaults).first
+            peer.peerDefaultsWithoutThinking = copies.compactMap(\.peerDefaultsWithoutThinking).first
+            return peer
         }
-        let next = unique.keys.sorted().map { LocalModel.peer(repoID: $0, capabilities: unique[$0] ?? []) }
         guard next != peers.value else { return }
         peers.send(next)
         NotificationCenter.default.post(name: .localModelLibraryDidChange, object: nil)
