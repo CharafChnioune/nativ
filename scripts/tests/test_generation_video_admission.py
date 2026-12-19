@@ -17,7 +17,7 @@ from nativ_generation.resources import ComputeAdmission
 class VideoAdmissionTests(unittest.TestCase):
     # The pinned 121-frame LTX-2.5 estimate and a near miss after the previous clip.
     size = 2 * 30_159_283_875 + 1280 * 704 * 121 * 64
-    headroom = 24 * memory.GIB
+    headroom = memory.system_reserve(96 * memory.GIB)
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

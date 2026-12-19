@@ -32,6 +32,12 @@ NANO_INDEXES = {NANO_REPO.lower(): NANO_INDEX, NANO_UNCENSORED_REPO.lower(): NAN
                 NANO_MLX_REPO.lower(): NANO_MLX_INDEX}
 
 
+def system_reserve(physical):
+    """RAM left to macOS and other apps: a quarter of the Mac's memory, at least 4 GiB, at most 16 GiB."""
+    # Uncapped, a 128 GiB Mac kept 32 GiB free and refused a 63 GB model beside ordinary apps.
+    return max(4 * GIB, min((physical + 3) // 4, 16 * GIB))
+
+
 def snapshot():
     if sys.platform != "darwin":
         return None
@@ -100,7 +106,7 @@ class MemoryGuard:
             raise GenerationError("system_memory_pressure", "macOS reports critical memory pressure. Free memory before retrying.", status=409, retryable=True)
         if value and self.initial and value["system_swap_bytes"] - self.initial["system_swap_bytes"] > 512 * MIB:
             raise GenerationError("system_swap_growth", "System swap grew by more than 512 MiB during this attempt. The worker was stopped.", status=409, retryable=True)
-        if self.strict and value["available_bytes"] < max(4 * GIB, (value["physical_memory_bytes"] + 3) // 4):
+        if self.strict and value["available_bytes"] < system_reserve(value["physical_memory_bytes"]):
             raise GenerationError("insufficient_memory", "Available RAM fell below this Mac's reserved headroom. The worker was stopped.", status=409, retryable=True)
 
     def check(self):
@@ -428,7 +434,7 @@ class MemoryBudget:
         available = value.get("available_bytes")
         device = value.get("device_limit_bytes")
         pressure = value.get("pressure", "unknown")
-        reserve = max(4 * GIB, (physical + 3) // 4) if _positive(physical) else None
+        reserve = system_reserve(physical) if _positive(physical) else None
         budget = min(device, max(0, physical - reserve)) if reserve is not None and _positive(device) else None
         capacity = None
         if budget is not None and type(available) is int and pressure in {"normal", "warning", "critical"}:

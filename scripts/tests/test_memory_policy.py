@@ -87,7 +87,18 @@ class MemoryPolicyTests(unittest.TestCase):
         self.value.update(sensor(physical=128, available=96, device=40))
         self.assertEqual(self.budget.capacity(), 40 * GIB)
         self.value["available_bytes"] = 34 * GIB
-        self.assertEqual(self.budget.capacity(), 2 * GIB)
+        self.assertEqual(self.budget.capacity(), 18 * GIB)
+
+    def test_system_reserve_is_a_quarter_of_memory_between_4_and_16_gib(self):
+        for physical, reserve in [(8, 4), (16, 4), (32, 8), (64, 16), (96, 16), (128, 16), (512, 16)]:
+            self.value.update(sensor(physical=physical, available=physical, device=physical))
+            self.assertEqual(self.budget.status()["headroom_bytes"], reserve * GIB, physical)
+        # The refused load of 2026-12-19: the Nano estimate on a 128 GiB Mac with 101,287,968,768 bytes available.
+        self.value.update(sensor(physical=128, device=107), available_bytes=101_287_968_768)
+        self.budget.reserve("text_generation", 71_429_336_978).close()
+        MemoryGuard(read=lambda: dict(self.value, available_bytes=16 * GIB), strict=True)
+        with self.assertRaises(GenerationError):
+            MemoryGuard(read=lambda: dict(self.value, available_bytes=16 * GIB - 1), strict=True)
 
     def test_unknown_telemetry_and_critical_or_drained_ram_refuse_cached_and_new_work(self):
         for field in ("physical_memory_bytes", "available_bytes", "device_limit_bytes", "pressure"):
