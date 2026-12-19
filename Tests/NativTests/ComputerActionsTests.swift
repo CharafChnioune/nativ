@@ -3,6 +3,19 @@ import XCTest
 
 @MainActor
 final class ComputerActionsTests: XCTestCase {
+    func testSlowExportGetsOnePressAndRestoresReadDeadlineEvenIfReplyIsLost() {
+        var limits: [Float] = []
+        var presses = 0
+        let result = ComputerAccessibility.pressOnce(setTimeout: { limits.append($0) }) {
+            XCTAssertEqual(limits, [2])
+            presses += 1
+            return .cannotComplete
+        }
+        XCTAssertEqual(presses, 1)
+        XCTAssertEqual(result, .cannotComplete)
+        XCTAssertEqual(limits, [2, 0.15])
+    }
+
     func testMatchesOnlyInstalledApplicationsAndRefusesExecutionHosts() throws {
         for name in ["TextEdit", "Finder", "Safari"] {
             XCTAssertEqual(try ComputerActions.installedApp(name: name).lastPathComponent, name + ".app")

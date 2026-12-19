@@ -3,6 +3,14 @@ import Foundation
 
 /// AX messaging can block on another process. Keep all references on this executor.
 actor ComputerAccessibility {
+    // Buttons may synchronously export a file before answering AX. Give only
+    // the action a longer reply deadline. A lost reply never permits a repeat.
+    nonisolated static func pressOnce(setTimeout: (Float) -> Void, dispatch: () -> AXError) -> AXError {
+        setTimeout(2)
+        defer { setTimeout(0.15) }
+        return dispatch()
+    }
+
     private let queue = DispatchSerialQueue(label: "io.github.charafchnioune.nativ.computer.accessibility", qos: .userInitiated)
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
@@ -325,7 +333,9 @@ actor ComputerAccessibility {
             expandedMenu = target
             return
         case "press":
-            result = AXUIElementPerformAction(element, kAXPressAction as CFString)
+            result = Self.pressOnce(setTimeout: { _ = AXUIElementSetMessagingTimeout(element, $0) }) {
+                AXUIElementPerformAction(element, kAXPressAction as CFString)
+            }
         case "focus":
             result = AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue)
         case "type":
