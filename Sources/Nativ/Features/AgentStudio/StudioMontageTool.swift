@@ -35,6 +35,22 @@ enum StudioMontageTool {
         return inputs
     }
 
+    /// Reconstruct the exported cut on either Mac from the run, without
+    /// replacing any edits already made in the local montage document.
+    static func initialDurations(_ run: StudioRun) -> [UUID: Double] {
+        guard !run.simulated else { return [:] }
+        let completed = run.graph.nodes.filter {
+            $0.kind == .tool && $0.tool == name && run.steps[$0.id]?.phase == .done
+        }
+        guard completed.count == 1, let node = completed.first,
+              let step = run.steps[node.id], step.dispatched, let args = step.arguments,
+              let total = try? seconds(args), let sources = try? inputs(node, in: run.graph) else { return [:] }
+        let scenes = sources.filter { $0.tool == "generate_video" }
+        let length = Double(total) / Double(scenes.count)
+        guard length >= 0.1 else { return [:] }
+        return Dictionary(uniqueKeysWithValues: scenes.map { ($0.id, length) })
+    }
+
     static func assemble(scenes: [StudioMontageClip], music: StudioMontageClip, seconds: Int) throws -> StudioMontageProject {
         guard (1...60).contains(scenes.count), (1...600).contains(seconds), music.sourceDuration.isFinite,
               music.sourceDuration >= 0.1 else { throw StudioProblem("Controleer de scènes en de muziek.") }

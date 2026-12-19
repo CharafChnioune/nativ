@@ -326,9 +326,45 @@ class WorkerSupervisor:
     @staticmethod
     def execute(prefix,manifest,payload,context,codecs=None):
         from .memory import media_estimate, memory_budget
+        context.check_cancelled()
         estimate=media_estimate(manifest,payload)
-        with memory_budget().reserve(payload['profile']['modality'],estimate['estimated_bytes']) as reservation:
+        with WorkerSupervisor._reserve(memory_budget(),payload['profile']['modality'],estimate['estimated_bytes'],context) as reservation:
+            context.check_cancelled()
             return WorkerSupervisor._execute_reserved(prefix,manifest,payload,context,codecs,reservation)
+
+    @staticmethod
+    def _reserve(budget, modality, size, context):
+        """Only retry admission, never worker startup, dispatch or publication."""
+        from .memory import ADMISSION_WAIT_SECONDS
+        deadline = time.monotonic() + ADMISSION_WAIT_SECONDS
+        waiting = False
+        while True:
+            context.check_cancelled()
+            try:
+                # Each attempt samples VM and MLX again under the ledger lock.
+                return budget.reserve(modality, size)
+            except GenerationError as error:
+                if (modality != "video" or error.code != "insufficient_memory" or
+                        error.status != 409 or not error.retryable or not error.definitive):
+                    raise
+                if not waiting:
+                    # The prior worker can have exited and released its claim
+                    # before macOS accounts for its newly reclaimable pages.
+                    context.check_cancelled()
+                    status = budget.status()
+                    if status["pressure"] != "normal" or status["capacity_bytes"] is None:
+                        budget.validate(status, size)
+                        raise
+                    if size > status["budget_bytes"] or status["available_bytes"] <= status["headroom_bytes"]:
+                        raise
+                    context.emit("waiting_for_memory")
+                    waiting = True
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise
+                # The scheduler retains the attempt and compute lease. There is
+                # no memory claim or transaction held during this cancellable wait.
+                context.wait(min(0.5, remaining))
 
     @staticmethod
     def _execute_reserved(prefix,manifest,payload,context,codecs,reservation):

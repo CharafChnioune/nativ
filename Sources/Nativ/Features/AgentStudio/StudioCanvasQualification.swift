@@ -53,22 +53,14 @@ enum StudioCanvasQualification {
         return nil
     }
 
-    /// Inspect live AppKit accessibility objects below our temporary host only.
-    /// No accessibility permission prompt or VoiceOver configuration is needed.
-    private static func buttons(in host: NSView, nodes: [StudioNode]) -> [UUID: any NSAccessibilityProtocol] {
+    /// Match only the 100 unique labels of the isolated trial.
+    private static func buttons(in host: NSView, nodes: [StudioNode]) -> [UUID: AXUIElement] {
         let titles = Dictionary(uniqueKeysWithValues: nodes.map { ($0.title, $0.id) })
-        var found: [UUID: any NSAccessibilityProtocol] = [:]
-        var pending = host.accessibilityChildren() ?? []
-        var visited = Set<ObjectIdentifier>()
-        while let child = pending.popLast(), visited.count < 1500 {
-            guard let item = child as? any NSAccessibilityProtocol,
-                  visited.insert(ObjectIdentifier(item as AnyObject)).inserted else { continue }
-            if item.accessibilityRole() == .button {
-                for title in [item.accessibilityLabel(), item.accessibilityTitle()].compactMap({ $0 }) {
-                    if let id = titles[title] ?? titles[String(title.dropFirst("Tool ".count))] { found[id] = item }
-                }
+        var found: [UUID: AXUIElement] = [:]
+        for item in StudioReviewSurface.buttons(in: host) {
+            for title in item.titles {
+                if let id = titles[title] ?? titles[String(title.dropFirst("Tool ".count))] { found[id] = item.element }
             }
-            pending.append(contentsOf: item.accessibilityChildren() ?? [])
         }
         return found
     }
@@ -196,7 +188,7 @@ enum StudioCanvasQualification {
         let detail = buttons(in: host, nodes: graph.nodes)
         results["detailButtons"] = String(detail.count)
         if let (id, button) = detail.first {
-            let accepted = button.accessibilityPerformPress()
+            let accepted = AXUIElementPerformAction(button, kAXPressAction as CFString) == .success
             try await Task.sleep(for: .milliseconds(200))
             results["accessibilityPress"] = String(accepted && local.selection == [id])
         }

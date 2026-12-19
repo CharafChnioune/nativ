@@ -11,6 +11,16 @@ final class StudioMontageTests: XCTestCase {
         disconnected.edges.removeAll { $0.from == sources.last?.id && $0.to == export.id }
         XCTAssertThrowsError(try StudioMontageTool.inputs(export, in: disconnected))
         XCTAssertEqual(try StudioMontageTool.seconds(#"{"seconds":30}"#), 30)
+        var run = StudioRun(team: UUID(), version: .init(graph: graph, reason: "Film"),
+                            input: "Film", host: "mac", simulated: false)
+        var approved = StudioStep(phase: .done)
+        approved.arguments = #"{"seconds":30}"#
+        run.steps[export.id] = approved
+        XCTAssertTrue(StudioMontageTool.initialDurations(run).isEmpty)
+        run.steps[export.id]?.dispatched = true
+        let trimmed = StudioMontageTool.initialDurations(run)
+        XCTAssertEqual(trimmed.count, 6)
+        XCTAssertTrue(trimmed.values.allSatisfy { $0 == 5 })
         for json in [#"{"seconds":30,"path":"a"}"#, #"{"seconds":0}"#, #"{"seconds":true}"#, #"{"seconds":601}"#] {
             XCTAssertThrowsError(try StudioMontageTool.seconds(json))
         }
