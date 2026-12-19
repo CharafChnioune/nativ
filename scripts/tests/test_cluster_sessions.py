@@ -67,6 +67,7 @@ class PlacementTests(unittest.TestCase):
         remote = dict(node="peer", capacity=capacity, disk=10*GIB, busy=False)
         with patch.object(cluster, "_local_meta", return_value=metadata), \
                 patch.object(cluster, "capacity_bytes", return_value=capacity), \
+                patch.object(assets, "free_disk", return_value=10*GIB), \
                 patch.object(cluster, "_parallel", return_value=[(remote, metadata)]), \
                 patch.object(cluster, "_remember", side_effect=lambda plan, *_: plan):
             explicit = cluster.plan_model(REPO, ["peer"], revision=SHA, context_tokens=65536, force_split=True)
