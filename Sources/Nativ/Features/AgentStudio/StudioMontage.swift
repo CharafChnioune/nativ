@@ -19,6 +19,10 @@ private struct StudioMontageEditor: View {
     let run: StudioRun
     let store: StudioStore
     let connection: GenerationConnection?
+    #if DEBUG
+    var trial: StudioMontageQualification?
+    @State private var testReplacement: UUID?
+    #endif
 
     @State private var document = StudioMontageProject()
     @State private var previewVisible = false
@@ -70,6 +74,9 @@ private struct StudioMontageEditor: View {
                            systemImage: previewVisible ? "xmark.circle" : "play.fill") {
                         previewVisible.toggle()
                     }.disabled(!loaded || exportJob != nil)
+                    #if DEBUG
+                    .montageControl(trial?.selector("preview"))
+                    #endif
                 }
                 if let exportJob {
                     ProgressView().controlSize(.small)
@@ -77,6 +84,9 @@ private struct StudioMontageEditor: View {
                 } else {
                     Button("Exporteer MP4", systemImage: "square.and.arrow.up", action: export)
                         .disabled(document.clips.isEmpty)
+                        #if DEBUG
+                        .montageControl(trial?.selector("export"))
+                        #endif
                 }
             }
 
@@ -93,6 +103,12 @@ private struct StudioMontageEditor: View {
                         let item = try await document.preview()
                         try Task.checkCancellation()
                         let fresh = AVPlayer(playerItem: item)
+                        #if DEBUG
+                        if let trial {
+                            fresh.isMuted = true
+                            trial.player = fresh
+                        }
+                        #endif
                         player = fresh
                         fresh.play()
                     } catch {
@@ -105,6 +121,9 @@ private struct StudioMontageEditor: View {
                 .onDisappear {
                     player?.pause()
                     player = nil
+                    #if DEBUG
+                    trial?.player = nil
+                    #endif
                 }
             }
 
@@ -115,6 +134,15 @@ private struct StudioMontageEditor: View {
                        let index = document.clips.firstIndex(where: { $0.id == id }) {
                         controls(index: index, clip: document.clips[index])
                     }
+                    #if DEBUG
+                    if let trial, let target = testReplacement, selected == target {
+                        Button("Gebruik scène 7", systemImage: "film") {
+                            insert(trial.replacement, audio: false, replacing: target)
+                            testReplacement = nil
+                        }
+                        .accessibilityIdentifier(trial.selector("scene7"))
+                    }
+                    #endif
                 }
                 HStack {
                     Button("Scène", systemImage: "plus") { choose() }
@@ -157,12 +185,30 @@ private struct StudioMontageEditor: View {
             }
         }
         .controlSize(.small)
+        #if DEBUG
+        .onChange(of: issue) { _, value in trial?.issue = value }
+        .onChange(of: selected) { _, value in trial?.selected = value }
+        .onChange(of: testReplacement) { _, value in trial?.choosing = value }
+        #endif
         .onChange(of: document) { _, project in
             guard loaded else { return }
             exported = nil
+            #if DEBUG
+            if let trial { trial.project = project; return }
+            #endif
             do { try project.save(run.id) } catch { issue = "Montage niet opgeslagen. " + error.localizedDescription }
         }
         .task(id: Watch(connection: connection, jobs: sources, revision: refresh)) {
+            #if DEBUG
+            if let trial {
+                if !loaded {
+                    document = trial.original
+                    loaded = true
+                    trial.project = document
+                }
+                return
+            }
+            #endif
             if !loaded {
                 do { document = try StudioMontageProject.load(run.id); loaded = true }
                 catch { issue = "De opgeslagen montage kan niet worden geopend."; return }
@@ -182,6 +228,9 @@ private struct StudioMontageEditor: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("\(clip.name), \(clip.duration, specifier: "%.1f") seconden")
+                        #if DEBUG
+                        .montageControl(trial?.clipSelector(clip.id))
+                        #endif
                         .id(clip.id)
                     }
                 }
@@ -215,6 +264,9 @@ private struct StudioMontageEditor: View {
             }.help("Dupliceer scène")
             Button("Vervang scène", systemImage: "arrow.triangle.2.circlepath") { choose(replacing: clip.id) }
                 .help("Vervang scène")
+                #if DEBUG
+                .montageControl(trial?.selector("replace"))
+                #endif
             Button("Verwijder scène", systemImage: "trash") {
                 document.clips.removeAll { $0.id == clip.id }
                 selected = document.clips.first?.id
@@ -224,6 +276,12 @@ private struct StudioMontageEditor: View {
     }
 
     private func choose(audio: Bool = false, replacing: UUID? = nil) {
+        #if DEBUG
+        if let trial {
+            if replacing == trial.target { testReplacement = replacing }
+            return
+        }
+        #endif
         let panel = NSOpenPanel()
         panel.allowedContentTypes = audio ? [.audio] : [.movie, .video]
         panel.allowsMultipleSelection = replacing == nil && !audio
@@ -235,34 +293,55 @@ private struct StudioMontageEditor: View {
                 for file in panel.urls {
                     do {
                         let clip = try await StudioMontageClip.read(file, audio: audio)
-                        if audio { document.music = clip }
-                        else if let replacing { document.replace(replacing, with: clip) }
-                        else { document.clips.append(clip); selected = clip.id }
+                        insert(clip, audio: audio, replacing: replacing)
                     } catch { issue = error.localizedDescription }
                 }
             }
         }
     }
 
+    private func insert(_ clip: StudioMontageClip, audio: Bool, replacing: UUID?) {
+        if audio { document.music = clip }
+        else if let replacing { document.replace(replacing, with: clip) }
+        else { document.clips.append(clip); selected = clip.id }
+    }
+
     private func export() {
+        #if DEBUG
+        if let trial {
+            do { export(to: try trial.destination(for: document)) }
+            catch { issue = error.localizedDescription }
+            return
+        }
+        #endif
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.mpeg4Movie]
         panel.nameFieldStringValue = "Montage.mp4"
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
-            let snapshot = document
-            issue = nil
-            exportJob = Task {
-                defer { exportJob = nil }
-                do {
-                    try await snapshot.export(to: url)
-                    exported = url
-                    if !run.simulated {
-                        try await store.publishFile(url, runID: run.id, nodeID: nil, final: true)
-                    }
-                } catch {
-                    if !Task.isCancelled { issue = error.localizedDescription }
+            export(to: url)
+        }
+    }
+
+    private func export(to url: URL) {
+        let snapshot = document
+        issue = nil
+        exportJob = Task {
+            defer { exportJob = nil }
+            do {
+                try await snapshot.export(to: url)
+                exported = url
+                #if DEBUG
+                if let trial {
+                    trial.exports.append(url)
+                    return
                 }
+                #endif
+                if !run.simulated {
+                    try await store.publishFile(url, runID: run.id, nodeID: nil, final: true)
+                }
+            } catch {
+                if !Task.isCancelled { issue = error.localizedDescription }
             }
         }
     }
@@ -350,6 +429,26 @@ private struct StudioMontageEditor: View {
         }
     }
 }
+
+#if DEBUG
+private extension View {
+    @ViewBuilder func montageControl(_ selector: String?) -> some View {
+        if let selector { accessibilityIdentifier(selector) }
+        else { self }
+    }
+}
+
+extension StudioMontageQualification {
+    func editor(using store: StudioStore) -> some View {
+        // A private editing session with no generation jobs, networking or
+        // publication. All clips have already been checked on this Mac.
+        let version = StudioVersion(graph: StudioGraph(), reason: "Offline hermontage")
+        let run = StudioRun(team: UUID(), version: version, input: "Noordzee",
+                            host: StudioSync.nodeID, simulated: false)
+        return StudioMontageEditor(run: run, store: store, connection: nil, trial: self)
+    }
+}
+#endif
 
 private struct StudioMontageTile: View {
     let clip: StudioMontageClip

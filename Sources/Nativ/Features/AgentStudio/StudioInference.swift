@@ -120,7 +120,7 @@ extension StudioStore {
                                      resourceTimeout: settings.chatResponseTimeout.resourceTimeout)
         // A cancelled SSE stream releases the MLX worker even during a long generation.
         let route = StudioSync.preferredInference(for: id, localTakeover: localTakeover)
-        // A 409 admission failure occurs before inference, without a tool
+        // A retryable capacity or compute-lease rejection occurs before inference, without a tool
         // dispatch. Wait for competing MLX work without weakening the limit.
         var retries = 0
         while true {
@@ -144,9 +144,11 @@ extension StudioStore {
         case .httpStatus(409, let body):
             guard let object = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any],
                   let detail = object["detail"] as? [String: Any] else { return false }
-            return detail["code"] as? String == "insufficient_memory" && detail["retryable"] as? Bool == true
+            return ["insufficient_memory", "compute_busy"].contains(detail["code"] as? String ?? "")
+                && detail["retryable"] as? Bool == true
         case .serverError(let message):
-            return message.hasPrefix("409: {'code': 'insufficient_memory',") && message.contains("'retryable': True")
+            return (message.hasPrefix("409: {'code': 'insufficient_memory',") ||
+                    message.hasPrefix("409: {'code': 'compute_busy',")) && message.contains("'retryable': True")
         default: return false
         }
     }
