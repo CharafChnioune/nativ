@@ -468,7 +468,13 @@ python3 "$script_directory/sign_generation_resources.py" refresh "$app_path" "$c
 # Sign nested bundles only after their contents, leaving the outer app last.
 for code_bundle in "${code_bundles[@]}"; do
     [[ "$code_bundle" != "$app_path" ]] || continue
-    sign_target "$code_bundle"
+    if [[ "$code_bundle" == "$app_path/Contents/XPCServices/StudioToolRunner.xpc" ]]; then
+        codesign --force --sign "$identity" --options runtime \
+            --entitlements "$script_directory/../Configuration/StudioToolRunner.entitlements" \
+            "${timestamp_arguments[@]}" "$code_bundle"
+    else
+        sign_target "$code_bundle"
+    fi
 done
 
 # Preserve the production entitlements while intentionally omitting

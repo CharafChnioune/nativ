@@ -54,13 +54,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ reads the current calendar event when you record a meeting, to title the recording and suggest who is speaking. Only if you turn this on."
+            "value" : "When enabled, Amsi Nativ uses the current event to title recordings and suggest speakers. Agent Studio can check for duplicates and add appointments to the calendar you select."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amsi Nativ leest de huidige agenda-afspraak wanneer je een meeting opneemt, om de opname een titel te geven en voor te stellen wie er spreekt. Alleen als je dit aanzet."
+            "value" : "Als je dit aanzet gebruikt Amsi Nativ de huidige afspraak voor de opnametitel en suggesties voor sprekers. Agent Studio kan dubbele afspraken controleren en afspraken toevoegen aan de agenda die je kiest."
           }
         }
       }

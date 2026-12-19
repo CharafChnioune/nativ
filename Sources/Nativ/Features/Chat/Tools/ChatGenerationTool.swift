@@ -6,8 +6,8 @@ enum ChatGenerationToolRegistry {
     static let music = "generate_music"
     static let video = "generate_video"
     static func modality(for name: String?) -> GenerationModality? { name == music ? .music : name == video ? .video : nil }
-    static func definitions() -> [MLXChatToolDefinition] {
-        GenerationModality.allCases.filter { GenerationToolAvailability.shared.contains($0) }.map { modality in
+    static func definitions(available: Set<GenerationModality> = []) -> [MLXChatToolDefinition] {
+        GenerationModality.allCases.filter { available.contains($0) || GenerationToolAvailability.shared.contains($0) }.map { modality in
             var properties: [String: MLXJSONValue] = ["prompt": .object(["type": .string("string"), "description": .string("The user's detailed description. Model, deployment and presets are selected explicitly by the user in Amsi Nativ.")])]
             if modality == .music {
                 properties["lyrics"] = .object(["type": .string("string"), "description": .string("Manual lyrics, preserved exactly. Do not invent lyrics unless the user requested writing them.")])
@@ -38,11 +38,16 @@ struct ChatGenerationToolArguments: Decodable {
 
 @MainActor
 struct ChatGenerationToolExecutor {
-    func execute(call: MLXChatToolCall, connection: GenerationConnection?, connectionIdentity: String?, intentID: String?) async throws -> String {
+    func execute(call: MLXChatToolCall, connection: GenerationConnection?, connectionIdentity: String?, intentID: String?,
+                 localProfile: String? = nil) async throws -> String {
         guard let modality = ChatGenerationToolRegistry.modality(for: call.function?.name), let connection, let intentID else {
             throw GenerationAPIError(code: "configuration_required", message: "Connect to a configured generation server first.")
         }
         let identity = connectionIdentity ?? connection.baseURL.absoluteString
+        let studio = intentID.hasPrefix("studio-")
+        if studio, !["127.0.0.1", "localhost", "::1", "[::1]"].contains(connection.baseURL.host ?? "") {
+            throw GenerationAPIError(code: "configuration_required", message: "Kies de lokale Amsi-server voor Agent Studio.")
+        }
         let arguments = try ChatGenerationToolArguments.decode(call, modality: modality)
         let discovery = NativGenerationClient(modality: modality, connection: connection)
         let info = try await discovery.info()
@@ -53,10 +58,19 @@ struct ChatGenerationToolExecutor {
         if let existing = existingIntent {
             guard existing.storeID == info.storeID, existing.connectionID == identity else { throw GenerationJournalError.identityMismatch }
             request = try JSONDecoder().decode([String: GenerationJSONValue].self, from: existing.request)
+            if studio, request["allow_remote"]?.boolValue != false { throw GenerationJournalError.identityMismatch }
         } else {
-            let profiles = try await client.models().filter { $0.readiness == "ready" }
+            let profiles = try await client.models().filter { $0.readiness == "ready" && (!studio || $0.deployment == "local") }
             guard !profiles.isEmpty else { throw GenerationAPIError(code: "model_unavailable", message: "Set up a compatible model in the \(modality.rawValue.capitalized) workspace first.") }
-            let chosen = try choose(profiles, modality: modality)
+            let chosen: GenerationProfile
+            if studio, let localProfile, !localProfile.isEmpty {
+                guard let selected = profiles.first(where: { $0.id == localProfile && $0.modality == modality }) else {
+                    throw GenerationAPIError(code: "model_unavailable", message: "Het gekozen lokale mediamodel is niet beschikbaar.")
+                }
+                chosen = selected
+            } else {
+                chosen = try studio && profiles.count == 1 ? profiles[0] : choose(profiles, modality: modality)
+            }
             var values = chosen.defaults
             // Provider defaults are normalized by the server; never carry an unrelated profile's controls.
             values["model"] = .string(chosen.id); values["prompt"] = .string(arguments.prompt)

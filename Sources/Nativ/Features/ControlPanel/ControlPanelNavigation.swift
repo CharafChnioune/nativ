@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 
 enum ControlPanelTab: String, CaseIterable, Identifiable {
     case chat = "Chat"
+    case studio = "Agent Studio"
     case scheduled = "Scheduled"
     case artifacts = "Artifacts"
     case dashboard = "Dashboard"
@@ -19,6 +20,7 @@ enum ControlPanelTab: String, CaseIterable, Identifiable {
     static var allCases: [ControlPanelTab] {
         [
             .chat,
+            .studio,
             .models,
             .artifacts,
             .scheduled,
@@ -35,6 +37,8 @@ enum ControlPanelTab: String, CaseIterable, Identifiable {
         switch self {
         case .chat:
             "bubble.left.and.bubble.right"
+        case .studio:
+            "point.3.connected.trianglepath.dotted"
         case .scheduled:
             "clock.badge.checkmark"
         case .artifacts:

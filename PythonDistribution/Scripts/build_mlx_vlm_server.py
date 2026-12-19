@@ -38,7 +38,9 @@ OVERLAY_DISTRIBUTED = tuple(PYTHON_DISTRIBUTION_ROOT / "Overlay" / name for name
     "nativ_discover_fit.py", "nativ_discover_metadata.py"))
 OVERLAY_SPEECH = PYTHON_DISTRIBUTION_ROOT / "Overlay" / "nativ_speech_helper.py"
 OVERLAY_PACKAGES = tuple(PYTHON_DISTRIBUTION_ROOT / "Overlay" / name for name in (
-    "nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad", "nativ_earlybird"))
+    "nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad", "nativ_earlybird",
+    "nativ_studio"))
+STUDIO_REQUIREMENTS = PYTHON_DISTRIBUTION_ROOT / "Requirements" / "studio-crew-macos-arm64.txt"
 RUNTIME_RESOURCES = tuple(PYTHON_DISTRIBUTION_ROOT / name for name in (
     "MusicRuntimes", "VideoRuntimes", "CodecRuntime", "Patches"))
 CODEC_MANAGED_OUTPUT = REPO_ROOT / "dist" / "codec-runtime"
@@ -288,6 +290,7 @@ def build_signature(
         "target": target,
         "requirements": str(requirements.relative_to(REPO_ROOT)) if requirements else None,
         "requirements_sha256": file_sha256(requirements) if requirements else None,
+        "studio_requirements_sha256": file_sha256(STUDIO_REQUIREMENTS),
         "mlx_vlm_source": relative_or_absolute(mlx_vlm_source) if mlx_vlm_source else None,
         "mlx_vlm_source_branch": (
             git_output(mlx_vlm_source, ["branch", "--show-current"])
@@ -553,6 +556,38 @@ def install_requirements(
     run([*command, *extra_pip_args], env=env)
 
 
+def install_studio(python: Path, *, extra_pip_args: list[str]) -> None:
+    # Keep CrewAI off the model server's import path. Never resolve or download
+    # dependencies at runtime, or let pip replace packages from the MLX lock.
+    vendor = python.parents[1] / "studio"
+    run([str(python), "-I", "-B", "-m", "pip", "install", "--only-binary=:all:",
+         "--no-compile", "--no-deps", "--require-hashes", "--target", str(vendor),
+         "-r", str(STUDIO_REQUIREMENTS), *extra_pip_args])
+    shutil.rmtree(vendor / "bin", ignore_errors=True)
+
+
+def verify_studio(python: Path) -> None:
+    """Run a real CrewAI kickoff with a simulated native model reply, offline."""
+    request = {"role": "Broncontrole", "goal": "Controleer de bron", "input": "Onderzoek {staal}."}
+    answer = '{"bewijs":"meting α"}'
+    frames = "".join(json.dumps(item) + "\n" for item in (request, {"answer": answer}))
+    with tempfile.TemporaryDirectory(prefix="studio-check-") as directory:
+        result = subprocess.run(
+            [str(python), "-I", "-B", "-m", "nativ_studio"],
+            cwd=directory, env={"PATH": "/usr/bin:/bin", "HOME": directory, "TMPDIR": directory},
+            input=frames, capture_output=True, encoding="utf-8", timeout=60,
+        )
+        lines = result.stdout.split("\n")
+        if result.returncode or len(lines) != 3:
+            raise ValueError(f"Studio kickoff failed: {result.stdout[:300]} {result.stderr[-300:]}")
+        model, output = (json.loads(line) for line in lines[:2])
+        if (model.get("kind") != "model"
+                or not all(item in model["text"] for item in request.values())
+                or output != {"kind": "result", "text": answer}
+                or any(Path(directory).iterdir())):
+            raise ValueError("Invalid Studio model exchange or leftover execution data")
+
+
 def install_local_mlx_vlm(
     python: Path,
     *,
@@ -772,6 +807,7 @@ def verify_distribution(output: Path, *, expect_mlx_vlm: bool) -> None:
              "import cv2,mlx_vlm.models.mistral5.processing_mistral5,mlx_vlm.speculative.drafters.mistral5_mtp; "
              "assert nativ_music.catalog.profiles(); assert nativ_video.catalog.profiles()"], env=env)
         verify_packaged_resources(output)
+        verify_studio(python)
         try:
             image_execution_patch().verify(site_packages_dir(output))
         except (OSError, ValueError) as error:
@@ -989,6 +1025,7 @@ def main() -> None:
                 source=mlx_vlm_source,
                 extra_pip_args=args.pip_arg,
             )
+        install_studio(python, extra_pip_args=args.pip_arg)
         install_overlay(output, cache_dir=args.cache_dir.resolve())
         install_model_capabilities_manifest(output)
 

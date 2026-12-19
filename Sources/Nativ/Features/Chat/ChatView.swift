@@ -1123,6 +1123,7 @@ private struct ChatComposerContainer: View {
             onFindDraftModels: onFindDraftModels,
             onAttachmentDropTargetChange: onAttachmentDropTargetChange,
             onSend: { languageModelSupportsTools, languageModelSupportsVision in
+                if StudioStore.shared.routeChat(chat) { return }
                 chat.send(
                     using: model,
                     languageModelSupportsTools: languageModelSupportsTools,
@@ -1142,6 +1143,7 @@ private struct ChatComposerContainer: View {
 
     @ViewBuilder
     private var contextHeader: some View {
+        StudioChatBar(store: StudioStore.shared, chat: chat)
         if let progress = chat.currentWorktreeSetupProgress {
             ChatWorktreeSetupView(progress: progress, dismiss: chat.dismissWorktreeSetupProgress)
         } else if chat.messages.isEmpty {
@@ -1253,6 +1255,10 @@ private struct ChatMessageRow: View, @MainActor Equatable {
                         textBubble(displayContent)
                     }
                 }
+            }
+
+            if message.role == .assistant, !message.isStreaming {
+                StudioMessageFiles(id: message.id, store: StudioStore.shared)
             }
 
             if message.role == .assistant, !message.isStreaming, let files = message.savedWorkFiles {

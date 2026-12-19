@@ -793,14 +793,36 @@ public final class NativChatClient: @unchecked Sendable {
         session.finishTasksAndInvalidate()
     }
 
+    /// One inference request can choose a paired Mac without changing how
+    /// ordinary chats are routed. The control session stays on loopback.
+    public struct PairedRoute: Sendable {
+        public let destination: String
+        fileprivate let control: String
+
+        public init(destination: String, control: String) {
+            self.destination = destination
+            self.control = control
+        }
+    }
+
+    private final class LocalOnly: NSObject, URLSessionTaskDelegate {
+        func urlSession(_ session: URLSession, task: URLSessionTask,
+                        willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest) async -> URLRequest? { nil }
+    }
+
     public func completeChat(_ request: MLXChatCompletionRequest) async throws -> MLXChatCompletion {
+        try await completeChat(request, route: nil)
+    }
+
+    public func completeChat(_ request: MLXChatCompletionRequest, route: PairedRoute?) async throws -> MLXChatCompletion {
         var payload = request
         payload.stream = false
         payload.streamOptions = nil
 
         let requestStartedAt = Date()
-        let urlRequest = try makeURLRequest(payload: payload, accepts: "application/json")
-        let (data, response) = try await session.data(for: urlRequest)
+        let urlRequest = try makeURLRequest(payload: payload, accepts: "application/json", route: route)
+        let (data, response) = try await session.data(for: urlRequest, delegate: route == nil ? nil : LocalOnly())
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw NativChatError.invalidResponse
@@ -860,6 +882,7 @@ public final class NativChatClient: @unchecked Sendable {
 
     public func streamChat(
         _ request: MLXChatCompletionRequest,
+        route: PairedRoute? = nil,
         onEvent: @escaping @Sendable (MLXChatStreamDelta) async -> Void
     ) async throws -> MLXChatCompletion {
         let decoder = JSONDecoder()
@@ -868,8 +891,9 @@ public final class NativChatClient: @unchecked Sendable {
         payload.streamOptions = MLXChatStreamOptions(includeUsage: true)
 
         let requestStartedAt = Date()
-        let urlRequest = try makeURLRequest(payload: payload, accepts: "text/event-stream")
-        let (bytes, response) = try await session.bytes(for: urlRequest)
+        let urlRequest = try makeURLRequest(payload: payload, accepts: "text/event-stream", route: route)
+        let (bytes, response) = try await session.bytes(for: urlRequest, delegate: route == nil ? nil : LocalOnly())
+        defer { if Task.isCancelled { bytes.task.cancel() } }
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw NativChatError.invalidResponse
@@ -1021,7 +1045,7 @@ public final class NativChatClient: @unchecked Sendable {
         throw NativChatError.missingAssistantContent
     }
 
-    func makeURLRequest(payload: MLXChatCompletionRequest, accepts: String) throws -> URLRequest {
+    func makeURLRequest(payload: MLXChatCompletionRequest, accepts: String, route: PairedRoute? = nil) throws -> URLRequest {
         var request = URLRequest(url: baseURL.appendingPathComponent("v1/chat/completions"))
         request.httpMethod = "POST"
         request.timeoutInterval = timeout
@@ -1029,6 +1053,16 @@ public final class NativChatClient: @unchecked Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(accepts, forHTTPHeaderField: "Accept")
         NativServerAuthorization.authorize(&request, apiKey: apiKey)
+        if let route {
+            let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+            guard ["http", "https"].contains(baseURL.scheme), baseURL.user == nil, baseURL.password == nil,
+                  ["localhost", "127.0.0.1", "::1", "[::1]"].contains(baseURL.host(percentEncoded: false)),
+                  [route.destination, route.control].allSatisfy({
+                      (1...128).contains($0.utf8.count) && $0.unicodeScalars.allSatisfy(allowed.contains)
+                  }) else { throw URLError(.badURL) }
+            request.setValue(route.destination, forHTTPHeaderField: "X-Amsi-Computer-Route")
+            request.setValue(route.control, forHTTPHeaderField: "X-Amsi-Control")
+        }
         request.httpBody = try JSONEncoder.stableRequest.encode(payload)
         return request
     }

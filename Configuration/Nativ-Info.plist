@@ -46,7 +46,7 @@
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Amsi Nativ records system audio when you start an audio capture.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Amsi Nativ reads the current calendar event when you record a meeting, to title the recording and suggest who is speaking. Only if you turn this on.</string>
+	<string>When enabled, Amsi Nativ uses the current event to title recordings and suggest speakers. Agent Studio can check for duplicates and add appointments to the calendar you select.</string>
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>Amsi Nativ uses ScreenCaptureKit to record system audio when you start an audio capture. If you turn on screen reading for speaker names, it also looks at the meeting window during a recording. Pictures are never saved.</string>
 	<key>NSPrincipalClass</key>

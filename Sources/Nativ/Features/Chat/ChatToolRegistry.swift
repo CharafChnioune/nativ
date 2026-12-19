@@ -676,7 +676,9 @@ enum ChatToolOperation: CaseIterable, Sendable {
         toolName: String?, customKind: CustomToolKind?, workAction: ChatWorkRequest.Action?,
         isMCP: Bool, usesNativeFilesystem: Bool, protectedWrite: Bool
     ) -> Self {
-        if toolName == ComputerChatTool.name { return .sensitive }
+        if toolName == ComputerChatTool.name || toolName == StudioToolSchema.make || toolName == "studio_ticket" {
+            return .sensitive
+        }
         if let customKind {
             switch customKind {
             case .script: return .command

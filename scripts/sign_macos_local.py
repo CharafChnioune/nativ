@@ -54,7 +54,12 @@ def sign(app: pathlib.Path) -> None:
     refresh(app, codec_snapshot)
     for path in paths:
         if path.is_dir() and not path.is_symlink() and path.suffix in {'.app', '.framework', '.xpc', '.appex'}:
-            codesign(path)
+            if path == app / 'Contents/XPCServices/StudioToolRunner.xpc':
+                # The recursive Mach-O pass stripped the service's sandbox.
+                policy = pathlib.Path(__file__).resolve().parents[1] / 'Configuration/StudioToolRunner.entitlements'
+                codesign(path, ('--options', 'runtime', '--entitlements', str(policy)))
+            else:
+                codesign(path)
     with tempfile.NamedTemporaryFile(suffix='.plist') as entitlements:
         entitlements.write(plistlib.dumps({'com.apple.security.device.audio-input': True,
                                            'com.apple.security.personal-information.calendars': True}))

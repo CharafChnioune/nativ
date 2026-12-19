@@ -169,9 +169,18 @@ class GenerationReleaseResourceTests(unittest.TestCase):
         patched = patch.dict(sys.modules, install_nemochonk=installer)
         patched.start()
         self.addCleanup(patched.stop)
-        for name in ("nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad", "nativ_earlybird"):
+        for name in ("nativ_generation", "nativ_music", "nativ_video", "nativ_speech_vad", "nativ_earlybird", "nativ_studio"):
             shutil.copytree(source / "Overlay" / name, self.site / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        studio = self.runtime / "python/studio"
+        (studio / "crewai").mkdir(parents=True)
+        (studio / "crewai/__init__.py").touch()
+        for line in (source / "Requirements/studio-crew-macos-arm64.txt").read_text().splitlines():
+            if line and not line.startswith("#"):
+                name, version = line.split()[0].split("==")
+                metadata = studio / f"{name.replace('-', '_')}-{version}.dist-info/METADATA"
+                metadata.parent.mkdir()
+                metadata.touch()
         for name in ("nativ_server.py", "nativ_cluster.py", "nativ_speech_helper.py",
                      "nativ_cluster_plan.py", "nativ_cluster_transport.py", "nativ_cluster_assets.py", "nativ_peers.py", "nativ_routing.py",
                      "nativ_discover_fit.py", "nativ_discover_metadata.py"):
@@ -204,6 +213,12 @@ class GenerationReleaseResourceTests(unittest.TestCase):
     def test_changed_nano_loader_cannot_reach_release(self):
         self.loader.write_text("# changed\n")
         with self.assertRaisesRegex(ValueError, "NemoChonk runtime file"):
+            self.module.validate_bundle_resources(self.app)
+
+    def test_missing_studio_dependency_cannot_reach_release(self):
+        dependency = next((self.runtime / "python/studio").glob("crewai_core-*.dist-info/METADATA"))
+        dependency.unlink()
+        with self.assertRaisesRegex(ValueError, "METADATA"):
             self.module.validate_bundle_resources(self.app)
 
     def test_identity_only_bundle_cannot_reach_release(self):
@@ -263,14 +278,20 @@ class GenerationReleaseResourceTests(unittest.TestCase):
             self.module.validate_bundle_resources(self.app)
 
     def test_opt_in_imports_are_isolated_and_strip_all_inherited_credentials(self):
-        result = SimpleNamespace(returncode=0, stdout='{"packaged_generation_imports": "ok"}\n')
+        def result(command, **kwargs):
+            if command[-1] == "nativ_studio":
+                task, reply = map(json.loads, kwargs["input"].splitlines())
+                lines = [{"kind": "model", "text": " ".join(task.values())}, {"kind": "result", "text": reply["answer"]}]
+                return SimpleNamespace(returncode=0, stdout="".join(json.dumps(line) + "\n" for line in lines))
+            return SimpleNamespace(returncode=0, stdout='{"packaged_generation_imports": "ok"}\n')
         with patch.dict(self.module.os.environ, {"NATIV_GENERATION_FIXTURE_API_KEY": "sentinel", "CERTIFICATE_PASSWORD": "sentinel"}), \
-             patch.object(self.module.subprocess, "run", return_value=result) as run:
+             patch.object(self.module.subprocess, "run", side_effect=result) as run:
             self.module.validate_bundle_resources(self.app, verify_imports=True)
-        args, kwargs = run.call_args
-        self.assertEqual(args[0][1:3], ["-I", "-B"])
-        self.assertEqual(set(kwargs["env"]), {"PATH", "HOME", "TMPDIR"})
-        self.assertFalse(Path(kwargs["cwd"]).is_relative_to(SCRIPT.parent.parent))
+        self.assertEqual(run.call_count, 2)
+        for args, kwargs in run.call_args_list:
+            self.assertEqual(args[0][1:3], ["-I", "-B"])
+            self.assertEqual(set(kwargs["env"]), {"PATH", "HOME", "TMPDIR"})
+            self.assertFalse(Path(kwargs["cwd"]).is_relative_to(SCRIPT.parent.parent))
         with patch.object(self.module.subprocess, "run", return_value=SimpleNamespace(returncode=1, stdout="")):
             with self.assertRaisesRegex(ValueError, "imports failed"):
                 self.module.validate_bundle_resources(self.app, verify_imports=True)
