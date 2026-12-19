@@ -71,7 +71,8 @@ enum StudioEventQualification {
         let phases = Phase.allCases.filter { flags.contains("--amsi-event-" + $0.rawValue) }
         let execute = flags.contains("--amsi-event-run-team")
         let root = store.url.deletingLastPathComponent().appendingPathComponent("Qualification")
-        guard flags.contains("--amsi-studio-events"), phases.count == 1, let phase = phases.first,
+        guard flags.contains("--amsi-studio-check"), flags.contains("--amsi-studio-events"),
+              phases.count == 1, let phase = phases.first,
               !execute || phase == .resume,
               root.standardizedFileURL.path == NativBuildIdentity.applicationSupportDirectory()
                 .appendingPathComponent("AgentStudio/Qualification").standardizedFileURL.path,
@@ -98,7 +99,8 @@ enum StudioEventQualification {
         } else {
             fixture = try read("rule", in: relay)
         }
-        guard UUID(uuidString: fixture.owner) != nil, Set([fixture.session, fixture.event, fixture.version,
+        guard UUID(uuidString: host) != nil, UUID(uuidString: fixture.owner) != nil,
+              Set([fixture.session, fixture.event, fixture.version,
               fixture.subscription, fixture.feedback, fixture.role, fixture.latest, fixture.all]).count == 8,
               (phase == .send || phase == .verify) == (fixture.owner != host) else { throw invalid }
         report["session"] = fixture.session.uuidString
@@ -153,7 +155,13 @@ enum StudioEventQualification {
                   receipt.events.heads == [fixture.owner: 1, host: 1],
                   receipt.events.notices.count == 2, receipt.events.notices.first == packet.events.notices.first,
                   receipt.events.deliveries.count == 1, receipt.events.deliveries.first?.host == fixture.owner,
-                  receipt.events.deliveries.first?.acknowledged == true else { throw invalid }
+                  receipt.events.deliveries.first?.acknowledged == true,
+                  let context = receipt.events.deliveries.first?.context,
+                  context.eventID == fixture.event, context.ticket == fixture.ticket, context.sourceVersion == 1,
+                  context.ruleID == fixture.subscription, context.source == host,
+                  let returned = receipt.events.receipt(for: context), returned.source == fixture.owner,
+                  returned.id == context.actionID, returned.position == 1, returned.rules.isEmpty,
+                  returned.body == "Verwerkt door Oefenteam" else { throw invalid }
             report["queueAfterTwoMerges"] = try checkQueue(receipt.queue, from: fixture.owner, in: local)
             try deliver(receipt.events, to: local)
             try deliver(receipt.events, to: local)
@@ -282,13 +290,12 @@ enum StudioEventQualification {
     private static func checkQueue(_ incoming: [StudioRun], from peer: String, in store: StudioStore) throws -> String {
         let local = store.library.runs.filter { $0.slot != nil }
         guard incoming.count == 6, local.count == 6,
-              Set(incoming.map(\.key)) == Set(local.map(\.key)),
               Set((incoming + local).map(\.id)).count == 12,
               incoming.allSatisfy({ run in
                   run.host == peer && run.deliveryHost == peer && run.event == nil && run.steps.isEmpty &&
-                  run.handoffs == nil && run.validHandoffs && run.chat == nil &&
+                  run.handoffs == nil && run.validHandoffs && run.chat == nil && run.slot != nil &&
                   local.contains { $0.phase == run.phase && $0.sameComputation(as: run) }
-              }) else { throw invalid }
+              }), Set(incoming.map(\.key)) == Set(local.map(\.key)) else { throw invalid }
         var merged = StudioLibrary(runs: local)
         for _ in 0..<2 {
             merged.receive(StudioLibrary(runs: incoming), host: StudioSync.nodeID)
