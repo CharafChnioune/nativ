@@ -48,6 +48,13 @@ struct StudioRoles {
         if localTakeover { return "local" }
         return target == "auto" && available ? primary : nil
     }
+
+    static func routeDescription(target: String, enabled: Bool, paired: [String: String], local: String) -> String {
+        guard enabled, target != "local" else { return local }
+        if target == "split" { return "Verdeeld over gekoppelde Macs" }
+        if target == "auto" { return "Automatisch" }
+        return paired[target] ?? "Gekozen Mac niet beschikbaar"
+    }
 }
 
 /// After launch, wake or a new pairing, give the other Mac two polling

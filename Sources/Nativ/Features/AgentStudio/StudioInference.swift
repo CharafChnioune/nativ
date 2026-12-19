@@ -12,6 +12,15 @@ struct StudioApproval: Equatable {
 }
 
 extension StudioSync {
+    /// The server also routes requests with no per-request override. In
+    /// particular a manually selected Pro must not be labelled as the Air.
+    static func routeDescription(for modelID: String, localTakeover: Bool) -> String {
+        let network = AmsiNetwork.shared
+        let override = preferredInference(for: modelID, localTakeover: localTakeover)?.destination
+        return StudioRoles.routeDescription(target: override ?? network.target, enabled: network.enabled,
+                                             paired: network.paired, local: localName)
+    }
+
     static func preferredInference(for modelID: String, localTakeover: Bool = false) -> NativChatClient.PairedRoute? {
         let network = AmsiNetwork.shared
         let offersModel = network.devices.contains { device in
