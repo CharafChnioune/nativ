@@ -9,8 +9,9 @@ import Network
 /// here, never by the other app.
 /// That key is within reach of every program of this account, and Amsi Lab holds rights those programs lack
 /// (Accessibility, screen recording). So a sender signs each task with a key of its own, and Amsi Lab shows the task
-/// and asks until the user says that sender may always. A process id or a signature looked up from it cannot decide
-/// this: a program can send a task and then turn itself into Amsi XR.
+/// and asks until the user allows that sender for as long as Amsi Lab runs. A process id or a signature looked up
+/// from it cannot decide this: a program can send a task and then turn itself into Amsi XR. Nor can a stored list:
+/// every place this app can write, another program of the account can write too, the Keychain included.
 @MainActor
 final class AmsiTaskServer {
     static var file: URL { NativBuildIdentity.applicationSupportDirectory().appendingPathComponent("AmsiTask.json") }
@@ -78,10 +79,16 @@ final class AmsiTaskServer {
         return (key.base64EncodedString(), time)
     }
 
+    /// A sender's mark, short enough to compare by eye with the one the sending app shows.
+    nonisolated static func mark(_ key: String) -> String {
+        let hex = SHA256.hash(data: Data(base64Encoded: key) ?? Data()).prefix(6).map { String(format: "%02X", $0) }.joined()
+        return stride(from: 0, to: 12, by: 4).map { String(hex.dropFirst($0).prefix(4)) }.joined(separator: "-")
+    }
+
     private let model: NativModel
-    /// The senders the user said may always give tasks. In the Keychain, where another program cannot add its own.
-    private let trusted = ServerAPIKeychain(service: NativBuildIdentity.identifier("amsi-task-senders"), account: "keys")
-    private var lastSigned: [String: Int] = [:]   // a signed task counts once: a copy of it is an unknown sender
+    /// The senders the user allowed, each with the time of its last task: a signed task counts once, a copy of it is
+    /// an unknown sender. Kept in memory only, so no other program can add itself.
+    private var allowed: [String: Int] = [:]
     private var listener: NWListener?
     private let key = (0..<4).map { _ in String(UInt64.random(in: 0...UInt64.max), radix: 36) }.joined()
     private var running: Task<Void, Never>?
@@ -148,18 +155,19 @@ final class AmsiTaskServer {
                          "busy": busy], status: "200 OK", on: connection)
         }
         busy = true   // also while the question below is open: more requests then hear "busy" and open no more windows
-        let sender = Self.sender(request).flatMap { $0.time > (lastSigned[$0.key] ?? 0) ? $0 : nil }
-        if let sender { lastSigned[sender.key] = sender.time }
-        let known = ((try? trusted.load()) ?? "").split(separator: ",").map(String.init)
-        if sender.map({ known.contains($0.key) }) != true {
-            // Only a sender that signed can be remembered.
-            let choice = ask(String(localized: "Another app wants to give Amsi this task."), text,
-                             [String(localized: "Deny"), String(localized: "Only This Task")] + (sender == nil ? [] : [String(localized: "Always Allow This App")]))
+        let sender = Self.sender(request)
+        if let sender, let last = allowed[sender.key], sender.time > last {
+            allowed[sender.key] = sender.time
+        } else {
+            // Only a sender that signed can be remembered, and it shows its mark so the user can see which app it is.
+            let detail = sender.map { text + "\n\n" + String(localized: "Sender's mark: \(Self.mark($0.key))") } ?? text
+            let choice = ask(String(localized: "Another app wants to give Amsi this task."), detail,
+                             [String(localized: "Deny"), String(localized: "Only This Task")] + (sender == nil ? [] : [String(localized: "Allow Until Amsi Lab Quits")]))
             if choice == 0 {
                 busy = false
                 return send(["ok": false, "error": "The user declined this task in Amsi Lab."], status: "403 Forbidden", on: connection)
             }
-            if choice == 2, let sender { try? trusted.save((known + [sender.key]).suffix(8).joined(separator: ",")) }
+            if choice == 2, let sender { allowed[sender.key] = sender.time }
         }
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
