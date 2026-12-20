@@ -23,8 +23,10 @@ import wave
 ACE_MODEL_REVISION = '19671f406d603126926c1b7e2adc169acbcade22'
 MINIMAX_MODEL_REVISION = 'd00a12c3c7f80eb66379dd02dd0f30ed0ce2d96e'
 ACE_MLX_MODEL_REVISION = 'd4a0b288b83ebb7e25a8c0b32c573c22e134e8ee'
+ACE_MUSIC = dict(profile='ace-music-v1-flash-local', revision='24af681c6be59f85cca8213a898de2e0b854ea04', steps=15)
 RUNTIMES = {'acestep': 'acestep-1.5-ca1e85f', 'minimax_mlx': 'minimax-music3-mlx-0.6.4',
-            'stable_audio_mlx': 'stable-audio-3-mlx-audio-0.6.10', 'acestep_mlx': 'acestep-xl-turbo-mlx-1e8264a'}
+            'stable_audio_mlx': 'stable-audio-3-mlx-audio-0.6.10', 'acestep_mlx': 'acestep-xl-turbo-mlx-1e8264a',
+            'ace_music_mlx': 'ace-music-v1-flash-mlx-audio-0.6.12'}
 ACE_MLX = dict(profile='acestep-v15-xl-turbo-local', steps=8, shift=3.0)
 # Stable Audio 3 profiles share one runtime: the profile picks the weights, pinned by their repository revision.
 STABLE_MODELS = {'stable-audio-3-small-local': '48bf34ca57d6f5a2e37282602066210dc6ff3eac',
@@ -162,6 +164,25 @@ def run_stable(request, prepared, output, emit):
     return dict(seed=seed, steps=8, cfg_scale=1.0, sample_rate=rate, channels=2)
 
 
+def run_ace_music(request, prepared, output, emit):
+    """ACE Music V1 Flash on mlx-audio's own implementation: 8-bit language model, 15 solver steps, no guidance."""
+    if importlib.metadata.version('mlx-audio') != '0.6.12': raise ValueError('ACE Music runtime lock mismatch')
+    model_path = verify_receipt(prepared['model_path'], ACE_MUSIC['profile'], ACE_MUSIC['revision'])
+    from mlx_audio.music.utils import load_model
+    from mlx_audio.music.generate import generate_music
+    emit('stage', stage='preparing')
+    model = load_model(str(model_path))
+    seed = request.get('seed', secrets.randbelow(2**31))
+    emit('dispatch'); emit('stage', stage='generating')
+    # Empty lyrics are the model's own instrumental mode; the duration is a ceiling it may end before.
+    generate_music(request['prompt'], request.get('lyrics', ''), model, duration=request['duration_seconds'],
+                   steps=ACE_MUSIC['steps'], seed=seed, output_path=output, verbose=False)
+    with wave.open(str(output), 'rb') as audio:
+        if (audio.getframerate(), audio.getnchannels()) != (48000, 2) or not audio.getnframes():
+            raise ValueError('The output must be 48 kHz stereo')
+    return dict(seed=seed, steps=ACE_MUSIC['steps'], duration_semantics='ceiling', sample_rate=48000, channels=2)
+
+
 def ace_mlx_sizes(config):
     """(decoder, encoders): XL's decoder is wider than its encoders; the pinned MLX code builds every part at one size."""
     narrow = {key[len('encoder_'):]: config[key] for key in (
@@ -264,7 +285,7 @@ def main():
             importlib.import_module('mlx.core').set_cache_limit(4 << 30)
         with contextlib.redirect_stdout(sys.stderr):
             effective = dict(acestep=run_ace, minimax_mlx=run_minimax, stable_audio_mlx=run_stable,
-                             acestep_mlx=run_ace_mlx)[provider](envelope['request'], prepared, output, emit)
+                             acestep_mlx=run_ace_mlx, ace_music_mlx=run_ace_music)[provider](envelope['request'], prepared, output, emit)
         if not output.is_file(): raise ValueError('Worker returned no audio')
         mx = sys.modules.get('mlx.core')  # measured, never imported just for metrics
         emit('result', path=str(output), effective_parameters=effective,

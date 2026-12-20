@@ -101,6 +101,12 @@ final class GenerationDefaultProfileTests: XCTestCase {
         let model = MusicGenerationViewModel(library: library, playback: .init(audio: .init()))
         model.applyInitialProfile()
         XCTAssertEqual(model.profile?.id, "acestep-v15-xl-turbo-local", "ACE-Step XL Turbo sings and plays in seconds")
+        DefaultProfileFixtureProtocol.local.append(("ace-music-v1-flash-local", "ready"))
+        let next = try await connectedLibrary()
+        defer { next.connect(nil) }
+        let newer = MusicGenerationViewModel(library: next, playback: .init(audio: .init()))
+        newer.applyInitialProfile()
+        XCTAssertEqual(newer.profile?.id, "ace-music-v1-flash-local", "ACE Music V1 Flash writes whole songs of up to ten minutes")
     }
 
     func testAReadyModelIsPreselectedBeforeAFastOneThatIsNotInstalled() async throws {

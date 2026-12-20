@@ -6,3 +6,6 @@ MiniMax-Music3 Copyright (c) 2026 MiniMax. Community-converted MLX weights retai
 Nativ runs Stable Audio 3 through mlx-audio (MIT, Copyright (c) 2024 Prince Canuma) in an owned offline worker and constrains Small Music to 120 seconds. No weights are redistributed in this source repository.
 
 ACE-Step 1.5 XL Turbo (MIT, Copyright (c) 2026 ACEStep) runs on the ACE-Step code of mlx-audio with the Qwen3-Embedding-0.6B text encoder (Apache-2.0). Nativ downloads the pinned source archive and the weights at installation.
+
+ACE Music v1 Flash is licensed under the ACE Music v1 Flash Community License Agreement, Copyright © 2026 TimeDomain, Inc. All Rights Reserved.
+Nativ runs it through mlx-audio in an owned offline worker and shows "ACE Music · acemusic.ai" with the model. No weights are redistributed in this source repository.

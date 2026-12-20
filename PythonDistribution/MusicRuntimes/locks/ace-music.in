@@ -1,0 +1,12 @@
+# ACE Music V1 Flash on mlx-audio's own implementation (mlx_audio.music.models.ace_music, released in 0.6.11).
+# pyyaml and py3langid are mlx-audio's "music" extra. The other pins are the versions of the app's own Python.
+# MLX wheels need macOS 14, so compile with MACOSX_DEPLOYMENT_TARGET=14.0:
+#   uv pip compile PythonDistribution/MusicRuntimes/locks/ace-music.in --python-platform aarch64-apple-darwin \
+#     --python-version 3.12 --generate-hashes --output-file PythonDistribution/MusicRuntimes/locks/ace-music-macos-arm64.txt
+mlx-audio[music]==0.6.12
+mlx==0.32.5
+numpy==2.4.4
+huggingface-hub==1.33.0
+transformers==5.15.1
+tokenizers==0.22.2
+safetensors==0.8.0

@@ -39,6 +39,7 @@ How to build, test, sign and release is in [Docs/development/fork-maintenance.md
 | Music: MiniMax-Music3 | `mlx-audio` 0.6.4, its own runtime |
 | Music: Stable Audio 3 Small and Medium | `mlx-audio` 0.6.10, its own runtime |
 | Music: ACE-Step 1.5 XL Turbo | `mlx-audio`, branch `pc/add-ace`, pinned source |
+| Music: ACE Music V1 Flash | `mlx-audio` 0.6.12, its own runtime |
 | Video: LTX-2.3, Wan 2.2 | `mlx-video`, pinned source |
 | Video: MiniMax H3 | `mlx-vlm` |
 

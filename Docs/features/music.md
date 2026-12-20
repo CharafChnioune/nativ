@@ -8,6 +8,7 @@ The provider catalog distinguishes the checkpoint, runtime, execution location a
 | --- | --- | --- | --- |
 | ACE-Step 1.5 Turbo | Disabled in this build: upstream's own runtime runs PyTorch on MPS (only the DiT on MLX). Listed with that reason; install/repair are refused | — | — |
 | ACE-Step 1.5 XL Turbo | Separate owned process on mlx-audio's ACE-Step code (pinned source of the unreleased `pc/add-ace` branch) with the original XL weights, without the planner model | Description up to 512 characters, supplied lyrics or instrumental, 10–600 seconds, seed; fixed 8 steps and shift 3 | WAV, 48 kHz stereo |
+| ACE Music V1 Flash | Separate owned process on mlx-audio 0.6.12 (`mlx_audio.music`, the publisher's own checkpoint, language model at 8 bits) | Description, supplied lyrics in 30 languages or instrumental, up to 600 seconds as a ceiling, seed; fixed 15 steps | WAV, 48 kHz stereo |
 | MiniMax-Music3 MLX MXFP8 | Separate owned process on mlx-audio 0.6.4, in its own hashed lock | Supplied lyrics or explicit `[instrumental]`, 1–300 second ceiling, seed; fixed 30 steps | WAV, 44.1 kHz stereo |
 | Stable Audio 3 Small Music | Separate owned process on mlx-audio 0.6.10 (`mlx_audio.music`) | Instrumental descriptions, 1–120 seconds, seed; fixed post-trained 8-step profile/CFG 1 | WAV, 44.1 kHz stereo |
 | Stable Audio 3 Medium | The same runtime with the Medium weights | Instrumental descriptions, 1–380 seconds, seed; fixed post-trained 8-step profile/CFG 1 | WAV, 44.1 kHz stereo |
@@ -65,7 +66,7 @@ Original bytes and measured media metadata are retained independently of wavefor
 
 ## Attribution and coexistence
 
-MiniMax-Music3 uses the MiniMax Community License. mlx-audio, which runs all three local model families, is MIT. ACE-Step's weights are MIT and its Qwen3-Embedding text encoder is Apache-2.0. Stable models use Stability Community terms and T5Gemma/Gemma terms. Pinned license texts and a distribution notice are in `PythonDistribution/MusicRuntimes/licenses`. The catalog exposes the required MiniMax-Music3 and Powered by Stability AI labels.
+MiniMax-Music3 uses the MiniMax Community License. mlx-audio, which runs every local model family, is MIT. ACE Music V1 Flash uses the ACE Music v1 Flash Community License (commercial use up to USD 500,000 of yearly revenue; the catalog shows the required "ACE Music · acemusic.ai" label). ACE-Step's weights are MIT and its Qwen3-Embedding text encoder is Apache-2.0. Stable models use Stability Community terms and T5Gemma/Gemma terms. Pinned license texts and a distribution notice are in `PythonDistribution/MusicRuntimes/licenses`. The catalog exposes the required MiniMax-Music3 and Powered by Stability AI labels.
 
 Local inference admission is shared with Chat, Images, STT/TTS and Live Translate. Queued songs do not load weights. Remote generation does not claim the Mac's inference lease. Music playback participates in microphone/audio coordination. Live Translate's LFM preference and manual Apple fallback remain separate from Music.
 

@@ -81,7 +81,7 @@ class MusicProvider:
             value = out['duration_seconds']; bounds = cap['duration']
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not bounds['minimum'] <= value <= bounds['maximum']:
                 raise error('invalid_duration', 'Duration is outside this profile’s supported range.', 'duration_seconds')
-        if 'seed' in out and (isinstance(out['seed'], bool) or not isinstance(out['seed'], int) or not 0 <= out['seed'] <= (4294967294 if self.profile['provider'] == 'stable_audio_cloud' else 2**63 - 1)):
+        if 'seed' in out and (isinstance(out['seed'], bool) or not isinstance(out['seed'], int) or not 0 <= out['seed'] <= (4294967294 if self.profile['provider'] in ('stable_audio_cloud', 'ace_music_mlx') else 2**63 - 1)):
             raise error('invalid_seed', 'Seed is outside this profile’s supported range.', 'seed')
         if 'bpm' in out and (isinstance(out['bpm'], bool) or not isinstance(out['bpm'], int) or not 30 <= out['bpm'] <= 300):
             raise error('invalid_control', 'BPM must be between 30 and 300.', 'bpm')

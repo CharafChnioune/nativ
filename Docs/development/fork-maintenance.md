@@ -609,6 +609,12 @@ files keep both sides; the fork's lines only add entries.
 - The generation library keeps the time an asset went to Trash in the `trashed` column and deletes
   the asset and its poster 30 days later, when the server starts (`AssetStore.purge_trash`).
   The API still reports `trashed` as true or false.
+- ACE Music V1 Flash (20 December 2026): provider `ace_music_mlx`, `run_ace_music` in `workers.py`,
+  manifest `ace-music-v1-flash-mlx-audio-0.6.12.json`, `locks/ace-music.in` and its compiled lock.
+  It runs on the released mlx-audio 0.6.12 with the publisher's own checkpoint (`lm/`, `dit/`,
+  `decoder/`); the worker adds nothing to the library but a check of the file it wrote. The
+  licence asks for the text "ACE Music" with acemusic.ai where music is made: the profile's
+  `attribution` shows it. The worker refuses another mlx-audio version than the one in the lock.
 - ACE-Step 1.5 XL Turbo on MLX: provider `acestep_mlx`, `run_ace_mlx` in `workers.py`, manifest
   `acestep-xl-turbo-mlx-1e8264a.json`, `locks/acestep-mlx.in` and its compiled lock. The model
   code is a pinned source archive of mlx-audio's `pc/add-ace` branch; the runtime installs no

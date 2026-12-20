@@ -64,6 +64,38 @@ class MusicWorkerTests(unittest.TestCase):
                 workers.run_stable(request, prepared, output, emit)
             self.assertEqual(len(calls), 4)
 
+    def test_ace_music_runs_the_pinned_checkpoint_through_mlx_audio_and_checks_the_file(self):
+        self.assertIsNotNone(workers, 'Music worker implementation is required')
+        from types import ModuleType
+        from unittest.mock import patch
+        import wave
+        calls = []
+        def song(caption, lyrics, model, **options):
+            calls.append((caption, lyrics, model, {key: value for key, value in options.items() if key != 'output_path'}))
+            with wave.open(str(options['output_path']), 'wb') as audio:
+                audio.setnchannels(2); audio.setsampwidth(2); audio.setframerate(rate); audio.writeframes(b'\0' * 400)
+        utils = ModuleType('mlx_audio.music.utils'); utils.load_model = lambda path: calls.append(path) or 'model'
+        generate = ModuleType('mlx_audio.music.generate'); generate.generate_music = song
+        library = {'mlx_audio': ModuleType('mlx_audio'), 'mlx_audio.music': ModuleType('mlx_audio.music'),
+                   'mlx_audio.music.utils': utils, 'mlx_audio.music.generate': generate}
+        request = dict(prompt='Nederlandse rap', lyrics='[verse]\nwoorden', duration_seconds=180, seed=7)
+        prepared, emit = dict(model_path='/models/flash', profile_id='ace-music-v1-flash-local'), lambda *arguments, **details: None
+        receipt = lambda path, profile, revision: calls.append((profile, revision)) or Path(path)
+        with tempfile.TemporaryDirectory() as folder, patch.dict(sys.modules, library), patch.object(workers, 'verify_receipt', side_effect=receipt):
+            output = Path(folder) / 'candidate.wav'
+            with patch.object(workers.importlib.metadata, 'version', return_value='0.6.12'):
+                rate = 48000
+                effective = workers.run_ace_music(request, prepared, output, emit)
+                self.assertEqual(calls, [('ace-music-v1-flash-local', workers.ACE_MUSIC['revision']), '/models/flash',
+                                         ('Nederlandse rap', '[verse]\nwoorden', 'model', dict(duration=180, steps=15, seed=7, verbose=False))])
+                self.assertEqual(effective, dict(seed=7, steps=15, duration_semantics='ceiling', sample_rate=48000, channels=2))
+                rate = 44100
+                with self.assertRaises(ValueError): workers.run_ace_music(request, prepared, output, emit)
+            # Another library version than the pinned one is refused before any model is read.
+            with patch.object(workers.importlib.metadata, 'version', return_value='0.6.10'), self.assertRaises(ValueError):
+                workers.run_ace_music(request, prepared, output, emit)
+            self.assertEqual(len(calls), 6)
+
     def test_ace_mlx_decodes_every_frame_once_with_context_around_it(self):
         self.assertIsNotNone(workers, 'Music worker implementation is required')
         for frames in (1, 250, 251, 1000, 4500, 15000):
@@ -85,13 +117,13 @@ class MusicWorkerTests(unittest.TestCase):
 
     def test_mlx_manifests_worker_and_catalog_name_the_same_runtime_and_weights(self):
         self.assertIsNotNone(workers, 'Music worker implementation is required')
-        import hashlib, json
+        import hashlib, json, re
         from nativ_music.catalog import profiles
         folder = Path(__file__).resolve().parents[2] / 'PythonDistribution/MusicRuntimes'
         manifests = {manifest['profile_id']: manifest for manifest in map(json.loads, (path.read_text() for path in folder.glob('*.json')))}
         catalog = {profile['id']: profile for profile in profiles() if profile['deployment'] == 'local'}
         self.assertEqual(set(manifests), set(catalog))
-        revisions = {workers.ACE_MLX['profile']: workers.ACE_MLX_MODEL_REVISION, **workers.STABLE_MODELS}
+        revisions = {workers.ACE_MLX['profile']: workers.ACE_MLX_MODEL_REVISION, workers.ACE_MUSIC['profile']: workers.ACE_MUSIC['revision'], **workers.STABLE_MODELS}
         for identifier, revision in revisions.items():
             manifest, profile, lock = manifests[identifier], catalog[identifier], folder / manifests[identifier]['lock']['path']
             self.assertEqual({manifest['id'], profile['runtime'], workers.RUNTIMES[manifest['provider']], manifest['worker']['args'][1]}, {manifest['id']})
@@ -100,7 +132,7 @@ class MusicWorkerTests(unittest.TestCase):
             self.assertEqual(manifest['models']['bytes'], sum(item['bytes'] for item in manifest['models']['files']))
             self.assertEqual(manifest['sampling']['steps'], profile['defaults']['steps'])
             # The model code is the MLX library of Nativ's founder: a release, or a pinned source archive of a branch.
-            self.assertNotEqual('mlx-audio==0.6.10' in lock.read_text(), '/Neywa-Labs/mlx-audio/' in manifest.get('source', {}).get('url', ''))
+            self.assertNotEqual(bool(re.search(r'^mlx-audio==0\.6\.1[02] ', lock.read_text(), re.M)), '/Neywa-Labs/mlx-audio/' in manifest.get('source', {}).get('url', ''))
         ace = manifests[workers.ACE_MLX['profile']]
         self.assertEqual((ace['sampling']['steps'], ace['sampling']['shift'], catalog[ace['profile_id']]['defaults']['shift']),
                          (workers.ACE_MLX['steps'], workers.ACE_MLX['shift'], workers.ACE_MLX['shift']))

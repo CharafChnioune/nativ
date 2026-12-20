@@ -41,6 +41,8 @@ struct KnowledgeEmbeddingProfile: Equatable, Sendable {
         document: chat("Represent the user's input."),
         imageQuery: "a photo of {}", dimensions: 1024, imageFloor: 0.25
     )
+    /// The 8B model keeps its whole vector: the owner chose the most dimensions over a smaller index (2026-12-20).
+    static let qwenVL8B: KnowledgeEmbeddingProfile = { var profile = qwenVL; profile.dimensions = 4096; return profile }()
     static let qwen = KnowledgeEmbeddingProfile(query: "Instruct: \(webSearch)\nQuery:{}", dimensions: 1024)
     static let harrier = KnowledgeEmbeddingProfile(query: "Instruct: \(webSearch)\nQuery: {}")
     static let octen = KnowledgeEmbeddingProfile(query: "Instruct: \(webSearch)\nQuery:{}", document: "- {}")
@@ -49,7 +51,7 @@ struct KnowledgeEmbeddingProfile: Equatable, Sendable {
     static let mistral = KnowledgeEmbeddingProfile(document: nil, imageQuery: "{}", imageFloor: 0.16)
 
     private static let families: [(marker: String, profile: KnowledgeEmbeddingProfile)] = [
-        ("qwen3-vl-embedding", qwenVL), ("qwen3-embedding", qwen), ("harrier", harrier),
+        ("qwen3-vl-embedding-8b", qwenVL8B), ("qwen3-vl-embedding", qwenVL), ("qwen3-embedding", qwen), ("harrier", harrier),
         ("octen-embedding", octen), ("nemotron-3-embed", nemotron), ("mistral-multimodal-embed", mistral),
     ]
 

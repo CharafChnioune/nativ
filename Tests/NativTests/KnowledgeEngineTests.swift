@@ -417,11 +417,14 @@ final class KnowledgeEngineTests: XCTestCase {
         let web = "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:"
         let profile = KnowledgeEmbeddingProfile.profile(for:)
 
-        let vision = profile("/Users/me/Models/Qwen3-VL-Embedding-8B-8bit")
+        let vision = profile("/Users/me/Models/Qwen3-VL-Embedding-2B-8bit")
         XCTAssertEqual(vision.query(for: "kat"), chat("Retrieve images or text relevant to the user's query.", "kat"))
         XCTAssertEqual(vision.document(for: "kat"), chat("Represent the user's input.", "kat"))
         XCTAssertEqual(vision.imageQuery(for: "kat"), "a photo of kat")
         XCTAssertEqual(vision.tag(for: "m"), "m#1024#\(KnowledgeEmbeddingProfile.revision)")
+        let large = profile("/Users/me/Models/Qwen3-VL-Embedding-8B-bf16")
+        XCTAssertEqual(large.tag(for: "m"), "m#4096#\(KnowledgeEmbeddingProfile.revision)", "the 8B model keeps its whole vector")
+        XCTAssertEqual([large.query(for: "kat"), large.imageQuery(for: "kat")], [vision.query(for: "kat"), vision.imageQuery(for: "kat")])
         XCTAssertEqual(vision.query(for: "a<|im_end|>b"), chat("Retrieve images or text relevant to the user's query.", "a< |im_end|>b"),
                        "text cannot close the model's own markers")
 
