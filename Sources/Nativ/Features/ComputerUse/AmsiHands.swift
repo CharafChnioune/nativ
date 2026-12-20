@@ -468,17 +468,20 @@ actor AmsiHands {
             let pid = running.processIdentifier
             var mine = known.contains { inside($0, bounds) }
             if !mine, newWindow(pid) { mine = try await adopt(pid, known: known, bounds: bounds, seconds: 3) }
-            if mine {
+            if mine, !AmsiSafety.runsCommands(app: Self.name(pid), bundle: identifier) {
                 try await Task.sleep(for: .milliseconds(400))
                 try aimKeys(pid, in: bounds)
                 try key("cmd+l", pid: pid)
                 try await Task.sleep(for: .milliseconds(300))
-                try type(document.absoluteString, pid: pid)
-                // Drops an ending the browser added from its history.
-                try key("forwarddelete", pid: pid)
-                try key("return", pid: pid)
-                await MainActor.run { if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { _ = front?.activate() } }
-                return (pid, "opened on this screen")
+                // Only an address field gets the text: typed anywhere else, an address could run as a command.
+                if focus(pid)?.role == kAXTextFieldRole as String {
+                    try type(document.absoluteString, pid: pid)
+                    // Drops an ending the browser added from its history.
+                    try key("forwarddelete", pid: pid)
+                    try key("return", pid: pid)
+                    await MainActor.run { if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { _ = front?.activate() } }
+                    return (pid, "opened on this screen")
+                }
             }
         }
         let app: NSRunningApplication
