@@ -1,0 +1,218 @@
+import AppKit
+import Foundation
+import NativServerKit
+import Network
+
+/// Lets another app on this Mac (Amsi XR) hand Amsi a computer task and read the answer.
+/// Loopback only, behind a key in a file that only this account can read. Tasks are refused until the owner turns
+/// them on, and a step that needs confirmation is asked here, never by the other app.
+@MainActor
+final class AmsiTaskServer {
+    static let allowKey = "amsi.tasksFromOtherApps"
+    static var file: URL { NativBuildIdentity.applicationSupportDirectory().appendingPathComponent("AmsiTask.json") }
+
+    struct Request: Equatable {
+        var method = "", path = "", host = "", key = ""
+        var body = Data()
+
+        /// Nil until the header is in. `complete`: the body it announces has arrived too.
+        static func parse(_ data: Data) -> (request: Request, complete: Bool)? {
+            guard let end = data.range(of: Data("\r\n\r\n".utf8)) else { return nil }
+            let lines = String(decoding: data[..<end.lowerBound], as: UTF8.self).components(separatedBy: "\r\n")
+            let first = (lines.first ?? "").split(separator: " ")
+            var request = Request(method: first.first.map(String.init) ?? "",
+                                  path: first.count > 1 ? String(first[1]).components(separatedBy: "?")[0] : "")
+            var length = 0
+            for line in lines.dropFirst() {
+                guard let colon = line.firstIndex(of: ":") else { continue }
+                let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+                switch line[..<colon].lowercased() {
+                case "host": request.host = value
+                case "authorization": request.key = value.hasPrefix("Bearer ") ? String(value.dropFirst(7)) : ""
+                case "content-length": length = Int(value) ?? 0
+                default: break
+                }
+            }
+            let body = data[end.upperBound...]
+            request.body = Data(body.prefix(max(0, length)))
+            return (request, body.count >= length)
+        }
+    }
+
+    /// The answer to a request that needs no task: nil means "run the task in `text`".
+    nonisolated static func refusal(_ request: Request, port: UInt16, key: String, allowed: Bool, busy: Bool) -> (status: String, message: String)? {
+        // A web page can reach a loopback port under another name; it cannot send this host and this key.
+        guard request.host == "127.0.0.1:\(port)" else { return ("403 Forbidden", "Forbidden.") }
+        guard !key.isEmpty, request.key == key else { return ("401 Unauthorized", "The key is missing or wrong.") }
+        switch (request.method, request.path) {
+        case ("GET", "/status"): return nil
+        case ("POST", "/task"):
+            guard allowed else { return ("403 Forbidden", "Tasks from other apps are off. Turn them on in Amsi Lab under Tools, at computer_use.") }
+            guard !busy else { return ("409 Conflict", "Amsi is busy with another task.") }
+            guard text(request) != nil else { return ("400 Bad Request", "Send {\"text\": \"…\"} with at most 4000 characters.") }
+            return nil
+        default: return ("404 Not Found", "Not found.")
+        }
+    }
+
+    nonisolated static func text(_ request: Request) -> String? {
+        guard let object = try? JSONSerialization.jsonObject(with: request.body) as? [String: Any],
+              let text = (object["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty, text.count <= 4000 else { return nil }
+        return text
+    }
+
+    private let model: NativModel
+    private var listener: NWListener?
+    private let key = (0..<4).map { _ in String(UInt64.random(in: 0...UInt64.max), radix: 36) }.joined()
+    private var running: Task<Void, Never>?
+
+    init(model: NativModel) { self.model = model }
+
+    func start() {
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        guard listener == nil, let listener = try? NWListener(using: parameters) else { return }
+        self.listener = listener
+        listener.newConnectionHandler = { [weak self] connection in
+            Task { @MainActor [weak self] in
+                guard let self else { connection.cancel(); return }
+                connection.start(queue: .global(qos: .userInitiated))
+                self.receive(connection, buffered: Data())
+            }
+        }
+        listener.stateUpdateHandler = { [weak self] state in
+            guard case .ready = state else { return }
+            Task { @MainActor [weak self] in self?.publish() }
+        }
+        listener.start(queue: .global(qos: .userInitiated))
+    }
+
+    func stop() {
+        running?.cancel()
+        listener?.cancel()
+        listener = nil
+        try? FileManager.default.removeItem(at: Self.file)
+    }
+
+    /// Where the other app finds the port and the key. Written for this account only.
+    private func publish() {
+        guard let port = listener?.port?.rawValue,
+              let data = try? JSONSerialization.data(withJSONObject: ["port": Int(port), "key": key]) else { return }
+        try? FileManager.default.removeItem(at: Self.file)
+        FileManager.default.createFile(atPath: Self.file.path, contents: data, attributes: [.posixPermissions: 0o600])
+    }
+
+    private func receive(_ connection: NWConnection, buffered: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [weak self] data, _, complete, error in
+            Task { @MainActor [weak self] in
+                guard let self else { connection.cancel(); return }
+                let all = buffered + (data ?? Data())
+                guard all.count <= 65_536 else { connection.cancel(); return }
+                guard let parsed = Request.parse(all), parsed.complete else {
+                    if complete || error != nil { connection.cancel() } else { self.receive(connection, buffered: all) }
+                    return
+                }
+                self.answer(parsed.request, on: connection)
+            }
+        }
+    }
+
+    private func answer(_ request: Request, on connection: NWConnection) {
+        let allowed = UserDefaults.standard.bool(forKey: Self.allowKey)
+        if let refusal = Self.refusal(request, port: listener?.port?.rawValue ?? 0, key: key, allowed: allowed, busy: running != nil) {
+            return send(["ok": false, "error": refusal.message], status: refusal.status, on: connection)
+        }
+        guard request.path == "/task", let text = Self.text(request) else {
+            let settings = model.clientSettings
+            return send(["ok": true, "model": settings.languageModelID ?? "", "server": model.activeServerBaseURL?.absoluteString ?? "",
+                         "tasks": allowed, "busy": running != nil], status: "200 OK", on: connection)
+        }
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            var reply: [String: Any]
+            do { reply = ["ok": true, "answer": try await self.run(text)] }
+            catch is CancellationError { reply = ["ok": false, "error": "Stopped."] }
+            catch { reply = ["ok": false, "error": error.localizedDescription] }
+            self.running = nil
+            AmsiScreen.shared.status = ""
+            self.send(reply, status: "200 OK", on: connection)
+        }
+        running = task
+        // The other app stops a task by closing the connection: nothing else arrives on it after the request.
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { _, _, _, _ in task.cancel() }
+    }
+
+    private func send(_ object: [String: Any], status: String, on connection: NWConnection) {
+        let body = (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
+        let head = "HTTP/1.1 \(status)\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+        connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
+    }
+
+    /// Amsi's own loop, as in the chat: the chosen chat model, the computer_use tool, a look at the screen before every
+    /// request. The chat itself cannot be used: there computer_use runs only while that chat is on screen.
+    private func run(_ text: String) async throws -> String {
+        var settings = model.clientSettings
+        guard let modelID = settings.languageModelID, !modelID.isEmpty else { throw AmsiError("Choose a chat model in Amsi Lab first.") }
+        let installed = (try? await LocalModelLibrary.availableModels(searchPaths: settings.localModelSearchPaths)) ?? []
+        guard let local = installed.first(where: { $0.repoID == modelID }), local.capabilities.contains(.tools) else {
+            throw AmsiError("The chat model chosen in Amsi Lab cannot call tools. Choose one that can.")
+        }
+        if !model.isRunning { model.startServer() }
+        for _ in 0..<300 where model.activeServerBaseURL == nil { try await Task.sleep(for: .milliseconds(200)) }
+        guard let baseURL = model.activeServerBaseURL else { throw AmsiError("The Amsi Lab server isn’t running.") }
+        settings = model.clientSettings
+        let generation = await ChatGeneration.load(settings: settings)
+        let client = NativChatClient(baseURL: baseURL, apiKey: settings.serverAPIKey,
+                                     idleTimeout: settings.chatResponseTimeout.idleTimeout,
+                                     resourceTimeout: settings.chatResponseTimeout.resourceTimeout)
+        let turn = ComputerChatTurn(vision: local.capabilities.contains(.vision), model: modelID, isCurrent: { [weak self] in self?.running?.isCancelled == false })
+        var messages = [MLXChatMessage(role: "system", content: ComputerChatTool.prompt), MLXChatMessage(role: "user", content: text)]
+        for _ in 0..<ChatToolRoundGate.maximumComputerRounds {
+            try Task.checkCancellation()
+            var request = generation.request(settings: settings, modelID: modelID, messages: messages, tools: [ComputerChatTool.definition], stream: false)
+            try turn.addObservation(to: &request)
+            let completion = try await client.completeChat(request)
+            let calls = completion.toolCalls.enumerated().map { index, call in
+                var call = call
+                call.index = index
+                if call.id?.isEmpty != false { call.id = "call_\(index)_\(messages.count)" }
+                if call.type?.isEmpty != false { call.type = "function" }
+                return call
+            }
+            guard !calls.isEmpty else { return completion.content }
+            messages.append(MLXChatMessage(role: "assistant", content: completion.content, reasoningContent: completion.reasoningContent, toolCalls: calls))
+            for call in calls {
+                try Task.checkCancellation()
+                var result: String
+                do {
+                    guard call.function?.name == ComputerChatTool.name else { throw AmsiError("Unknown tool. Only computer_use exists here.") }
+                    let summary = try await turn.prepare(call, fullAccess: false)
+                    if turn.asks, !confirm(summary) {
+                        turn.decline()
+                        return String(localized: "The user declined this step, so Amsi stopped.")
+                    }
+                    result = try await turn.execute(ComputerChatTool.decode(call), confirmed: turn.asks ? true : nil)
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    result = "ERR " + error.localizedDescription
+                }
+                messages.append(MLXChatMessage(role: "tool", content: result, toolCallID: call.id, name: call.function?.name))
+            }
+        }
+        throw AmsiError("Amsi stopped after \(ChatToolRoundGate.maximumComputerRounds) rounds without an answer.")
+    }
+
+    /// The brake, asked by Amsi Lab itself: the app that sent the task cannot answer this for the user.
+    private func confirm(_ summary: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Another app gave Amsi this task.")
+        alert.informativeText = summary
+        alert.addButton(withTitle: String(localized: "Deny"))
+        alert.addButton(withTitle: String(localized: "Confirm"))
+        alert.window.level = .floating
+        AmsiHands.giveFront(.current)
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+}

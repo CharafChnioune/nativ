@@ -6,6 +6,7 @@ import UserNotifications
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotificationCenterDelegate {
     private let model = NativModel()
+    private lazy var amsiTasks = AmsiTaskServer(model: model)
     let softwareUpdater = SoftwareUpdater()
     private let generationShutdown = GenerationShutdownCoordinator()
     private let controlPanelDependencies = ControlPanelSharedDependencies()
@@ -52,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         ComputerActions.trackApplications()
+        amsiTasks.start()
         runtime.onUpdate = { [weak self] in
             self?.updateStatusItemButton()
         }
@@ -182,6 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        amsiTasks.stop()
         GenerationPlaybackCoordinator.shared.clear()
         statusMenuController.stop()
         extensionManager.shutdown()
