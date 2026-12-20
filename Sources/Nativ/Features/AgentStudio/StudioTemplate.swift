@@ -2,7 +2,7 @@ import Foundation
 
 enum StudioTemplate: String, CaseIterable {
     case empty = "Leeg canvas", summary = "Samenvatter", research = "Onderzoeksbureau"
-    case software = "Softwareteam", production = "Creatieve studio", assistant = "Mac-assistent", learning = "Lerend team"
+    case software = "Softwareteam", builder = "Bouwteam", production = "Creatieve studio", assistant = "Mac-assistent", learning = "Lerend team"
     case purchaseRoute = "Inkooproute en raming", renovationSpecification = "Bestek verbouwing"
     case tenderAudit = "Dossiertoets", clarifications = "Nota van Inlichtingen"
     case maintenancePlan = "Onderhoud en MJOP", permits = "Vergunningen"
@@ -17,6 +17,7 @@ enum StudioTemplate: String, CaseIterable {
         case .summary: "text.alignleft"
         case .research: "text.book.closed"
         case .software: "chevron.left.forwardslash.chevron.right"
+        case .builder: "hammer"
         case .production: "film.stack"
         case .assistant: "laptopcomputer"
         case .learning: "graduationcap"
@@ -30,6 +31,7 @@ enum StudioTemplate: String, CaseIterable {
         case .summary: "Eén agent voor je eigen tekst"
         case .research: "Van webbronnen tot gecontroleerd advies"
         case .software: "Ontwerp, ontwikkeling en tests"
+        case .builder: "Claude Code of Codex bouwt, het team stuurt en test"
         case .production: "Van scenario tot muziek en video"
         case .assistant: "Webpagina’s, bestanden en apps"
         case .learning: "Vergelijk broncontroles en versies"
@@ -128,6 +130,24 @@ enum StudioTemplate: String, CaseIterable {
                 PDF-pagina’s en PDF-hash. Bewijs vereist verified=true, gelijke bronhashes, exitcode 0 en PDF_OK voor de gecontroleerde tekst.
                 Meld afwijkingen en foutmeldingen. Markeer de interface en Macs zonder eigen testuitvoer als onbeproefd.
                 """, evidence: [written, build])
+        case .builder:
+            team.input = "Bouw een kleine opdrachtregel-app in Swift die de woorden in een tekstbestand telt, met tests."
+            let plan = add("Architect", """
+                Beschrijf kort de opbouw, de bestanden en wat de tests moeten bewijzen.
+                Noem de ene opdracht waarmee build en tests samen draaien.
+                """)
+            add("Ontwerper", "Beschrijf de bediening en de foutmeldingen voor de gebruiker.")
+            // The team writes no code: the coding agent does, and its check decides whether the work is done.
+            let built = add("Codeeragent", """
+                Geef de codeeragent de volledige opdracht uit het plan en het ontwerp. Gebruik een nieuwe map in de ingestelde projectmap als cwd.
+                Geef als check de opdracht die build en tests draait. Schrijf zelf geen code.
+                """, ChatCodingAgentTool.toolName,
+                fixture: #"{"agent":"claude","attempts":1,"check_exit_code":0,"check_output":"Executed 3 tests, with 0 failures","ok":true,"verified":true}"#,
+                evidence: [plan])
+            add("Tester", """
+                Beoordeel de uitslag van de codeeragent. Het werk is alleen klaar als ok en verified true zijn en check_exit_code 0 is.
+                Meld anders precies wat mislukte en wat nog onbeproefd is.
+                """, evidence: [built])
         case .production:
             team.input = "Maak een korte natuurfilm van 30 seconden over de Noordzee, met rustige muziek."
             let script = add("Regisseur", "Schrijf een draaiboek met zes even lange scènes, tijdcodes, beeld en muziek voor de gevraagde film.")

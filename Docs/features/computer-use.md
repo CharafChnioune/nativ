@@ -1,22 +1,53 @@
-# Control your Mac from Amsi chat
+# Amsi: control your Mac from chat
 
-Choose a chat model that supports tools. Type a request such as “Hey, open Rekenmachine” or “Open TextEdit and type Goedemorgen in an empty document.” Ask for a website to work with it in Amsi’s shared browser. The same chat shows the steps, requests for confirmation and final reply. Computer Use is enabled by default and can be turned off in the tools directory.
+Choose a chat model that supports tools, best one that also sees images. Type or say what you want done, such as “Open Rekenmachine and add 7 and 8” or “Search Wikipedia for the Golden Gate Bridge and tell me when it opened”. Amsi does the work and reports in the same chat. Computer Use is on by default and can be turned off in the tools list.
+
+## Amsi's own screen
+
+Amsi works on a screen of its own, a virtual display of 1280 × 800, so you keep your pointer, keyboard and front app. The window **Amsi's screen** opens with the first action and shows that screen live.
+
+* **Pause** holds Amsi between two actions. **Stop** ends the task. A finished action cannot be undone by stopping.
+* **Show on my screen** moves the window Amsi works in to your screen and pauses Amsi, so you can take over.
+* Closing the window ends Amsi's screen. macOS moves the windows that are left there to yours.
+
+An app Amsi starts opens on Amsi's screen. An app you already have open stays where it is: Amsi can look at your screen and work in your windows when you ask, or move a window to its own screen. Amsi sees your screen only when it asks for it in a step, never continuously.
+
+After every step the model gets a new image of the screen and a list of its controls with their coordinates. Clicks, typing and menu choices go to the one app through Accessibility and app-directed key events, not through your pointer. A target without an Accessibility action (a canvas, some web controls, dragging) needs the real pointer: Amsi waits until you have not touched mouse or keyboard for a moment, uses the pointer for a fraction of a second and puts it and your front app back.
+
+## What Amsi may do
+
+All apps are allowed. Amsi asks for your confirmation in the chat before:
+
+* a click or menu choice that sends, deletes for good, pays, orders or publishes, judged by the real control under the click and not by what the model says,
+* Return in a mail or message app, ⌘Return anywhere, and the shortcuts that delete for good,
+* any action on **your** screen, unless the chat is set to Full access.
+
+Amsi does not type in a password field it clicked, and does not open password managers or macOS sign-in windows. A password field reached with Tab is not recognised: do not ask Amsi to sign in for you. A task gets at most 60 tool rounds. When the same actions repeat or the screen stops changing, Amsi is told to change its approach.
+
+Give Amsi Lab Accessibility permission to operate apps and Screen Recording permission for the images. Without Screen Recording, or with a model that cannot see, Amsi works from the control list alone.
+
+Amsi's screen and app-directed input use parts of macOS that Apple does not document (`CGVirtualDisplay`, `CGEvent.postToPid`). A macOS update can break them. Measured on macOS 27.2 with Calculator, Safari and Chrome.
+
+## Speaking
 
 * **Speak once** by holding the microphone in the chat composer or holding **⌥⌘R** while the chat has focus. Wait for the listening indicator, speak, then release to send. Send or clear an existing draft first.
 * **Start conversation** in the microphone menu to send each completed utterance after a pause. The microphone pauses while the model responds and while you review actions. Pause in the same menu or press Escape while listening. Leaving the chat or switching apps ends voice capture. A single utterance has a 30-second limit.
-* **Standard** and **Medium** show each proposed Mac action and its target in the transcript. Choose Confirm or Deny. **Full access** allows direct Mac actions. Commands and scripts still require confirmation through their own tools. Stop generation to interrupt a running task. A completed step cannot be undone by stopping.
 
-Give Amsi Microphone permission to speak and Accessibility permission to inspect and operate native controls. The microphone menu links to Accessibility settings. Apps can be opened by name without Accessibility. Some apps, sensitive fields and execution hosts require manual interaction. Available controls depend on what each Mac app exposes through Accessibility. Text entry needs an empty field or an insertion point and leaves selected text intact. Review proposals carefully, especially before submitting or sending anything.
+## Building software
+
+Amsi does not write software itself. The tool `coding_agent` hands the work to Claude Code or Codex in a project folder, under your own login for that tool, and runs a check command (build and tests) afterwards. A failing check goes back to the same agent session, at most five times, so "done" means the check passed. Choose the default agent in the tools list; a request can name the other one. In the chat every `coding_agent` call asks for your approval once. In Agent Studio the tool can be set to run by itself, and the template **Bouwteam** uses it for the build step.
+
+Inside the project folder the coding agent edits files and runs commands without asking. Both agents run in their own sandbox: they write only in the project folder, the temporary folder and the caches of package managers, and Claude Code reaches only GitHub and the npm, PyPI and crates.io registries. A build that needs more than that fails inside the agent; run that step yourself. The folder must be a project folder: your home folder, Desktop, Documents and Downloads themselves are refused.
 
 ## Which Mac processes a command
 
 [Pair both Macs](cluster.md) and choose the Pro as the processing target on the Air in **MLX over Tailscale**. Chat and microphone audio then use the paired Pro automatically. The microphone menu can override speech recognition independently. With automatic, local or split routing, speech recognition starts on the speaking Mac. Revoke a peer in pairing settings to stop sharing.
 
-The usual chat history, attachments, final transcript and action receipts follow the chat model’s route. Control labels are added as temporary context within a turn. A new turn must select or inspect the app again. Audio streams to the selected speech host only during recording. Avoid dictating sensitive information. Action execution, review and the target window stay on the Mac running the chat, even when the Pro runs all inference.
+The usual chat history, attachments, final transcript and action receipts follow the chat model’s route. The image and the control list are temporary context within a turn and are not stored in the chat. Audio streams to the selected speech host only during recording. Avoid dictating sensitive information. Action execution, review and the target window stay on the Mac running the chat, even when the Pro runs all inference.
 
-For a vision-capable model, **Include an image of the active window** in the microphone menu allows an optional window image. This requires Screen Recording permission and an explicit destination or local-only processing. The preference starts off and is saved separately per destination. Images can include more information than control labels.
+The images of the screen go to the Mac that runs the chat model. They can show more than the control labels do.
 
-The chat model calls `computer_use` for macOS and `chat_work` for the shared browser. A visible browser tab can also be inspected through `computer_use`. Each Mac step uses the current target, validates its identity again after review and refreshes available controls. Computer Use is unavailable to scheduled routines. The ordinary chat limit of 32 tool rounds applies.
+The chat model calls `computer_use` for macOS and `chat_work` for the browser beside the chat. Computer Use is unavailable to scheduled routines.
 
 ## MLX and models
 

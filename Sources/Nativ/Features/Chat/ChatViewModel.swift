@@ -3019,13 +3019,13 @@ final class ChatViewModel: ObservableObject {
         let chatWindow = NSApp?.keyWindow
         let computer = ComputerChatTurn(
             vision: queuedRequest.languageModelSupportsVision,
+            model: queuedRequest.settings.languageModelID ?? "",
             isCurrent: { [weak self] in
                 guard let self, self.ownsActiveRequest(queuedRequest.id),
                       self.computerChatVisible, self.computerChatID == visibleChat,
                       self.currentSessionID == queuedRequest.sessionID else { return false }
                 return (self.appModel?.settings ?? queuedRequest.settings).isToolEnabled(ComputerChatTool.name)
-            },
-            visibleBrowser: { [weak self] in self.flatMap { ComputerActions.visibleBrowser(in: $0) } }
+            }
         )
 
         guard let initialMessages = sessionMessages(for: queuedRequest.sessionID),
@@ -3055,7 +3055,8 @@ final class ChatViewModel: ObservableObject {
 
         while true {
             try Task.checkCancellation()
-            let advertisesTools = !computer.declined && ChatToolRoundGate.advertisesTools(atRound: toolRounds)
+            let advertisesTools = !computer.declined
+                && ChatToolRoundGate.advertisesTools(atRound: toolRounds, computer: computer.hasVerifiedObservation)
             documentContext = try await fittedDocumentContext(
                 documentContext,
                 messages: documentMessages,
@@ -3254,7 +3255,7 @@ final class ChatViewModel: ObservableObject {
                         guard customTool == nil, !isMCP, toolCalls.count == 1,
                               request.tools?.contains(ComputerChatTool.definition) == true
                         else { throw ComputerActionError.invalid }
-                        computerProposal = try await computer.prepare(toolCall)
+                        computerProposal = try await computer.prepare(toolCall, fullAccess: currentAccessMode == .fullAccess)
                     } catch is CancellationError {
                         cancelToolMessages(currentID: toolMessageID, currentCall: toolCall,
                                            remainingCalls: Array(toolCalls.dropFirst(index + 1)),
@@ -3297,10 +3298,8 @@ final class ChatViewModel: ObservableObject {
                     toolName: toolName, customKind: customTool?.kind, workAction: workRequest?.action,
                     isMCP: isMCP, usesNativeFilesystem: usesNativeFilesystem, protectedWrite: protectedWrite)
                 var mode = queuedRequest.accessMode
-                if computerProposal != nil {
-                    let text = documentMessages.last(where: { $0.role == .user })?.content ?? ""
-                    if currentAccessMode != .fullAccess || ComputerChatTool.needsReview(text) { mode = .standard }
-                }
+                // Amsi's own screen needs no approval per step. The turn asks for the brake and for the user's screen.
+                if computerProposal != nil { mode = computer.asks ? .standard : .fullAccess }
                 let consent = await toolConsentGate.authorize(
                     operation, mode: mode, id: toolMessageID, sessionID: queuedRequest.sessionID
                 ) {
@@ -3486,6 +3485,10 @@ final class ChatViewModel: ObservableObject {
                             )
                         },
                         computerAction: { command in try await computer.execute(command) },
+                        codingAgentRun: { [weak self] request in
+                            guard let self else { throw CancellationError() }
+                            return try await self.runWorkTerminalCommand(request, in: queuedRequest.sessionID, yieldAfter: .infinity)
+                        },
                         workAction: { [weak self, terminalApprovalGranted] request in
                             guard let self else { throw ChatWorkError.unavailable }
                             try Task.checkCancellation()

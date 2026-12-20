@@ -154,7 +154,7 @@ struct AgentStudioView: View {
                     }
                 }
                 Text("Begin met een sjabloon").font(.headline)
-                templateGrid(StudioTemplate.general, colors: [.secondary, .blue, .teal, .indigo, .purple, .orange, .green])
+                templateGrid(StudioTemplate.general, colors: [.secondary, .blue, .teal, .indigo, .brown, .purple, .orange, .green])
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Vastgoed & inkoop").font(.headline)
                     Text("Amsterdam · Werk vanuit een projectchat met een vrijgegeven dossier. Openbare bronnen worden automatisch geraadpleegd. Je beoordeelt het lezen van de map en het opslaan van elk concept.")

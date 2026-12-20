@@ -325,14 +325,15 @@ extension StudioStore {
             return try await StudioToolReceipt(CustomToolExecutor.execute(custom, argumentsJSON: args))
         }
         if node.tool == ComputerChatTool.name {
-            let turn = preparations[run.id] ?? ComputerChatTurn(vision: false, isCurrent: { [weak self] in
+            let turn = preparations[run.id] ?? ComputerChatTurn(vision: false, model: node.model, isCurrent: { [weak self] in
                 self?.run(run.id)?.phase == .running
-            }, visibleBrowser: { [weak self] in self?.chat.flatMap { ComputerActions.visibleBrowser(in: $0) } })
+            })
             preparations[run.id] = turn
-            _ = try await turn.prepare(call)
+            _ = try await turn.prepare(call, fullAccess: true)
             let command = try ComputerChatTool.decode(call)
             try markDispatch()
-            let result = try await turn.execute(command)
+            // The Studio policy already asked the user for this step.
+            let result = try await turn.execute(command, confirmed: true)
             guard turn.hasVerifiedObservation else {
                 throw StudioProblem("De actie is uitgevoerd. Controleer het gewijzigde venster voordat je doorgaat.")
             }

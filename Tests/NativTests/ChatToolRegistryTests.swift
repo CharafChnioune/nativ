@@ -89,6 +89,7 @@ final class ChatToolRegistryTests: XCTestCase {
             ChatFileWriteToolRegistry.writeToolName,
             ChatFileWriteToolRegistry.patchToolName,
             ChatTerminalToolRegistry.toolName,
+            ChatCodingAgentTool.toolName,
             PublicSourceTool.name,
             ChatWebSearchToolRegistry.toolName,
             ChatWebReadToolRegistry.toolName,

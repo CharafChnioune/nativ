@@ -37,8 +37,13 @@ actor TranslationRuntimeController {
   private var shutdown: Task<Void, Never>?
   private let readinessTimeout: Double
 
-  init(readinessTimeout: Double = 180) {
+  private let leaseURL: URL
+
+  /// `leaseURL`: tests pass their own file, so they do not wait for the installed app's server, which holds the real one
+  /// while it generates.
+  init(readinessTimeout: Double = 180, leaseURL: URL = GenerationComputeLease.defaultURL) {
     self.readinessTimeout = max(0.1, min(readinessTimeout, 180))
+    self.leaseURL = leaseURL
   }
 
   deinit {
@@ -158,7 +163,7 @@ actor TranslationRuntimeController {
     child.arguments = args
     child.environment = Self.sanitizedEnvironment(
       ProcessInfo.processInfo.environment, bearerToken: key)
-    let acquired = try GenerationComputeLease.acquire()
+    let acquired = try GenerationComputeLease.acquire(at: leaseURL)
     computeLease = acquired
     child.standardOutput = FileHandle.nullDevice
     child.standardError = pipe

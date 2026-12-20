@@ -41,7 +41,9 @@ struct ChatToolExecutionContext: Sendable {
     var terminalToolDependencies = ChatTerminalToolDependencies.live
     var imageModelSelection: ChatImageModelSelectionHandler? = nil
     var imageExecutionWillStart: (@MainActor @Sendable (String) -> Void)? = nil
-    var computerAction: (@MainActor @Sendable (ComputerCommand) async throws -> String)? = nil
+    var computerAction: (@MainActor @Sendable (AmsiCommand) async throws -> String)? = nil
+    /// Runs one command of the coding agent tool to its end. Chat shows the output in the agent terminal.
+    var codingAgentRun: ChatTerminalToolDependencies.Run? = nil
     var workAction: (@MainActor @Sendable (ChatWorkRequest) async throws -> String)? = nil
 }
 
@@ -59,8 +61,11 @@ enum ChatToolRoundGate {
         that remain incomplete; do not claim that missing work was done.
         """
 
-    static func advertisesTools(atRound round: Int) -> Bool {
-        round < maximumRounds
+    /// A task on Amsi's screen takes one round per look, so it gets more of them.
+    static let maximumComputerRounds = 60
+
+    static func advertisesTools(atRound round: Int, computer: Bool = false) -> Bool {
+        round < (computer ? maximumComputerRounds : maximumRounds)
     }
 }
 
@@ -209,6 +214,12 @@ enum ChatToolRegistry {
                 configuration: nil
             ))
         tools.append(ChatNativeToolDescriptor(
+            definition: ChatCodingAgentTool.definition,
+            displayDescription: String(localized: "Amsi instructs Claude Code or Codex and repeats until the build and tests pass."),
+            configuration: nil,
+            displayTitle: String(localized: "Coding agent")
+        ))
+        tools.append(ChatNativeToolDescriptor(
             definition: PublicSourceTool.definition,
             displayDescription: "Zoek lokaal in openbare bronnen over vastgoed en inkoop. Alleen de vaste bronnen worden online bijgewerkt. " + PublicSourceTool.help,
             configuration: nil,
@@ -233,7 +244,7 @@ enum ChatToolRegistry {
         ))
         tools.append(ChatNativeToolDescriptor(
             definition: ComputerChatTool.definition,
-            displayDescription: String(localized: "Control apps on this Mac from chat."),
+            displayDescription: String(localized: "Amsi operates apps on its own screen while you keep working."),
             configuration: nil
         ))
         return tools
@@ -287,6 +298,10 @@ enum ChatToolDispatcher {
         },
         ChatGenerationToolRegistry.video: { call, context in
             let content = try await ChatGenerationToolExecutor().execute(call: call, connection: context.generationConnection, connectionIdentity: context.generationConnectionIdentity, intentID: context.generationIntentID)
+            return ChatToolExecutionOutcome(content: content, attachments: [])
+        },
+        ChatCodingAgentTool.toolName: { call, context in
+            let content = try await ChatCodingAgentTool.execute(call: call, run: context.codingAgentRun ?? { try await TerminalProcessRunner().run($0) })
             return ChatToolExecutionOutcome(content: content, attachments: [])
         },
         ComputerChatTool.name: { call, context in
@@ -711,7 +726,7 @@ enum ChatToolOperation: CaseIterable, Sendable {
         }
         // Only fixed-source updates use the network. The actual query runs on this Mac.
         if toolName == PublicSourceTool.name { return .routine }
-        if toolName == ChatTerminalToolRegistry.toolName { return .command }
+        if toolName == ChatTerminalToolRegistry.toolName || toolName == ChatCodingAgentTool.toolName { return .command }
         if toolName == ChatWorkToolRegistry.toolName {
             guard let workAction else { return .sensitive }
             return work(workAction)
