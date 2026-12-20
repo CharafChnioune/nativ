@@ -306,6 +306,10 @@ actor AmsiHands {
         guard let window = all.first(where: inside) else {
             throw AmsiError("That app has no window on this screen. Open one here or move one here first.")
         }
+        // The key window is the user's and they are in this app now: taking it would send their typing to Amsi's window.
+        guard NSRunningApplication(processIdentifier: pid)?.isActive != true else {
+            throw AmsiError("The user is working in that app right now. Use another app, or wait until they have left it.")
+        }
         AXUIElementPerformAction(window, kAXRaiseAction as CFString)
         AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
     }
@@ -404,8 +408,10 @@ actor AmsiHands {
         }
     }
 
-    func moveFrontWindow(_ pid: pid_t, into bounds: CGRect) throws {
-        guard let window = frontWindow(pid) else { throw AmsiError("That app has no window.") }
+    /// Moves a window from the other screen, never one that is already there: the front one when it qualifies.
+    func moveFrontWindow(_ pid: pid_t, into bounds: CGRect, amsi: CGRect) throws {
+        let window = ([frontWindow(pid)].compactMap { $0 } + windows(pid)).first { inside($0, amsi) != (bounds == amsi) }
+        guard let window else { throw AmsiError("That app has no window on the other screen.") }
         place(window, in: bounds)
     }
 
@@ -456,6 +462,24 @@ actor AmsiHands {
                 return (pid, "already running; opened a new window of it on this screen")
             }
             return (pid, "already running, its windows are on the user's screen. {\"op\":\"move_window\",\"text\":\"amsi\"} brings its front window here.")
+        }
+        // A running browser gets the address typed into a window of Amsi's own: asked to open it, a browser takes the front.
+        if let running, let document {
+            let pid = running.processIdentifier
+            var mine = known.contains { inside($0, bounds) }
+            if !mine, newWindow(pid) { mine = try await adopt(pid, known: known, bounds: bounds, seconds: 3) }
+            if mine {
+                try await Task.sleep(for: .milliseconds(400))
+                try aimKeys(pid, in: bounds)
+                try key("cmd+l", pid: pid)
+                try await Task.sleep(for: .milliseconds(300))
+                try type(document.absoluteString, pid: pid)
+                // Drops an ending the browser added from its history.
+                try key("forwarddelete", pid: pid)
+                try key("return", pid: pid)
+                await MainActor.run { if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { _ = front?.activate() } }
+                return (pid, "opened on this screen")
+            }
         }
         let app: NSRunningApplication
         if let running, let document, identifier.lowercased().contains("chrom") || identifier.contains("brave") || identifier.contains("edgemac") {

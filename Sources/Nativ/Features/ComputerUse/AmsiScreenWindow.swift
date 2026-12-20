@@ -51,9 +51,9 @@ final class AmsiScreen {
 
     func bringToUser() {
         paused = true
-        guard let target else { return }
+        guard let target, let amsi = AmsiDisplay.shared.bounds else { return }
         Task {
-            try? await AmsiHands().moveFrontWindow(target, into: AmsiDisplay.userBounds)
+            guard (try? await AmsiHands().moveFrontWindow(target, into: AmsiDisplay.userBounds, amsi: amsi)) != nil else { return }
             NSRunningApplication(processIdentifier: target)?.activate()
         }
     }

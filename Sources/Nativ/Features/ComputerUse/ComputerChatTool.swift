@@ -323,12 +323,18 @@ final class ComputerChatTurn {
             }
             try check()
             AmsiScreen.shared.status = action.summary
+            let front = NSWorkspace.shared.frontmostApplication
             do {
                 if let reason = try await brake(action, in: area), !(confirmed && shown.contains(reason)) {
                     throw AmsiError("This needs the user's confirmation. Call computer_use again with only this action.")
                 }
                 results.append("OK \(action.op): " + (try await run(action, in: area)))
                 try await Task.sleep(for: .milliseconds(action.op == "look" ? 0 : 350))
+                // An app that opens a panel for a key takes the front. On Amsi's own screen the user keeps it.
+                if !command.user, action.op != "move_window", let front, let now = NSWorkspace.shared.frontmostApplication,
+                   now.processIdentifier == target, now != front {
+                    front.activate()
+                }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -362,7 +368,14 @@ final class ComputerChatTurn {
             target = opened.pid
             return opened.result
         case "open_url":
-            guard let url = URL(string: text), let browser = NSWorkspace.shared.urlForApplication(toOpen: url) else {
+            guard let url = URL(string: text) else { throw ComputerActionError.invalid }
+            // The browser Amsi already works in, otherwise the default browser, unless the user is in that one now.
+            let mine = target.flatMap { NSRunningApplication(processIdentifier: $0)?.bundleURL?.standardizedFileURL }
+            let theirs = NSWorkspace.shared.frontmostApplication?.bundleURL?.standardizedFileURL
+            let all = NSWorkspace.shared.urlsForApplications(toOpen: url)
+            guard let browser = all.first(where: { $0.standardizedFileURL == mine })
+                ?? NSWorkspace.shared.urlForApplication(toOpen: url).flatMap({ $0.standardizedFileURL == theirs ? nil : $0 })
+                ?? all.first(where: { $0.standardizedFileURL != theirs }) else {
                 throw ComputerActionError.invalid
             }
             let opened = try await hands.open(browser, document: url, into: screenArea(user: false))
@@ -396,7 +409,7 @@ final class ComputerChatTurn {
             return "waited"
         case "move_window":
             let pid = try app()
-            try await hands.moveFrontWindow(pid, into: screenArea(user: text == "user"))
+            try await hands.moveFrontWindow(pid, into: screenArea(user: text == "user"), amsi: screenArea(user: false))
             if text == "user" { NSRunningApplication(processIdentifier: pid)?.activate() }
             return "moved to \(text == "user" ? "the user's" : "Amsi's") screen"
         default:
