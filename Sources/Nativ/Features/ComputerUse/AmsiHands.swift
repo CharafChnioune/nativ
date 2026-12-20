@@ -279,7 +279,7 @@ actor AmsiHands {
             post(up, end ?? point, state: Int64(state))
         }
         if let saved { CGWarpMouseCursorPosition(saved) }
-        await MainActor.run { _ = front?.activate() }
+        await MainActor.run { Self.giveFront(front) }
     }
 
     func drag(from start: CGPoint, to end: CGPoint) async throws {
@@ -410,12 +410,36 @@ actor AmsiHands {
 
     /// Moves a window from the other screen, never one that is already there: the front one when it qualifies.
     func moveFrontWindow(_ pid: pid_t, into bounds: CGRect, amsi: CGRect) throws {
-        let window = ([frontWindow(pid)].compactMap { $0 } + windows(pid)).first { inside($0, amsi) != (bounds == amsi) }
+        // The main window, not the focused one: with a sheet open the focused one is the sheet, and a sheet cannot move.
+        let window = ([child(application(pid), kAXMainWindowAttribute)].compactMap { $0 } + windows(pid)).first { inside($0, amsi) != (bounds == amsi) }
         guard let window else { throw AmsiError("That app has no window on the other screen.") }
         place(window, in: bounds)
+        guard inside(window, amsi) == (bounds == amsi) else { throw AmsiError("That window did not move.") }
     }
 
     private func windows(_ pid: pid_t) -> [AXUIElement] { children(application(pid), kAXWindowsAttribute) }
+
+    /// Puts an app in front. Not with activate(): from an app in the background macOS ignores that (it returned false,
+    /// measured 2026-12-20), and Amsi Lab is in the background while the user works elsewhere.
+    nonisolated static func giveFront(_ app: NSRunningApplication?) {
+        guard let app, NSWorkspace.shared.frontmostApplication != app, let url = app.bundleURL else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    private var before: (pid: pid_t, windows: [AXUIElement])?
+
+    /// Call before an action, so a dialog that the action opens can be told from the ones the user has open.
+    func remember(_ pid: pid_t) { before = (pid, windows(pid)) }
+
+    /// An app shows its question ("Delete?") on the main screen. Bring the ones the last action opened to Amsi's screen,
+    /// where Amsi sees them and the user is not asked.
+    func adoptDialogs(_ pid: pid_t, into bounds: CGRect) {
+        guard let before, before.pid == pid else { return }
+        for window in windows(pid) where ["AXDialog", "AXSystemDialog"].contains(text(window, kAXSubroleAttribute))
+            && !inside(window, bounds) && !before.windows.contains(where: { CFEqual($0, window) }) {
+            place(window, in: bounds)
+        }
+    }
 
     /// Wait for a window that was not there before, and put it on Amsi's screen.
     private func adopt(_ pid: pid_t, known: [AXUIElement], bounds: CGRect, seconds: Int) async throws -> Bool {
@@ -458,7 +482,7 @@ actor AmsiHands {
             if known.contains(where: { inside($0, bounds) }) { return (pid, "already open on this screen") }
             // Its windows are the user's: ask the app for a window of Amsi's own.
             if newWindow(pid), try await adopt(pid, known: known, bounds: bounds, seconds: 3) {
-                await MainActor.run { if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { _ = front?.activate() } }
+                await MainActor.run { if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { Self.giveFront(front) } }
                 return (pid, "already running; opened a new window of it on this screen")
             }
             return (pid, "already running, its windows are on the user's screen. {\"op\":\"move_window\",\"text\":\"amsi\"} brings its front window here.")
@@ -479,7 +503,7 @@ actor AmsiHands {
                     // Drops an ending the browser added from its history.
                     try key("forwarddelete", pid: pid)
                     try key("return", pid: pid)
-                    await MainActor.run { if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { _ = front?.activate() } }
+                    await MainActor.run { if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { Self.giveFront(front) } }
                     return (pid, "opened on this screen")
                 }
             }
@@ -505,7 +529,7 @@ actor AmsiHands {
         let pid = app.processIdentifier
         let adopted = try await adopt(pid, known: known, bounds: bounds, seconds: running == nil ? 10 : 3)
         // Some apps take the front when they start, whatever was asked.
-        await MainActor.run { if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { _ = front?.activate() } }
+        await MainActor.run { if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { Self.giveFront(front) } }
         if adopted { return (pid, "opened on this screen") }
         if document == nil { return (pid, "running, but no window appeared yet. Open one from its menu, then look again.") }
         return (pid, "opened in the browser window on the user's screen. {\"op\":\"move_window\",\"text\":\"amsi\"} brings that window here.")

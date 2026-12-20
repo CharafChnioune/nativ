@@ -328,12 +328,14 @@ final class ComputerChatTurn {
                 if let reason = try await brake(action, in: area), !(confirmed && shown.contains(reason)) {
                     throw AmsiError("This needs the user's confirmation. Call computer_use again with only this action.")
                 }
+                if !command.user, let target { await hands.remember(target) }
                 results.append("OK \(action.op): " + (try await run(action, in: area)))
                 try await Task.sleep(for: .milliseconds(action.op == "look" ? 0 : 350))
+                if !command.user, let target { await hands.adoptDialogs(target, into: area) }
                 // An app that opens a panel for a key takes the front. On Amsi's own screen the user keeps it.
                 if !command.user, action.op != "move_window", let front, let now = NSWorkspace.shared.frontmostApplication,
                    now.processIdentifier == target, now != front {
-                    front.activate()
+                    AmsiHands.giveFront(front)
                 }
             } catch is CancellationError {
                 throw CancellationError()
@@ -413,7 +415,7 @@ final class ComputerChatTurn {
         case "move_window":
             let pid = try app()
             try await hands.moveFrontWindow(pid, into: screenArea(user: text == "user"), amsi: screenArea(user: false))
-            if text == "user" { NSRunningApplication(processIdentifier: pid)?.activate() }
+            if text == "user" { AmsiHands.giveFront(NSRunningApplication(processIdentifier: pid)) }
             return "moved to \(text == "user" ? "the user's" : "Amsi's") screen"
         default:
             return "looked"
