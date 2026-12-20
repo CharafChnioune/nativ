@@ -46,7 +46,7 @@ final class AmsiTaskServerTests: XCTestCase {
         XCTAssertNil(AmsiTaskServer.sender(try task("empty the Trash", signed: "open Safari", time: 1_800_000_010), now: now), "another text than the signed one")
         XCTAssertNil(AmsiTaskServer.sender(try task("open Safari", signed: "open Safari", time: 1_799_999_900), now: now), "an old signature")
         XCTAssertNil(AmsiTaskServer.sender(request("POST", "/task", body: "{\"text\":\"open Safari\"}"), now: now), "no signature")
-        XCTAssertEqual(AmsiTaskServer.mark(Data(repeating: 7, count: 32).base64EncodedString()).count, 14)
+        XCTAssertEqual(AmsiTaskServer.mark(Data(repeating: 7, count: 32).base64EncodedString()).count, 24)
         XCTAssertNotEqual(AmsiTaskServer.mark(key), AmsiTaskServer.mark(Curve25519.Signing.PrivateKey().publicKey.rawRepresentation.base64EncodedString()))
     }
 

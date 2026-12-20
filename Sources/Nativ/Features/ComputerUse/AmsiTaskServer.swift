@@ -79,10 +79,11 @@ final class AmsiTaskServer {
         return (key.base64EncodedString(), time)
     }
 
-    /// A sender's mark, short enough to compare by eye with the one the sending app shows.
+    /// A sender's mark, to compare by eye with the one the sending app shows: 80 bits of its key's hash, too many to
+    /// search for another key with the same mark.
     nonisolated static func mark(_ key: String) -> String {
-        let hex = SHA256.hash(data: Data(base64Encoded: key) ?? Data()).prefix(6).map { String(format: "%02X", $0) }.joined()
-        return stride(from: 0, to: 12, by: 4).map { String(hex.dropFirst($0).prefix(4)) }.joined(separator: "-")
+        let hex = SHA256.hash(data: Data(base64Encoded: key) ?? Data()).prefix(10).map { String(format: "%02X", $0) }.joined()
+        return stride(from: 0, to: 20, by: 4).map { String(hex.dropFirst($0).prefix(4)) }.joined(separator: "-")
     }
 
     private let model: NativModel
@@ -155,10 +156,13 @@ final class AmsiTaskServer {
                          "busy": busy], status: "200 OK", on: connection)
         }
         busy = true   // also while the question below is open: more requests then hear "busy" and open no more windows
-        let sender = Self.sender(request)
-        if let sender, let last = allowed[sender.key], sender.time > last {
-            allowed[sender.key] = sender.time
-        } else {
+        var sender = Self.sender(request), known = false
+        if let signed = sender, let last = allowed[signed.key] {
+            known = signed.time > last
+            // A copy of a task Amsi already took: asked as from anyone, and not to be remembered, so the time never goes back.
+            if known { allowed[signed.key] = signed.time } else { sender = nil }
+        }
+        if !known {
             // Only a sender that signed can be remembered, and it shows its mark so the user can see which app it is.
             let detail = sender.map { text + "\n\n" + String(localized: "Sender's mark: \(Self.mark($0.key))") } ?? text
             let choice = ask(String(localized: "Another app wants to give Amsi this task."), detail,
