@@ -81,6 +81,13 @@ final class ComputerChatToolTests: XCTestCase {
             XCTAssertThrowsError(try AmsiSafety.app(named: app), app)
         }
         XCTAssertFalse(AmsiSafety.closed("Terminal"))
+        // Text typed in a command line runs: it asks first, like the terminal tool.
+        for (app, bundle) in [("Terminal", "com.apple.Terminal"), ("iTerm2", "com.googlecode.iterm2"), ("Warp", "dev.warp.Warp-Stable"),
+                              ("Scripteditor", "com.apple.ScriptEditor2"), ("Opdrachten", "com.apple.shortcuts")] {
+            XCTAssertTrue(AmsiSafety.runsCommands(app: app, bundle: bundle), app)
+        }
+        XCTAssertFalse(AmsiSafety.runsCommands(app: "Teksteditor", bundle: "com.apple.TextEdit"))
+        XCTAssertFalse(AmsiSafety.runsCommands(app: "Safari", bundle: "com.apple.Safari"))
         XCTAssertEqual(try AmsiSafety.app(named: "finder").lastPathComponent, "Finder.app")
         XCTAssertEqual(try AmsiSafety.app(named: "TextEdit").lastPathComponent, "TextEdit.app")
         XCTAssertThrowsError(try AmsiSafety.app(named: "../TextEdit"))

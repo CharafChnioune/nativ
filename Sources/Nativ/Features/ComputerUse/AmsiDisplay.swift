@@ -40,7 +40,9 @@ final class AmsiDisplay {
         descriptor.setValue(NSValue(size: CGSize(width: 345, height: 216)), forKey: "sizeInMillimeters")
         descriptor.setValue(0xA351, forKey: "productID")
         descriptor.setValue(0xA351, forKey: "vendorID")
-        descriptor.setValue(1, forKey: "serialNum")
+        // A new serial number every time: macOS puts windows back on a display it knows, so with a fixed number the
+        // windows Amsi left behind would vanish from the user's screen again at the next start.
+        descriptor.setValue(UInt32.random(in: 2...UInt32.max), forKey: "serialNum")
         descriptor.setValue(DispatchQueue.main, forKey: "queue")
         let alloc = unsafeBitCast(send, to: Alloc.self)
         let rawDisplay = alloc(displayClass, NSSelectorFromString("alloc")).takeUnretainedValue()

@@ -8,9 +8,9 @@ Amsi works on a screen of its own, a virtual display of 1280 × 800, so you keep
 
 * **Pause** holds Amsi between two actions. **Stop** ends the task. A finished action cannot be undone by stopping.
 * **Show on my screen** moves the window Amsi works in to your screen and pauses Amsi, so you can take over.
-* Closing the window ends Amsi's screen. macOS moves the windows that are left there to yours.
+* Closing the window ends Amsi's screen. macOS moves the windows that are left there to yours, and they stay yours: Amsi's screen starts empty the next time.
 
-An app Amsi starts opens on Amsi's screen. An app you already have open stays where it is: Amsi can look at your screen and work in your windows when you ask, or move a window to its own screen. Amsi sees your screen only when it asks for it in a step, never continuously.
+An app Amsi starts opens on Amsi's screen. An app you already have open keeps its windows where they are: Amsi asks that app for a new window of its own (Finder, Safari, Chrome), and otherwise looks at your screen or moves a window to its own screen when you allow it. Amsi sees your screen only when it asks for it in a step, never continuously.
 
 After every step the model gets a new image of the screen and a list of its controls with their coordinates. Clicks, typing and menu choices go to the one app through Accessibility and app-directed key events, not through your pointer. A target without an Accessibility action (a canvas, some web controls, dragging) needs the real pointer: Amsi waits until you have not touched mouse or keyboard for a moment, uses the pointer for a fraction of a second and puts it and your front app back.
 
@@ -20,7 +20,10 @@ All apps are allowed. Amsi asks for your confirmation in the chat before:
 
 * a click or menu choice that sends, deletes for good, pays, orders or publishes, judged by the real control under the click and not by what the model says,
 * Return in a mail or message app, ⌘Return anywhere, and the shortcuts that delete for good,
-* any action on **your** screen, unless the chat is set to Full access.
+* anything typed, pressed or chosen in Terminal, another command line app, Script Editor, Automator or Shortcuts, with the whole text on the card,
+* any action on **your** screen and moving a window between the screens, unless the chat is set to Full access.
+
+The approval covers the controls named on the card. When another one turns up later in the same step, Amsi stops and asks again. In Agent Studio a team's computer step never does what the brake covers: send, delete for good, pay and command lines stay in the chat.
 
 Amsi does not type in a password field it clicked, and does not open password managers or macOS sign-in windows. A password field reached with Tab is not recognised: do not ask Amsi to sign in for you. A task gets at most 60 tool rounds. When the same actions repeat or the screen stops changing, Amsi is told to change its approach.
 
@@ -37,7 +40,7 @@ Amsi's screen and app-directed input use parts of macOS that Apple does not docu
 
 Amsi does not write software itself. The tool `coding_agent` hands the work to Claude Code or Codex in a project folder, under your own login for that tool, and runs a check command (build and tests) afterwards. A failing check goes back to the same agent session, at most five times, so "done" means the check passed. Choose the default agent in the tools list; a request can name the other one. In the chat every `coding_agent` call asks for your approval once. In Agent Studio the tool can be set to run by itself, and the template **Bouwteam** uses it for the build step.
 
-Inside the project folder the coding agent edits files and runs commands without asking. Both agents run in their own sandbox: they write only in the project folder, the temporary folder and the caches of package managers, and Claude Code reaches only GitHub and the npm, PyPI and crates.io registries. A build that needs more than that fails inside the agent; run that step yourself. The folder must be a project folder: your home folder, Desktop, Documents and Downloads themselves are refused.
+Inside the project folder the coding agent edits files and runs commands without asking. Both agents run in their own sandbox: they write only in the project folder, the temporary folder and the caches of package managers. Claude Code reaches only GitHub and the npm, PyPI and crates.io registries and cannot read your keys, tokens, browser profiles, mail and messages. Codex has the whole network and can read every file your account can read; its sandbox has no setting for that. So read the task on the approval card, and think twice before you let a team run this tool by itself. A build that needs more than the sandbox allows fails inside the agent; run that step yourself. The folder must be a project folder: your home folder, Desktop, Documents and Downloads themselves are refused.
 
 ## Which Mac processes a command
 

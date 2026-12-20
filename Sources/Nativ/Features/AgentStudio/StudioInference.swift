@@ -332,8 +332,9 @@ extension StudioStore {
             _ = try await turn.prepare(call, fullAccess: true)
             let command = try ComputerChatTool.decode(call)
             try markDispatch()
-            // The Studio policy already asked the user for this step.
-            let result = try await turn.execute(command, confirmed: true)
+            // The Studio policy asked the user for this step, but showed the call and not the control under it:
+            // sending, deleting for good, paying and command lines stay in the chat, where the card names the target.
+            let result = try await turn.execute(command, confirmed: false)
             guard turn.hasVerifiedObservation else {
                 throw StudioProblem("De actie is uitgevoerd. Controleer het gewijzigde venster voordat je doorgaat.")
             }
