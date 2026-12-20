@@ -32,7 +32,7 @@ How to build, test, sign and release is in [Docs/development/fork-maintenance.md
 
 | Part | Runs on |
 | --- | --- |
-| Chat, vision, tools, images, embeddings, Translate | `mlx-vlm` 0.8.4 (the app's own Python), with native Mistral 5 (NemoChonk) from founder PR #3013 pinned in `PythonDistribution/Patches/nemochonk.json` |
+| Chat, vision, tools, images, embeddings, Translate | `mlx-vlm` 0.8.5 (the app's own Python), with native Mistral 5 (NemoChonk) from founder PR #3013 pinned in `PythonDistribution/Patches/nemochonk.json` |
 | Speech to text: dictation, recordings, meetings | `mlx-audio` 0.6.10, Parakeet TDT v3 by default, through the app's server |
 | Text to speech: read aloud | `mlx-audio` 0.6.10, Chatterbox by default |
 | Translate: does a turn hold speech? | `mlx-audio` 0.6.10, Silero VAD, shipped with the app (2 MB) |

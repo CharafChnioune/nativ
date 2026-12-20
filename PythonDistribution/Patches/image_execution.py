@@ -9,6 +9,7 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 import importlib
+import json
 import os
 from pathlib import Path
 import threading
@@ -68,8 +69,21 @@ def _invoke(function,args,lease=None):
             with _mutex:_active_work-=1
 
 
+def folder_defaults(model):
+    """A model folder may name its own steps and guidance in nativ_sampling.json: mlx-vlm has one default per family, so a merged few-step model would run the family's 30 steps."""
+    try:
+        own=json.loads((Path(model).expanduser()/'nativ_sampling.json').read_text()) if model else {}
+        steps,guidance=int(own['steps']),float(own['guidance'])
+    except (OSError,ValueError,TypeError,KeyError):return None
+    return (steps,guidance) if steps>=1 and guidance>=0 else None
+
+
 async def run_image(function,*args):
     global _active_work
+    request=args[0] if args else None;own=folder_defaults(getattr(request,'model',None))
+    if own:
+        if request.steps is None:request.steps=own[0]
+        if request.guidance is None:request.guidance=own[1]
     executor,admission=_infrastructure()
     lease=admission.try_acquire('images')
     if lease is None:raise GenerationError('inference_busy','Local inference is busy. Wait for it to finish before generating or editing an image.',status=409,retryable=True)

@@ -71,6 +71,15 @@ public leaderboards. Source: [`ModelRecommendations.swift`](../../Sources/Nativ/
   in current thread", while it read fine on demand. Read aloud passes the response's language to
   Chatterbox, detected once per response among its own languages (Norwegian is `no`, Chinese `zh`):
   it needs an ISO code, and the server's default "a" is Kokoro's.
+- A picture model folder may name its own steps and guidance in `nativ_sampling.json`
+  (`{"steps": 8, "guidance": 1.0}`). mlx-vlm has one default per model family, so a merged few-step
+  model would otherwise run the family's 30 steps. The file is the folder's "Auto" on the picture page
+  and for requests that send no steps (`folder_defaults` in
+  [`image_execution.py`](../../PythonDistribution/Patches/image_execution.py)); what the person sets wins.
+- A picture model is admitted at one and a half times its weights (`model_estimate` in
+  [`memory.py`](../../PythonDistribution/Overlay/nativ_generation/memory.py)). Measured on 2026-12-20
+  with Qwen-Image-2.1 bf16 (33.1 GB) at 1024×1024: a picture peaks at 46.4 GB, an edit at 47.9 GB. The
+  earlier three times refused that model on a 128 GB Mac.
 - Video profiles are ranked by their family's Arena video score (text-to-video and image-to-video);
   music profiles by Music Arena, separately for songs (the vocal board, profiles that sing) and for
   instrumentals. Sizes are pinned checkpoint sizes, not measured peak memory. The ranking only chooses

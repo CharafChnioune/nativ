@@ -1,4 +1,4 @@
-"""Install just the Mistral 5 loader from the pinned founder archive on mlx-vlm 0.8.4."""
+"""Install just the Mistral 5 loader from the pinned founder archive on mlx-vlm 0.8.5."""
 from __future__ import annotations
 
 import argparse
@@ -16,8 +16,8 @@ MANIFEST = Path(__file__).resolve().parents[1] / "Patches" / "nemochonk.json"
 # Avoid importing unrelated loader, quantizer, server or admission changes.
 SPLICES = {
     "utils.py": (
-        (1103, 0, 1084, 1093),  # Native Mistral 5 params.json
-        (1163, 1, 1154, 1165),  # Tekken, with the original AutoProcessor fallback
+        (1084, 0, 1084, 1093),  # Native Mistral 5 params.json
+        (1144, 1, 1154, 1165),  # Tekken, with the original AutoProcessor fallback
     ),
     "prompt_utils.py": ((73, 0, 73, 73),),  # Image-first chat
     "speculative/drafters/__init__.py": (
@@ -29,13 +29,13 @@ SPLICES = {
         (29, 0, 29, 29),  # load_config import
         (216, 2, 217, 217),  # Prepare native MTP weights
         (331, 0, 331, 331),  # Register Mistral5MTPSplitter only
-        (407, 5, 410, 413),  # Detect native params.json
+        (409, 5, 410, 413),  # Detect native params.json
     ),
 }
 NATIVE_DRAFTER_READS = {
     ("speculative/drafters/__init__.py", 124): "model_path",
     ("speculative/drafters/mtp_split.py", 216): "source_path",
-    ("speculative/drafters/mtp_split.py", 407): "model_path",
+    ("speculative/drafters/mtp_split.py", 409): "model_path",
 }
 
 

@@ -73,7 +73,7 @@ def smoke(root):
 class NanoDiscoveryTests(unittest.TestCase):
     def test_only_complete_snapshots_appear_without_loading(self):
         try:
-            if version("mlx-vlm") != "0.8.4":
+            if version("mlx-vlm") != "0.8.5":
                 self.skipTest("Requires the pinned mlx-vlm runtime")
         except PackageNotFoundError:
             self.skipTest("Requires the packaged MLX runtime")

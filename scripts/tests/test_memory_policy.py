@@ -275,6 +275,15 @@ class MemoryPolicyTests(unittest.TestCase):
                 self.assertEqual(model_estimate(size, config, context_tokens=4096)["workspace_bytes"], (size+3)//4)
             self.assertEqual(model_estimate(size+1, config, context_tokens=4096)["workspace_bytes"], (size+4)//4)
 
+    def test_a_picture_model_claims_one_and_a_half_times_its_weights(self):
+        # Qwen-Image-2.1 bf16: 33.1 GB of weights, measured peaks 46.4 GB (picture) and 47.9 GB (edit).
+        for kind in ("image_generation", "image_edit"):
+            estimate = model_estimate(33_100_000_000, {}, kind)
+            self.assertEqual(estimate["estimated_bytes"], 49_650_000_000)
+            self.assertGreater(estimate["estimated_bytes"], 47_900_000_000)
+        self.assertEqual(model_estimate(GIB, {}, "image_generation")["workspace_bytes"], 2*GIB)
+        self.assertEqual(model_estimate(33_100_000_000, {}, "video")["workspace_bytes"], 66_200_000_000)
+
     def test_pressure_guard_rechecks_actual_headroom_while_a_media_worker_runs(self):
         now = [0]
         guard = MemoryGuard(read=lambda: dict(self.value), clock=lambda: now[0], strict=True)

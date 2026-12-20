@@ -102,6 +102,32 @@ class ImageExecutionPatchTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(all(item[1]!=threading.get_ident() for item in calls))
             await helper.shutdown()
 
+    async def test_a_model_folder_names_its_own_steps_and_guidance(self):
+        helper=self.helper()
+        class Request:
+            def __init__(self,model,steps=None,guidance=None):self.model,self.steps,self.guidance=model,steps,guidance
+        with tempfile.TemporaryDirectory() as directory:
+            admission=ComputeAdmission(Path(directory)/'compute.lock');helper.configure_admission(admission)
+            model=Path(directory)/'model';model.mkdir();plain=Path(directory)/'plain';plain.mkdir()
+            (model/'nativ_sampling.json').write_text('{"steps": 8, "guidance": 1.0}')
+            self.assertEqual(helper.folder_defaults(str(model)),(8,1.0))
+            for missing in (str(plain),'org/name','',None):self.assertIsNone(helper.folder_defaults(missing))
+            (plain/'nativ_sampling.json').write_text('{"steps": 0, "guidance": 1.0}')
+            self.assertIsNone(helper.folder_defaults(str(plain)))
+            class MLX:
+                def default_device(self):return 'gpu'
+                def new_stream(self,device):return 'stream'
+                @contextlib.contextmanager
+                def stream(self,stream):yield
+                def synchronize(self,stream):pass
+            seen=lambda request,*rest:(request.steps,request.guidance)
+            with patch.object(helper,'_mlx',return_value=MLX()),patch.object(helper,'image_memory',return_value=contextlib.nullcontext()):
+                self.assertEqual(await helper.run_image(seen,Request(str(model)),1024,1024),(8,1.0))
+                # What the person set stays.
+                self.assertEqual(await helper.run_image(seen,Request(str(model),steps=20),1024,1024),(20,1.0))
+                self.assertEqual(await helper.run_image(seen,Request('org/name'),1024,1024),(None,None))
+            await helper.shutdown()
+
     def test_hash_guard_patch_is_idempotent_and_rejects_unknown_source(self):
         script=ROOT/'PythonDistribution/Patches/apply_patch.py'
         self.assertTrue(script.is_file(),'Image packaging patch must have immutable source guards')

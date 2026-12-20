@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
-  "id": "mlx-vlm-0.8.4-nemochonk-9f940f1",
+  "id": "mlx-vlm-0.8.5-nemochonk-9f940f1",
   "package": "mlx-vlm",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "source": {
     "url": "https://codeload.github.com/Neywa-Labs/mlx-vlm/tar.gz/9f940f1206be45051044b75d2b27f6a42832ae7d",
     "commit": "9f940f1206be45051044b75d2b27f6a42832ae7d",
     "sha256": "82289eb66a91b1fe38a9a1056e586c53bc8d674a607041504e0042a97fb52b6e"
   },
   "base_sha256": {
-    "prompt_utils.py": "8661f794a8edcd1b8a1b207e0cfd6a7e6f2c6713c7d35b6e1c396e3a3bdfff6b",
+    "prompt_utils.py": "ab8478480e5b15fe68658f4b208217560e1221692c396bff22c96c44ddbeb0d1",
     "speculative/drafters/__init__.py": "6bfc6a2c62f925944cbef20a03fc7e2dde589352b2189ba927c415b9324f5092",
-    "speculative/drafters/mtp_split.py": "1f4194326f0baab562b527b5628c5167006908d458a9444eb1bc14ae0b8fd03e",
-    "utils.py": "540244bd6db139c7ce96c89ae1e9b7f8a81a3477f77be2c0a14c1142576a3be4"
+    "speculative/drafters/mtp_split.py": "344f3dc7410363c7aa2642290699060de40bfc06e5d17a5f5611444fdf6d34bb",
+    "utils.py": "18218e639ce6c5cdb58a87790a7e99bf42c49757d16840b7dbabe2009330003d"
   },
   "installed_sha256": {
     "models/mistral5/__init__.py": "3970ee9d70a4cf4a51e610ce499beba122f77406f133c6c430a150730e9e2afa",
@@ -26,10 +26,10 @@
     "models/mistral5/output.py": "839867f6dccaec2ca2c8cc011ec78a171540c8c2e15c6e688f68cf80f7f8e92b",
     "models/mistral5/processing_mistral5.py": "8d00a65e0d2489b69684d9f289c85e35b394c67e3a4386ea36652bb31ce2c432",
     "models/mistral5/weights.py": "bbcb32b0d17e138d81e26173347866eba4a4973b09e134fbec145cc7a62fad5b",
-    "prompt_utils.py": "dd217e360ca0d82c1447a5fbf5aa1db8000d718aa099ab1a5ddc04aec43d8f6e",
+    "prompt_utils.py": "d9a5ee15f17f42554fed314707df77fb914de74f6d7e92311ac60e40d6a30127",
     "speculative/drafters/__init__.py": "8ee9028c3cd0e4462929f432d9513e91b8097647d66838099d87c192c571e668",
     "speculative/drafters/mistral5_mtp.py": "d756000f001c8cb49203a55c8b05b69627fa671a044a47a4d7b49ae04eeebda0",
-    "speculative/drafters/mtp_split.py": "c15a730159b981464663a5b1a672e7fe6e128cacb8bbd49f77d24731df8d911b",
-    "utils.py": "80b72ed489fdf7943a1f509edef566ef4d8b6ac8797b94e13d345e8851b9696d"
+    "speculative/drafters/mtp_split.py": "d848595d196f7afd772e22c5ce95beff94498c1e023827ed3a5bc0e5f10a0b05",
+    "utils.py": "99355520c162d3aeca64ae495ccc00d2938f900b8cfbe07624808388db082ed4"
   }
 }

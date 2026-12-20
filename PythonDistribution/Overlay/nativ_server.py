@@ -1615,6 +1615,25 @@ def install_fresh_embedding_positions(embeddings) -> None:
     embeddings._nativ_fresh_positions_installed = True
 
 
+def install_folder_image_defaults(app, folder_defaults) -> None:
+    """The picture settings show "Auto (steps)": a model folder's own nativ_sampling.json goes before mlx-vlm's family default."""
+    if getattr(app, "_nativ_folder_image_defaults_installed", False):
+        return
+    original = app.resolve_image_defaults
+
+    def resolve(model, task="generate"):
+        own = folder_defaults(model)
+        return app.ImageSamplingDefaults(*own) if own else original(model, task=task)
+
+    app.resolve_image_defaults = resolve
+    app._nativ_folder_image_defaults_installed = True
+
+
+def install_image_defaults() -> None:
+    import importlib
+    install_folder_image_defaults(importlib.import_module("mlx_vlm.server.app"), importlib.import_module("nativ_image_execution").folder_defaults)
+
+
 def install_embedding_positions() -> None:
     import mlx_vlm.server.embeddings as embeddings
     install_fresh_embedding_positions(embeddings)
@@ -1731,6 +1750,7 @@ def install_speech_preload() -> None:
 install_model_load_progress()
 # Without this a question asked after a picture was indexed is compared through a distorted vector.
 install_fork_feature("embedding-positions", install_embedding_positions)
+install_fork_feature("folder-image-defaults", install_image_defaults)
 install_fork_feature("nano-discovery", install_nano_discovery)
 install_fork_feature("parallel-mistral-tool-calls", install_mistral_tool_calls)
 install_runtime_settings_overlay()

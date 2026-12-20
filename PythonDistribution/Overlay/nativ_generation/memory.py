@@ -206,7 +206,10 @@ def model_estimate(weights_bytes, config, kind="text_generation", context_tokens
             workspace = nano_workspace(weights_bytes, text, workspace)
         if _positive(hidden):
             workspace = max(workspace, min(2048, context) * hidden * 16)
-    elif kind in {"image_generation", "image_edit", "mesh_generation", "video"}:
+    elif kind in {"image_generation", "image_edit"}:
+        # Measured 2026-12-20, Qwen-Image-2.1 bf16 (33.1 GB) at 1024x1024: a picture peaks at 46.4 GB, an edit at 47.9 GB.
+        workspace = max(2 * GIB, weights_bytes // 2)
+    elif kind in {"mesh_generation", "video"}:
         # Diffusion retains activations/decoder buffers alongside checkpoint weights.
         workspace = max(2 * GIB, 2 * weights_bytes)
     elif kind in {"music", "audio", "audio_tts", "audio_stt", "audio_speaker_embedding", "audio_diarization"}:
