@@ -1318,7 +1318,7 @@ enum LocalModelDiscovery {
         // Shards from more than one series mean the snapshot holds leftovers of
         // another build, which is not a set this check can vouch for.
         if let total = shardTotals.first, shardTotals.count == 1 {
-            return shardNumbers == Set(1...total)
+            return shardNumbers.count == total
         }
         return shardTotals.isEmpty && hasUnshardedWeights
     }
@@ -1329,7 +1329,8 @@ enum LocalModelDiscovery {
             .compactMap { shardNumbering(forFilename: $0.lastPathComponent) }
         let totals = Set(numbering.map(\.total))
         guard totals.count == 1, let total = totals.first else { return false }
-        return Set(numbering.map(\.index)) != Set(1...total)
+        // Every index lies in 1...total, so counting is enough; a range built from a file name could be huge.
+        return Set(numbering.map(\.index)).count != total
     }
 
     /// Parses the `model-00001-of-00004.safetensors` shard naming convention.

@@ -731,6 +731,19 @@ final class LocalModelDiscoveryTests: XCTestCase {
         XCTAssertEqual(LocalModelDiscovery.incompleteDownloadsSynchronously(path: temporaryCache.path), [])
     }
 
+    func testAHugeShardTotalInAFileNameIsOnlyCounted() throws {
+        let snapshot = snapshotURL(repoID: "org/huge-total")
+        let repository = snapshot.deletingLastPathComponent().deletingLastPathComponent()
+        try writeJSON(["model_type": "qwen3"], to: snapshot.appendingPathComponent("config.json"))
+        try write("weights", to: snapshot.appendingPathComponent("model-1-of-9000000000000000000.safetensors"))
+        try write("x", to: repository.appendingPathComponent("blobs/abc.incomplete"))
+
+        XCTAssertEqual(
+            LocalModelDiscovery.incompleteDownloadsSynchronously(path: temporaryCache.path).map(\.repoID),
+            ["org/huge-total"]
+        )
+    }
+
     func testReportsRepositoryWithOnlyPartialBlobsAsIncompleteDownload() throws {
         let repository = temporaryCache.appendingPathComponent("models--org--no-snapshot-yet")
         try write(String(repeating: "x", count: 4096), to: repository.appendingPathComponent("blobs/abc.incomplete"))
