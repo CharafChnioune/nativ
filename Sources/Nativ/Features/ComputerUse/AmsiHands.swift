@@ -432,10 +432,11 @@ actor AmsiHands {
     func remember(_ pid: pid_t) { before = (pid, windows(pid)) }
 
     /// An app shows its question ("Delete?") on the main screen. Bring the ones the last action opened to Amsi's screen,
-    /// where Amsi sees them and the user is not asked.
+    /// where Amsi sees them. Never a system dialog: that one is for the user.
     func adoptDialogs(_ pid: pid_t, into bounds: CGRect) {
         guard let before, before.pid == pid else { return }
-        for window in windows(pid) where ["AXDialog", "AXSystemDialog"].contains(text(window, kAXSubroleAttribute))
+        self.before = nil
+        for window in windows(pid) where text(window, kAXSubroleAttribute) == "AXDialog"
             && !inside(window, bounds) && !before.windows.contains(where: { CFEqual($0, window) }) {
             place(window, in: bounds)
         }
