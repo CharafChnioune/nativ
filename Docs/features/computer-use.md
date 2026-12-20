@@ -12,6 +12,8 @@ Amsi works on a screen of its own, a virtual display of 1280 × 800, so you keep
 
 An app Amsi starts opens on Amsi's screen. An app you already have open keeps its windows where they are: Amsi asks that app for a new window of its own (Finder, Safari, Chrome), and otherwise looks at your screen or moves a window to its own screen when you allow it. Amsi sees your screen only when it asks for it in a step, never continuously.
 
+A web address opens in the browser Amsi already works in, otherwise in your default browser, in a window of Amsi's own: Amsi types the address there, because a browser that is asked to open an address comes to the front. While you are working in an app yourself, Amsi does not take the keyboard in that app; for a web address it then takes another browser. When an app comes to the front by itself after one of Amsi's steps (Finder does for "Go to Folder"), Amsi puts your app back in front.
+
 After every step the model gets a new image of the screen and a list of its controls with their coordinates. Clicks, typing and menu choices go to the one app through Accessibility and app-directed key events, not through your pointer. A target without an Accessibility action (a canvas, some web controls, dragging) needs the real pointer: Amsi waits until you have not touched mouse or keyboard for a moment, uses the pointer for a fraction of a second and puts it and your front app back.
 
 ## What Amsi may do
