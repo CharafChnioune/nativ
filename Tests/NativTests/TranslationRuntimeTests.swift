@@ -35,7 +35,7 @@ final class TranslationRuntimeTests: XCTestCase, @unchecked Sendable {
   func testEarlyCrashFailsAndLeavesNoOwnedProcess() async throws {
     let model = try Self.modelFolder()
     defer { try? FileManager.default.removeItem(at: model) }
-    let controller = TranslationRuntimeController(readinessTimeout: 1)
+    let controller = TranslationRuntimeController(readinessTimeout: 1, leaseURL: Self.lease())
     do {
       _ = try await controller.start(executable: URL(fileURLWithPath: "/usr/bin/false"), model: model)
       XCTFail("Expected runtime failure")
@@ -50,7 +50,7 @@ final class TranslationRuntimeTests: XCTestCase, @unchecked Sendable {
     let link = model.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
     try FileManager.default.createSymbolicLink(at: link, withDestinationURL: model)
     defer { try? FileManager.default.removeItem(at: link) }
-    let controller = TranslationRuntimeController(readinessTimeout: 1)
+    let controller = TranslationRuntimeController(readinessTimeout: 1, leaseURL: Self.lease())
     for candidate in [link, model.appendingPathComponent("config.json"), model.appendingPathComponent("missing")] {
       do {
         _ = try await controller.start(executable: URL(fileURLWithPath: "/usr/bin/true"), model: candidate)
@@ -59,6 +59,10 @@ final class TranslationRuntimeTests: XCTestCase, @unchecked Sendable {
     }
   }
   /// The smallest folder the controller accepts as a model: a real directory with a config.json.
+  static func lease() -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("amsi-test-lease-\(UUID().uuidString).lock")
+  }
+
   static func modelFolder() throws -> URL {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -184,7 +188,7 @@ extension TranslationRuntimeTests {
     try unrelated.run()
     defer { if unrelated.isRunning { unrelated.terminate() } }
     try Data("{}".utf8).write(to: directory.appendingPathComponent("config.json"))
-    let controller = TranslationRuntimeController(readinessTimeout: 0.1)
+    let controller = TranslationRuntimeController(readinessTimeout: 0.1, leaseURL: Self.lease())
     do {
       _ = try await controller.start(executable: fixture, model: directory)
       XCTFail("Expected readiness timeout")
@@ -201,7 +205,7 @@ extension TranslationRuntimeTests {
     try Data("#!/bin/sh\nexec /bin/sleep 30\n".utf8).write(to: fixture)
     try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fixture.path)
     try Data("{}".utf8).write(to: directory.appendingPathComponent("config.json"))
-    let controller = TranslationRuntimeController(readinessTimeout: 2)
+    let controller = TranslationRuntimeController(readinessTimeout: 2, leaseURL: Self.lease())
     let pending = Task {
       try await controller.start(executable: fixture, model: directory)
     }

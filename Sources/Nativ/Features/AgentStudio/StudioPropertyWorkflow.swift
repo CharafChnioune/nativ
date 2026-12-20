@@ -198,7 +198,7 @@ extension StudioTemplate {
                     """,
                 check: "Traceer elke aanvaardingseis naar meting of controle. Markeer ontbrekende testen, onveilige restpunten en ontbrekende beheerstukken. Behandel veilig gebruik, juridische aanvaarding en betaling apart."
             )
-        case .empty, .summary, .research, .software, .production, .assistant, .learning:
+        case .empty, .summary, .research, .software, .builder, .production, .assistant, .learning:
             nil
         }
     }

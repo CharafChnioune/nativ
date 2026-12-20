@@ -68,6 +68,16 @@
         }
       }
     },
+    "%.1f s" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%.1f s"
+          }
+        }
+      }
+    },
     "%@\nBased on Neywa-Labs/nativ. This is an independent fork.\nUpstream: %@\nFork revision: %@\nMIT notices and model/component licenses are retained in this build." : {
       "localizations" : {
         "en" : {
@@ -154,6 +164,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ %lld procent"
+          }
+        }
+      }
+    },
+    "%@ %lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$lld · %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %lld · %@"
           }
         }
       }
@@ -268,6 +294,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ Schakel dit in voor Amsi Lab in Systeeminstellingen."
+          }
+        }
+      }
+    },
+    "%@ [%@]" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ [%2$@]"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ [%@]"
           }
         }
       }
@@ -882,6 +924,22 @@
         }
       }
     },
+    "%@ · %@ · %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · %3$@ · %4$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ · %@ · %@"
+          }
+        }
+      }
+    },
     "%@ · %lld cores" : {
       "localizations" : {
         "en" : {
@@ -910,6 +968,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %lld sensoren"
+          }
+        }
+      }
+    },
+    "%@ · %lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld · %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %lld · %@"
+          }
+        }
+      }
+    },
+    "%@ · %lld%% ontvangen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld%% ontvangen"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %lld%% ontvangen"
           }
         }
       }
@@ -962,6 +1052,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · lagen %lld–%lld · %@ RAM · %@ aan bestanden"
+          }
+        }
+      }
+    },
+    "%@ · ontvangen tot en met %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · ontvangen tot en met %2$lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · ontvangen tot en met %lld"
           }
         }
       }
@@ -1042,6 +1148,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ → %@"
+          }
+        }
+      }
+    },
+    "%@ → %@ op %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@ op %3$@ · %4$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ → %@ op %@ · %@"
+          }
+        }
+      }
+    },
+    "%@, %.1f seconden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$.1f seconden"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %.1f seconden"
           }
         }
       }
@@ -1416,6 +1554,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld bijlagen"
+          }
+        }
+      }
+    },
+    "%lld bevestigd · %lld in de wachtrij" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld bevestigd · %2$lld in de wachtrij"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bevestigd · %lld in de wachtrij"
           }
         }
       }
@@ -1892,6 +2046,22 @@
         }
       }
     },
+    "%lld oefenvoorbeelden voor het ontwerp · %lld apart gecontroleerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld oefenvoorbeelden voor het ontwerp · %2$lld apart gecontroleerd"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld oefenvoorbeelden voor het ontwerp · %lld apart gecontroleerd"
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -2343,6 +2513,22 @@
         }
       }
     },
+    "%lld van %lld bestanden gecontroleerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld van %2$lld bestanden gecontroleerd"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld van %lld bestanden gecontroleerd"
+          }
+        }
+      }
+    },
     "%lld words" : {
       "localizations" : {
         "nl" : {
@@ -2425,6 +2611,22 @@
         }
       }
     },
+    "%lld/%lld correct na teruglezen · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld correct na teruglezen · %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/%lld correct na teruglezen · %@"
+          }
+        }
+      }
+    },
     "%lld×%lld" : {
       "localizations" : {
         "en" : {
@@ -2463,6 +2665,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld"
+          }
+        }
+      }
+    },
+    "/ %.1f s" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/ %.1f s"
           }
         }
       }
@@ -3429,6 +3641,16 @@
         }
       }
     },
+    "Aan" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aan"
+          }
+        }
+      }
+    },
     "About %@ of model files are missing. Allow downloads for this revision on first use and set chat routing to Distributed. You can revoke approval in Developer." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3603,6 +3825,36 @@
         }
       }
     },
+    "Actie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actie"
+          }
+        }
+      }
+    },
+    "Actief" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actief"
+          }
+        }
+      }
+    },
+    "Actieve regels" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actieve regels"
+          }
+        }
+      }
+    },
     "Action" : {
       "localizations" : {
         "nl" : {
@@ -3711,6 +3963,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Actief model"
+          }
+        }
+      }
+    },
+    "Activeer deze regel" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activeer deze regel"
           }
         }
       }
@@ -4018,6 +4280,46 @@
         }
       }
     },
+    "Afgekeurde versies" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afgekeurde versies"
+          }
+        }
+      }
+    },
+    "Afwijzen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afwijzen"
+          }
+        }
+      }
+    },
+    "Afzonderlijke controle" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afzonderlijke controle"
+          }
+        }
+      }
+    },
+    "Agenda" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenda"
+          }
+        }
+      }
+    },
     "Agent" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4025,6 +4327,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent"
+          }
+        }
+      }
+    },
+    "Agent Studio" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent Studio"
+          }
+        }
+      }
+    },
+    "Agent Studio · Canvasproef · 100 blokken en 150 verbindingen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent Studio · Canvasproef · 100 blokken en 150 verbindingen"
           }
         }
       }
@@ -4046,6 +4368,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminaluitvoer van agent"
+          }
+        }
+      }
+    },
+    "Agent toevoegen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent toevoegen"
+          }
+        }
+      }
+    },
+    "Agenten gebruiken deze herinnering pas weer nadat je een versie hebt gekozen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenten gebruiken deze herinnering pas weer nadat je een versie hebt gekozen."
           }
         }
       }
@@ -4300,6 +4642,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Totaal"
+          }
+        }
+      }
+    },
+    "Alle %lld bestanden lokaal gecontroleerd" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld bestanden lokaal gecontroleerd"
+          }
+        }
+      }
+    },
+    "Alle openbare bronnen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle openbare bronnen"
+          }
+        }
+      }
+    },
+    "Alleen blokken met toegang tot het geheugen kunnen deze informatie gebruiken." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen blokken met toegang tot het geheugen kunnen deze informatie gebruiken."
+          }
+        }
+      }
+    },
+    "Alleen de gepubliceerde versie wordt automatisch uitgevoerd." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen de gepubliceerde versie wordt automatisch uitgevoerd."
+          }
+        }
+      }
+    },
+    "Alleen deze actie (optioneel)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen deze actie (optioneel)"
+          }
+        }
+      }
+    },
+    "Alleen deze ontvanger (optioneel)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen deze ontvanger (optioneel)"
           }
         }
       }
@@ -4800,6 +5202,16 @@
         }
       }
     },
+    "Amsi Lab needs microphone access to record dictation. Enable Amsi Lab under Microphone in System Settings, then try the shortcut again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Lab heeft toegang tot de microfoon nodig om dictaten op te nemen. Schakel Amsi Lab in onder Microfoon in Systeeminstellingen en probeer de sneltoets daarna opnieuw."
+          }
+        }
+      }
+    },
     "Amsi Lab server" : {
       "localizations" : {
         "nl" : {
@@ -4901,6 +5313,56 @@
         }
       }
     },
+    "Amsi instructs Claude Code or Codex and repeats until the build and tests pass." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi stuurt Claude Code of Codex aan en herhaalt tot de build en de tests slagen."
+          }
+        }
+      }
+    },
+    "Amsi operates apps on its own screen while you keep working." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi bedient apps op een eigen scherm terwijl jij doorwerkt."
+          }
+        }
+      }
+    },
+    "Amsi's screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi's scherm"
+          }
+        }
+      }
+    },
+    "Amsi-standaard" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi-standaard"
+          }
+        }
+      }
+    },
+    "Amsterdam · Werk vanuit een projectchat met een vrijgegeven dossier. Openbare bronnen worden automatisch geraadpleegd. Je beoordeelt het lezen van de map en het opslaan van elk concept." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsterdam · Werk vanuit een projectchat met een vrijgegeven dossier. Openbare bronnen worden automatisch geraadpleegd. Je beoordeelt het lezen van de map en het opslaan van elk concept."
+          }
+        }
+      }
+    },
     "An API key provides basic security if you’re running Amsi Lab on a shared network." : {
       "localizations" : {
         "nl" : {
@@ -4963,6 +5425,26 @@
         }
       }
     },
+    "Analyseer en vergelijk" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyseer en vergelijk"
+          }
+        }
+      }
+    },
+    "Andere Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Mac"
+          }
+        }
+      }
+    },
     "Animate" : {
       "localizations" : {
         "nl" : {
@@ -4989,6 +5471,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annoteer"
+          }
+        }
+      }
+    },
+    "Annuleer" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuleer"
           }
         }
       }
@@ -5082,6 +5574,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alles waar Amsi Lab rekening mee moet houden"
+          }
+        }
+      }
+    },
+    "Apart controlevoorbeeld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apart controlevoorbeeld"
           }
         }
       }
@@ -5227,6 +5729,36 @@
         }
       }
     },
+    "Archief" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archief"
+          }
+        }
+      }
+    },
+    "Archiveer" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiveer"
+          }
+        }
+      }
+    },
+    "Archiveer team…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiveer team…"
+          }
+        }
+      }
+    },
     "Arguments" : {
       "localizations" : {
         "nl" : {
@@ -5310,6 +5842,7 @@
       }
     },
     "Ask before work-pane and sensitive actions" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -5320,6 +5853,7 @@
       }
     },
     "Ask only before commands and scripts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -5747,6 +6281,16 @@
         }
       }
     },
+    "Automatisch · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch · %@"
+          }
+        }
+      }
+    },
     "Available" : {
       "localizations" : {
         "nl" : {
@@ -5973,12 +6517,222 @@
         }
       }
     },
+    "Begin met /team om je team te sturen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begin met /team om je team te sturen."
+          }
+        }
+      }
+    },
+    "Begin met een blok" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begin met een blok"
+          }
+        }
+      }
+    },
+    "Begin met een sjabloon" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begin met een sjabloon"
+          }
+        }
+      }
+    },
+    "Behoud deze versie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behoud deze versie"
+          }
+        }
+      }
+    },
+    "Bekijk op canvas" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekijk op canvas"
+          }
+        }
+      }
+    },
+    "Bekijk voorbeeld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekijk voorbeeld"
+          }
+        }
+      }
+    },
+    "Bekijk voorstel op het canvas" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekijk voorstel op het canvas"
+          }
+        }
+      }
+    },
+    "Beoordeel eerst het voorstel op het canvas voordat je herstelt of publiceert." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beoordeel eerst het voorstel op het canvas voordat je herstelt of publiceert."
+          }
+        }
+      }
+    },
+    "Beoordeel eerst het voorstel op het canvas." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beoordeel eerst het voorstel op het canvas."
+          }
+        }
+      }
+    },
+    "Beperk tot" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beperk tot"
+          }
+        }
+      }
+    },
+    "Beperk tot submap (absoluut pad)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beperk tot submap (absoluut pad)"
+          }
+        }
+      }
+    },
+    "Beschrijf je team en wat het moet doen…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschrijf je team en wat het moet doen…"
+          }
+        }
+      }
+    },
     "Beside camera" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Naast camera"
+          }
+        }
+      }
+    },
+    "Bestanden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden"
+          }
+        }
+      }
+    },
+    "Bestanden van geplande taken" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden van geplande taken"
+          }
+        }
+      }
+    },
+    "Bewaar" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaar"
+          }
+        }
+      }
+    },
+    "Bewaar als concept" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaar als concept"
+          }
+        }
+      }
+    },
+    "Bewaar als nieuwe versie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaar als nieuwe versie"
+          }
+        }
+      }
+    },
+    "Bewerk %@ op het canvas" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewerk %@ op het canvas"
+          }
+        }
+      }
+    },
+    "Bewerk team" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewerk team"
+          }
+        }
+      }
+    },
+    "Bij een oefenmelding" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bij een oefenmelding"
+          }
+        }
+      }
+    },
+    "Bij een test krijgen tools voorbeeldantwoorden. Het taalmodel verwerkt de opdracht lokaal." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bij een test krijgen tools voorbeeldantwoorden. Het taalmodel verwerkt de opdracht lokaal."
           }
         }
       }
@@ -6019,6 +6773,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blokgrootte"
+          }
+        }
+      }
+    },
+    "Blokacties" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blokacties"
+          }
+        }
+      }
+    },
+    "Blokken in voorstel · %lld → %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Blokken in voorstel · %1$lld → %2$lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blokken in voorstel · %lld → %lld"
+          }
+        }
+      }
+    },
+    "Bouw een team" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouw een team"
+          }
+        }
+      }
+    },
+    "Bovengrens voor tools · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bovengrens voor tools · %@"
           }
         }
       }
@@ -6074,6 +6874,36 @@
         }
       }
     },
+    "Bron of verwijzing" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bron of verwijzing"
+          }
+        }
+      }
+    },
+    "Broncontrole" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Broncontrole"
+          }
+        }
+      }
+    },
+    "Bronnen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bronnen"
+          }
+        }
+      }
+    },
     "Browse Image Models…" : {
       "localizations" : {
         "nl" : {
@@ -6095,6 +6925,7 @@
       }
     },
     "Browse and edit; ask before sensitive actions" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -8606,6 +9437,16 @@
         }
       }
     },
+    "Coding agent" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codeeragent"
+          }
+        }
+      }
+    },
     "Collapse %@" : {
       "localizations" : {
         "nl" : {
@@ -9092,6 +9933,16 @@
         }
       }
     },
+    "Confirm before Amsi continues:" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevestig voordat Amsi verdergaat:"
+          }
+        }
+      }
+    },
     "Confirming “hey nativ”…" : {
       "localizations" : {
         "nl" : {
@@ -9389,6 +10240,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bedien apps op deze Mac vanuit de chat."
+          }
+        }
+      }
+    },
+    "Controle nodig" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controle nodig"
+          }
+        }
+      }
+    },
+    "Controleer de gepubliceerde versie, opdracht en toolrechten." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer de gepubliceerde versie, opdracht en toolrechten."
+          }
+        }
+      }
+    },
+    "Controleer de invoer en vul het juiste resultaat in vóór de vergelijking. Een eerdere actie wordt nooit opnieuw verzonden." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer de invoer en vul het juiste resultaat in vóór de vergelijking. Een eerdere actie wordt nooit opnieuw verzonden."
+          }
+        }
+      }
+    },
+    "Controleer en open het bestand" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer en open het bestand"
+          }
+        }
+      }
+    },
+    "Controleer herpublicaties, onafhankelijke onderzoeken, een onbekende bron en strijdige metingen. Studio vergelijkt de broncodes, aantallen en status." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer herpublicaties, onafhankelijke onderzoeken, een onbekende bron en strijdige metingen. Studio vergelijkt de broncodes, aantallen en status."
+          }
+        }
+      }
+    },
+    "Controleer interactief de concrete opdracht voor deze tool." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer interactief de concrete opdracht voor deze tool."
+          }
+        }
+      }
+    },
+    "Controleer op de doel-Mac of de actie heeft plaatsgevonden. Amsi herhaalt de actie niet automatisch." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer op de doel-Mac of de actie heeft plaatsgevonden. Amsi herhaalt de actie niet automatisch."
+          }
+        }
+      }
+    },
+    "Controlevoorbeeld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlevoorbeeld"
           }
         }
       }
@@ -10659,6 +11590,16 @@
         }
       }
     },
+    "Dagelijkse opdracht" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagelijkse opdracht"
+          }
+        }
+      }
+    },
     "Danish" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10726,6 +11667,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Overdag"
+          }
+        }
+      }
+    },
+    "De instellingen gelden op deze Mac voor chat en teams. De teamregels blijven gelden. Functies verwerken alleen de opgegeven gegevens." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De instellingen gelden op deze Mac voor chat en teams. De teamregels blijven gelden. Functies verwerken alleen de opgegeven gegevens."
+          }
+        }
+      }
+    },
+    "De keuze geldt voor het hele team, inclusief planning en gepubliceerde versies. De toegangsregels van deze Mac blijven behouden." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De keuze geldt voor het hele team, inclusief planning en gepubliceerde versies. De toegangsregels van deze Mac blijven behouden."
+          }
+        }
+      }
+    },
+    "De ontwerper krijgt alleen oefenvoorbeelden. De andere voorbeelden blijven apart voor controle." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De ontwerper krijgt alleen oefenvoorbeelden. De andere voorbeelden blijven apart voor controle."
+          }
+        }
+      }
+    },
+    "De opgeslagen versie is ondertussen gewijzigd." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De opgeslagen versie is ondertussen gewijzigd."
+          }
+        }
+      }
+    },
+    "De sterkste gekoppelde Mac plant de taken. De Air mag berekeningen zonder tools overnemen. Uitvoering en synchronisatie lopen zolang Amsi actief is." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De sterkste gekoppelde Mac plant de taken. De Air mag berekeningen zonder tools overnemen. Uitvoering en synchronisatie lopen zolang Amsi actief is."
+          }
+        }
+      }
+    },
+    "Deactiveer" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deactiveer"
           }
         }
       }
@@ -11506,6 +12507,36 @@
         }
       }
     },
+    "Deze Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze Mac"
+          }
+        }
+      }
+    },
+    "Deze herinnering is verwijderd of verplaatst." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze herinnering is verwijderd of verplaatst."
+          }
+        }
+      }
+    },
+    "Deze vergelijking is verouderd. Wijs het voorstel af en vergelijk opnieuw." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze vergelijking is verouderd. Wijs het voorstel af en vergelijk opnieuw."
+          }
+        }
+      }
+    },
     "Diarizing and transcribing meeting…" : {
       "localizations" : {
         "nl" : {
@@ -12190,6 +13221,16 @@
         }
       }
     },
+    "Draag over aan %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draag over aan %@"
+          }
+        }
+      }
+    },
     "Draft" : {
       "localizations" : {
         "nl" : {
@@ -12312,6 +13353,36 @@
         }
       }
     },
+    "Dupliceer" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliceer"
+          }
+        }
+      }
+    },
+    "Dupliceer scène" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliceer scène"
+          }
+        }
+      }
+    },
+    "Dupliceer selectie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliceer selectie"
+          }
+        }
+      }
+    },
     "Duration" : {
       "localizations" : {
         "nl" : {
@@ -12350,6 +13421,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nederlands"
+          }
+        }
+      }
+    },
+    "Duur" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duur"
           }
         }
       }
@@ -12626,6 +13707,36 @@
         }
       }
     },
+    "Een oefenmelding wijzigt dit lokale ticket. Alle passende regels kunnen echte werkstromen starten." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een oefenmelding wijzigt dit lokale ticket. Alle passende regels kunnen echte werkstromen starten."
+          }
+        }
+      }
+    },
+    "Een tool vraagt standaard toestemming. De strengste regel geldt op deze Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een tool vraagt standaard toestemming. De strengste regel geldt op deze Mac."
+          }
+        }
+      }
+    },
+    "Eerdere vergelijking" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eerdere vergelijking"
+          }
+        }
+      }
+    },
     "Efficiency core %lld" : {
       "localizations" : {
         "nl" : {
@@ -12664,6 +13775,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verhoogd"
+          }
+        }
+      }
+    },
+    "Elk bericht" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elk bericht"
           }
         }
       }
@@ -13636,6 +14757,26 @@
         }
       }
     },
+    "Exporteer MP4" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporteer MP4"
+          }
+        }
+      }
+    },
+    "Exporteer ontwerp…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporteer ontwerp…"
+          }
+        }
+      }
+    },
     "Export…" : {
       "localizations" : {
         "nl" : {
@@ -14315,6 +15456,7 @@
       }
     },
     "Finding popular Safetensors models…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -14906,6 +16048,196 @@
         }
       }
     },
+    "Gebeurtenis" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebeurtenis"
+          }
+        }
+      }
+    },
+    "Gebruik /bronnen [%@] in de opdracht. Deze beperking geldt voor alle zoekstappen van dit team." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik /bronnen [%@] in de opdracht. Deze beperking geldt voor alle zoekstappen van dit team."
+          }
+        }
+      }
+    },
+    "Gebruik /bronnen om de oorspronkelijke vraag lokaal te zoeken. Voeg een zoekterm toe voor een vaste zoekopdracht, bijvoorbeeld %@." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik /bronnen om de oorspronkelijke vraag lokaal te zoeken. Voeg een zoekterm toe voor een vaste zoekopdracht, bijvoorbeeld %@."
+          }
+        }
+      }
+    },
+    "Gebruik deze versie voor geplande taken" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik deze versie voor geplande taken"
+          }
+        }
+      }
+    },
+    "Gebruik scène 7" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik scène 7"
+          }
+        }
+      }
+    },
+    "Gebruik vijf bronproeven" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik vijf bronproeven"
+          }
+        }
+      }
+    },
+    "Gecontroleerd op %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gecontroleerd op %@"
+          }
+        }
+      }
+    },
+    "Gedeelde tools" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gedeelde tools"
+          }
+        }
+      }
+    },
+    "Geef een opdracht of plak je brontekst…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef een opdracht of plak je brontekst…"
+          }
+        }
+      }
+    },
+    "Geen agenten gevonden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen agenten gevonden"
+          }
+        }
+      }
+    },
+    "Geen resultaten" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen resultaten"
+          }
+        }
+      }
+    },
+    "Geen verschillen in het ontwerp" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen verschillen in het ontwerp"
+          }
+        }
+      }
+    },
+    "Geheugen aan" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geheugen aan"
+          }
+        }
+      }
+    },
+    "Geheugen gebruiken" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geheugen gebruiken"
+          }
+        }
+      }
+    },
+    "Geheugen uit" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geheugen uit"
+          }
+        }
+      }
+    },
+    "Gekoppelde Macs" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gekoppelde Macs"
+          }
+        }
+      }
+    },
+    "Gekozen Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gekozen Mac"
+          }
+        }
+      }
+    },
+    "Gemaakt op %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemaakt op %@"
+          }
+        }
+      }
+    },
+    "Gemiste taken" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemiste taken"
+          }
+        }
+      }
+    },
     "Gen-4.5 duration must be an integer from 2 to 10 seconds." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15222,6 +16554,16 @@
         }
       }
     },
+    "Gepauzeerd. Controleer de versie en rechten." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepauzeerd. Controleer de versie en rechten."
+          }
+        }
+      }
+    },
     "German" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15229,6 +16571,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Duits"
+          }
+        }
+      }
+    },
+    "Gesimuleerd antwoord" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesimuleerd antwoord"
           }
         }
       }
@@ -15261,6 +16613,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Krijg een overzicht, kernpunten en actiepunten. Het transcript staat in het tabblad Transcript."
+          }
+        }
+      }
+    },
+    "Geteste verbetering" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteste verbetering"
           }
         }
       }
@@ -15644,6 +17006,36 @@
         }
       }
     },
+    "Haal op" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haal op"
+          }
+        }
+      }
+    },
+    "Haal uit montage" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haal uit montage"
+          }
+        }
+      }
+    },
+    "Handeling" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handeling"
+          }
+        }
+      }
+    },
     "Hands-Free" : {
       "localizations" : {
         "nl" : {
@@ -15794,6 +17186,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoogte"
+          }
+        }
+      }
+    },
+    "Herinnering bewerken" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herinnering bewerken"
+          }
+        }
+      }
+    },
+    "Herkomst en werking" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herkomst en werking"
+          }
+        }
+      }
+    },
+    "Herstel" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel"
+          }
+        }
+      }
+    },
+    "Herstel %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel %@"
+          }
+        }
+      }
+    },
+    "Herstel als ontwerp" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel als ontwerp"
+          }
+        }
+      }
+    },
+    "Herstel een gegenereerde bron in deze montage" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel een gegenereerde bron in deze montage"
+          }
+        }
+      }
+    },
+    "Herstel versie %lld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel versie %lld"
+          }
+        }
+      }
+    },
+    "Herstellen wijzigt het ontwerp. Publiceer om het te activeren. Rechten en lopende opdrachten blijven gelijk." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstellen wijzigt het ontwerp. Publiceer om het te activeren. Rechten en lopende opdrachten blijven gelijk."
+          }
+        }
+      }
+    },
+    "Hervat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hervat"
+          }
+        }
+      }
+    },
+    "Het voorbeeld voldoet niet aan het filter." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het voorbeeld voldoet niet aan het filter."
+          }
+        }
+      }
+    },
+    "Het voorstel moet deze stappen en hun invoer behouden en ze in elk geval uitvoeren." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het voorstel moet deze stappen en hun invoer behouden en ze in elk geval uitvoeren."
           }
         }
       }
@@ -15970,6 +17472,22 @@
         }
       }
     },
+    "Historie ontbreekt van %lld tot en met %lld. Wacht op de bron-Mac." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Historie ontbreekt van %1$lld tot en met %2$lld. Wacht op de bron-Mac."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historie ontbreekt van %lld tot en met %lld. Wacht op de bron-Mac."
+          }
+        }
+      }
+    },
     "History" : {
       "localizations" : {
         "nl" : {
@@ -16071,6 +17589,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gehoste aanbieder"
+          }
+        }
+      }
+    },
+    "Houd beschermde normteksten en vertrouwelijke gegevens zonder toestemming buiten de projectmap." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houd beschermde normteksten en vertrouwelijke gegevens zonder toestemming buiten de projectmap."
+          }
+        }
+      }
+    },
+    "Houd het hele project offline beschikbaar" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houd het hele project offline beschikbaar"
           }
         }
       }
@@ -16256,6 +17794,16 @@
         }
       }
     },
+    "Huidig ontwerp" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huidig ontwerp"
+          }
+        }
+      }
+    },
     "Hungarian" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16343,6 +17891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Genegeerde bestanden uitgesloten"
+          }
+        }
+      }
+    },
+    "Ik heb de uitvoering bevestigd" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ik heb de uitvoering bevestigd"
           }
         }
       }
@@ -16617,6 +18175,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importeer bestand"
+          }
+        }
+      }
+    },
+    "Importeer…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importeer…"
           }
         }
       }
@@ -17321,6 +18889,26 @@
         }
       }
     },
+    "Instellingen tonen of verbergen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen tonen of verbergen"
+          }
+        }
+      }
+    },
+    "Instructie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructie"
+          }
+        }
+      }
+    },
     "Instructions" : {
       "localizations" : {
         "nl" : {
@@ -17594,6 +19182,26 @@
         }
       }
     },
+    "Invoer · %lld herinneringen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invoer · %lld herinneringen"
+          }
+        }
+      }
+    },
+    "Invoer · 1 herinnering" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invoer · 1 herinnering"
+          }
+        }
+      }
+    },
     "Is %@ %@?" : {
       "localizations" : {
         "en" : {
@@ -17653,6 +19261,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "JSON-schema"
+          }
+        }
+      }
+    },
+    "Ja/nee-vraag" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja/nee-vraag"
           }
         }
       }
@@ -17848,6 +19466,76 @@
         }
       }
     },
+    "Kies bij starten" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies bij starten"
+          }
+        }
+      }
+    },
+    "Kies een Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een Mac"
+          }
+        }
+      }
+    },
+    "Kies een agent" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een agent"
+          }
+        }
+      }
+    },
+    "Kies een opdracht" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een opdracht"
+          }
+        }
+      }
+    },
+    "Kies het doelblok" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies het doelblok"
+          }
+        }
+      }
+    },
+    "Kies welke versie je wilt behouden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies welke versie je wilt behouden"
+          }
+        }
+      }
+    },
+    "Kies…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies…"
+          }
+        }
+      }
+    },
     "Kit %@ (unavailable)" : {
       "localizations" : {
         "nl" : {
@@ -17898,6 +19586,26 @@
         }
       }
     },
+    "Klik hierboven op een blok of sleep het naar je werkstroom." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik hierboven op een blok of sleep het naar je werkstroom."
+          }
+        }
+      }
+    },
+    "Klik of sleep om %@ toe te voegen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik of sleep om %@ toe te voegen"
+          }
+        }
+      }
+    },
     "Knowledge" : {
       "localizations" : {
         "nl" : {
@@ -17918,6 +19626,26 @@
         }
       }
     },
+    "Koppel los" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel los"
+          }
+        }
+      }
+    },
+    "Koppel projectkennis" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel projectkennis"
+          }
+        }
+      }
+    },
     "Korean" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17925,6 +19653,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koreaans"
+          }
+        }
+      }
+    },
+    "Korte proef" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korte proef"
+          }
+        }
+      }
+    },
+    "Korte proef met voorbeeldantwoorden. Open het menu voor een volledige simulatie." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korte proef met voorbeeldantwoorden. Open het menu voor een volledige simulatie."
+          }
+        }
+      }
+    },
+    "Korte proef · maximaal 512 tokens per antwoord" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korte proef · maximaal 512 tokens per antwoord"
           }
         }
       }
@@ -18001,6 +19759,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afbeeldingen voor LTX-generatie mogen maximaal 15 MB zijn."
+          }
+        }
+      }
+    },
+    "Laad de opgeslagen versie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laad de opgeslagen versie"
+          }
+        }
+      }
+    },
+    "Laat een andere Mac veilig werk overnemen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat een andere Mac veilig werk overnemen"
+          }
+        }
+      }
+    },
+    "Laatst gewijzigd op %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laatst gewijzigd op %@"
+          }
+        }
+      }
+    },
+    "Laatste vergelijking" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laatste vergelijking"
           }
         }
       }
@@ -18637,6 +20435,16 @@
         }
       }
     },
+    "Live view of Amsi's screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live beeld van Amsi's scherm"
+          }
+        }
+      }
+    },
     "Load Anyway" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -18742,6 +20550,7 @@
       }
     },
     "Loading %@ for %@ alongside the selected %@ model is estimated to require %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -18758,6 +20567,7 @@
       }
     },
     "Loading %@ for %@ alongside the selected %@ models is estimated to require %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -19003,6 +20813,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uitloggen bij Hugging Face?"
+          }
+        }
+      }
+    },
+    "Lokale kopie vrijgeven" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokale kopie vrijgeven"
+          }
+        }
+      }
+    },
+    "Lokale proefkoppeling" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokale proefkoppeling"
           }
         }
       }
@@ -19278,6 +21108,36 @@
         }
       }
     },
+    "Maak een agent" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak een agent"
+          }
+        }
+      }
+    },
+    "Maak en controleer twee proefbestanden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak en controleer twee proefbestanden"
+          }
+        }
+      }
+    },
+    "Maak oefenvoorbeeld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak oefenvoorbeeld"
+          }
+        }
+      }
+    },
     "Mac apps" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19296,6 +21156,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mac offline"
+          }
+        }
+      }
+    },
+    "Mag niet voorkomen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mag niet voorkomen"
           }
         }
       }
@@ -19467,6 +21337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beheerde configuratie"
+          }
+        }
+      }
+    },
+    "Manager" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manager"
           }
         }
       }
@@ -19653,6 +21533,16 @@
         }
       }
     },
+    "Maximaal 512 tokens per modelantwoord. Tools gebruiken voorbeeldgegevens." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximaal 512 tokens per modelantwoord. Tools gebruiken voorbeeldgegevens."
+          }
+        }
+      }
+    },
     "Maximum duration" : {
       "localizations" : {
         "nl" : {
@@ -19664,6 +21554,7 @@
       }
     },
     "Maximum tokens per response. With Auto compact, generation is also limited by the space remaining in the context window." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -19732,6 +21623,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De mediacontrole overschreed de tijdslimiet."
+          }
+        }
+      }
+    },
+    "Mediamodel" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediamodel"
           }
         }
       }
@@ -20083,6 +21984,16 @@
         }
       }
     },
+    "Mijn teams" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mijn teams"
+          }
+        }
+      }
+    },
     "Min P" : {
       "localizations" : {
         "nl" : {
@@ -20238,6 +22149,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Minimale, uitbreidbare codeeragent"
+          }
+        }
+      }
+    },
+    "Minuut %lld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuut %lld"
           }
         }
       }
@@ -20764,12 +22685,42 @@
         }
       }
     },
+    "Moet voorkomen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moet voorkomen"
+          }
+        }
+      }
+    },
     "Monitor token consumption, request volume, and model performance across this workspace." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volg tokenverbruik, verzoekvolume en modelprestaties in deze hele werkruimte."
+          }
+        }
+      }
+    },
+    "Montage" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montage"
+          }
+        }
+      }
+    },
+    "Montage laden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montage laden"
           }
         }
       }
@@ -20860,6 +22811,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verplaatsbaar · rechterkant"
+          }
+        }
+      }
+    },
+    "Move the window Amsi works in to your screen and pause Amsi." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verplaats het venster waarin Amsi werkt naar jouw scherm en pauzeer Amsi."
           }
         }
       }
@@ -20965,12 +22926,72 @@
         }
       }
     },
+    "Muziek" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muziek"
+          }
+        }
+      }
+    },
+    "Muziek vervangt het scènegeluid en herhaalt tot het einde." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muziek vervangt het scènegeluid en herhaalt tot het einde."
+          }
+        }
+      }
+    },
     "My existing account is eligible for MiniMax Music" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mijn bestaande account komt in aanmerking voor MiniMax Music"
+          }
+        }
+      }
+    },
+    "Naam" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naam"
+          }
+        }
+      }
+    },
+    "Naam van de nieuwe versie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naam van de nieuwe versie"
+          }
+        }
+      }
+    },
+    "Naar links" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar links"
+          }
+        }
+      }
+    },
+    "Naar rechts" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar rechts"
           }
         }
       }
@@ -21051,16 +23072,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Namen uit het meetingvenster"
-          }
-        }
-      }
-    },
-    "Amsi Lab needs microphone access to record dictation. Enable Amsi Lab under Microphone in System Settings, then try the shortcut again." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amsi Lab heeft toegang tot de microfoon nodig om dictaten op te nemen. Schakel Amsi Lab in onder Microfoon in Systeeminstellingen en probeer de sneltoets daarna opnieuw."
           }
         }
       }
@@ -21284,6 +23295,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nog nodig: %@"
+          }
+        }
+      }
+    },
+    "Neem de andere versie over" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neem de andere versie over"
           }
         }
       }
@@ -21689,6 +23710,56 @@
         }
       }
     },
+    "Nieuw team…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuw team…"
+          }
+        }
+      }
+    },
+    "Nieuwe herinnering" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe herinnering"
+          }
+        }
+      }
+    },
+    "Nieuwe opdrachten gebruiken de vorige werkstroom. De huidige rechten, proeven en lopende opdrachten blijven behouden." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe opdrachten gebruiken de vorige werkstroom. De huidige rechten, proeven en lopende opdrachten blijven behouden."
+          }
+        }
+      }
+    },
+    "Nieuwe versie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe versie"
+          }
+        }
+      }
+    },
+    "Niveau" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niveau"
+          }
+        }
+      }
+    },
     "No" : {
       "localizations" : {
         "nl" : {
@@ -21731,6 +23802,7 @@
       }
     },
     "No Safetensors models found" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -22809,6 +24881,56 @@
         }
       }
     },
+    "Nog geen agenten" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen agenten"
+          }
+        }
+      }
+    },
+    "Nog geen herinneringen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen herinneringen"
+          }
+        }
+      }
+    },
+    "Nog geen opdrachten" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen opdrachten"
+          }
+        }
+      }
+    },
+    "Nog geen regels actief." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen regels actief."
+          }
+        }
+      }
+    },
+    "Nog geen versies" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen versies"
+          }
+        }
+      }
+    },
     "Nominal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23191,6 +25313,26 @@
         }
       }
     },
+    "Oefenticket" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oefenticket"
+          }
+        }
+      }
+    },
+    "Oefenvoorbeeld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oefenvoorbeeld"
+          }
+        }
+      }
+    },
     "Off" : {
       "localizations" : {
         "nl" : {
@@ -23253,6 +25395,16 @@
         }
       }
     },
+    "On Amsi's screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op Amsi's scherm"
+          }
+        }
+      }
+    },
     "On battery, pauses after 5 minutes without keyboard, mouse, or dictation activity—or 1 minute in Low Power Mode. A successful dictation keeps listening available for at least 10 minutes. Stays ready while plugged in." : {
       "localizations" : {
         "nl" : {
@@ -23284,6 +25436,16 @@
         }
       }
     },
+    "On your screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op jouw scherm"
+          }
+        }
+      }
+    },
     "One name across meetings" : {
       "localizations" : {
         "nl" : {
@@ -23310,6 +25472,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eén opname wordt maximaal 30 seconden in het geheugen bewaard. Door te stoppen of instellingen te wijzigen wordt deze gewist."
+          }
+        }
+      }
+    },
+    "Ongedaan maken" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongedaan maken"
           }
         }
       }
@@ -23476,6 +25648,92 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alleen jij kunt deze antwoorden wijzigen. Profielwijzigingen gelden voor nieuwe chats."
+          }
+        }
+      }
+    },
+    "Ontbreekt · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontbreekt · %@"
+          }
+        }
+      }
+    },
+    "Onthoud voor dit team" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onthoud voor dit team"
+          }
+        }
+      }
+    },
+    "Ontkoppel" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontkoppel"
+          }
+        }
+      }
+    },
+    "Op Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op Mac"
+          }
+        }
+      }
+    },
+    "Op aanvraag voor %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op aanvraag voor %@"
+          }
+        }
+      }
+    },
+    "Op deze Mac in %@\n\n%@\n%@\n\nDe invoer en modelantwoorden worden hier opgeslagen. Alleen write_file en read_file worden echt uitgevoerd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Op deze Mac in %1$@\n\n%2$@\n%3$@\n\nDe invoer en modelantwoorden worden hier opgeslagen. Alleen write_file en read_file worden echt uitgevoerd."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op deze Mac in %@\n\n%@\n%@\n\nDe invoer en modelantwoorden worden hier opgeslagen. Alleen write_file en read_file worden echt uitgevoerd."
+          }
+        }
+      }
+    },
+    "Opdracht" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdracht"
+          }
+        }
+      }
+    },
+    "Opdracht voor het team" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdracht voor het team"
           }
         }
       }
@@ -24069,6 +26327,16 @@
         }
       }
     },
+    "Openbare bronnen · /bronnen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Openbare bronnen · /bronnen"
+          }
+        }
+      }
+    },
     "Opening %@…" : {
       "localizations" : {
         "nl" : {
@@ -24079,12 +26347,32 @@
         }
       }
     },
+    "Opent de toolinstellingen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opent de toolinstellingen."
+          }
+        }
+      }
+    },
     "Operation" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bewerking"
+          }
+        }
+      }
+    },
+    "Opnieuw" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw"
           }
         }
       }
@@ -24231,6 +26519,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Origineel · %@ · %@"
+          }
+        }
+      }
+    },
+    "Origineel geluid per scène" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origineel geluid per scène"
           }
         }
       }
@@ -24523,6 +26821,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deelnemersnamen, spreekmomenten en kanaalniveaus van deze opname worden verwijderd. Al toegepaste namen blijven behouden."
+          }
+        }
+      }
+    },
+    "Pas je team aan of stuur de opdracht bij…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas je team aan of stuur de opdracht bij…"
           }
         }
       }
@@ -24820,6 +27128,16 @@
         }
       }
     },
+    "Pauzeer" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauzeer"
+          }
+        }
+      }
+    },
     "Peak memory" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25083,12 +27401,42 @@
         }
       }
     },
+    "Plaats oefenmelding" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plaats oefenmelding"
+          }
+        }
+      }
+    },
     "Plan a distributed chat model" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Een chatmodel over Macs verdelen"
+          }
+        }
+      }
+    },
+    "Plan van de manager" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan van de manager"
+          }
+        }
+      }
+    },
+    "Planning actief" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planning actief"
           }
         }
       }
@@ -25947,6 +28295,16 @@
         }
       }
     },
+    "Probeer opnieuw" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probeer opnieuw"
+          }
+        }
+      }
+    },
     "Process %lld recording" : {
       "localizations" : {
         "nl" : {
@@ -26033,6 +28391,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Productiejaar"
+          }
+        }
+      }
+    },
+    "Proef met bestanden…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proef met bestanden…"
           }
         }
       }
@@ -26143,6 +28511,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Projecttools staan uit"
+          }
+        }
+      }
+    },
+    "Project voor gedeelde kennis" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project voor gedeelde kennis"
           }
         }
       }
@@ -26373,6 +28751,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publicatie is geannuleerd."
+          }
+        }
+      }
+    },
+    "Publiceer" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publiceer"
+          }
+        }
+      }
+    },
+    "Publiceer eerst een werkstroom." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publiceer eerst een werkstroom."
+          }
+        }
+      }
+    },
+    "Publiceer je ontwerp om het later te vergelijken en te herstellen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publiceer je ontwerp om het later te vergelijken en te herstellen."
+          }
+        }
+      }
+    },
+    "Publiceer ontwerp" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publiceer ontwerp"
           }
         }
       }
@@ -27503,6 +29921,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vernieuwen…"
+          }
+        }
+      }
+    },
+    "Regels voor %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regels voor %@"
           }
         }
       }
@@ -28810,6 +31238,16 @@
         }
       }
     },
+    "Resultaat · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultaat · %@"
+          }
+        }
+      }
+    },
     "Resume" : {
       "localizations" : {
         "nl" : {
@@ -29901,6 +32339,16 @@
         }
       }
     },
+    "Schakel %@ in voor Amsi" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schakel %@ in voor Amsi"
+          }
+        }
+      }
+    },
     "Schedule" : {
       "localizations" : {
         "nl" : {
@@ -29987,6 +32435,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schema"
+          }
+        }
+      }
+    },
+    "Schrijven en teruglezen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrijven en teruglezen"
           }
         }
       }
@@ -30080,6 +32538,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scrol omhoog"
+          }
+        }
+      }
+    },
+    "Scène" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scène"
           }
         }
       }
@@ -30879,6 +33347,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geselecteerde tijd"
+          }
+        }
+      }
+    },
+    "Selecteer alles" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecteer alles"
+          }
+        }
+      }
+    },
+    "Selecteren, uitlijnen en verbinden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecteren, uitlijnen en verbinden"
+          }
+        }
+      }
+    },
+    "Selectie uitbreiden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selectie uitbreiden"
           }
         }
       }
@@ -31736,6 +34234,16 @@
         }
       }
     },
+    "Show on my screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon op mijn scherm"
+          }
+        }
+      }
+    },
     "Show pinned summary" : {
       "localizations" : {
         "nl" : {
@@ -31919,6 +34427,16 @@
         }
       }
     },
+    "Simulatie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulatie"
+          }
+        }
+      }
+    },
     "Size" : {
       "localizations" : {
         "nl" : {
@@ -31995,6 +34513,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sla voorlopig over"
+          }
+        }
+      }
+    },
+    "Sluit af zonder herhaling" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sluit af zonder herhaling"
+          }
+        }
+      }
+    },
+    "Sluit voorvertoning" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sluit voorvertoning"
           }
         }
       }
@@ -32665,6 +35203,16 @@
         }
       }
     },
+    "Speel af" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speel af"
+          }
+        }
+      }
+    },
     "Splitting requires a pinned Hugging Face model." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32702,6 +35250,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gesproken talen: %@"
+          }
+        }
+      }
+    },
+    "Sta één keer toe" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta één keer toe"
           }
         }
       }
@@ -32886,6 +35444,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start de Amsi Lab-server om activeringswoorden te bevestigen."
+          }
+        }
+      }
+    },
+    "Start the Amsi Lab server to translate." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start de server van Amsi Lab om te vertalen."
           }
         }
       }
@@ -33276,6 +35844,16 @@
         }
       }
     },
+    "Studio vergelijkt rollen, instructies, modellen, tools en verbindingen. Alleen een herhaalbare winst zonder achteruitgang kan automatisch ingaan. Lopende opdrachten houden hun versie." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Studio vergelijkt rollen, instructies, modellen, tools en verbindingen. Alleen een herhaalbare winst zonder achteruitgang kan automatisch ingaan. Lopende opdrachten houden hun versie."
+          }
+        }
+      }
+    },
     "Style" : {
       "localizations" : {
         "nl" : {
@@ -33653,6 +36231,16 @@
         }
       }
     },
+    "Synchroniseer nu" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchroniseer nu"
+          }
+        }
+      }
+    },
     "System" : {
       "localizations" : {
         "nl" : {
@@ -33897,6 +36485,66 @@
         }
       }
     },
+    "Team" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team"
+          }
+        }
+      }
+    },
+    "Team archiveren en planning stoppen?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team archiveren en planning stoppen?"
+          }
+        }
+      }
+    },
+    "Teaminstellingen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teaminstellingen"
+          }
+        }
+      }
+    },
+    "Teamrechten" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teamrechten"
+          }
+        }
+      }
+    },
+    "Tegenstrijdige brongegevens. Verwerking gestopt." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tegenstrijdige brongegevens. Verwerking gestopt."
+          }
+        }
+      }
+    },
+    "Tekst bevat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekst bevat"
+          }
+        }
+      }
+    },
     "Telugu" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -34038,6 +36686,26 @@
         }
       }
     },
+    "Terugmelding zonder nieuwe actie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terugmelding zonder nieuwe actie"
+          }
+        }
+      }
+    },
+    "Test" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test"
+          }
+        }
+      }
+    },
     "Test & Connect" : {
       "localizations" : {
         "nl" : {
@@ -34089,6 +36757,16 @@
         }
       }
     },
+    "Test dit blok" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test dit blok"
+          }
+        }
+      }
+    },
     "Test request" : {
       "localizations" : {
         "nl" : {
@@ -34115,6 +36793,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Test het huidige script voordat je het toevoegt."
+          }
+        }
+      }
+    },
+    "Test verloren bevestiging" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test verloren bevestiging"
+          }
+        }
+      }
+    },
+    "Testantwoord" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testantwoord"
+          }
+        }
+      }
+    },
+    "Testantwoord toevoegen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testantwoord toevoegen"
           }
         }
       }
@@ -34192,6 +36900,7 @@
       }
     },
     "That exceeds this Mac’s %@ usable unified-memory budget (%@ total), which reserves memory for KV cache and runtime headroom." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -39344,6 +42053,16 @@
         }
       }
     },
+    "Tijdzone" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tijdzone"
+          }
+        }
+      }
+    },
     "Time" : {
       "localizations" : {
         "nl" : {
@@ -39452,6 +42171,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vandaag"
+          }
+        }
+      }
+    },
+    "Toegang" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegang"
+          }
+        }
+      }
+    },
+    "Toepassen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toepassen"
           }
         }
       }
@@ -39576,6 +42315,16 @@
         }
       }
     },
+    "Tool" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool"
+          }
+        }
+      }
+    },
     "Tool Call" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39638,6 +42387,16 @@
         }
       }
     },
+    "Tool ontbreekt. Controleer de installatie en verbinding bij Extensies of kies een andere tool." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool ontbreekt. Controleer de installatie en verbinding bij Extensies of kies een andere tool."
+          }
+        }
+      }
+    },
     "Tool parser" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39675,6 +42434,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tools"
+          }
+        }
+      }
+    },
+    "Tools gebruiken voorbeeldgegevens." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools gebruiken voorbeeldgegevens."
+          }
+        }
+      }
+    },
+    "Tools in deze versie · %@. De werk-Mac toetst de lokale rechten opnieuw." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools in deze versie · %@. De werk-Mac toetst de lokale rechten opnieuw."
+          }
+        }
+      }
+    },
+    "Toon gecontroleerde film in Finder" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon gecontroleerde film in Finder"
+          }
+        }
+      }
+    },
+    "Toon in Finder" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon in Finder"
           }
         }
       }
@@ -40333,12 +43132,82 @@
         }
       }
     },
+    "Tussenvoegen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tussenvoegen"
+          }
+        }
+      }
+    },
+    "Twee wijzigingen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twee wijzigingen"
+          }
+        }
+      }
+    },
+    "Twee wijzigingen naast elkaar bewaard." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twee wijzigingen naast elkaar bewaard."
+          }
+        }
+      }
+    },
     "Type" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type"
+          }
+        }
+      }
+    },
+    "Uit" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit"
+          }
+        }
+      }
+    },
+    "Uitgeschakeld in Amsi" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitgeschakeld in Amsi"
+          }
+        }
+      }
+    },
+    "Uitgesloten · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitgesloten · %@"
+          }
+        }
+      }
+    },
+    "Uitvoerende Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitvoerende Mac"
           }
         }
       }
@@ -41661,6 +44530,16 @@
         }
       }
     },
+    "Uur %lld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uur %lld"
+          }
+        }
+      }
+    },
     "Validating" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41678,6 +44557,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio controleren en wegschrijven"
+          }
+        }
+      }
+    },
+    "Vaste controles en testantwoorden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaste controles en testantwoorden"
+          }
+        }
+      }
+    },
+    "Vaste testgevallen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaste testgevallen"
+          }
+        }
+      }
+    },
+    "Vastgoed & inkoop" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastgoed & inkoop"
+          }
+        }
+      }
+    },
+    "Verbind Ja met" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbind Ja met"
+          }
+        }
+      }
+    },
+    "Verbind Nee met" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbind Nee met"
+          }
+        }
+      }
+    },
+    "Verbind met" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbind met"
+          }
+        }
+      }
+    },
+    "Verbreek" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbreek"
+          }
+        }
+      }
+    },
+    "Verbreek %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Verbreek %1$@ → %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbreek %@ → %@"
+          }
+        }
+      }
+    },
+    "Vergelijk na een fout" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergelijk na een fout"
+          }
+        }
+      }
+    },
+    "Vergelijk na een geslaagde opdracht" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergelijk na een geslaagde opdracht"
+          }
+        }
+      }
+    },
+    "Vergelijk versies" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergelijk versies"
+          }
+        }
+      }
+    },
+    "Vergelijken met" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergelijken met"
+          }
+        }
+      }
+    },
+    "Verhoog eenmalig met 50% en hervat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verhoog eenmalig met 50% en hervat"
           }
         }
       }
@@ -41723,6 +44738,58 @@
         }
       }
     },
+    "Verplichte stappen · %lld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verplichte stappen · %lld"
+          }
+        }
+      }
+    },
+    "Verschillende wijzigingen op je Macs" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschillende wijzigingen op je Macs"
+          }
+        }
+      }
+    },
+    "Versie %@ · %@\n%@\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Versie %1$@ · %2$@\n%3$@\n%4$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versie %@ · %@\n%@\n%@"
+          }
+        }
+      }
+    },
+    "Versie %lld · %lld controles geslaagd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Versie %1$lld · %2$lld controles geslaagd"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versie %lld · %lld controles geslaagd"
+          }
+        }
+      }
+    },
     "Version" : {
       "localizations" : {
         "nl" : {
@@ -41759,12 +44826,172 @@
         }
       }
     },
+    "Verstuur naar Agent Studio" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstuur naar Agent Studio"
+          }
+        }
+      }
+    },
     "Vertical Recorder" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verticale recorder"
+          }
+        }
+      }
+    },
+    "Vervang scène" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vervang scène"
+          }
+        }
+      }
+    },
+    "Ververs" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ververs"
+          }
+        }
+      }
+    },
+    "Ververs lokale mediamodellen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ververs lokale mediamodellen"
+          }
+        }
+      }
+    },
+    "Verwacht · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwacht · %@"
+          }
+        }
+      }
+    },
+    "Verwachte JSON-aanroep" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwachte JSON-aanroep"
+          }
+        }
+      }
+    },
+    "Verwerk wachtrij opnieuw" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwerk wachtrij opnieuw"
+          }
+        }
+      }
+    },
+    "Verwijder" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder"
+          }
+        }
+      }
+    },
+    "Verwijder blok" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder blok"
+          }
+        }
+      }
+    },
+    "Verwijder deze herinnering op alle gekoppelde Macs?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder deze herinnering op alle gekoppelde Macs?"
+          }
+        }
+      }
+    },
+    "Verwijder herinnering" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder herinnering"
+          }
+        }
+      }
+    },
+    "Verwijder melding" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder melding"
+          }
+        }
+      }
+    },
+    "Verwijder muziek" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder muziek"
+          }
+        }
+      }
+    },
+    "Verwijder scène" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder scène"
+          }
+        }
+      }
+    },
+    "Verwijder selectie" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder selectie"
+          }
+        }
+      }
+    },
+    "Verwijder testantwoord" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder testantwoord"
           }
         }
       }
@@ -41951,6 +45178,36 @@
         }
       }
     },
+    "Voeg %@ toe" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg %@ toe"
+          }
+        }
+      }
+    },
+    "Voeg voorbeeld toe" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg voorbeeld toe"
+          }
+        }
+      }
+    },
+    "Voegt de opdracht aan het chatveld toe. Je kunt deze nog bewerken." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voegt de opdracht aan het chatveld toe. Je kunt deze nog bewerken."
+          }
+        }
+      }
+    },
     "Voice" : {
       "localizations" : {
         "nl" : {
@@ -42075,12 +45332,132 @@
         }
       }
     },
+    "Volledige simulatie met modelinstellingen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volledige simulatie met modelinstellingen"
+          }
+        }
+      }
+    },
     "Volume" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volume"
+          }
+        }
+      }
+    },
+    "Voor een nieuwe tool zijn een verwachte JSON-aanroep en een testantwoord nodig. Het model kan die niet aanpassen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor een nieuwe tool zijn een verwachte JSON-aanroep en een testantwoord nodig. Het model kan die niet aanpassen."
+          }
+        }
+      }
+    },
+    "Voor modellen en externe tools kan een verbinding nodig zijn." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor modellen en externe tools kan een verbinding nodig zijn."
+          }
+        }
+      }
+    },
+    "Voorbeeldopdracht" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voorbeeldopdracht"
+          }
+        }
+      }
+    },
+    "Voorbeeldtekst" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voorbeeldtekst"
+          }
+        }
+      }
+    },
+    "Voorstel" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voorstel"
+          }
+        }
+      }
+    },
+    "Vorige teamversie herstellen?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorige teamversie herstellen?"
+          }
+        }
+      }
+    },
+    "Vorige versie herstellen…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorige versie herstellen…"
+          }
+        }
+      }
+    },
+    "Vorige versie · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorige versie · %@"
+          }
+        }
+      }
+    },
+    "Vul bij Ontwerp een opdracht in om de planning te gebruiken." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vul bij Ontwerp een opdracht in om de planning te gebruiken."
+          }
+        }
+      }
+    },
+    "Vul je opdracht in bij Ontwerp en kies Test of Start." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vul je opdracht in bij Ontwerp en kies Test of Start."
+          }
+        }
+      }
+    },
+    "Wacht op %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wacht op %@"
           }
         }
       }
@@ -42350,6 +45727,16 @@
         }
       }
     },
+    "Ware grootte (0)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ware grootte (0)"
+          }
+        }
+      }
+    },
     "Warm and conversational" : {
       "localizations" : {
         "nl" : {
@@ -42367,6 +45754,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waarschuwingen"
+          }
+        }
+      }
+    },
+    "Wat moet Amsi onthouden?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wat moet Amsi onthouden?"
+          }
+        }
+      }
+    },
+    "Wat moet deze stap doen?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wat moet deze stap doen?"
           }
         }
       }
@@ -42482,12 +45889,32 @@
         }
       }
     },
+    "Weiger" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiger"
+          }
+        }
+      }
+    },
     "Welcome to Amsi Lab" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welkom bij Amsi Lab"
+          }
+        }
+      }
+    },
+    "Werk-Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werk-Mac"
           }
         }
       }
@@ -43203,6 +46630,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je blijft op deze bèta-update tot er een nieuwe update beschikbaar is."
+          }
+        }
+      }
+    },
+    "Zelfverbetering" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zelfverbetering"
+          }
+        }
+      }
+    },
+    "Zet naast elkaar" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet naast elkaar"
+          }
+        }
+      }
+    },
+    "Zet onder elkaar" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet onder elkaar"
+          }
+        }
+      }
+    },
+    "Zoek in geheugen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoek in geheugen"
+          }
+        }
+      }
+    },
+    "Zoek op naam of opdracht" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoek op naam of opdracht"
+          }
+        }
+      }
+    },
+    "Zoekresultaten beperken tot" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoekresultaten beperken tot"
           }
         }
       }

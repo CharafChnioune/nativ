@@ -362,9 +362,6 @@ struct ComputerChatVoiceControls: View {
                 if !supportsTools {
                     Text(verbatim: ComputerChatVoice.toolsHint)
                 }
-                if supportsVision, let key = ComputerChatTool.imageKey {
-                    ComputerChatImageToggle(key: key).id(key).disabled(voice.active || chat.isCurrentSessionSending)
-                }
                 if !accessible {
                     Button("Allow Accessibility for Mac controls…") { NativSystemPermissionController.openAccessibilitySettings() }
                 }
@@ -397,19 +394,5 @@ struct ComputerChatVoiceControls: View {
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.screensDidSleepNotification)) { _ in voice.stop() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.sessionDidResignActiveNotification)) { _ in voice.stop() }
         .onDisappear { voice.stop() }
-    }
-}
-
-private struct ComputerChatImageToggle: View {
-    @AppStorage private var image: Bool
-
-    init(key: String) {
-        _image = AppStorage(wrappedValue: false, key)
-    }
-
-    var body: some View {
-        Toggle("Include an image of the active window", isOn: Binding(get: { image }, set: {
-            image = $0 && NativSystemPermissionController.requestScreenCaptureAccess()
-        }))
     }
 }

@@ -51,3 +51,9 @@ Exceptions:
 | Text in images, language detection | Apple Vision and NaturalLanguage, parts of macOS | No model to run; the owner chose to keep them (2026-12-09) |
 
 Move an exception to the founder's library when that library can run the model, and take its row out of this table.
+
+## Amsi's own screen
+
+Computer use (`Sources/Nativ/Features/ComputerUse/Amsi*.swift`) runs on parts of macOS that Apple does not
+document: `CGVirtualDisplay` for the screen and `CGEvent.postToPid` for input to one app. Check both after
+every macOS update, with the steps in [Docs/features/computer-use.md](Docs/features/computer-use.md).

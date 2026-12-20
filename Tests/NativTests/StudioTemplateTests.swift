@@ -6,7 +6,7 @@ final class StudioTemplateTests: XCTestCase {
     private let host = "Werk-Mac"
 
     func testNativePickerGroupsAreDisjointAndAllProjectsRemainEditable() throws {
-        XCTAssertEqual(StudioTemplate.general, [.empty, .summary, .research, .software, .production, .assistant, .learning])
+        XCTAssertEqual(StudioTemplate.general, [.empty, .summary, .research, .software, .builder, .production, .assistant, .learning])
         XCTAssertEqual(StudioTemplate.property, [.purchaseRoute, .renovationSpecification, .tenderAudit, .clarifications,
                                                  .maintenancePlan, .permits, .contractChanges, .acceptance])
         XCTAssertEqual(StudioTemplate.general + StudioTemplate.property, StudioTemplate.allCases)

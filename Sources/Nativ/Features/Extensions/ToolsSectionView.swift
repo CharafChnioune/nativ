@@ -338,6 +338,7 @@ private struct ToolRow: View {
     var onRemove: (() -> Void)?
     var isEnabled: Binding<Bool>?
     @State private var hovering = false
+    @AppStorage(ChatCodingAgentTool.agentKey) private var codingAgent = "claude"
 
     var body: some View {
         HStack(spacing: 12) {
@@ -354,6 +355,13 @@ private struct ToolRow: View {
                 }
             }
             Spacer(minLength: 12)
+            if tool.name == ChatCodingAgentTool.toolName {
+                Picker("Coding agent", selection: $codingAgent) {
+                    Text(verbatim: "Claude Code").tag("claude")
+                    Text(verbatim: "Codex").tag("codex")
+                }
+                .labelsHidden().fixedSize().controlSize(.small)
+            }
             Button(action: onInspect) {
                 Image(systemName: tool.configuration == nil ? "info.circle" : "gearshape")
                     .foregroundStyle(.secondary)
