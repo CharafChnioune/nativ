@@ -5496,6 +5496,16 @@
         }
       }
     },
+    "Another app gave Amsi this task." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een andere app gaf Amsi deze taak."
+          }
+        }
+      }
+    },
     "Another file exists at the original location. Nothing was overwritten." : {
       "localizations" : {
         "nl" : {
@@ -26574,6 +26584,26 @@
         }
       }
     },
+    "Other apps" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere apps"
+          }
+        }
+      }
+    },
+    "Other apps on this Mac, such as Amsi XR, may give Amsi a task. Amsi Lab still asks you before a step that sends, deletes or pays." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere apps op deze Mac, zoals Amsi XR, mogen Amsi een taak geven. Amsi Lab vraagt jou nog steeds om bevestiging vóór een stap die verzendt, verwijdert of betaalt."
+          }
+        }
+      }
+    },
     "Output" : {
       "localizations" : {
         "nl" : {
@@ -40355,6 +40385,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De geüploade referentie is niet gevonden."
+          }
+        }
+      }
+    },
+    "The user declined this step, so Amsi stopped." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gebruiker heeft deze stap geweigerd, dus Amsi is gestopt."
           }
         }
       }

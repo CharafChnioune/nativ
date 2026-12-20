@@ -50,6 +50,23 @@ The check command runs code the agent wrote, so it runs in a sandbox of Amsi Lab
 
 The project folder must lie inside your home folder, by its real path. Hidden folders, `~/Library`, `~/Applications` and Desktop, Documents, Downloads, Movies, Music and Pictures themselves are refused; a folder inside them is fine.
 
+## Tasks from other apps
+
+Another app on the same Mac can hand Amsi a task and get the answer back; Amsi XR does this for "let Amsi do this on the Mac". It is off until you tick **Other apps** at `computer_use` on the Tools page.
+
+Amsi Lab listens on `127.0.0.1` only, on a port of its own, and writes that port and a random key to `AmsiTask.json` in its Application Support folder, readable by your account only. The file goes away when the app quits.
+
+| Request | Does |
+| --- | --- |
+| `GET /status` | The chat model chosen in Amsi Lab, the address of the model server, whether tasks are on, whether Amsi is busy |
+| `POST /task` with `{"text": "…"}` | Runs Amsi's own loop (the chosen chat model, `computer_use`, up to 60 rounds) and answers `{"ok": true, "answer": "…"}` when it is done |
+
+Every request needs `Authorization: Bearer <key>` and the host `127.0.0.1:<port>`. One task runs at a time. The other app stops a task by closing the connection; the Stop button in **Amsi's screen** works as well. A step that needs your confirmation is asked by Amsi Lab in a window of its own, so the other app cannot confirm it for you. Any program that runs under your account can read the key, which is why the switch is off by default.
+
+## Known limits
+
+* Finder carries out file actions (open, duplicate, move to the Trash, delete) only while it is the front app. On Amsi's own screen Finder stays in the background, so those keys do nothing there; browsing and Go to Folder work.
+
 ## Which Mac processes a command
 
 [Pair both Macs](cluster.md) and choose the Pro as the processing target on the Air in **MLX over Tailscale**. Chat and microphone audio then use the paired Pro automatically. The microphone menu can override speech recognition independently. With automatic, local or split routing, speech recognition starts on the speaking Mac. Revoke a peer in pairing settings to stop sharing.
