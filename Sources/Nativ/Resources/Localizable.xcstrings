@@ -4798,6 +4798,16 @@
         }
       }
     },
+    "Allow Until Amsi Lab Quits" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta toe tot Amsi Lab stopt"
+          }
+        }
+      }
+    },
     "Allow Writing" : {
       "localizations" : {
         "nl" : {
@@ -4917,16 +4927,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kijk ook naar het meetingvenster op het scherm"
-          }
-        }
-      }
-    },
-    "Always Allow This App" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sta deze app altijd toe"
           }
         }
       }
@@ -33528,6 +33528,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verstuur dit verzoek naar %@. Er kunnen kosten op je account in rekening worden gebracht."
+          }
+        }
+      }
+    },
+    "Sender's mark: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenmerk van de afzender: %@"
           }
         }
       }

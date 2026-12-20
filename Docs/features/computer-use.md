@@ -63,7 +63,9 @@ Amsi Lab listens on `127.0.0.1` only, on a port of its own, and writes that port
 
 Every request needs `Authorization: Bearer <key>` and the host `127.0.0.1:<port>`. One task runs at a time. The other app stops a task by closing the connection; the Stop button in **Amsi's screen** works as well. A step that needs your confirmation is asked by Amsi Lab in a window of its own, so the other app cannot confirm it for you.
 
-Any program that runs under your account can read that key, and Amsi Lab holds rights such a program lacks (Accessibility, screen recording). So Amsi Lab asks before it runs a task from another app: **Deny**, **Only This Task** or **Always Allow This App**. To be remembered, the sender signs each task: `key` is its Ed25519 public key, `time` the moment in whole seconds, `signature` its signature over `<time>`, a line break and the text. Amsi Lab keeps the keys you allowed in the Keychain, takes a signed task once and only within a minute, and asks again for every sender it does not know. Amsi XR keeps its own key in the Keychain, where macOS hands it to Amsi XR only.
+Any program that runs under your account can read that key, and Amsi Lab holds rights such a program lacks (Accessibility, screen recording). So Amsi Lab asks before it runs a task from another app: **Deny**, **Only This Task** or **Allow Until Amsi Lab Quits**. To be remembered, the sender signs each task: `key` is its Ed25519 public key, `time` the moment in whole seconds, `signature` its signature over `<time>`, a line break and the text. The window shows the sender's mark (twelve characters from its key); Amsi XR shows its own on the Assistant page, so you can see that it is Amsi XR you allow. Amsi Lab takes a signed task once and only within a minute.
+
+What you allowed lasts until Amsi Lab quits and is kept in memory only. A list on disk or in the Keychain would not do: any program of your account can write there too, and could add itself. Amsi XR keeps its own key in the Keychain, where macOS hands it to Amsi XR only.
 
 ## Known limits
 
