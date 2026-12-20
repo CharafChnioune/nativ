@@ -63,7 +63,8 @@ final class ChatCodingAgentToolTests: XCTestCase {
         XCTAssertFalse(writable.contains { ["~", "~/", "/", NSHomeDirectory()].contains($0) })
         let hidden = try XCTUnwrap((sandbox["filesystem"] as? [String: Any])?["denyRead"] as? [String])
         let denied = try XCTUnwrap((settings["permissions"] as? [String: Any])?["deny"] as? [String])
-        for path in ["~/.ssh", "~/Library/Keychains", "~/.config/gh"] {
+        XCTAssertFalse(writable.contains("~/.cargo"), "No folder on the PATH is writable")
+        for path in ["~/.ssh", "~/Library/Keychains", "~/.config/gh", "~/.codex", "~/.zsh_history"] {
             XCTAssertTrue(hidden.contains(path), path)
             XCTAssertTrue(denied.contains("Read(\(path)/**)"), path)
         }
@@ -87,7 +88,14 @@ final class ChatCodingAgentToolTests: XCTestCase {
         // The failure goes back to the same session, with what the check printed.
         XCTAssertTrue(done.commands[2].contains("--continue"))
         XCTAssertTrue(done.commands[2].contains("3 tests, 1 failure"))
-        XCTAssertEqual(done.commands[1], "swift test")
+        // The check runs code the agent wrote: in a sandbox that writes in the project and reads no other part of the home folder.
+        XCTAssertTrue(done.commands[1].hasPrefix("/usr/bin/sandbox-exec -p '(version 1)(allow default)(deny file-write*)"), done.commands[1])
+        XCTAssertTrue(done.commands[1].hasSuffix(" /bin/zsh -c 'swift test'"), done.commands[1])
+        let profile = ChatCodingAgentTool.checkCommand("true", cwd: "/Users/x/code/it's \"mine\"", home: "/Users/x")
+        XCTAssertTrue(profile.contains(#"(deny file-read-data (subpath "/Users/x"))"#), profile)
+        XCTAssertTrue(profile.contains(#"(subpath "/Users/x/code/it'\''s \"mine\"")"#), profile)
+        XCTAssertFalse(profile.contains(#"(subpath "/Users/x/.cargo/bin")"#))
+        XCTAssertTrue(profile.contains(#"(deny file-read-data (subpath "/Users/x/.cargo/credentials.toml")"#), profile)
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path), "A missing project folder is created")
     }
 
@@ -114,9 +122,16 @@ final class ChatCodingAgentToolTests: XCTestCase {
 
     func testRefusesUnsafeFoldersChecksAndMissingAgents() async throws {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        for path in ["/", home, home + "/Desktop", "relative/path", "/tmp"] {
+        for path in ["/", home, home + "/Desktop", "relative/path", "/tmp", "/tmp/project", "/usr/local/project", "/Applications/project",
+                     home + "/.ssh", home + "/.config/project", home + "/Library/LaunchAgents", home + "/Desktop/project/.git",
+                     home + "/Desktop/../.ssh", home + "/Applications/project"] {
             XCTAssertThrowsError(try ChatCodingAgentTool.Request.folder(path), path)
         }
+        // A link to a refused folder is refused by where it leads.
+        let link = folder.deletingLastPathComponent().appendingPathComponent("amsi-link-\(UUID().uuidString)")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: URL(fileURLWithPath: home + "/Library"))
+        defer { try? FileManager.default.removeItem(at: link) }
+        XCTAssertThrowsError(try ChatCodingAgentTool.Request.folder(link.path + "/LaunchAgents"))
         XCTAssertThrowsError(try ChatCodingAgentTool.Request(call: call(#","check":"rm -rf /""#)))
         XCTAssertThrowsError(try ChatCodingAgentTool.Request(call: call(#","agent":"gpt""#)))
         XCTAssertThrowsError(try ChatCodingAgentTool.Request(call: call(#","shell":"true""#)))

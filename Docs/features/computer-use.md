@@ -20,7 +20,7 @@ All apps are allowed. Amsi asks for your confirmation in the chat before:
 
 * a click or menu choice that sends, deletes for good, pays, orders or publishes, judged by the real control under the click and not by what the model says,
 * Return in a mail or message app, ⌘Return anywhere, and the shortcuts that delete for good,
-* anything typed, pressed or chosen in Terminal, another command line app, Script Editor, Automator or Shortcuts, with the whole text on the card,
+* anything typed, pressed or chosen in Terminal or another command line app, Script Editor, Automator, Shortcuts, a code editor with a terminal (Xcode, VS Code, Cursor, Zed, JetBrains), a coding agent's app, or a screen-sharing or virtual-machine app, with the whole text on the card; text with invisible or control characters is refused there,
 * any action on **your** screen and moving a window between the screens, unless the chat is set to Full access.
 
 The approval covers the controls named on the card. When another one turns up later in the same step, Amsi stops and asks again. In Agent Studio a team's computer step never does what the brake covers: send, delete for good, pay and command lines stay in the chat.
@@ -40,7 +40,11 @@ Amsi's screen and app-directed input use parts of macOS that Apple does not docu
 
 Amsi does not write software itself. The tool `coding_agent` hands the work to Claude Code or Codex in a project folder, under your own login for that tool, and runs a check command (build and tests) afterwards. A failing check goes back to the same agent session, at most five times, so "done" means the check passed. Choose the default agent in the tools list; a request can name the other one. In the chat every `coding_agent` call asks for your approval once. In Agent Studio the tool can be set to run by itself, and the template **Bouwteam** uses it for the build step.
 
-Inside the project folder the coding agent edits files and runs commands without asking. Both agents run in their own sandbox: they write only in the project folder, the temporary folder and the caches of package managers. Claude Code reaches only GitHub and the npm, PyPI and crates.io registries and cannot read your keys, tokens, browser profiles, mail and messages. Codex has the whole network and can read every file your account can read; its sandbox has no setting for that. So read the task on the approval card, and think twice before you let a team run this tool by itself. A build that needs more than the sandbox allows fails inside the agent; run that step yourself. The folder must be a project folder: your home folder, Desktop, Documents and Downloads themselves are refused.
+Inside the project folder the coding agent edits files and runs commands without asking. Both agents run in their own sandbox: they write only in the project folder, the temporary folder and the caches of package managers. Claude Code reaches only GitHub and the npm, PyPI and crates.io registries and cannot read your keys, tokens, shell history, browser profiles, mail, messages and other apps' data. Codex has the whole network and can read every file your account can read; its sandbox has no setting for that. So read the task on the approval card, and think twice before you let a team run this tool by itself. A build that needs more than the sandbox allows fails inside the agent; run that step yourself.
+
+The check command runs code the agent wrote, so it runs in a sandbox of Amsi Lab's own: it writes in the project folder, the temporary folders and package caches, and of your home folder it reads only the project and the tool folders (`~/.cargo`, `~/.rustup`, `~/.bun`, `~/.nvm`, `~/.pyenv`, `~/.local/bin`). SwiftPM cannot start its own sandbox inside it: use `swift build --disable-sandbox` and `swift test --disable-sandbox` in the check.
+
+The project folder must lie inside your home folder or the temporary folder, by its real path. Hidden folders, `~/Library`, `~/Applications` and Desktop, Documents, Downloads, Movies, Music and Pictures themselves are refused; a folder inside them is fine.
 
 ## Which Mac processes a command
 

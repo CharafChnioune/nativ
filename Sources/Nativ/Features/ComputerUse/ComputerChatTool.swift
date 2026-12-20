@@ -62,8 +62,12 @@ enum AmsiSafety {
     /// Apps where typed text runs as a command or script. Input there asks first, like the terminal tool does.
     static func runsCommands(app: String, bundle: String) -> Bool {
         let compact = (app + " " + bundle).lowercased().filter { $0.isLetter || $0.isNumber }
-        return ["terminal", "iterm", "warp", "ghostty", "wezterm", "alacritty", "kitty", "hyper", "tabby", "scripteditor",
-                "automator", "shortcuts", "opdrachten"].contains(where: compact.contains)
+        return ["terminal", "iterm", "warp", "ghostty", "wezterm", "alacritty", "kitty", "hyper", "tabby", "powershell",
+                "scripteditor", "automator", "shortcuts", "opdrachten", "raycast", "alfred",
+                // Editors with a built-in terminal, coding agents, and screens of other computers.
+                "xcode", "vscode", "cursor", "devzed", "jetbrains", "sublime", "opencode", "codex", "claude",
+                "screensharing", "schermdeling", "remotedesktop", "teamviewer", "anydesk", "parallels", "vmware", "utm"]
+            .contains(where: compact.contains)
     }
 
     static func app(named name: String) throws -> URL {
@@ -268,8 +272,13 @@ final class ComputerChatTurn {
     private func brake(_ action: AmsiAction, in area: CGRect) async throws -> String? {
         if ["type", "key", "menu"].contains(action.op), let target, let app = NSRunningApplication(processIdentifier: target),
            AmsiSafety.runsCommands(app: app.localizedName ?? "", bundle: app.bundleIdentifier ?? "") {
-            // The whole text, not the shortened summary: the user approves the command they can read.
-            return "\(action.op) “\(ComputerSafety.isolated(action.text ?? ""))” · \(ComputerSafety.appName(app.localizedName ?? ""))"
+            // The user approves the command they can read: the whole text, line ends shown, and no character that hides
+            // or reorders what is on the card.
+            let lines = (action.text ?? "").replacingOccurrences(of: "\t", with: " ").components(separatedBy: "\n")
+            guard lines.allSatisfy({ $0.isEmpty || ComputerSafety.plain($0, limit: 4096) }) else {
+                throw AmsiError("That text has invisible or control characters. Send plain text to a command line.")
+            }
+            return "\(action.op) “\(lines.joined(separator: " ⏎ "))” · \(ComputerSafety.appName(app.localizedName ?? ""))"
         }
         switch action.op {
         case "click", "double_click", "right_click":

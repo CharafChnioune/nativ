@@ -15,7 +15,7 @@ enum ChatCodingAgentTool {
         description: """
             Have a coding agent (Claude Code or Codex) build or change software in a folder. Never write the code \
             yourself: describe the goal, what must work and how to verify it. Pass check, a shell command that proves \
-            the work (build and tests). The tool runs the agent, runs the check, and sends failures back to the same \
+            the work (build and tests); it runs in a sandbox that writes only in the folder. The tool runs the agent, runs the check, and sends failures back to the same \
             agent until the check passes, at most \(maximumAttempts) times. Read the result. Call again with \
             continue true to give the same agent session a follow-up. Report only what the check confirms.
             """,
@@ -58,39 +58,72 @@ enum ChatCodingAgentTool {
             continues = object["continue"] as? Bool ?? false
         }
 
-        /// The agent works without asking inside this folder, so it must be a project folder and never a whole home.
+        /// The agent works without asking inside this folder, so it must be a project folder: below the home folder or
+        /// the temporary folder, by its real path, never a hidden or system folder and never a whole personal folder.
         static func folder(_ raw: String) throws -> URL {
             let path = NSString(string: raw).expandingTildeInPath
-            let url = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
-            let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
-            guard path.hasPrefix("/"), url.pathComponents.count > 3, url != home,
-                  !["Desktop", "Documents", "Downloads", "Library"].map({ home.appendingPathComponent($0).path }).contains(url.path) else {
-                throw AmsiError("cwd must be the absolute path of a project folder.")
+            let refused = AmsiError("cwd must be the absolute path of a project folder inside your home folder, not a hidden or Library folder.")
+            guard path.hasPrefix("/") else { throw refused }
+            let url = real(URL(fileURLWithPath: path, isDirectory: true))
+            let home = real(FileManager.default.homeDirectoryForCurrentUser).path
+            guard let root = [home, real(FileManager.default.temporaryDirectory).path].first(where: { url.path.hasPrefix($0 + "/") }) else {
+                throw refused
             }
+            let below = url.path.dropFirst(root.count + 1).split(separator: "/")
+            let personal = ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public"]
+            guard !below.isEmpty, !below.contains(where: { $0.hasPrefix(".") }),
+                  root != home || (!["Library", "Applications"].contains(String(below[0])) && (below.count > 1 || !personal.contains(String(below[0]))))
+            else { throw refused }
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            // A link made in the meantime must not move the folder somewhere else.
+            guard real(url) == url else { throw refused }
             return url
+        }
+
+        /// The path with every link resolved, also when its last folders do not exist yet.
+        static func real(_ url: URL) -> URL {
+            var existing = url.standardizedFileURL
+            var missing: [String] = []
+            while existing.path != "/", !FileManager.default.fileExists(atPath: existing.path) {
+                missing.insert(existing.lastPathComponent, at: 0)
+                existing.deleteLastPathComponent()
+            }
+            guard let resolved = realpath(existing.path, nil) else { return url.standardizedFileURL }
+            defer { free(resolved) }
+            return missing.reduce(URL(fileURLWithPath: String(cString: resolved), isDirectory: true)) {
+                $0.appendingPathComponent($1, isDirectory: true)
+            }
         }
     }
 
     private static func quoted(_ value: String) -> String { "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
-    /// Headless runs under the user's own login. Both agents may edit files and run commands in the folder without asking.
+    // MARK: Sandbox
+
+    /// Folders in the home folder that builds write to, and tool folders they only read.
+    private static let caches = ["Library/Caches/org.swift.swiftpm", "Library/Caches/pip", "Library/Developer", "Library/org.swift.swiftpm",
+                                 ".swiftpm", ".npm", ".cache", ".cargo/registry", ".cargo/git", ".gradle", ".m2"]
+    private static let tools = [".cargo", ".rustup", ".bun", ".nvm", ".pyenv", ".local/bin", ".local/lib", ".gitconfig"]
+    /// The per-user temporary root (it also holds the compiler's module cache) and /tmp, by their real paths.
+    private static let temporary = [Request.real(FileManager.default.temporaryDirectory.deletingLastPathComponent()).path, "/private/tmp"]
+
     /// Claude Code's own sandbox, the counterpart of Codex's workspace-write: commands write only in the project folder,
-    /// the temporary folder and the caches of package managers, and nothing runs outside the sandbox. The task text comes
+    /// the temporary folders and the caches of package managers, and nothing runs outside the sandbox. The task text comes
     /// from a local model that may have read a web page, so the agent never gets the whole Mac.
     static let claudeSettings: String = {
-        let temporary = FileManager.default.temporaryDirectory.path
-        // Keys, tokens, browser profiles and mail: not for a build, and the agent has network access.
-        let secrets = ["~/.ssh", "~/.aws", "~/.gnupg", "~/.netrc", "~/.git-credentials", "~/.npmrc", "~/.docker", "~/.kube",
-                       "~/.config/gh", "~/.config/gcloud", "~/.config/opencode", "~/Library/Keychains", "~/Library/Cookies",
-                       "~/Library/Safari", "~/Library/Mail", "~/Library/Messages", "~/Library/Application Support/Google",
-                       "~/Library/Application Support/Firefox", "~/Library/Application Support/io.github.charafchnioune.nativ"]
+        // Keys, tokens, browser profiles, mail and other apps' data: not for a build, and the agent has network access.
+        let secrets = ["~/.ssh", "~/.aws", "~/.gnupg", "~/.netrc", "~/.git-credentials", "~/.npmrc", "~/.pypirc", "~/.docker", "~/.kube",
+                       "~/.codex", "~/.config/gh", "~/.config/hub", "~/.config/op", "~/.config/gcloud", "~/.config/opencode",
+                       "~/.local/share/opencode", "~/.cargo/credentials.toml", "~/.cargo/credentials", "~/.zsh_history",
+                       "~/.bash_history", "~/Library/Keychains", "~/Library/Cookies", "~/Library/Safari", "~/Library/Mail",
+                       "~/Library/Messages", "~/Library/Containers", "~/Library/Group Containers"]
+            + ["Google", "Firefox", "BraveSoftware", "Microsoft Edge", "Arc", "Chromium", "com.operasoftware.Opera", "Claude",
+               "io.github.charafchnioune.nativ"].map { "~/Library/Application Support/" + $0 }
         let settings: [String: Any] = [
             "sandbox": [
                 "enabled": true, "autoAllowBashIfSandboxed": true, "allowUnsandboxedCommands": false, "failIfUnavailable": true,
-                "filesystem": ["denyRead": secrets, "allowWrite": [temporary, "/private" + temporary, "/private/tmp", "~/Library/Caches/org.swift.swiftpm",
-                                              "~/Library/org.swift.swiftpm", "~/Library/Developer/Xcode/DerivedData", "~/.npm",
-                                              "~/.cache", "~/.cargo", "~/Library/Caches/pip"]],
+                "filesystem": ["denyRead": secrets,
+                               "allowWrite": temporary + temporary.map { String($0.dropFirst("/private".count)) } + caches.map { "~/" + $0 }],
                 "network": ["allowedDomains": ["github.com", "*.github.com", "*.githubusercontent.com", "registry.npmjs.org",
                                                "pypi.org", "files.pythonhosted.org", "crates.io", "static.crates.io", "index.crates.io"]],
             ],
@@ -100,6 +133,23 @@ enum ChatCodingAgentTool {
                       as: UTF8.self)
     }()
 
+    /// The check runs code the agent wrote, so it gets walls of its own: it writes in the project, the temporary folders
+    /// and package caches, and of the home folder it reads only the project and the tool folders. The network stays open.
+    static func checkCommand(_ check: String, cwd: String, home: String = Request.real(FileManager.default.homeDirectoryForCurrentUser).path) -> String {
+        func paths(_ list: [String]) -> String {
+            list.map { "(subpath \"" + $0.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\")" }
+                .joined(separator: " ")
+        }
+        let inHome = { (list: [String]) in list.map { home + "/" + $0 } }
+        let profile = "(version 1)(allow default)(deny file-write*)"
+            + "(allow file-write* \(paths(["/dev", cwd] + temporary + inHome(caches))))"
+            + "(deny file-read-data \(paths([home])))"
+            + "(allow file-read-data \(paths([cwd] + inHome(caches + tools))))"
+            + "(deny file-read-data \(paths(inHome([".cargo/credentials.toml", ".cargo/credentials"]))))"
+        return "/usr/bin/sandbox-exec -p \(quoted(profile)) /bin/zsh -c \(quoted(check))"
+    }
+
+    /// Headless runs under the user's own login. Both agents may edit files and run commands in the folder without asking.
     static func command(agent: String, executable: String, task: String, continues: Bool, cwd: String, lastMessage: String) -> String {
         let parts: [String]
         // `codex exec resume` has no -s and falls back to read-only, so the sandbox goes in as a config value there.
@@ -166,10 +216,17 @@ enum ChatCodingAgentTool {
                 break
             }
             let checked = try await run(TerminalProcessRequest(
-                command: check, currentDirectoryURL: request.cwd, timeout: checkTimeout, environment: environment))
+                command: checkCommand(check, cwd: request.cwd.path), currentDirectoryURL: request.cwd, timeout: checkTimeout,
+                environment: environment))
             let output = tail(FileReadSecretRedactor.redact(checked.stdout + "\n" + checked.stderr).text, 4000)
             payload["check_exit_code"] = checked.exitCode.map { Int($0) } ?? -1
             payload["check_output"] = output
+            // SwiftPM cannot start its own sandbox inside this one: that is the check's fault, not the code's.
+            if output.contains("sandbox_apply: Operation not permitted") {
+                payload["ok"] = false
+                payload["error"] = "The check runs in a sandbox and cannot start one of its own. Add --disable-sandbox to swift build and swift test in check, then call again with continue true."
+                break
+            }
             if checked.exitCode == 0, !checked.timedOut {
                 payload["ok"] = true
                 payload["verified"] = true
