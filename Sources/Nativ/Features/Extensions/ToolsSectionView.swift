@@ -339,7 +339,6 @@ private struct ToolRow: View {
     var isEnabled: Binding<Bool>?
     @State private var hovering = false
     @AppStorage(ChatCodingAgentTool.agentKey) private var codingAgent = "claude"
-    @AppStorage(AmsiTaskServer.allowKey) private var otherApps = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -356,11 +355,6 @@ private struct ToolRow: View {
                 }
             }
             Spacer(minLength: 12)
-            if tool.name == ComputerChatTool.name {
-                Toggle("Other apps", isOn: $otherApps)
-                    .toggleStyle(.checkbox).controlSize(.small).fixedSize()
-                    .help("Other apps on this Mac, such as Amsi XR, may give Amsi a task. Amsi Lab still asks you before a step that sends, deletes or pays.")
-            }
             if tool.name == ChatCodingAgentTool.toolName {
                 Picker("Coding agent", selection: $codingAgent) {
                     Text(verbatim: "Claude Code").tag("claude")

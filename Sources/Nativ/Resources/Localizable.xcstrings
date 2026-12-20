@@ -3392,16 +3392,6 @@
         }
       }
     },
-    "A program that Amsi Lab does not know wants to give Amsi this task." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Een programma dat Amsi Lab niet kent wil Amsi deze taak geven."
-          }
-        }
-      }
-    },
     "A recovery or cancellation helper attempted to generate again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4931,6 +4921,16 @@
         }
       }
     },
+    "Always Allow This App" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta deze app altijd toe"
+          }
+        }
+      }
+    },
     "Always listening" : {
       "localizations" : {
         "nl" : {
@@ -5512,6 +5512,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Een andere app gaf Amsi deze taak."
+          }
+        }
+      }
+    },
+    "Another app wants to give Amsi this task." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een andere app wil Amsi deze taak geven."
           }
         }
       }
@@ -25516,6 +25526,16 @@
         }
       }
     },
+    "Only This Task" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen deze taak"
+          }
+        }
+      }
+    },
     "Only a never-dispatched recovery-held generation can resume." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26590,26 +26610,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Andere Mac"
-          }
-        }
-      }
-    },
-    "Other apps" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere apps"
-          }
-        }
-      }
-    },
-    "Other apps on this Mac, such as Amsi XR, may give Amsi a task. Amsi Lab still asks you before a step that sends, deletes or pays." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere apps op deze Mac, zoals Amsi XR, mogen Amsi een taak geven. Amsi Lab vraagt jou nog steeds om bevestiging vóór een stap die verzendt, verwijdert of betaalt."
           }
         }
       }

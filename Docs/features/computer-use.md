@@ -52,16 +52,18 @@ The project folder must lie inside your home folder, by its real path. Hidden fo
 
 ## Tasks from other apps
 
-Another app on the same Mac can hand Amsi a task and get the answer back; Amsi XR does this for "let Amsi do this on the Mac". It is off until you tick **Other apps** at `computer_use` on the Tools page.
+Another app on the same Mac can hand Amsi a task and get the answer back; Amsi XR does this for "let Amsi do this on the Mac".
 
 Amsi Lab listens on `127.0.0.1` only, on a port of its own, and writes that port and a random key to `AmsiTask.json` in its Application Support folder, readable by your account only. The file goes away when the app quits.
 
 | Request | Does |
 | --- | --- |
-| `GET /status` | The chat model chosen in Amsi Lab, the address of the model server, whether tasks are on, whether Amsi is busy |
-| `POST /task` with `{"text": "…"}` | Runs Amsi's own loop (the chosen chat model, `computer_use`, up to 60 rounds) and answers `{"ok": true, "answer": "…"}` when it is done |
+| `GET /status` | The chat model chosen in Amsi Lab, the address of the model server, whether Amsi is busy |
+| `POST /task` with `{"text", "time", "key", "signature"}` | Runs Amsi's own loop (the chosen chat model, `computer_use`, up to 60 rounds) and answers `{"ok": true, "answer": "…"}` when it is done |
 
-Every request needs `Authorization: Bearer <key>` and the host `127.0.0.1:<port>`. One task runs at a time. The other app stops a task by closing the connection; the Stop button in **Amsi's screen** works as well. A step that needs your confirmation is asked by Amsi Lab in a window of its own, so the other app cannot confirm it for you. Any program that runs under your account can read the key and could turn the switch on, and Amsi Lab holds rights such a program lacks (Accessibility, screen recording). So Amsi Lab looks up the process on the other end of the connection and checks its signature: Amsi XR, signed by its owner's team, gets in without a question; for every other sender Amsi Lab shows the task and asks you first, each time.
+Every request needs `Authorization: Bearer <key>` and the host `127.0.0.1:<port>`. One task runs at a time. The other app stops a task by closing the connection; the Stop button in **Amsi's screen** works as well. A step that needs your confirmation is asked by Amsi Lab in a window of its own, so the other app cannot confirm it for you.
+
+Any program that runs under your account can read that key, and Amsi Lab holds rights such a program lacks (Accessibility, screen recording). So Amsi Lab asks before it runs a task from another app: **Deny**, **Only This Task** or **Always Allow This App**. To be remembered, the sender signs each task: `key` is its Ed25519 public key, `time` the moment in whole seconds, `signature` its signature over `<time>`, a line break and the text. Amsi Lab keeps the keys you allowed in the Keychain, takes a signed task once and only within a minute, and asks again for every sender it does not know. Amsi XR keeps its own key in the Keychain, where macOS hands it to Amsi XR only.
 
 ## Known limits
 

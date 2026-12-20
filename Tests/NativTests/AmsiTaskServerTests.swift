@@ -1,4 +1,4 @@
-import AppKit
+import CryptoKit
 import XCTest
 @testable import Nativ
 
@@ -8,8 +8,8 @@ final class AmsiTaskServerTests: XCTestCase {
         return AmsiTaskServer.Request.parse(Data(text.utf8))!.request
     }
 
-    private func status(_ request: AmsiTaskServer.Request, allowed: Bool = true, busy: Bool = false) -> String? {
-        AmsiTaskServer.refusal(request, port: 4100, key: "k", allowed: allowed, busy: busy)?.status
+    private func status(_ request: AmsiTaskServer.Request, busy: Bool = false) -> String? {
+        AmsiTaskServer.refusal(request, port: 4100, key: "k", busy: busy)?.status
     }
 
     func testARequestIsReadOnlyWhenItsWholeBodyHasArrived() {
@@ -24,43 +24,32 @@ final class AmsiTaskServerTests: XCTestCase {
     func testOnlyTheLoopbackHostWithTheKeyGetsIn() {
         let task = "{\"text\":\"open Safari\"}"
         XCTAssertNil(status(request("POST", "/task", body: task)))
-        XCTAssertNil(status(request("GET", "/status"), allowed: false))
+        XCTAssertNil(status(request("GET", "/status"), busy: true))
         XCTAssertEqual(status(request("POST", "/task", host: "evil.example:4100", body: task)), "403 Forbidden")
         XCTAssertEqual(status(request("POST", "/task", host: "localhost:4100", body: task)), "403 Forbidden")
         XCTAssertEqual(status(request("POST", "/task", key: "other", body: task)), "401 Unauthorized")
         XCTAssertEqual(status(request("GET", "/status", key: "")), "401 Unauthorized")
-        XCTAssertEqual(AmsiTaskServer.refusal(request("GET", "/status", key: ""), port: 4100, key: "", allowed: true, busy: false)?.status, "401 Unauthorized")
+        XCTAssertEqual(AmsiTaskServer.refusal(request("GET", "/status", key: ""), port: 4100, key: "", busy: false)?.status, "401 Unauthorized")
     }
 
-    func testASenderIsFoundByItsSocketAndJudgedByItsSignature() throws {
-        // A connection from this process to its own listener: the sender it finds is this process.
-        let server = socket(AF_INET, SOCK_STREAM, 0), client = socket(AF_INET, SOCK_STREAM, 0)
-        defer { close(server); close(client) }
-        var address = sockaddr_in(sin_len: UInt8(MemoryLayout<sockaddr_in>.size), sin_family: sa_family_t(AF_INET), sin_port: 0,
-                                  sin_addr: in_addr(s_addr: inet_addr("127.0.0.1")), sin_zero: (0, 0, 0, 0, 0, 0, 0, 0))
-        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        func port(_ descriptor: Int32) -> UInt16 {
-            var bound = sockaddr_in()
-            _ = withUnsafeMutablePointer(to: &bound) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.getsockname(descriptor, $0, &length) } }
-            return UInt16(bigEndian: bound.sin_port)
+    func testASenderIsKnownOnlyByAFreshSignatureOverThisTask() throws {
+        let signer = Curve25519.Signing.PrivateKey(), key = signer.publicKey.rawRepresentation.base64EncodedString()
+        func task(_ text: String, signed: String, time: Int) throws -> AmsiTaskServer.Request {
+            let signature = try signer.signature(for: Data("\(time)\n\(signed)".utf8)).base64EncodedString()
+            let body = try JSONSerialization.data(withJSONObject: ["text": text, "time": time, "key": key, "signature": signature])
+            return request("POST", "/task", body: String(decoding: body, as: UTF8.self))
         }
-        XCTAssertEqual(withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(server, $0, length) } }, 0)
-        XCTAssertEqual(Darwin.listen(server, 1), 0)
-        address.sin_port = port(server).bigEndian
-        XCTAssertEqual(withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.connect(client, $0, length) } }, 0)
-        XCTAssertEqual(AmsiTaskServer.sender(port: port(client), ours: port(server)), getpid())
-        XCTAssertNil(AmsiTaskServer.sender(port: port(client), ours: 1))
-
-        XCTAssertFalse(AmsiTaskServer.signed(getpid()), "the test runner is not Amsi XR")
-        XCTAssertFalse(AmsiTaskServer.signed(nil))
-        let finder = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first)
-        XCTAssertTrue(AmsiTaskServer.signed(finder.processIdentifier, as: "identifier \"com.apple.finder\" and anchor apple"))
-        XCTAssertFalse(AmsiTaskServer.signed(finder.processIdentifier))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let sender = AmsiTaskServer.sender(try task("open Safari", signed: "open Safari", time: 1_800_000_010), now: now)
+        XCTAssertEqual(sender?.key, key)
+        XCTAssertEqual(sender?.time, 1_800_000_010)
+        XCTAssertNil(AmsiTaskServer.sender(try task("empty the Trash", signed: "open Safari", time: 1_800_000_010), now: now), "another text than the signed one")
+        XCTAssertNil(AmsiTaskServer.sender(try task("open Safari", signed: "open Safari", time: 1_799_999_900), now: now), "an old signature")
+        XCTAssertNil(AmsiTaskServer.sender(request("POST", "/task", body: "{\"text\":\"open Safari\"}"), now: now), "no signature")
     }
 
-    func testATaskNeedsTheOwnersSwitchAFreeAmsiAndAText() {
+    func testATaskNeedsAFreeAmsiAndAText() {
         let task = "{\"text\":\"open Safari\"}"
-        XCTAssertEqual(status(request("POST", "/task", body: task), allowed: false), "403 Forbidden")
         XCTAssertEqual(status(request("POST", "/task", body: task), busy: true), "409 Conflict")
         XCTAssertEqual(status(request("POST", "/task", body: "{\"text\":\"  \"}")), "400 Bad Request")
         XCTAssertEqual(status(request("POST", "/task", body: "{\"text\":\"\(String(repeating: "a", count: 4001))\"}")), "400 Bad Request")
