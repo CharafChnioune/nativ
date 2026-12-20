@@ -102,6 +102,7 @@ final class GenerationDefaultProfileTests: XCTestCase {
         model.applyInitialProfile()
         XCTAssertEqual(model.profile?.id, "acestep-v15-xl-turbo-local", "ACE-Step XL Turbo sings and plays in seconds")
         DefaultProfileFixtureProtocol.local.append(("ace-music-v1-flash-local", "ready"))
+        UserDefaults.standard.removeObject(forKey: key)  // the choice above is remembered, and a remembered choice wins
         let next = try await connectedLibrary()
         defer { next.connect(nil) }
         let newer = MusicGenerationViewModel(library: next, playback: .init(audio: .init()))
