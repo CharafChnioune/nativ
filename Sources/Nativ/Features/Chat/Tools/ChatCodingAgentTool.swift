@@ -39,7 +39,7 @@ enum ChatCodingAgentTool {
         let agent: String?
         let continues: Bool
 
-        init(call: MLXChatToolCall) throws {
+        init(call: MLXChatToolCall, home: String = Self.home) throws {
             guard call.function?.name == toolName, let json = call.function?.arguments,
                   let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
                   Set(object.keys).isSubset(of: ["task", "cwd", "check", "agent", "continue"]),
@@ -52,27 +52,27 @@ enum ChatCodingAgentTool {
             let check = (object["check"] as? String).flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
             if let reason = check.flatMap({ TerminalCommandSafetyPolicy.assess(command: $0).blockedReason }) { throw AmsiError(reason) }
             self.task = task
-            self.cwd = try Self.folder(folder)
+            self.cwd = try Self.folder(folder, home: home)
             self.check = check
             self.agent = agent
             continues = object["continue"] as? Bool ?? false
         }
 
-        /// The agent works without asking inside this folder, so it must be a project folder: below the home folder or
-        /// the temporary folder, by its real path, never a hidden or system folder and never a whole personal folder.
-        static func folder(_ raw: String) throws -> URL {
+        static let home = real(FileManager.default.homeDirectoryForCurrentUser).path
+
+        /// The agent works without asking inside this folder, so it must be a project folder: below the home folder by
+        /// its real path, never a hidden or system folder and never a whole personal folder. The temporary folder is
+        /// shared with every other app, so it is no place for a project.
+        static func folder(_ raw: String, home: String = Self.home) throws -> URL {
             let path = NSString(string: raw).expandingTildeInPath
             let refused = AmsiError("cwd must be the absolute path of a project folder inside your home folder, not a hidden or Library folder.")
             guard path.hasPrefix("/") else { throw refused }
             let url = real(URL(fileURLWithPath: path, isDirectory: true))
-            let home = real(FileManager.default.homeDirectoryForCurrentUser).path
-            guard let root = [home, real(FileManager.default.temporaryDirectory).path].first(where: { url.path.hasPrefix($0 + "/") }) else {
-                throw refused
-            }
-            let below = url.path.dropFirst(root.count + 1).split(separator: "/")
+            guard url.path.hasPrefix(home + "/") else { throw refused }
+            let below = url.path.dropFirst(home.count + 1).split(separator: "/")
             let personal = ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public"]
-            guard !below.isEmpty, !below.contains(where: { $0.hasPrefix(".") }),
-                  root != home || (!["Library", "Applications"].contains(String(below[0])) && (below.count > 1 || !personal.contains(String(below[0]))))
+            guard !below.isEmpty, !below.contains(where: { $0.hasPrefix(".") }), !["Library", "Applications"].contains(String(below[0])),
+                  below.count > 1 || !personal.contains(String(below[0]))
             else { throw refused }
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             // A link made in the meantime must not move the folder somewhere else.
@@ -100,12 +100,19 @@ enum ChatCodingAgentTool {
 
     // MARK: Sandbox
 
-    /// Folders in the home folder that builds write to, and tool folders they only read.
-    private static let caches = ["Library/Caches/org.swift.swiftpm", "Library/Caches/pip", "Library/Developer", "Library/org.swift.swiftpm",
-                                 ".swiftpm", ".npm", ".cache", ".cargo/registry", ".cargo/git", ".gradle", ".m2"]
-    private static let tools = [".cargo", ".rustup", ".bun", ".nvm", ".pyenv", ".local/bin", ".local/lib", ".gitconfig"]
-    /// The per-user temporary root (it also holds the compiler's module cache) and /tmp, by their real paths.
-    private static let temporary = [Request.real(FileManager.default.temporaryDirectory.deletingLastPathComponent()).path, "/private/tmp"]
+    /// Folders in the home folder that builds write to: caches only, never a folder with a tool's settings or start-up
+    /// scripts (~/.gradle/init.d, ~/.m2/settings.xml, SwiftPM's configuration) or one on the PATH.
+    private static let caches = ["Library/Caches/org.swift.swiftpm", "Library/Caches/pip", "Library/Developer/Xcode/DerivedData",
+                                 "Library/org.swift.swiftpm/security", ".npm", ".cache", ".cargo/registry", ".cargo/git",
+                                 ".gradle/caches", ".gradle/wrapper/dists", ".m2/repository"]
+    /// Tool folders that builds only read.
+    private static let tools = ["Library/Developer", "Library/org.swift.swiftpm", ".swiftpm", ".cargo", ".rustup", ".bun", ".nvm", ".pyenv",
+                                ".gradle", ".m2", ".local/bin", ".local/lib", ".gitconfig"]
+    /// The user's temporary folder and the compiler's module cache, by their real paths.
+    /// shortcut: the temporary folder is shared with the user's other apps, because Apple's build tools ignore TMPDIR
+    /// (swbuild.tmp.*, TemporaryItems); narrow it when they honour a private one.
+    private static let userRoot = Request.real(FileManager.default.temporaryDirectory.deletingLastPathComponent()).path
+    private static let temporary = [userRoot + "/T", userRoot + "/C/clang"]
 
     /// Claude Code's own sandbox, the counterpart of Codex's workspace-write: commands write only in the project folder,
     /// the temporary folders and the caches of package managers, and nothing runs outside the sandbox. The task text comes
@@ -133,9 +140,9 @@ enum ChatCodingAgentTool {
                       as: UTF8.self)
     }()
 
-    /// The check runs code the agent wrote, so it gets walls of its own: it writes in the project, the temporary folders
+    /// The check runs code the agent wrote, so it gets walls of its own: it writes in the project, the temporary folder
     /// and package caches, and of the home folder it reads only the project and the tool folders. The network stays open.
-    static func checkCommand(_ check: String, cwd: String, home: String = Request.real(FileManager.default.homeDirectoryForCurrentUser).path) -> String {
+    static func checkCommand(_ check: String, cwd: String, home: String = Request.home) -> String {
         func paths(_ list: [String]) -> String {
             list.map { "(subpath \"" + $0.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\")" }
                 .joined(separator: " ")
@@ -143,8 +150,8 @@ enum ChatCodingAgentTool {
         let inHome = { (list: [String]) in list.map { home + "/" + $0 } }
         let profile = "(version 1)(allow default)(deny file-write*)"
             + "(allow file-write* \(paths(["/dev", cwd] + temporary + inHome(caches))))"
-            + "(deny file-read-data \(paths([home])))"
-            + "(allow file-read-data \(paths([cwd] + inHome(caches + tools))))"
+            + "(deny file-read-data \(paths([home, userRoot])))"
+            + "(allow file-read-data \(paths([cwd] + temporary + inHome(caches + tools))))"
             + "(deny file-read-data \(paths(inHome([".cargo/credentials.toml", ".cargo/credentials"]))))"
         return "/usr/bin/sandbox-exec -p \(quoted(profile)) /bin/zsh -c \(quoted(check))"
     }
@@ -181,9 +188,10 @@ enum ChatCodingAgentTool {
         call: MLXChatToolCall,
         defaultAgent: String = UserDefaults.standard.string(forKey: agentKey) ?? "claude",
         locate: (String) -> String? = { executable($0) },
+        home: String = Request.home,
         run: ChatTerminalToolDependencies.Run
     ) async throws -> String {
-        let request = try Request(call: call)
+        let request = try Request(call: call, home: home)
         let agent = request.agent ?? defaultAgent
         guard let executable = locate(agent) else {
             throw AmsiError(agent == "codex" ? "Codex is not installed on this Mac." : "Claude Code is not installed on this Mac.")
@@ -216,7 +224,7 @@ enum ChatCodingAgentTool {
                 break
             }
             let checked = try await run(TerminalProcessRequest(
-                command: checkCommand(check, cwd: request.cwd.path), currentDirectoryURL: request.cwd, timeout: checkTimeout,
+                command: checkCommand(check, cwd: request.cwd.path, home: home), currentDirectoryURL: request.cwd, timeout: checkTimeout,
                 environment: environment))
             let output = tail(FileReadSecretRedactor.redact(checked.stdout + "\n" + checked.stderr).text, 4000)
             payload["check_exit_code"] = checked.exitCode.map { Int($0) } ?? -1
