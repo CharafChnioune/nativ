@@ -1982,7 +1982,7 @@ private struct ChatAgentStepCell: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if message.toolName == ChatWorkToolRegistry.toolName {
+            if message.toolName == ChatWorkToolRegistry.toolName || message.toolName == ChatCodingAgentTool.toolName {
                 ScrollView {
                     NativCodeBlock(raw: formattedArguments)
                 }
@@ -2056,6 +2056,9 @@ private struct ChatAgentStepCell: View {
             return Text(
                 "The model wants to modify a protected instruction or credential configuration file in your authorized folder. Confirm to allow this change."
             )
+        }
+        if message.toolName == ChatCodingAgentTool.toolName {
+            return Text("The model wants Claude Code or Codex to change files and run commands in this folder without asking, inside the agent's sandbox. Review the task, the folder and the check below.")
         }
         return Text(
             "The model wants to run this script tool on your Mac. Confirm to allow its code to run."

@@ -80,16 +80,21 @@ enum ChatCodingAgentTool {
     /// from a local model that may have read a web page, so the agent never gets the whole Mac.
     static let claudeSettings: String = {
         let temporary = FileManager.default.temporaryDirectory.path
+        // Keys, tokens, browser profiles and mail: not for a build, and the agent has network access.
+        let secrets = ["~/.ssh", "~/.aws", "~/.gnupg", "~/.netrc", "~/.git-credentials", "~/.npmrc", "~/.docker", "~/.kube",
+                       "~/.config/gh", "~/.config/gcloud", "~/.config/opencode", "~/Library/Keychains", "~/Library/Cookies",
+                       "~/Library/Safari", "~/Library/Mail", "~/Library/Messages", "~/Library/Application Support/Google",
+                       "~/Library/Application Support/Firefox", "~/Library/Application Support/io.github.charafchnioune.nativ"]
         let settings: [String: Any] = [
             "sandbox": [
                 "enabled": true, "autoAllowBashIfSandboxed": true, "allowUnsandboxedCommands": false, "failIfUnavailable": true,
-                "filesystem": ["allowWrite": [temporary, "/private" + temporary, "/private/tmp", "~/Library/Caches/org.swift.swiftpm",
+                "filesystem": ["denyRead": secrets, "allowWrite": [temporary, "/private" + temporary, "/private/tmp", "~/Library/Caches/org.swift.swiftpm",
                                               "~/Library/org.swift.swiftpm", "~/Library/Developer/Xcode/DerivedData", "~/.npm",
                                               "~/.cache", "~/.cargo", "~/Library/Caches/pip"]],
                 "network": ["allowedDomains": ["github.com", "*.github.com", "*.githubusercontent.com", "registry.npmjs.org",
                                                "pypi.org", "files.pythonhosted.org", "crates.io", "static.crates.io", "index.crates.io"]],
             ],
-            "permissions": ["deny": ["Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/Library/Keychains/**)"]],
+            "permissions": ["deny": secrets.flatMap { ["Read(\($0))", "Read(\($0)/**)"] }],
         ]
         return String(decoding: (try? JSONSerialization.data(withJSONObject: settings, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data(),
                       as: UTF8.self)

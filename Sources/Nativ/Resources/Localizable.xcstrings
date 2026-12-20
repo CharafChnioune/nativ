@@ -38504,6 +38504,16 @@
         }
       }
     },
+    "The model wants Claude Code or Codex to change files and run commands in this folder without asking, inside the agent's sandbox. Review the task, the folder and the check below." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het model wil dat Claude Code of Codex in deze map zonder te vragen bestanden wijzigt en opdrachten uitvoert, binnen de zandbak van de agent. Controleer hieronder de opdracht, de map en de controle."
+          }
+        }
+      }
+    },
     "The model wants to modify a protected instruction or credential configuration file in your authorized folder. Confirm to allow this change." : {
       "localizations" : {
         "nl" : {

@@ -61,6 +61,12 @@ final class ChatCodingAgentToolTests: XCTestCase {
         XCTAssertEqual(sandbox["failIfUnavailable"] as? Bool, true)
         let writable = try XCTUnwrap((sandbox["filesystem"] as? [String: Any])?["allowWrite"] as? [String])
         XCTAssertFalse(writable.contains { ["~", "~/", "/", NSHomeDirectory()].contains($0) })
+        let hidden = try XCTUnwrap((sandbox["filesystem"] as? [String: Any])?["denyRead"] as? [String])
+        let denied = try XCTUnwrap((settings["permissions"] as? [String: Any])?["deny"] as? [String])
+        for path in ["~/.ssh", "~/Library/Keychains", "~/.config/gh"] {
+            XCTAssertTrue(hidden.contains(path), path)
+            XCTAssertTrue(denied.contains("Read(\(path)/**)"), path)
+        }
         XCTAssertTrue(ChatCodingAgentTool.command(agent: "claude", executable: "c", task: "t", continues: true, cwd: "", lastMessage: "")
             .hasSuffix("--continue </dev/null"))
         let codex = ChatCodingAgentTool.command(agent: "codex", executable: "/bin/codex", task: "t", continues: false,

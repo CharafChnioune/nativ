@@ -59,6 +59,13 @@ enum AmsiSafety {
         return closed.contains(where: compact.contains)
     }
 
+    /// Apps where typed text runs as a command or script. Input there asks first, like the terminal tool does.
+    static func runsCommands(app: String, bundle: String) -> Bool {
+        let compact = (app + " " + bundle).lowercased().filter { $0.isLetter || $0.isNumber }
+        return ["terminal", "iterm", "warp", "ghostty", "wezterm", "alacritty", "kitty", "hyper", "tabby", "scripteditor",
+                "automator", "shortcuts", "opdrachten"].contains(where: compact.contains)
+    }
+
     static func app(named name: String) throws -> URL {
         guard ComputerSafety.plain(name, limit: 100), !name.contains("/"), !closed(name) else { throw ComputerActionError.blocked }
         if name.caseInsensitiveCompare("Finder") == .orderedSame { return URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app") }
@@ -181,6 +188,8 @@ final class ComputerChatTurn {
     private var unchanged = 0
     /// True when the user must confirm this call before it runs.
     private(set) var asks = false
+    /// The brake reasons the user was shown. Approval covers these and nothing that turns up later in the batch.
+    private var shown: [String] = []
     private(set) var declined = false
     var hasVerifiedObservation: Bool { controls != nil }
 
@@ -244,7 +253,10 @@ final class ComputerChatTurn {
             if let reason = try await brake(action, in: area) { reasons.append(reason) }
         }
         let acts = command.actions.contains { $0.op != "look" && $0.op != "wait" }
-        asks = !reasons.isEmpty || (command.user && acts && !fullAccess)
+        shown = reasons
+        // Moving a window takes it from the user's screen or puts one on it: that is theirs to allow too.
+        let theirs = (command.user && acts) || command.actions.contains { $0.op == "move_window" }
+        asks = !reasons.isEmpty || (theirs && !fullAccess)
         try check()
         pending = command
         let screen = command.user ? String(localized: "On your screen") : String(localized: "On Amsi's screen")
@@ -254,12 +266,21 @@ final class ComputerChatTurn {
 
     /// Why this action needs the user, read from the real target and not from the model's words.
     private func brake(_ action: AmsiAction, in area: CGRect) async throws -> String? {
+        if ["type", "key", "menu"].contains(action.op), let target, let app = NSRunningApplication(processIdentifier: target),
+           AmsiSafety.runsCommands(app: app.localizedName ?? "", bundle: app.bundleIdentifier ?? "") {
+            // The whole text, not the shortened summary: the user approves the command they can read.
+            return "\(action.op) “\(ComputerSafety.isolated(action.text ?? ""))” · \(ComputerSafety.appName(app.localizedName ?? ""))"
+        }
         switch action.op {
         case "click", "double_click", "right_click":
             guard let x = action.x, let y = action.y, let hit = await hands.inspect(point(x, y, in: area)) else { return nil }
             guard !AmsiSafety.closed(hit.app) else { throw ComputerActionError.blocked }
             // Calculator's "Wis alles" clears a number, not data.
-            guard NSRunningApplication(processIdentifier: hit.pid)?.bundleIdentifier != "com.apple.calculator" else { return nil }
+            let bundle = NSRunningApplication(processIdentifier: hit.pid)?.bundleIdentifier ?? ""
+            if AmsiSafety.runsCommands(app: hit.app, bundle: bundle) {
+                return "\(action.op) \(ComputerSafety.isolated(hit.label)) · \(ComputerSafety.appName(hit.app))"
+            }
+            guard bundle != "com.apple.calculator" else { return nil }
             return AmsiSafety.risky(hit.label) ? "\(ComputerSafety.isolated(hit.label)) · \(ComputerSafety.appName(hit.app))" : nil
         case "key":
             guard let target, let combo = action.text, let focus = await hands.focus(target) else { return nil }
@@ -275,7 +296,7 @@ final class ComputerChatTurn {
         }
     }
 
-    /// `confirmed` says the user saw this call. Without it an action that needs the brake stops the batch.
+    /// `confirmed` says the user saw this call and its brake reasons. Without it an action that needs the brake stops the batch.
     func execute(_ command: AmsiCommand, confirmed: Bool? = nil) async throws -> String {
         try check()
         guard pending == command else { throw ComputerActionError.stale }
@@ -294,7 +315,7 @@ final class ComputerChatTurn {
             try check()
             AmsiScreen.shared.status = action.summary
             do {
-                if !confirmed, try await brake(action, in: area) != nil {
+                if let reason = try await brake(action, in: area), !(confirmed && shown.contains(reason)) {
                     throw AmsiError("This needs the user's confirmation. Call computer_use again with only this action.")
                 }
                 results.append("OK \(action.op): " + (try await run(action, in: area)))
