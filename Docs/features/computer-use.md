@@ -16,6 +16,8 @@ A web address opens in the browser Amsi already works in, otherwise in your defa
 
 After every step the model gets a new image of the screen and a list of its controls with their coordinates. Clicks, typing and menu choices go to the one app through Accessibility and app-directed key events, not through your pointer. A target without an Accessibility action (a canvas, some web controls, dragging) needs the real pointer: Amsi waits until you have not touched mouse or keyboard for a moment, uses the pointer for a fraction of a second and puts it and your front app back.
 
+An app that takes the front for a step (Finder does, for its Go to Folder panel) loses it again after that step: Amsi puts your app back in front through Launch Services, because macOS ignores `activate()` from an app in the background. A question the app opens for a step ("Delete?") can appear on your main screen; Amsi moves it to its own screen, where it sees it. A dialog you open yourself in the same app during that step moves along.
+
 ## What Amsi may do
 
 All apps are allowed. Amsi asks for your confirmation in the chat before:
