@@ -3392,6 +3392,16 @@
         }
       }
     },
+    "A program that Amsi Lab does not know wants to give Amsi this task." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een programma dat Amsi Lab niet kent wil Amsi deze taak geven."
+          }
+        }
+      }
+    },
     "A recovery or cancellation helper attempted to generate again." : {
       "extractionState" : "manual",
       "localizations" : {

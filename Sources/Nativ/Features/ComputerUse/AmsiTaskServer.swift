@@ -6,9 +6,14 @@ import Network
 /// Lets another app on this Mac (Amsi XR) hand Amsi a computer task and read the answer.
 /// Loopback only, behind a key in a file that only this account can read. Tasks are refused until the owner turns
 /// them on, and a step that needs confirmation is asked here, never by the other app.
+/// The key and the switch are within reach of every program of this account, and Amsi Lab holds rights those programs
+/// lack (Accessibility, screen recording). So only the signed Amsi XR gets in without a question: for any other
+/// sender Amsi Lab shows the task and asks.
 @MainActor
 final class AmsiTaskServer {
     static let allowKey = "amsi.tasksFromOtherApps"
+    /// Amsi XR as its owner signs it. Checked on the process that holds the other end of the connection.
+    nonisolated static let trustedSender = "identifier \"dev.xrworkspace.mac\" and anchor apple generic and certificate leaf[subject.OU] = \"54U2R292VD\""
     static var file: URL { NativBuildIdentity.applicationSupportDirectory().appendingPathComponent("AmsiTask.json") }
 
     struct Request: Equatable {
@@ -62,10 +67,41 @@ final class AmsiTaskServer {
         return text
     }
 
+    /// The process that holds the other end of a loopback connection: the one with a TCP socket from `port` to `ours`.
+    nonisolated static func sender(port: UInt16, ours: UInt16) -> pid_t? {
+        var pids = [pid_t](repeating: 0, count: 8192)
+        let count = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
+        for pid in pids.prefix(max(0, Int(count))) where pid > 0 {
+            let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
+            guard size > 0 else { continue }
+            var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(size) / MemoryLayout<proc_fdinfo>.size)
+            let filled = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &fds, size)
+            for fd in fds.prefix(max(0, Int(filled)) / MemoryLayout<proc_fdinfo>.size) where fd.proc_fdtype == PROX_FDTYPE_SOCKET {
+                var info = socket_fdinfo()
+                let length = Int32(MemoryLayout<socket_fdinfo>.size)
+                guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDSOCKETINFO, &info, length) == length, info.psi.soi_kind == SOCKINFO_TCP else { continue }
+                let tcp = info.psi.soi_proto.pri_tcp.tcpsi_ini
+                if UInt16(bigEndian: UInt16(truncatingIfNeeded: tcp.insi_lport)) == port,
+                   UInt16(bigEndian: UInt16(truncatingIfNeeded: tcp.insi_fport)) == ours { return pid }
+            }
+        }
+        return nil
+    }
+
+    /// True when that process runs code that meets `requirement`, with a valid signature.
+    // shortcut: looked up by process id, which macOS can hand out again; use the audit token of a Unix socket if that ever matters.
+    nonisolated static func signed(_ pid: pid_t?, as requirement: String = trustedSender) -> Bool {
+        var code: SecCode?, rule: SecRequirement?
+        guard let pid, SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: pid] as CFDictionary, [], &code) == errSecSuccess, let code,
+              SecRequirementCreateWithString(requirement as CFString, [], &rule) == errSecSuccess else { return false }
+        return SecCodeCheckValidity(code, [], rule) == errSecSuccess
+    }
+
     private let model: NativModel
     private var listener: NWListener?
     private let key = (0..<4).map { _ in String(UInt64.random(in: 0...UInt64.max), radix: 36) }.joined()
     private var running: Task<Void, Never>?
+    private var busy = false   // from the question about an unknown sender until the task has answered
 
     init(model: NativModel) { self.model = model }
 
@@ -120,13 +156,21 @@ final class AmsiTaskServer {
 
     private func answer(_ request: Request, on connection: NWConnection) {
         let allowed = UserDefaults.standard.bool(forKey: Self.allowKey)
-        if let refusal = Self.refusal(request, port: listener?.port?.rawValue ?? 0, key: key, allowed: allowed, busy: running != nil) {
+        if let refusal = Self.refusal(request, port: listener?.port?.rawValue ?? 0, key: key, allowed: allowed, busy: busy) {
             return send(["ok": false, "error": refusal.message], status: refusal.status, on: connection)
         }
         guard request.path == "/task", let text = Self.text(request) else {
             let settings = model.clientSettings
             return send(["ok": true, "model": settings.languageModelID ?? "", "server": model.activeServerBaseURL?.absoluteString ?? "",
-                         "tasks": allowed, "busy": running != nil], status: "200 OK", on: connection)
+                         "tasks": allowed, "busy": busy], status: "200 OK", on: connection)
+        }
+        busy = true   // also while the question below is open: more requests then hear "busy" and open no more windows
+        var from: UInt16 = 0
+        if case .hostPort(_, let port) = connection.endpoint { from = port.rawValue }
+        if !Self.signed(Self.sender(port: from, ours: listener?.port?.rawValue ?? 0)),
+           !ask(String(localized: "A program that Amsi Lab does not know wants to give Amsi this task."), text, yes: String(localized: "Allow")) {
+            busy = false
+            return send(["ok": false, "error": "The user declined this task in Amsi Lab."], status: "403 Forbidden", on: connection)
         }
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -135,6 +179,7 @@ final class AmsiTaskServer {
             catch is CancellationError { reply = ["ok": false, "error": "Stopped."] }
             catch { reply = ["ok": false, "error": error.localizedDescription] }
             self.running = nil
+            self.busy = false
             AmsiScreen.shared.status = ""
             self.send(reply, status: "200 OK", on: connection)
         }
@@ -188,7 +233,7 @@ final class AmsiTaskServer {
                 do {
                     guard call.function?.name == ComputerChatTool.name else { throw AmsiError("Unknown tool. Only computer_use exists here.") }
                     let summary = try await turn.prepare(call, fullAccess: false)
-                    if turn.asks, !confirm(summary) {
+                    if turn.asks, !ask(String(localized: "Another app gave Amsi this task."), summary, yes: String(localized: "Confirm")) {
                         turn.decline()
                         return String(localized: "The user declined this step, so Amsi stopped.")
                     }
@@ -204,13 +249,13 @@ final class AmsiTaskServer {
         throw AmsiError("Amsi stopped after \(ChatToolRoundGate.maximumComputerRounds) rounds without an answer.")
     }
 
-    /// The brake, asked by Amsi Lab itself: the app that sent the task cannot answer this for the user.
-    private func confirm(_ summary: String) -> Bool {
+    /// Asked by Amsi Lab itself: the app that sent the task cannot answer this for the user. Deny is the default button.
+    private func ask(_ title: String, _ detail: String, yes: String) -> Bool {
         let alert = NSAlert()
-        alert.messageText = String(localized: "Another app gave Amsi this task.")
-        alert.informativeText = summary
+        alert.messageText = title
+        alert.informativeText = detail
         alert.addButton(withTitle: String(localized: "Deny"))
-        alert.addButton(withTitle: String(localized: "Confirm"))
+        alert.addButton(withTitle: yes)
         alert.window.level = .floating
         AmsiHands.giveFront(.current)
         return alert.runModal() == .alertSecondButtonReturn
