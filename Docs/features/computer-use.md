@@ -61,7 +61,7 @@ Amsi Lab listens on `127.0.0.1` only, on a port of its own, and writes that port
 | `GET /status` | The chat model chosen in Amsi Lab, the address of the model server, whether tasks are on, whether Amsi is busy |
 | `POST /task` with `{"text": "…"}` | Runs Amsi's own loop (the chosen chat model, `computer_use`, up to 60 rounds) and answers `{"ok": true, "answer": "…"}` when it is done |
 
-Every request needs `Authorization: Bearer <key>` and the host `127.0.0.1:<port>`. One task runs at a time. The other app stops a task by closing the connection; the Stop button in **Amsi's screen** works as well. A step that needs your confirmation is asked by Amsi Lab in a window of its own, so the other app cannot confirm it for you. Any program that runs under your account can read the key, which is why the switch is off by default.
+Every request needs `Authorization: Bearer <key>` and the host `127.0.0.1:<port>`. One task runs at a time. The other app stops a task by closing the connection; the Stop button in **Amsi's screen** works as well. A step that needs your confirmation is asked by Amsi Lab in a window of its own, so the other app cannot confirm it for you. Any program that runs under your account can read the key and could turn the switch on, and Amsi Lab holds rights such a program lacks (Accessibility, screen recording). So Amsi Lab looks up the process on the other end of the connection and checks its signature: Amsi XR, signed by its owner's team, gets in without a question; for every other sender Amsi Lab shows the task and asks you first, each time.
 
 ## Known limits
 
