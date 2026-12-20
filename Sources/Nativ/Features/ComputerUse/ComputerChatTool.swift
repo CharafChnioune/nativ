@@ -372,9 +372,12 @@ final class ComputerChatTurn {
             // The browser Amsi already works in, otherwise the default browser, unless the user is in that one now.
             let mine = target.flatMap { NSRunningApplication(processIdentifier: $0)?.bundleURL?.standardizedFileURL }
             let theirs = NSWorkspace.shared.frontmostApplication?.bundleURL?.standardizedFileURL
-            let all = NSWorkspace.shared.urlsForApplications(toOpen: url)
+            // Never an app with a command line, whatever it says it opens.
+            let all = NSWorkspace.shared.urlsForApplications(toOpen: url).filter {
+                !AmsiSafety.runsCommands(app: $0.deletingPathExtension().lastPathComponent, bundle: Bundle(url: $0)?.bundleIdentifier ?? "")
+            }
             guard let browser = all.first(where: { $0.standardizedFileURL == mine })
-                ?? NSWorkspace.shared.urlForApplication(toOpen: url).flatMap({ $0.standardizedFileURL == theirs ? nil : $0 })
+                ?? NSWorkspace.shared.urlForApplication(toOpen: url).flatMap({ all.contains($0) && $0.standardizedFileURL != theirs ? $0 : nil })
                 ?? all.first(where: { $0.standardizedFileURL != theirs }) else {
                 throw ComputerActionError.invalid
             }
