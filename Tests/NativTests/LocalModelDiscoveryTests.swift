@@ -714,6 +714,23 @@ final class LocalModelDiscoveryTests: XCTestCase {
         XCTAssertEqual(downloads.map(\.repoID), ["org/missing-shard"])
     }
 
+    func testReportsShardsWithoutIndexAsIncompleteDownloadUntilTheSeriesIsWhole() throws {
+        let snapshot = snapshotURL(repoID: "org/index-comes-last")
+        let repository = snapshot.deletingLastPathComponent().deletingLastPathComponent()
+        try writeJSON(["model_type": "qwen3"], to: snapshot.appendingPathComponent("config.json"))
+        try write("weights", to: snapshot.appendingPathComponent("model-00001-of-00002.safetensors"))
+        try write("x", to: repository.appendingPathComponent("blobs/abc.incomplete"))
+
+        XCTAssertEqual(
+            LocalModelDiscovery.incompleteDownloadsSynchronously(path: temporaryCache.path).map(\.repoID),
+            ["org/index-comes-last"]
+        )
+
+        try write("weights", to: snapshot.appendingPathComponent("model-00002-of-00002.safetensors"))
+
+        XCTAssertEqual(LocalModelDiscovery.incompleteDownloadsSynchronously(path: temporaryCache.path), [])
+    }
+
     func testReportsRepositoryWithOnlyPartialBlobsAsIncompleteDownload() throws {
         let repository = temporaryCache.appendingPathComponent("models--org--no-snapshot-yet")
         try write(String(repeating: "x", count: 4096), to: repository.appendingPathComponent("blobs/abc.incomplete"))

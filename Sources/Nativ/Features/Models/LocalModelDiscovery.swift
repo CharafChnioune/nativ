@@ -1212,7 +1212,8 @@ enum LocalModelDiscovery {
             return false
         }
         if contents.contains(where: { $0.pathExtension == "safetensors" }) {
-            return true
+            // The index arrives last in some repos: 33 of 48 shards showed as an installed model, with no way to finish the download.
+            return !hasPartialShardSeries(contents)
         }
 
         // Image-generation pipelines commonly store weights in component
@@ -1320,6 +1321,15 @@ enum LocalModelDiscovery {
             return shardNumbers == Set(1...total)
         }
         return shardTotals.isEmpty && hasUnshardedWeights
+    }
+
+    /// One numbered series that misses shards. Several series are left to the other checks.
+    private static func hasPartialShardSeries(_ contents: [URL]) -> Bool {
+        let numbering = contents.filter { $0.pathExtension == "safetensors" }
+            .compactMap { shardNumbering(forFilename: $0.lastPathComponent) }
+        let totals = Set(numbering.map(\.total))
+        guard totals.count == 1, let total = totals.first else { return false }
+        return Set(numbering.map(\.index)) != Set(1...total)
     }
 
     /// Parses the `model-00001-of-00004.safetensors` shard naming convention.
