@@ -38605,12 +38605,12 @@
         }
       }
     },
-    "The document and its chat are removed from this Mac. Word files you saved stay where they are." : {
+    "The document and its chat are removed from this Mac. Files you saved stay where they are." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het document en de chat erbij worden van deze Mac verwijderd. Word-bestanden die je hebt bewaard, blijven staan."
+            "value" : "Het document en de chat erbij worden van deze Mac verwijderd. Bestanden die je hebt bewaard, blijven staan."
           }
         }
       }

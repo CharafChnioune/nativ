@@ -77,7 +77,7 @@ struct DocumentStudioView: View {
         ) { document in
             Button("Delete document", role: .destructive) { store.deleteDocument(document.id) }
         } message: { _ in
-            Text("The document and its chat are removed from this Mac. Word files you saved stay where they are.")
+            Text("The document and its chat are removed from this Mac. Files you saved stay where they are.")
         }
     }
 
