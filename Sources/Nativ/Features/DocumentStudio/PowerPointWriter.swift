@@ -39,6 +39,8 @@ enum PowerPointWriter {
         private var presentationRelationships: XMLDocument
         /// The new slides that follow a template slide, by that slide's relationship id.
         private var following: [String: [(id: Int, relationship: String)]] = [:]
+        /// The template slides the presentation goes without.
+        private var leftOut: [PowerPointTemplateScan.Slide] = []
         private var slideNumber: Int
         private var slideID: Int
         private var counter = 0
@@ -78,6 +80,10 @@ enum PowerPointWriter {
                 let number = section.id.hasPrefix("s") ? Int(section.id.dropFirst()) ?? 0 : 0
                 let own = number >= 1 && number <= sections.count ? sections[number - 1] : nil
                 if let own { anchor = own }
+                if section.leftOut == true {
+                    if let own { leftOut.append(own) }
+                    continue
+                }
                 guard own == nil || !section.blocks.isEmpty else { continue }
                 var blocks = section.blocks
                 // A heading at the start of a slide is the slide's title.
@@ -94,14 +100,21 @@ enum PowerPointWriter {
                 let shown = title ?? templateTitle
                 var pages = try pages(of: blocks, section: section, first: own ?? source)
                 if pages.isEmpty { pages = [.text([])] }
+                // A caption is the title of its slide when it fits the one line a title has; a longer one stays
+                // the description of the picture, and the slide goes by the title of its section.
+                let titleStyle = source.title.map { PowerPointTemplateScan.inherited($0, slide: source.path, in: package) } ?? []
+                let titleLength = max(20, Int(Double(Self.frame(of: titleStyle, in: scan.presentation).width) / 12_700
+                    / (Double(Self.fontSize(of: titleStyle)) / 100 * 0.5)))
                 for (index, page) in pages.enumerated() {
                     if index == 0, let own {
                         try fill(own.document, path: own.path, title: title, content: page)
                         package.set(own.path, own.document)
                     } else {
                         // A table or a picture with a caption gets that caption as the title of its slide.
+                        let caption = page.caption.flatMap { $0.count <= titleLength ? $0 : nil }
+                            .map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }
                         following[anchor.relationshipID, default: []].append(
-                            try addSlide(from: source, title: page.caption ?? shown, content: page))
+                            try addSlide(from: source, title: caption ?? shown, content: page))
                     }
                 }
             }
@@ -299,6 +312,45 @@ enum PowerPointWriter {
             return id
         }
 
+        /// Takes slides out of the presentation: out of its list, its sections and the file.
+        private mutating func remove(_ slides: [PowerPointTemplateScan.Slide]) throws {
+            let others = package.paths(matching: #"^ppt/slides/slide\d+\.xml$"#)
+            for slide in slides {
+                // A slide another slide links to stays in the file, hidden: a link to nothing makes PowerPoint
+                // ask to repair the presentation.
+                let linked = others.contains { other in
+                    other != slide.path && PowerPointXML.relationships(of: other, in: package).contains { $0.target == slide.path }
+                }
+                if linked {
+                    slide.document.rootElement()?.addAttribute(XMLNode.attribute(withName: "show", stringValue: "0") as! XMLNode)
+                    package.set(slide.path, slide.document)
+                    continue
+                }
+                let root = scan.presentation.rootElement()
+                let entry = root?.descendants("sldId", uri: PowerPointXML.main).first {
+                    $0.attribute(forLocalName: "id", uri: PowerPointXML.relationships)?.stringValue == slide.relationshipID
+                }
+                let number = entry?.attribute(forName: "id")?.stringValue
+                entry?.detach()
+                root?.descendants("sldId", uri: "http://schemas.microsoft.com/office/powerpoint/2010/main")
+                    .filter { $0.attribute(forName: "id")?.stringValue == number }.forEach { $0.detach() }
+                // A custom show lists its slides by the same relationship.
+                root?.descendants("sld", uri: PowerPointXML.main)
+                    .filter { $0.attribute(forLocalName: "id", uri: PowerPointXML.relationships)?.stringValue == slide.relationshipID }
+                    .forEach { $0.detach() }
+                presentationRelationships.rootElement()?.elements
+                    .filter { $0.attribute(forName: "Id")?.stringValue == slide.relationshipID }.forEach { $0.detach() }
+                // The slide's notes go with it.
+                let notes = PowerPointXML.relationships(of: slide.path, in: package).filter { $0.type == "notesSlide" }.map(\.target)
+                for path in [slide.path] + notes {
+                    package.remove(path)
+                    package.remove((path as NSString).deletingLastPathComponent + "/_rels/" + (path as NSString).lastPathComponent + ".rels")
+                    contentTypes.rootElement()?.elements
+                        .filter { $0.attribute(forName: "PartName")?.stringValue == "/" + path }.forEach { $0.detach() }
+                }
+            }
+        }
+
         private mutating func finish() throws {
             // The new slides join the presentation's list behind the slide they belong to.
             if let list = scan.presentation.rootElement()?.elements.first(where: { $0.isSlide("sldIdLst") }) {
@@ -321,6 +373,7 @@ enum PowerPointWriter {
                     }
                 }
             }
+            try remove(leftOut)
             package.set("ppt/presentation.xml", scan.presentation)
             package.set("ppt/_rels/presentation.xml.rels", presentationRelationships)
             // A template (.potx) becomes a presentation (.pptx).

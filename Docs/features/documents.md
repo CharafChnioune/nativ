@@ -68,6 +68,8 @@ use (Parakeet on `mlx-audio` by default) writes out each turn on this Mac; nothi
 * After a meeting the app processes the recording as always (transcript with speakers, summary, actions).
   The **Editor** then checks the document against that transcript, which is more accurate than the turns
   written out while the meeting ran. Of a long meeting it reads the first 48,000 characters, about an hour.
+* The chat model and the speech model run side by side. One reply of an agent takes at most 16,384 tokens, so
+  the chat model's request leaves memory for the speech model, and a turn the server refuses is tried three times.
 * When writing out the turns fails during a meeting, the recording goes on and the document is brought up to
   date from the transcript afterwards. **Stop** stops the agents; speech they had not written yet stays in the
   chat and, in a meeting, reaches the document with that transcript.
@@ -110,17 +112,20 @@ A PowerPoint template (`.pptx` or `.potx`) works the same way, with slides as se
   of a slide sets its title.
 * The agents can add slides. A new slide is a copy of a template slide with its title, text box, date, footer
   and slide number, so it has the template's layout.
-* Each table, chart and diagram gets a slide of its own behind the slide it belongs to, with its caption as
-  the title. A table takes the template's own table style.
+* Each table, chart and diagram gets a slide of its own behind the slide it belongs to. Its caption is the
+  title of that slide when it fits on one line; otherwise the slide goes by the title of its section. A table
+  takes the template's own table style.
 * Text that does not fit the text box goes on to a next slide with the same title. The fit is an estimate
   from the size of the text box and of the letters, on the careful side: PowerPoint does not shrink text when
   it opens a file.
-* A slide nobody wrote keeps the template's text. Delete it in PowerPoint when the presentation does not need it.
+* A slide nobody wrote keeps the template's text. Ask in the chat to leave a slide out: it is then gone from
+  the file, with its notes. Writing to it again brings it back. A slide another slide links to stays in the
+  file as a hidden slide.
 
 The page on the left shows the slides as one document; the slides themselves are in **Open in PowerPoint**.
 
 ## Not in this version
 
-Excel templates, working on one document from several Macs, a bot that joins a Teams call, taking a slide
-out of a presentation, names between square brackets in a presentation, and editing the text by hand in the
-app (use the chat, or Word or PowerPoint afterwards).
+Excel templates, working on one document from several Macs, a bot that joins a Teams call, names between
+square brackets in a presentation, and editing the text by hand in the app (use the chat, or Word or PowerPoint
+afterwards).

@@ -184,6 +184,8 @@ struct DocumentDraft: Codable, Equatable, Identifiable, Sendable {
         var level: Int
         var guidance: String
         var blocks: [DocumentBlock] = []
+        /// A slide the presentation goes without.
+        var leftOut: Bool? = nil
     }
 
     struct Question: Codable, Equatable, Sendable, Identifiable {
@@ -248,6 +250,18 @@ struct DocumentDraft: Codable, Equatable, Identifiable, Sendable {
         }
         guard blocks.count <= 60 else { throw DocumentProblem("A section takes at most 60 blocks.") }
         sections[index].blocks = try blocks.map { try $0.validated() }
+        sections[index].leftOut = nil
+        questions.removeAll { $0.sectionID == sectionID }
+    }
+
+    /// Leaves a slide out of the presentation. Writing the section again brings it back.
+    mutating func leaveOut(sectionID: String) throws {
+        guard format == .powerPoint else { throw DocumentProblem("Only a slide of a presentation can be left out.") }
+        guard let index = sections.firstIndex(where: { $0.id == sectionID }) else {
+            throw DocumentProblem("There is no section \"\(sectionID)\". Call document_outline for the section ids.")
+        }
+        sections[index].blocks = []
+        sections[index].leftOut = true
         questions.removeAll { $0.sectionID == sectionID }
     }
 

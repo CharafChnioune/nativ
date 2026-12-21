@@ -237,6 +237,8 @@ final class DocumentStudioStore {
             resourceTimeout: settings.chatResponseTimeout.resourceTimeout)
         return { [weak self] messages, tools in
             var request = generation.request(settings: settings, modelID: id, messages: messages, tools: tools, stream: true)
+            request.maxTokens = min(request.maxTokens, DocumentAgent.outputLimit)
+            request.automaticMaxOutput = false
             // The engine ends the thinking at this many tokens: the user waits with nothing to see meanwhile.
             if request.enableThinking == true, !settings.speculativeDecodingActive {
                 request.thinkingBudget = min(request.thinkingBudget ?? .max, DocumentAgent.thinkingBudget)

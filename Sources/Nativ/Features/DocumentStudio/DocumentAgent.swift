@@ -36,6 +36,9 @@ enum DocumentAgent {
     static let maximumRounds = 48
     /// Tokens of thinking for one reply. Without a limit a model can think for minutes and leave no answer.
     static let thinkingBudget = 2_048
+    /// The most tokens one reply may take: a reply is a handful of tool calls. Without a limit the server keeps
+    /// all free memory for the one answer, and refuses the speech model that listens along.
+    static let outputLimit = 16_384
 
     /// Runs one agent until it answers without calling a tool. `onChange` gets the draft after every change.
     static func run(
@@ -141,6 +144,8 @@ enum DocumentAgent {
             - A "heading" block as the first block of a slide sets the title of that slide. Do that for a slide whose \
             name is only the word for slide and a number, such as "Slide 1".
             - Each table, chart and diagram gets a slide of its own behind the slide it belongs to.
+            - A slide nobody writes keeps the template's own text. Leave a slide out with remove_section only when \
+            the user asks for that; otherwise note an open question for a slide you have nothing for.
             """ : "")
         switch role {
         case .writer:
@@ -201,7 +206,9 @@ enum DocumentAgent {
         }
         for section in draft.sections {
             var line = "- \(section.id) \"\(section.title)\": "
-            if section.blocks.isEmpty {
+            if section.leftOut == true {
+                line += "left out of the presentation."
+            } else if section.blocks.isEmpty {
                 line += "empty."
             } else {
                 let text = section.blocks.compactMap { $0.text ?? $0.items?.joined(separator: "; ") }.joined(separator: " ")
@@ -272,6 +279,10 @@ enum DocumentAgent {
                 tools.append(tool("add_section", "Adds a section with this heading at the end, or after another section.",
                                   #"{"type":"object","properties":{"title":{"type":"string"},"after_section_id":{"type":"string"}},"required":["title"]}"#))
             }
+            if draft.format == .powerPoint {
+                tools.append(tool("remove_section", "Leaves a slide out of the presentation. Writing the section again brings the slide back.",
+                                  #"{"type":"object","properties":{"section_id":{"type":"string"}},"required":["section_id"]}"#))
+            }
         }
         if role != .writer {
             tools.append(tool("insert_block", "Adds one block to a section without changing the rest. position 0 is the top; leave it out to add at the end.",
@@ -340,6 +351,10 @@ enum DocumentAgent {
         case "add_section":
             let id = try draft.addSection(title: try string("title"), after: arguments["after_section_id"] as? String)
             return "Added section \(id)."
+        case "remove_section":
+            let id = try string("section_id")
+            try draft.leaveOut(sectionID: id)
+            return "Section \(id) is left out of the presentation."
         case "open_question":
             try draft.ask(try string("question"), sectionID: (arguments["section_id"] as? String).flatMap { $0.isEmpty ? nil : $0 })
             return "Noted."

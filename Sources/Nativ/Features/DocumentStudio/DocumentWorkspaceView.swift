@@ -229,8 +229,9 @@ private struct DocumentPreview: NSViewRepresentable {
 
         func show(_ draft: DocumentDraft) {
             var content = draft
-            // The page shows the document, not the chat.
+            // The page shows the document, not the chat, and not the slides that are left out.
             content.messages = []
+            content.sections.removeAll { $0.leftOut == true }
             guard content != shown else { return }
             wanted = content
             draw()

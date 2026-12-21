@@ -111,6 +111,24 @@ final class DocumentListening {
         return covered > 0.8 * turn.upperBound.timeIntervalSince(turn.lowerBound)
     }
 
+    /// The words of one turn, or nothing for a turn without words. The server refuses a turn for a moment when
+    /// another model takes its memory, so a failure gets three tries.
+    nonisolated static func text(of audio: Data, transcribe: Transcribe, pause: Duration = .seconds(4)) async throws -> String {
+        var attempt = 1
+        while true {
+            do {
+                return try await transcribe(KnowledgeMedia.wav(from: audio)).trimmingCharacters(in: .whitespacesAndNewlines)
+            } catch NativAudioTranscriptionError.emptyTranscript {
+                // Such as a laugh.
+                return ""
+            } catch {
+                guard attempt < 3 else { throw error }
+                attempt += 1
+                try await Task.sleep(for: pause)
+            }
+        }
+    }
+
     private nonisolated static func span(of audio: Data, until end: Date) -> ClosedRange<Date> {
         end.addingTimeInterval(-Double(audio.count) / 32_000)...end
     }
@@ -198,11 +216,8 @@ final class DocumentListening {
             for await (speaker, audio, ended) in stream {
                 if speaker == .me, let echo = self?.echo, await echo(Self.span(of: audio, until: ended)) { continue }
                 do {
-                    let text = try await transcribe(KnowledgeMedia.wav(from: audio))
-                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    let text = try await Self.text(of: audio, transcribe: transcribe)
                     if !text.isEmpty { onTurn(speaker, text) }
-                } catch NativAudioTranscriptionError.emptyTranscript {
-                    // A turn without words, such as a laugh.
                 } catch {
                     onFailure(error)
                 }

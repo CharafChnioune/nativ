@@ -586,7 +586,7 @@ enum TestPresentation {
     }
 
     /// A title slide, two slides with a text box, and a slide with a title only. `slides` leaves out all but these.
-    static func data(template: Bool = false, slides kept: [Int] = [1, 2, 3, 4]) throws -> Data {
+    static func data(template: Bool = false, slides kept: [Int] = [1, 2, 3, 4], link: Bool = false) throws -> Data {
         let slides = [
             1: shape(2, "type=\"ctrTitle\"", ["XXXX"]) + shape(3, "type=\"subTitle\" idx=\"1\"", ["Naam project XXXX"]),
             2: shape(2, "type=\"title\"", ["Aanleiding"]) + shape(3, "idx=\"1\"", ["Waarom is dit project nodig?"]),
@@ -628,7 +628,9 @@ enum TestPresentation {
         ]
         for number in kept {
             files.append(("ppt/slides/slide\(number).xml", tree("sld", slides[number] ?? "", more: "<p:timing/>")))
-            files.append(("ppt/slides/_rels/slide\(number).xml.rels", relationships([("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml")])))
+            // With `link`, the second slide has a link to the third.
+            files.append(("ppt/slides/_rels/slide\(number).xml.rels", relationships(
+                [("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml")] + (link && number == 2 ? [("rId2", "slide", "slide3.xml")] : []))))
         }
         let archive = try Archive(data: Data(), accessMode: .create)
         for (path, text) in files {
@@ -669,6 +671,31 @@ struct DocumentEchoTests {
         // The user spoke while nobody else did.
         #expect(!DocumentListening.isEcho(span(10.5, 11.8), others: others))
         #expect(!DocumentListening.isEcho(span(3, 6), others: []))
+    }
+}
+
+@Suite("Documents: a turn the server refuses")
+struct DocumentTurnRetryTests {
+    struct Refused: Error {}
+
+    @Test("A refused turn is tried again, three times at most, and a turn without words is no failure")
+    func retry() async throws {
+        let calls = DocumentListeningTests.Collected()
+        let second: DocumentListening.Transcribe = { audio in
+            calls.add(audio)
+            if calls.turns.count < 3 { throw Refused() }
+            return " Hoe ziet de planning eruit? "
+        }
+        #expect(try await DocumentListening.text(of: Data(count: 32_000), transcribe: second, pause: .zero) == "Hoe ziet de planning eruit?")
+        #expect(calls.turns.count == 3)
+
+        let never = DocumentListeningTests.Collected()
+        await #expect(throws: Refused.self) {
+            try await DocumentListening.text(of: Data(count: 32_000), transcribe: { never.add($0); throw Refused() }, pause: .zero)
+        }
+        #expect(never.turns.count == 3)
+        let silent: DocumentListening.Transcribe = { _ in throw NativAudioTranscriptionError.emptyTranscript }
+        #expect(try await DocumentListening.text(of: Data(count: 32_000), transcribe: silent, pause: .zero).isEmpty)
     }
 }
 
@@ -744,6 +771,41 @@ struct PowerPointTemplateTests {
         #expect(types.contains("presentationml.presentation.main") && !types.contains("template.main"))
         // The result is a presentation this app reads again: four slides still take text.
         #expect(try PowerPointTemplate.outline(of: written).sections.count == 4)
+    }
+
+    @Test("A slide that is left out is gone from the presentation, and writing it again brings it back")
+    func leaveOut() throws {
+        let template = try TestPresentation.data()
+        var draft = try TestPresentation.draft(from: template)
+        let long = "Een bijschrift dat veel te lang is om als titel op een enkele regel van een dia te passen"
+        try draft.write(sectionID: "s2", blocks: [
+            DocumentBlock(type: .paragraph, text: "Het dak lekt"), DocumentBlock(type: .table, columns: ["Post"], rows: [["Dak"]], caption: long),
+        ])
+        try draft.write(sectionID: "s3", blocks: [DocumentBlock(type: .paragraph, text: "Vervalt")])
+        try draft.leaveOut(sectionID: "s3")
+        #expect(draft.sections[2].leftOut == true && draft.sections[2].blocks.isEmpty)
+
+        let written = try PowerPointWriter.presentation(from: template, draft: draft)
+        #expect(try TestPresentation.order(of: written) == [1, 2, 5, 4].map { "ppt/slides/slide\($0).xml" })
+        let package = try OfficePackage(written)
+        #expect(!package.has("ppt/slides/slide3.xml") && !package.has("ppt/slides/_rels/slide3.xml.rels"))
+        let part = { try TestWordTemplate.part($0, of: written) }
+        #expect(try !part("[Content_Types].xml").contains("slide3.xml") && !part("ppt/_rels/presentation.xml.rels").contains("slide3.xml"))
+        #expect(try part("ppt/presentation.xml").matches(of: /p14:sldId id="(\d+)"/).map { String($0.1) } == ["256", "257", "260", "259"])
+        // A caption too long for a title: the slide goes by the title of its section.
+        let table = try part("ppt/slides/slide5.xml")
+        #expect(table.contains("<a:tbl>") && table.contains("Aanleiding") && !table.contains(long))
+
+        // Another slide links to it: it stays in the file, hidden, so the link still leads somewhere.
+        let linked = try PowerPointWriter.presentation(from: TestPresentation.data(link: true), draft: draft)
+        #expect(try TestWordTemplate.part("ppt/slides/slide3.xml", of: linked).contains("show=\"0\""))
+
+        try draft.write(sectionID: "s3", blocks: [DocumentBlock(type: .paragraph, text: "Toch nodig")])
+        #expect(draft.sections[2].leftOut == nil)
+        var word = DocumentDraft(
+            template: DocumentTemplate(id: UUID(), name: "W", fileName: "w.docx", format: .word, addedAt: Date(), outline: TemplateOutline()),
+            title: "W")
+        #expect(throws: DocumentProblem.self) { try word.leaveOut(sectionID: "s1") }
     }
 
     @Test("Text that does not fit a slide goes on to the next one, and none of it is lost")

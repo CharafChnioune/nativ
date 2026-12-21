@@ -38,6 +38,11 @@ struct OfficePackage {
         parts[path] = data
     }
 
+    mutating func remove(_ path: String) {
+        parts[path] = nil
+        order.removeAll { $0 == path }
+    }
+
     func data() throws -> Data {
         let archive = try Archive(data: Data(), accessMode: .create)
         for path in order {
