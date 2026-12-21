@@ -259,6 +259,25 @@ struct WordTemplateTests {
     }
 
     @Test("A file that is no Word document is refused")
+    @Test("A part that unpacks to more than the archive declares is refused")
+    func archiveThatDeclaresTooLittle() throws {
+        var data = try TestWordTemplate.data(body: TestWordTemplate.report)
+        // In the central directory the declared size of a part stands 24 bytes into its entry, the name 46.
+        let name = Data("word/document.xml".utf8)
+        var search = data.startIndex..<data.endIndex
+        var patched = false
+        while let entry = data.range(of: Data([0x50, 0x4B, 0x01, 0x02]), in: search) {
+            let start = entry.lowerBound + 46
+            if start + name.count <= data.endIndex, data[start..<start + name.count] == name {
+                data.replaceSubrange(entry.lowerBound + 24..<entry.lowerBound + 28, with: [10, 0, 0, 0])
+                patched = true
+            }
+            search = entry.upperBound..<data.endIndex
+        }
+        #expect(patched)
+        #expect(throws: (any Error).self) { try WordTemplate.outline(of: data) }
+    }
+
     func refuseOtherFiles() {
         #expect(throws: (any Error).self) { try WordTemplate.outline(of: Data("geen zip".utf8)) }
     }

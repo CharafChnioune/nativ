@@ -9,7 +9,10 @@ struct OfficePackage {
     init(_ data: Data) throws {
         let archive = try OfficeArchive.open(data)
         for entry in archive where entry.type == .file {
-            set(entry.path, try OfficeArchive.data(for: entry, in: archive, limit: 64 * 1_024 * 1_024))
+            // A part gives at most the size the archive declares for it: OfficeArchive.open has bounded the sum of
+            // those sizes, and an archive that declares less than it unpacks to is refused here.
+            let limit = min(entry.uncompressedSize, 64 * 1_024 * 1_024)
+            set(entry.path, try OfficeArchive.data(for: entry, in: archive, limit: limit))
         }
     }
 
