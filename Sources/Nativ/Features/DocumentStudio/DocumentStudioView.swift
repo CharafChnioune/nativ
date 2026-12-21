@@ -10,7 +10,7 @@ struct DocumentStudioView: View {
     @State private var templateToDelete: DocumentTemplate?
     @State private var documentToDelete: DocumentDraft?
 
-    static let templateTypes = ["docx", "dotx"].compactMap { UTType(filenameExtension: $0) }
+    static let templateTypes = ["docx", "dotx", "pptx", "potx"].compactMap { UTType(filenameExtension: $0) }
 
     var body: some View {
         Group {
@@ -33,11 +33,24 @@ struct DocumentStudioView: View {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Documents").font(.largeTitle.weight(.semibold))
-                    Text("Draft a document from your own template. Tell the team what it is about and it fills in the template, with tables, charts and diagrams.")
+                    Text("Draft a document from your own template. Type, speak, or let the app listen along with a meeting: the team fills in the template, with tables, charts and diagrams.")
                         .foregroundStyle(.secondary)
                 }
                 if let message = store.library.lastErrorMessage {
                     Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+                if let listening = store.listening,
+                    let title = store.library.documents.first(where: { $0.id == listening.document })?.title {
+                    // In view for as long as the app listens, also when its document is not open.
+                    HStack(spacing: 8) {
+                        Image(systemName: "record.circle.fill").foregroundStyle(.red)
+                        Text("Listening for: \(title)").font(.callout.weight(.medium))
+                        Spacer()
+                        Button("Open") { store.selectedID = listening.document }
+                        Button("Stop listening") { store.stopListening() }
+                    }
+                    .padding(10)
+                    .background(Color.red.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
                 }
                 documents
                 templates
@@ -147,7 +160,7 @@ struct DocumentStudioView: View {
                 .padding(12)
                 .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
             }
-            Text("Drop a Word template here (.docx or .dotx)")
+            Text("Drop a Word or PowerPoint template here (.docx, .dotx, .pptx or .potx)")
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(18)
@@ -182,7 +195,7 @@ struct DocumentStudioView: View {
         panel.allowedContentTypes = Self.templateTypes
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.message = String(localized: "Choose one or more empty Word templates.")
+        panel.message = String(localized: "Choose one or more empty Word or PowerPoint templates.")
         guard panel.runModal() == .OK else { return }
         store.addTemplates(from: panel.urls)
     }

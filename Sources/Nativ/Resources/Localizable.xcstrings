@@ -5733,6 +5733,16 @@
         }
       }
     },
+    "Another recording is running. Stop it first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er loopt al een opname. Stop die eerst."
+          }
+        }
+      }
+    },
     "Anthropic’s agentic coding tool" : {
       "localizations" : {
         "nl" : {
@@ -8376,12 +8386,12 @@
         }
       }
     },
-    "Choose a Word template (.docx or .dotx)." : {
+    "Choose a Word or PowerPoint template (.docx, .dotx, .pptx or .potx)." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een Word-sjabloon (.docx of .dotx)."
+            "value" : "Kies een Word- of PowerPoint-sjabloon (.docx, .dotx, .pptx of .potx)."
           }
         }
       }
@@ -9003,12 +9013,12 @@
         }
       }
     },
-    "Choose one or more empty Word templates." : {
+    "Choose one or more empty Word or PowerPoint templates." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een of meer lege Word-sjablonen."
+            "value" : "Kies een of meer lege Word- of PowerPoint-sjablonen."
           }
         }
       }
@@ -13661,12 +13671,12 @@
         }
       }
     },
-    "Draft a document from your own template. Tell the team what it is about and it fills in the template, with tables, charts and diagrams." : {
+    "Draft a document from your own template. Type, speak, or let the app listen along with a meeting: the team fills in the template, with tables, charts and diagrams." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stel een document op uit je eigen sjabloon. Vertel het team waar het over gaat en het vult het sjabloon in, met tabellen, grafieken en diagrammen."
+            "value" : "Stel een document op uit je eigen sjabloon. Typ, spreek of laat de app meeluisteren met een overleg: het team vult het sjabloon in, met tabellen, grafieken en diagrammen."
           }
         }
       }
@@ -13711,12 +13721,12 @@
         }
       }
     },
-    "Drop a Word template here (.docx or .dotx)" : {
+    "Drop a Word or PowerPoint template here (.docx, .dotx, .pptx or .potx)" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sleep een Word-sjabloon hierheen (.docx of .dotx)"
+            "value" : "Sleep een Word- of PowerPoint-sjabloon hierheen (.docx, .dotx, .pptx of .potx)"
           }
         }
       }
@@ -20782,6 +20792,16 @@
         }
       }
     },
+    "Listen along" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luister mee"
+          }
+        }
+      }
+    },
     "Listen for hey nativ" : {
       "localizations" : {
         "nl" : {
@@ -20822,6 +20842,16 @@
         }
       }
     },
+    "Listening along with the meeting" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luistert mee met het overleg"
+          }
+        }
+      }
+    },
     "Listening for “hey nativ”." : {
       "localizations" : {
         "nl" : {
@@ -20832,12 +20862,42 @@
         }
       }
     },
+    "Listening for: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luistert mee voor: %@"
+          }
+        }
+      }
+    },
+    "Listening is paused" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meeluisteren is gepauzeerd"
+          }
+        }
+      }
+    },
     "Listening mode" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Luistermodus"
+          }
+        }
+      }
+    },
+    "Listening to your microphone" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luistert naar je microfoon"
           }
         }
       }
@@ -26676,6 +26736,16 @@
         }
       }
     },
+    "Open in PowerPoint" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in PowerPoint"
+          }
+        }
+      }
+    },
     "Open in Video" : {
       "localizations" : {
         "nl" : {
@@ -27170,6 +27240,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Andere Mac"
+          }
+        }
+      }
+    },
+    "Others" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderen"
           }
         }
       }
@@ -28286,16 +28366,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bedrijfsuren"
-          }
-        }
-      }
-    },
-    "PowerPoint templates are not supported yet." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PowerPoint-sjablonen worden nog niet ondersteund."
           }
         }
       }
@@ -30359,6 +30429,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opnamen gebruiken alleen je geselecteerde microfoon."
+          }
+        }
+      }
+    },
+    "Records the meeting on this Mac, both sides, and builds the document from what is said" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neemt het overleg op deze Mac op, beide kanten, en bouwt het document op uit wat er wordt gezegd"
           }
         }
       }
@@ -32718,6 +32798,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bewaar en genereer opnieuw (Return)"
+          }
+        }
+      }
+    },
+    "Save as PowerPoint…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaar als PowerPoint…"
           }
         }
       }
@@ -35197,6 +35287,16 @@
         }
       }
     },
+    "Slide %lld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dia %lld"
+          }
+        }
+      }
+    },
     "Sluit af zonder herhaling" : {
       "localizations" : {
         "nl" : {
@@ -35455,6 +35555,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spaans"
+          }
+        }
+      }
+    },
+    "Speak" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreek"
+          }
+        }
+      }
+    },
+    "Speak to the team: what you say is written out and put in the document" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreek tegen het team: wat je zegt wordt uitgeschreven en in het document gezet"
           }
         }
       }
@@ -36325,6 +36445,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop server"
+          }
+        }
+      }
+    },
+    "Stop listening" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop met luisteren"
           }
         }
       }
@@ -37867,6 +37997,16 @@
         }
       }
     },
+    "The Writer puts what was said so far in the document" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Schrijver zet in het document wat tot nu toe is gezegd"
+          }
+        }
+      }
+    },
     "The accepted provider profile changed after an app update. Review the new profile and create a new explicit generation." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39185,6 +39325,16 @@
         }
       }
     },
+    "The meeting has ended. Below is its full transcript, made with more care than the lines you got while it ran. Correct the document where it differs from the transcript, add what is missing, and report." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het overleg is afgelopen. Hieronder staat de volledige uitgeschreven tekst, zorgvuldiger gemaakt dan de regels die je tijdens het overleg kreeg. Verbeter het document waar het afwijkt van die tekst, vul aan wat ontbreekt en meld wat je vindt."
+          }
+        }
+      }
+    },
     "The meeting recording did not contain any audio." : {
       "localizations" : {
         "nl" : {
@@ -39201,6 +39351,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De meetingopname is niet correct afgerond."
+          }
+        }
+      }
+    },
+    "The meeting recording did not start." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De opname van het overleg is niet gestart."
           }
         }
       }
@@ -40277,6 +40437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De opname kon niet worden gelezen als eindige PCM-audio."
+          }
+        }
+      }
+    },
+    "The recording goes on. The document is brought up to date from its transcript when the meeting ends." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De opname loopt door. Het document wordt na het overleg bijgewerkt uit de uitgeschreven tekst."
           }
         }
       }
@@ -42437,6 +42607,16 @@
         }
       }
     },
+    "This presentation has no slide with a title and a text box." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze presentatie heeft geen dia met een titel en een tekstvak."
+          }
+        }
+      }
+    },
     "This private Runway data-URI image exceeds the 5 MiB encoded-URI limit." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -44056,6 +44236,16 @@
         }
       }
     },
+    "Turn on the Voice Dictation extension to record a meeting." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet de extensie Dicteren aan om een overleg op te nemen."
+          }
+        }
+      }
+    },
     "Turned off. The model stays installed." : {
       "localizations" : {
         "nl" : {
@@ -44737,6 +44927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Werk %@ bij."
+          }
+        }
+      }
+    },
+    "Update now" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werk nu bij"
           }
         }
       }

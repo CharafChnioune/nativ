@@ -1,5 +1,6 @@
 import Foundation
 import NativServerKit
+import NativTranslationKit
 import Testing
 import ZIPFoundation
 
@@ -258,7 +259,6 @@ struct WordTemplateTests {
         #expect(throws: DocumentProblem.self) { try fixed.addSection(title: "Extra") }
     }
 
-    @Test("A file that is no Word document is refused")
     @Test("A part that unpacks to more than the archive declares is refused")
     func archiveThatDeclaresTooLittle() throws {
         var data = try TestWordTemplate.data(body: TestWordTemplate.report)
@@ -278,6 +278,7 @@ struct WordTemplateTests {
         #expect(throws: (any Error).self) { try WordTemplate.outline(of: data) }
     }
 
+    @Test("A file that is no Word document is refused")
     func refuseOtherFiles() {
         #expect(throws: (any Error).self) { try WordTemplate.outline(of: Data("geen zip".utf8)) }
     }
@@ -509,5 +510,242 @@ struct DocumentAgentTests {
         let offered = await script.offered
         #expect(offered.count == DocumentAgent.maximumRounds + 1)
         #expect(offered.last?.isEmpty == true)
+    }
+}
+
+@Suite("Documents: listening")
+struct DocumentListeningTests {
+    /// Calls a window speech when it holds sound at all.
+    final class Loudness: TranslationVoiceActivityDetecting, @unchecked Sendable {
+        func isSpeech(_ samples: [Int16]) throws -> Bool { samples.contains { $0 != 0 } }
+        func reset() {}
+    }
+
+    final class Collected: @unchecked Sendable {
+        private let lock = NSLock()
+        private var kept: [Data] = []
+        func add(_ turn: Data) { lock.withLock { kept.append(turn) } }
+        var turns: [Data] { lock.withLock { kept } }
+    }
+
+    static func audio(seconds: Double, sound: Bool, at start: Double) -> OwnedPCMFrame {
+        OwnedPCMFrame(
+            bytes: Data(repeating: sound ? 9 : 0, count: Int(seconds * 16_000) * 2), format: DocumentSpeechTurns.format,
+            captureTimestampNanoseconds: UInt64(start * 1_000_000_000), sequence: 0, sourceID: "test",
+            sessionID: .init(), turnID: .init(), generation: .init())
+    }
+
+    @Test("Speech becomes a turn at a pause, a click does not, and stopping hands on what was said")
+    func turns() async throws {
+        let collected = Collected()
+        let turns = DocumentSpeechTurns(detector: Loudness()) { collected.add($0) }
+        try await turns.consume(Self.audio(seconds: 2, sound: true, at: 0))
+        try await turns.consume(Self.audio(seconds: 1, sound: false, at: 2))
+        try await turns.consume(Self.audio(seconds: 0.1, sound: true, at: 3))
+        try await turns.consume(Self.audio(seconds: 1, sound: false, at: 3.1))
+        try await turns.consume(Self.audio(seconds: 1, sound: true, at: 4.1))
+
+        #expect(collected.turns.count == 1)
+        // The two seconds of speech with the pause that ended the turn, as 16-bit samples at 16 kHz.
+        let seconds = Double(collected.turns.first?.count ?? 0) / 32_000
+        #expect(seconds > 1.9 && seconds < 3)
+
+        await turns.flush()
+        #expect(collected.turns.count == 2)
+    }
+}
+
+/// A small presentation, built the way PowerPoint builds one: slides that take their place from a layout and a master.
+enum TestPresentation {
+    static let names = """
+        xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" \
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" \
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        """
+    static let start = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+
+    static func shape(_ id: Int, _ placeholder: String, _ lines: [String], place: String = "") -> String {
+        let text = lines.map { "<a:p><a:r><a:rPr lang=\"nl-NL\"/><a:t>\($0)</a:t></a:r></a:p>" }.joined()
+        return """
+            <p:sp><p:nvSpPr><p:cNvPr id="\(id)" name="Shape \(id)"/><p:cNvSpPr/><p:nvPr><p:ph \(placeholder)/></p:nvPr></p:nvSpPr>\
+            <p:spPr>\(place)</p:spPr><p:txBody><a:bodyPr><a:normAutofit fontScale="70000"/></a:bodyPr><a:lstStyle/>\(text)</p:txBody></p:sp>
+            """
+    }
+
+    static func tree(_ kind: String, _ shapes: String, more: String = "") -> String {
+        """
+        \(start)<p:\(kind) \(names)><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>\
+        <p:grpSpPr/>\(shapes)</p:spTree></p:cSld>\(more)</p:\(kind)>
+        """
+    }
+
+    static func relationships(_ entries: [(String, String, String)]) -> String {
+        start + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+            + entries.map { "<Relationship Id=\"\($0.0)\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/\($0.1)\" Target=\"\($0.2)\"/>" }.joined()
+            + "</Relationships>"
+    }
+
+    /// A title slide, two slides with a text box, and a slide with a title only. `slides` leaves out all but these.
+    static func data(template: Bool = false, slides kept: [Int] = [1, 2, 3, 4]) throws -> Data {
+        let slides = [
+            1: shape(2, "type=\"ctrTitle\"", ["XXXX"]) + shape(3, "type=\"subTitle\" idx=\"1\"", ["Naam project XXXX"]),
+            2: shape(2, "type=\"title\"", ["Aanleiding"]) + shape(3, "idx=\"1\"", ["Waarom is dit project nodig?"]),
+            3: shape(2, "type=\"title\"", ["Planning"]) + shape(3, "idx=\"1\"", ["Welke fasen zijn er?"]),
+            4: shape(2, "type=\"title\"", ["Bijlage"]),
+        ]
+        let box = { (y: Int, height: Int) in "<a:xfrm><a:off x=\"457200\" y=\"\(y)\"/><a:ext cx=\"8229600\" cy=\"\(height)\"/></a:xfrm>" }
+        let main = template ? "template" : "presentation"
+        var files: [(String, String)] = [
+            ("[Content_Types].xml", start + """
+                <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\
+                <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\
+                <Default Extension="xml" ContentType="application/xml"/>\
+                <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.\(main).main+xml"/>\
+                \(kept.map { "<Override PartName=\"/ppt/slides/slide\($0).xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slide+xml\"/>" }.joined())</Types>
+                """),
+            ("ppt/presentation.xml", start + """
+                <p:presentation \(names)><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>\
+                <p:sldIdLst>\(kept.map { "<p:sldId id=\"\(255 + $0)\" r:id=\"rId\($0 + 1)\"/>" }.joined())</p:sldIdLst>\
+                <p:sldSz cx="9144000" cy="6858000"/><p:extLst><p:ext uri="{521415D9-36F7-43E2-AB2F-B90AF26B5E84}">\
+                <p14:sectionLst xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main">\
+                <p14:section name="Alles" id="{11111111-2222-3333-4444-555555555555}"><p14:sldIdLst>\
+                \(kept.map { "<p14:sldId id=\"\(255 + $0)\"/>" }.joined())</p14:sldIdLst></p14:section></p14:sectionLst>\
+                </p:ext></p:extLst></p:presentation>
+                """),
+            ("ppt/_rels/presentation.xml.rels", relationships(
+                [("rId1", "slideMaster", "slideMasters/slideMaster1.xml")] + kept.map { ("rId\($0 + 1)", "slide", "slides/slide\($0).xml") })),
+            ("ppt/slideMasters/slideMaster1.xml", tree(
+                "sldMaster", shape(2, "type=\"title\"", [], place: box(274_638, 1_143_000)) + shape(3, "type=\"body\" idx=\"1\"", [], place: box(1_600_200, 4_525_963)),
+                more: "<p:txStyles><p:bodyStyle><a:lvl1pPr><a:buChar char=\"•\"/><a:defRPr sz=\"2000\"/></a:lvl1pPr></p:bodyStyle></p:txStyles>")),
+            ("ppt/slideMasters/_rels/slideMaster1.xml.rels", relationships(
+                [("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"), ("rId2", "theme", "../theme/theme1.xml")])),
+            ("ppt/slideLayouts/slideLayout1.xml", tree("sldLayout", shape(2, "type=\"title\"", []) + shape(3, "idx=\"1\"", []))),
+            ("ppt/slideLayouts/_rels/slideLayout1.xml.rels", relationships([("rId1", "slideMaster", "../slideMasters/slideMaster1.xml")])),
+            ("ppt/theme/theme1.xml", start + """
+                <a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="Huis">\
+                <a:accent1><a:srgbClr val="1F4E79"/></a:accent1></a:clrScheme></a:themeElements></a:theme>
+                """),
+        ]
+        for number in kept {
+            files.append(("ppt/slides/slide\(number).xml", tree("sld", slides[number] ?? "", more: "<p:timing/>")))
+            files.append(("ppt/slides/_rels/slide\(number).xml.rels", relationships([("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml")])))
+        }
+        let archive = try Archive(data: Data(), accessMode: .create)
+        for (path, text) in files {
+            let data = Data(text.utf8)
+            try archive.addEntry(with: path, type: .file, uncompressedSize: Int64(data.count), compressionMethod: .deflate) { position, size in
+                data.subdata(in: Int(position)..<Int(position) + size)
+            }
+        }
+        return try #require(archive.data)
+    }
+
+    static func draft(from data: Data) throws -> DocumentDraft {
+        let outline = try PowerPointTemplate.outline(of: data)
+        return DocumentDraft(
+            template: DocumentTemplate(id: UUID(), name: "Presentatie", fileName: "x.pptx", format: .powerPoint, addedAt: Date(), outline: outline),
+            title: "Proef")
+    }
+
+    /// The paths of the slides in the order the presentation shows them.
+    static func order(of data: Data) throws -> [String] {
+        try PowerPointTemplateScan(OfficePackage(data)).slides.map(\.path)
+    }
+}
+
+@Suite("Documents: PowerPoint templates")
+struct PowerPointTemplateTests {
+    @Test("Every slide with a title and a text box is a section, with the slide's own text as guidance")
+    func outline() throws {
+        let outline = try PowerPointTemplate.outline(of: TestPresentation.data())
+        #expect(outline.sections.map(\.id) == ["s1", "s2", "s3"])
+        // The title slide has a title still to fill in, so it goes by its number.
+        #expect(outline.sections[0].title != "XXXX" && outline.sections[0].title.hasSuffix("1"))
+        #expect(outline.sections[1].title == "Aanleiding")
+        #expect(outline.sections[1].guidance == "Waarom is dit project nodig?")
+        #expect(outline.colors == ["1F4E79"])
+        #expect(outline.fields.isEmpty && outline.tables.isEmpty)
+    }
+
+    @Test("A presentation without a slide that takes text is refused")
+    func noSections() throws {
+        #expect(throws: DocumentProblem.self) { try PowerPointTemplate.outline(of: TestPresentation.data(slides: [4])) }
+    }
+
+    @Test("Text goes on the section's slide, and a table, a picture and a new section each get a slide behind it")
+    func write() throws {
+        let template = try TestPresentation.data(template: true)
+        var draft = try TestPresentation.draft(from: template)
+        try draft.write(sectionID: "s1", blocks: [
+            DocumentBlock(type: .heading, text: "Project Zonnedak"), DocumentBlock(type: .paragraph, text: "Voorstel voor het MT"),
+        ])
+        try draft.write(sectionID: "s2", blocks: [
+            DocumentBlock(type: .bullets, items: ["Het dak lekt", "De **energierekening** stijgt"]),
+            DocumentBlock(type: .table, columns: ["Post", "Bedrag"], rows: [["Dak", "40.000"], ["Panelen", "25.000"]]),
+            DocumentBlock(type: .chart, chart: .bar, categories: ["A"], series: [.init(name: "Kosten", values: [1])], caption: "Figuur 1"),
+        ])
+        let added = try draft.addSection(title: "Vervolg", after: "s2")
+        try draft.write(sectionID: added, blocks: [DocumentBlock(type: .paragraph, text: "Besluit in maart")])
+        let key = try #require(draft.visuals.first?.key)
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+
+        let written = try PowerPointWriter.presentation(
+            from: template, draft: draft, pictures: [key: .init(png: png, width: 2_000, height: 1_000)])
+        let part = { try TestWordTemplate.part($0, of: written) }
+
+        let title = try part("ppt/slides/slide1.xml")
+        #expect(title.contains("Project Zonnedak") && title.contains("Voorstel voor het MT") && !title.contains("XXXX"))
+        let reason = try part("ppt/slides/slide2.xml")
+        #expect(reason.contains("Het dak lekt") && reason.contains("b=\"1\"") && !reason.contains("Waarom is dit project nodig?"))
+        // The size the template shrank its own text to is gone from the text box; the title, which nobody rewrote, keeps its own.
+        #expect(reason.components(separatedBy: "fontScale").count - 1 == 1)
+        // A slide nobody wrote stays as the template has it.
+        #expect(try part("ppt/slides/slide3.xml").contains("Welke fasen zijn er?"))
+
+        #expect(try TestPresentation.order(of: written) == [1, 2, 5, 6, 7, 3, 4].map { "ppt/slides/slide\($0).xml" })
+        // PowerPoint's own section lists the new slides too, behind the slide they follow.
+        let listed = try part("ppt/presentation.xml").matches(of: /p14:sldId id="(\d+)"/).map { String($0.1) }
+        #expect(listed == ["256", "257", "260", "261", "262", "258", "259"])
+        let table = try part("ppt/slides/slide5.xml")
+        #expect(table.contains("<a:tbl>") && table.contains("Panelen") && table.contains("Aanleiding") && !table.contains("p:timing"))
+        let picture = try part("ppt/slides/slide6.xml")
+        #expect(picture.contains("r:embed=") && picture.contains("Figuur 1"))
+        // 8229600 wide and 4525963 high takes a picture of two by one at full width.
+        #expect(picture.contains("cx=\"8229600\" cy=\"4114800\""))
+        let relationships = try part("ppt/slides/_rels/slide6.xml.rels")
+        #expect(relationships.contains("media/amsi1.png") && relationships.contains("slideLayout1.xml"))
+        #expect(try part("ppt/slides/slide7.xml").contains("Vervolg") && part("ppt/slides/slide7.xml").contains("Besluit in maart"))
+
+        let archive = try OfficeArchive.open(written)
+        let entry = try #require(archive["ppt/media/amsi1.png"])
+        #expect(try OfficeArchive.data(for: entry, in: archive, limit: 100) == png)
+        let types = try part("[Content_Types].xml")
+        #expect(types.contains("Extension=\"png\"") && types.contains("/ppt/slides/slide7.xml"))
+        // A template (.potx) becomes a presentation.
+        #expect(types.contains("presentationml.presentation.main") && !types.contains("template.main"))
+        // The result is a presentation this app reads again: four slides still take text.
+        #expect(try PowerPointTemplate.outline(of: written).sections.count == 4)
+    }
+
+    @Test("Text that does not fit a slide goes on to the next one, and none of it is lost")
+    func overflow() throws {
+        let template = try TestPresentation.data()
+        var draft = try TestPresentation.draft(from: template)
+        let lines = (1...30).map { "Punt \($0): " + String(repeating: "woord ", count: 30) }
+        try draft.write(sectionID: "s3", blocks: lines.map { DocumentBlock(type: .paragraph, text: $0) })
+
+        // The title slide's title is still open and the Writer set none: the document's own title stands there.
+        try draft.write(sectionID: "s1", blocks: [DocumentBlock(type: .paragraph, text: "Voor het MT")])
+
+        let written = try PowerPointWriter.presentation(from: template, draft: draft)
+        let first = try TestWordTemplate.part("ppt/slides/slide1.xml", of: written)
+        #expect(first.contains("Proef") && first.contains("Voor het MT") && !first.contains("XXXX"))
+        let order = try TestPresentation.order(of: written)
+        #expect(order.count > 6)
+        #expect(order.prefix(3) == ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml", "ppt/slides/slide3.xml"] && order.last == "ppt/slides/slide4.xml")
+        let text = try order.map { try TestWordTemplate.part($0, of: written) }.joined()
+        for number in 1...30 { #expect(text.contains("Punt \(number): ")) }
+        // Every slide of the section carries its title.
+        #expect(text.components(separatedBy: "Planning").count - 1 == order.count - 3)
     }
 }

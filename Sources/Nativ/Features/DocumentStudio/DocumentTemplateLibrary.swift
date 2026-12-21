@@ -69,11 +69,7 @@ final class DocumentTemplateLibrary {
     @discardableResult
     func addTemplate(from url: URL, name: String? = nil) throws -> DocumentTemplate {
         guard let format = DocumentTemplate.Format(templateExtension: url.pathExtension) else {
-            throw DocumentProblem(String(localized: "Choose a Word template (.docx or .dotx)."))
-        }
-        // shortcut: PowerPoint templates are read in a later step, until then they are refused here.
-        guard format == .word else {
-            throw DocumentProblem(String(localized: "PowerPoint templates are not supported yet."))
+            throw DocumentProblem(String(localized: "Choose a Word or PowerPoint template (.docx, .dotx, .pptx or .potx)."))
         }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -82,7 +78,7 @@ final class DocumentTemplateLibrary {
             throw DocumentTextExtractionError.archiveTooLarge
         }
         let data = try Data(contentsOf: url)
-        let outline = try WordTemplate.outline(of: data)
+        let outline = try format == .word ? WordTemplate.outline(of: data) : PowerPointTemplate.outline(of: data)
         let id = UUID()
         let template = DocumentTemplate(
             id: id,

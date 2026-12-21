@@ -211,6 +211,8 @@ final class AudioCaptureLibrary: ObservableObject {
     }()
     private let voiceRecorder = VoiceAudioRecorder()
     private let meetingRecorder = SystemAudioMeetingRecorder()
+    /// Fork: what a meeting recording with system audio hears, for a document that listens along.
+    var meetingAudioTap: MeetingAudioTap { meetingRecorder.tap }
     private let recordingOverlay = VoiceCaptureOverlayController()
     private let meetingJoinMonitor = MeetingJoinMonitor()
     private let meetingSuggestion = MeetingTranscriptionSuggestionController()

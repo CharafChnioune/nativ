@@ -45,11 +45,14 @@ struct DocumentWorkspaceView: View {
                 }
                 Button("Stop") { store.stop() }
             }
-            Button("Finish document") { store.review() }
+            Button("Listen along") { store.startListening() }
+                .disabled(store.listening != nil || store.listeningStarting)
+                .help("Records the meeting on this Mac, both sides, and builds the document from what is said")
+            Button("Finish document") { store.finish() }
                 .disabled(store.busyDocument != nil)
                 .help("The Editor checks the whole document against the template")
-            Button("Save as Word…") { store.saveAsWord() }
-            Button("Open in Word") { store.openInWord() }
+            Button(draft.format == .word ? "Save as Word…" : "Save as PowerPoint…") { store.saveAsWord() }
+            Button(draft.format == .word ? "Open in Word" : "Open in PowerPoint") { store.openInWord() }
                 .buttonStyle(.borderedProminent)
         }
         .padding(.horizontal, 16)
@@ -58,6 +61,31 @@ struct DocumentWorkspaceView: View {
 
     private func chat(_ draft: DocumentDraft) -> some View {
         VStack(spacing: 0) {
+            if let listening = store.listening, listening.document == draft.id {
+                // In view for as long as the app listens.
+                HStack(spacing: 8) {
+                    Image(systemName: store.listeningPaused ? "pause.circle.fill" : "record.circle.fill")
+                        .foregroundStyle(.red)
+                    Text(
+                        !listening.meeting
+                            ? "Listening to your microphone"
+                            : store.listeningPaused ? "Listening is paused" : "Listening along with the meeting"
+                    )
+                    .font(.callout.weight(.medium))
+                    Spacer()
+                    if listening.meeting {
+                        Button(store.listeningPaused ? "Resume" : "Pause") { store.toggleListeningPause() }
+                    }
+                    Button("Update now") { store.updateNow() }
+                        .help("The Writer puts what was said so far in the document")
+                    Button("Stop listening") { store.stopListening() }
+                }
+                .controlSize(.small)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Color.red.opacity(0.10))
+                Divider()
+            }
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
@@ -85,6 +113,8 @@ struct DocumentWorkspaceView: View {
                     .padding(14)
                 }
                 .onChange(of: draft.messages.count) { _, _ in withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+                // A bubble that grows while someone speaks.
+                .onChange(of: draft.messages.last?.text.count) { _, _ in proxy.scrollTo("end", anchor: .bottom) }
                 .onAppear { proxy.scrollTo("end", anchor: .bottom) }
             }
             Divider()
@@ -94,6 +124,18 @@ struct DocumentWorkspaceView: View {
                     .lineLimit(1...8)
                     .focused($isTyping)
                     .onSubmit(send)
+                Button {
+                    if store.listening == nil { store.startSpeaking() } else { store.stopListening() }
+                } label: {
+                    Label(
+                        store.listening == nil ? "Speak" : "Stop listening",
+                        systemImage: store.listening == nil ? "mic.circle" : "mic.circle.fill"
+                    )
+                    .labelStyle(.iconOnly).font(.title2)
+                }
+                .buttonStyle(.borderless)
+                .disabled(store.listeningStarting || (store.listening != nil && store.listening?.document != draft.id))
+                .help("Speak to the team: what you say is written out and put in the document")
                 Button(action: send) {
                     Label("Send", systemImage: "arrow.up.circle.fill").labelStyle(.iconOnly).font(.title2)
                 }
@@ -124,6 +166,14 @@ struct DocumentWorkspaceView: View {
                 .padding(.horizontal, 11).padding(.vertical, 7)
                 .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: 11))
                 .frame(maxWidth: .infinity, alignment: .trailing)
+        case .others:
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Others").font(.caption2).foregroundStyle(.secondary)
+                Text(message.text).textSelection(.enabled)
+            }
+            .padding(.horizontal, 11).padding(.vertical, 7)
+            .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+            .frame(maxWidth: .infinity, alignment: .leading)
         case .assistant:
             Text(Self.styled(message.text))
                 .textSelection(.enabled)

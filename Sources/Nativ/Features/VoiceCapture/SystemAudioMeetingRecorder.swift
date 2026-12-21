@@ -85,10 +85,20 @@ private enum MeetingAudioTrack {
     case microphone
 }
 
+/// Fork: a second listener to a meeting recording, such as a document that listens along. The recorder calls it
+/// on its sample queue with each sample it also writes to the file, so a paused recording gives it nothing.
+final class MeetingAudioTap: @unchecked Sendable {
+    private let lock = NSLock()
+    private var handler: (@Sendable (CMSampleBuffer, _ isSystemAudio: Bool) -> Void)?
+    func set(_ handler: (@Sendable (CMSampleBuffer, _ isSystemAudio: Bool) -> Void)?) { lock.withLock { self.handler = handler } }
+    func send(_ sample: CMSampleBuffer, isSystemAudio: Bool) { lock.withLock { handler }?(sample, isSystemAudio) }
+}
+
 /// Records only system and microphone audio through ScreenCaptureKit.
 /// No screen frames are requested, encoded, or written to disk.
 @MainActor
 final class SystemAudioMeetingRecorder: NSObject {
+    nonisolated let tap = MeetingAudioTap()
     var onMicrophoneLevelUpdate: ((Float) -> Void)?
     var onInterruption: (() -> Void)?
 
@@ -522,9 +532,11 @@ extension SystemAudioMeetingRecorder: SCStreamOutput {
         switch outputType {
         case .audio:
             audioWriter.append(sampleBuffer, track: .system)
+            tap.send(sampleBuffer, isSystemAudio: true)
             trackActivity.note(sampleBuffer, isSystem: true, uptime: timeline.activeTime(at: ProcessInfo.processInfo.systemUptime))
         case .microphone:
             audioWriter.append(sampleBuffer, track: .microphone)
+            tap.send(sampleBuffer, isSystemAudio: false)
             trackActivity.note(sampleBuffer, isSystem: false, uptime: timeline.activeTime(at: ProcessInfo.processInfo.systemUptime))
             let level = MeetingAudioLevelMeter.normalizedLevel(from: sampleBuffer)
             Task { @MainActor [weak self] in

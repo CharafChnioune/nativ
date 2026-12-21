@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import NativServerKit
 import Observation
@@ -17,17 +18,36 @@ final class DocumentStudioStore {
     /// How far the reply that is being written is, in tokens: the sign that the model is at work.
     private(set) var tokens = 0
     var errorMessage: String?
+    /// The document the app listens for now, and whether that is a meeting (both sides, recorded) or the
+    /// microphone alone.
+    private(set) var listening: (document: UUID, meeting: Bool)?
+    private(set) var listeningPaused = false
+    /// Between the press on a listening button and the first sound.
+    private(set) var listeningStarting = false
 
     @ObservationIgnored private weak var model: NativModel?
+    @ObservationIgnored private weak var extensions: NativExtensionManager?
     @ObservationIgnored private var work: Task<Void, Never>?
-    /// What the user sent while the agents were working, with the document it was sent to.
-    @ObservationIgnored private var waiting: [(document: UUID, text: String)] = []
+    /// What the user sent or said while the agents were working, with the document it belongs to.
+    @ObservationIgnored private var waiting: [(document: UUID, text: String, date: Date)] = []
+    /// Checks by the Editor that wait until the Writer is done.
+    @ObservationIgnored private var reviews: [(document: UUID, input: String)] = []
+    @ObservationIgnored private let ears = DocumentListening()
+    /// Starts the Writer when a little speech has gathered and no more came.
+    @ObservationIgnored private var soon: Task<Void, Never>?
+    @ObservationIgnored private var recordingWatch: [AnyCancellable] = []
+    @ObservationIgnored private var transcriptWatch: AnyCancellable?
+    /// The recording of the meeting that was listened to, while the app still processes it.
+    @ObservationIgnored private var meetingRecord: String?
 
     init(library: DocumentTemplateLibrary = DocumentTemplateLibrary()) {
         self.library = library
     }
 
-    func attach(_ model: NativModel) { self.model = model }
+    func attach(_ model: NativModel, extensions: NativExtensionManager) {
+        self.model = model
+        self.extensions = extensions
+    }
 
     var document: DocumentDraft? { library.documents.first { $0.id == selectedID } }
 
@@ -49,6 +69,7 @@ final class DocumentStudioStore {
 
     func deleteDocument(_ id: UUID) {
         if busyDocument == id { stop() }
+        if listening?.document == id { stopListening() }
         if selectedID == id { selectedID = nil }
         do { try library.deleteDocument(id: id) } catch { errorMessage = error.localizedDescription }
     }
@@ -59,42 +80,72 @@ final class DocumentStudioStore {
     func send(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, var draft = document else { return }
-        draft.messages.append(.init(id: UUID(), role: .user, text: text, date: Date()))
+        let now = Date()
+        draft.messages.append(.init(id: UUID(), role: .user, text: text, date: now))
         save(draft)
-        waiting.append((draft.id, text))
+        waiting.append((draft.id, text, now))
         startWork()
     }
 
     /// The Editor checks the whole document against the template.
-    func review() {
-        guard let id = selectedID, work == nil else { return }
+    func finish() {
+        guard let id = selectedID else { return }
+        // In the user's language, so the report comes in that language too.
+        check(id, input: String(localized: "Check the whole document now and report."))
+    }
+
+    /// Runs the Editor, now or as soon as the Writer is done.
+    private func check(_ id: UUID, input: String) {
+        guard work == nil else {
+            // A second press on Finish adds nothing; a meeting's transcript keeps its own place in the row.
+            if !reviews.contains(where: { $0.document == id && $0.input == input }) { reviews.append((id, input)) }
+            return
+        }
         work = Task { [weak self] in
-            // In the user's language, so the report comes in that language too.
-            await self?.perform(.editor, on: id, input: String(localized: "Check the whole document now and report."))
+            await self?.perform(.editor, on: id, input: input)
             self?.finishWork()
         }
     }
 
     func stop() {
         work?.cancel()
+        soon?.cancel()
+        soon = nil
         waiting = []
+        reviews = []
     }
 
     private func draft(_ id: UUID) -> DocumentDraft? { library.documents.first { $0.id == id } }
 
     private func startWork() {
         guard work == nil else { return }
+        soon?.cancel()
+        soon = nil
         work = Task { [weak self] in
+            var written: [UUID: [String]] = [:]
+            var rounds: [UUID: Int] = [:]
             // The agents keep working on a document while another one is on screen.
-            while let self, !Task.isCancelled, let id = self.waiting.first?.document {
+            while let self, !Task.isCancelled, let first = self.waiting.first {
+                let id = first.document
                 let messages = self.waiting.filter { $0.document == id }.map(\.text)
                 self.waiting.removeAll { $0.document == id }
-                let earlier = (self.draft(id)?.messages ?? []).filter { $0.role != .activity }.dropLast(messages.count).suffix(8)
+                // What was typed before: what was heard before is in the document by now.
+                let earlier = (self.draft(id)?.messages ?? [])
+                    .filter { $0.role != .activity && $0.heard != true && $0.date < first.date }.suffix(8)
                     .map { "\($0.role == .user ? "User" : "Team"): \($0.text.prefix(1_200))" }
                 let input = (earlier.isEmpty ? "" : "EARLIER IN THIS CHAT\n" + earlier.joined(separator: "\n") + "\n\n")
                     + "NEW FROM THE USER\n" + messages.joined(separator: "\n\n")
-                let changed = await self.perform(.writer, on: id, input: input)
-                guard !changed.isEmpty, !Task.isCancelled else { continue }
+                for section in await self.perform(.writer, on: id, input: input) where written[id]?.contains(section) != true {
+                    written[id, default: []].append(section)
+                }
+                rounds[id, default: 0] += 1
+                // During a meeting the Designer waits until the Writer has caught up with what was said, for at
+                // most three rounds: people who keep talking get their visuals too.
+                guard let changed = written[id], !Task.isCancelled,
+                    rounds[id, default: 0] >= 3 || !self.waiting.contains(where: { $0.document == id })
+                else { continue }
+                written[id] = nil
+                rounds[id] = nil
                 await self.perform(
                     .designer, on: id,
                     input: "These sections were just written: \(changed.joined(separator: ", ")). Read each of them and add a visual where its content supports one.")
@@ -107,7 +158,12 @@ final class DocumentStudioStore {
         work = nil
         busy = nil
         busyDocument = nil
-        if !waiting.isEmpty { startWork() }
+        if !waiting.isEmpty {
+            startWork()
+        } else if !reviews.isEmpty {
+            let next = reviews.removeFirst()
+            check(next.document, input: next.input)
+        }
     }
 
     /// Runs one agent on a document. Returns the sections it changed.
@@ -169,13 +225,7 @@ final class DocumentStudioStore {
 
     /// A call to the chat model that is selected in the app, on this Mac's own server.
     private func modelCall() async throws -> DocumentAgent.Model {
-        guard let model else { throw DocumentProblem(String(localized: "The model server is not available yet.")) }
-        if !model.isRunning { model.startServer() }
-        let deadline = ContinuousClock.now.advanced(by: .seconds(90))
-        while model.activeServerBaseURL == nil && .now < deadline { try await Task.sleep(for: .milliseconds(300)) }
-        guard let url = model.activeServerBaseURL else {
-            throw DocumentProblem(String(localized: "The model server did not start."))
-        }
+        let (model, url) = try await server()
         let settings = model.clientSettings
         guard let id = settings.languageModelID, !id.isEmpty else {
             throw DocumentProblem(String(localized: "Choose a chat model first."))
@@ -185,7 +235,7 @@ final class DocumentStudioStore {
             baseURL: url, apiKey: settings.serverAPIKey,
             idleTimeout: settings.chatResponseTimeout.idleTimeout,
             resourceTimeout: settings.chatResponseTimeout.resourceTimeout)
-        return { messages, tools in
+        return { [weak self] messages, tools in
             var request = generation.request(settings: settings, modelID: id, messages: messages, tools: tools, stream: true)
             // The engine ends the thinking at this many tokens: the user waits with nothing to see meanwhile.
             if request.enableThinking == true, !settings.speculativeDecodingActive {
@@ -202,9 +252,197 @@ final class DocumentStudioStore {
         }
     }
 
-    // MARK: The Word file
+    /// The app's own model server, started when it was not running.
+    private func server() async throws -> (NativModel, URL) {
+        guard let model else { throw DocumentProblem(String(localized: "The model server is not available yet.")) }
+        if !model.isRunning { model.startServer() }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(90))
+        while model.activeServerBaseURL == nil && .now < deadline { try await Task.sleep(for: .milliseconds(300)) }
+        guard let url = model.activeServerBaseURL else {
+            throw DocumentProblem(String(localized: "The model server did not start."))
+        }
+        return (model, url)
+    }
 
-    /// The document as a Word file in the layout of its template. Also returns how many pictures could not be drawn.
+    // MARK: Speaking and listening
+
+    /// The user speaks to the open document. The microphone alone, and nothing is recorded.
+    func startSpeaking() { listen(meeting: false) }
+
+    /// The app records the meeting on this Mac, both sides, and the open document grows from what is said.
+    func startListening() { listen(meeting: true) }
+
+    private func listen(meeting: Bool) {
+        guard let id = selectedID, listening == nil, !listeningStarting else { return }
+        listeningStarting = true
+        Task { [weak self] in
+            guard let self else { return }
+            defer { listeningStarting = false }
+            do {
+                let transcribe = try await transcriber()
+                let onTurn: DocumentListening.OnTurn = { [weak self] speaker, text in
+                    self?.hear(text, from: speaker, document: id, meeting: meeting)
+                }
+                let onFailure: DocumentListening.OnFailure = { [weak self] error in
+                    guard let self else { return }
+                    guard meeting else {
+                        errorMessage = error.localizedDescription
+                        stopListening()
+                        return
+                    }
+                    // The recording is worth more than the live text: it goes on, and its transcript reaches the document.
+                    errorMessage = error.localizedDescription + " "
+                        + String(localized: "The recording goes on. The document is brought up to date from its transcript when the meeting ends.")
+                    Task {
+                        await self.ears.stop()
+                        self.updateNow()
+                    }
+                }
+                guard meeting else {
+                    try await ears.startMicrophone(transcribe: transcribe, onTurn: onTurn, onFailure: onFailure)
+                    listening = (id, false)
+                    return
+                }
+                guard let recordings = extensions?.meetingRecordingLibrary else {
+                    throw DocumentProblem(String(localized: "Turn on the Voice Dictation extension to record a meeting."))
+                }
+                guard recordings.phase == .idle else {
+                    throw DocumentProblem(String(localized: "Another recording is running. Stop it first."))
+                }
+                try await ears.startMeeting(
+                    tap: recordings.meetingAudioTap, transcribe: transcribe, onTurn: onTurn, onFailure: onFailure)
+                let started = Date()
+                await recordings.start(
+                    .meeting, automaticallySummarize: AudioCapturePreferences.automaticallySummarize, includeSystemAudio: true)
+                guard recordings.phase == .recording else {
+                    await ears.stop()
+                    throw DocumentProblem(
+                        recordings.lastErrorMessage ?? String(localized: "The meeting recording did not start."))
+                }
+                listening = (id, true)
+                watch(recordings, document: id, since: started)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+            // The document was deleted while listening started.
+            if let current = listening, draft(current.document) == nil { stopListening() }
+        }
+    }
+
+    /// Follows the recording, which can also be paused and stopped from the menu bar and the Audio page.
+    private func watch(_ recordings: AudioCaptureLibrary, document id: UUID, since started: Date) {
+        meetingRecord = nil
+        recordingWatch = [
+            recordings.$isRecordingPaused.sink { [weak self] paused in
+                Task { @MainActor in self?.listeningPaused = paused }
+            },
+            recordings.$phase.sink { [weak self] phase in
+                guard phase != .recording else { return }
+                Task { @MainActor in self?.stopListening() }
+            },
+        ]
+        // The recording is processed as always. When its transcript is there, the Editor checks the document.
+        // The library publishes on the main actor. Read at once, so that the end of `stop` sees the recording.
+        transcriptWatch = recordings.$processingRecordIDs.sink { [weak self] processing in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if let made = self.meetingRecord {
+                    guard !processing.contains(made) else { return }
+                    Task { @MainActor in self.checkAgainstTranscript(of: made, document: id) }
+                } else {
+                    // An older recording that is processed again is not this meeting.
+                    self.meetingRecord = processing.first {
+                        (AudioAnalyticsStore.shared.record(withID: $0)?.recordedAt ?? .distantPast) >= started
+                    }
+                }
+            }
+        }
+    }
+
+    func toggleListeningPause() {
+        extensions?.meetingRecordingLibrary?.toggleRecordingPause()
+    }
+
+    /// Starts the Writer on what was heard so far, without waiting for more.
+    func updateNow() {
+        if !waiting.isEmpty { startWork() }
+    }
+
+    /// Ends listening and lets the Writer finish what was said. A meeting recording is stopped with it.
+    func stopListening() {
+        guard let current = listening else { return }
+        listening = nil
+        listeningPaused = false
+        recordingWatch = []
+        Task {
+            // The recording first: it does not run on while the last turns are written out.
+            if current.meeting {
+                await extensions?.meetingRecordingLibrary?.stop()
+                // No recording was kept: a later recording is not this meeting.
+                if meetingRecord == nil { transcriptWatch = nil }
+            }
+            await ears.stop()
+            updateNow()
+        }
+    }
+
+    /// A turn that was heard: it joins the chat, and the Writer starts when a paragraph of speech has gathered.
+    private func hear(_ text: String, from speaker: DocumentListening.Speaker, document id: UUID, meeting: Bool) {
+        guard var draft = draft(id) else { return }
+        let role: DocumentDraft.Message.Role = speaker == .me ? .user : .others
+        let now = Date()
+        // What one speaker says in a row is one bubble.
+        if let last = draft.messages.indices.last, draft.messages[last].role == role, draft.messages[last].heard == true,
+            now.timeIntervalSince(draft.messages[last].date) < 90 {
+            draft.messages[last].text += " " + text
+        } else {
+            draft.messages.append(.init(id: UUID(), role: role, text: text, date: now, heard: true))
+        }
+        save(draft)
+        waiting.append((id, (meeting ? (speaker == .me ? "Me: " : "Others in the meeting: ") : "") + text, now))
+        // The Writer starts on a paragraph of speech, not on half a sentence.
+        if waiting.reduce(0, { $0 + $1.text.count }) >= 600 {
+            startWork()
+        } else if soon == nil, work == nil {
+            soon = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(30))
+                guard !Task.isCancelled else { return }
+                self?.soon = nil
+                self?.startWork()
+            }
+        }
+    }
+
+    /// The transcript the app made of the whole recording is more accurate than the lines heard while it ran.
+    private func checkAgainstTranscript(of record: String, document id: UUID) {
+        guard meetingRecord == record else { return }
+        meetingRecord = nil
+        transcriptWatch = nil
+        guard let transcript = AudioAnalyticsStore.shared.record(withID: record)?.displayTranscript, !transcript.isEmpty
+        else { return }
+        // shortcut: the first 48,000 characters are checked, about an hour of talk; a longer meeting needs the
+        // transcript in parts.
+        check(
+            id,
+            input: String(localized: "The meeting has ended. Below is its full transcript, made with more care than the lines you got while it ran. Correct the document where it differs from the transcript, add what is missing, and report.")
+                + "\n\nTRANSCRIPT\n" + transcript.prefix(48_000))
+    }
+
+    /// Writes one turn out, with the speech model that dictation and recordings use.
+    private func transcriber() async throws -> DocumentListening.Transcribe {
+        let (model, url) = try await server()
+        let settings = model.settings.normalized()
+        let modelID = try await LocalModelDiscovery.speechToTextModelID(
+            searchPaths: LocalModelSearchPaths(primary: settings.modelSearchPath, additional: settings.additionalModelSearchPaths),
+            selectedModelID: settings.speechToTextModelID)
+        try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(modelID, cachePath: settings.modelSearchPath)
+        let client = NativAudioClient(baseURL: url, apiKey: model.generationConnection()?.apiKey, timeout: 120)
+        return { audio in try await client.transcribe(audioData: audio, fileName: "turn.wav", model: modelID).text }
+    }
+
+    // MARK: The Word or PowerPoint file
+
+    /// The document as a file in the layout of its template. Also returns how many pictures could not be drawn.
     func wordFile(for draft: DocumentDraft) async throws -> (data: Data, missingPictures: Int) {
         var pictures: [String: WordDocumentWriter.Picture] = [:]
         var missing = 0
@@ -216,7 +454,10 @@ final class DocumentStudioStore {
             }
         }
         let template = try library.templateData(for: draft)
-        return (try WordDocumentWriter.document(from: template, draft: draft, pictures: pictures), missing)
+        let data = try draft.format == .word
+            ? WordDocumentWriter.document(from: template, draft: draft, pictures: pictures)
+            : PowerPointWriter.presentation(from: template, draft: draft, pictures: pictures)
+        return (data, missing)
     }
 
     func saveAsWord() {

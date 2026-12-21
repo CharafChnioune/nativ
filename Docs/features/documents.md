@@ -8,8 +8,8 @@ Everything stays on this Mac: the templates, the documents, the model and the pi
 
 ## Templates
 
-Add a Word template (`.docx` or `.dotx`) with **Add template…** or by dropping it on the page. The app keeps
-the empty template in `Application Support/<app>/DocumentStudio/Templates` and reads what it asks for:
+Add a Word or PowerPoint template (`.docx`, `.dotx`, `.pptx` or `.potx`) with **Add template…** or by dropping
+it on the page. The app keeps the empty template in `Application Support/<app>/DocumentStudio/Templates` and reads what it asks for:
 
 | In the template | What the app makes of it |
 | --- | --- |
@@ -22,7 +22,7 @@ the empty template in `Application Support/<app>/DocumentStudio/Templates` and r
 **Delete template** removes it from the library. A document keeps its own copy of its template, so documents
 you already made stay whole.
 
-PowerPoint templates are not read yet.
+What the app makes of a PowerPoint template is under [A presentation](#a-presentation).
 
 ## A document
 
@@ -47,6 +47,30 @@ app. Thinking is cut off at 2,048 tokens for each reply, so an agent cannot thin
 
 A section nobody wrote keeps the template's guidance, in the page and in the Word file, so you see what is
 still to do.
+
+## Speaking and listening along
+
+Both give the agents the same text a typed message gives them. The speech model that dictation and recordings
+use (Parakeet on `mlx-audio` by default) writes out each turn on this Mac; nothing leaves it.
+
+* **Speak** (the microphone beside the message field): talk freely. A turn ends at a pause of 0.6 seconds and
+  appears in the chat. Nothing is recorded. Press the button again to stop.
+* **Listen along** starts a meeting recording with system audio, the same recording the Audio page makes, so
+  a Teams call on this Mac is heard on both sides. Your microphone is "me", the system audio "the others".
+  The recording can be paused and stopped here, in the menu bar and on the Audio page.
+* The Writer starts when about 600 characters of speech have gathered, or 30 seconds after the first turn,
+  and then keeps going while people talk. **Update now** starts it at once. The Designer follows when the
+  Writer has caught up, and after three Writer rounds at the latest.
+* A red bar shows for as long as the app listens: above the chat, and on the overview when another page is open.
+* After a meeting the app processes the recording as always (transcript with speakers, summary, actions).
+  The **Editor** then checks the document against that transcript, which is more accurate than the turns
+  written out while the meeting ran. Of a long meeting it reads the first 48,000 characters, about an hour.
+* When writing out the turns fails during a meeting, the recording goes on and the document is brought up to
+  date from the transcript afterwards. **Stop** stops the agents; speech they had not written yet stays in the
+  chat and, in a meeting, reaches the document with that transcript.
+
+The document follows the conversation with a delay of one Writer round: one to two minutes on Qwen4 35B.
+One document listens at a time.
 
 ## Tables, charts and diagrams
 
@@ -73,7 +97,27 @@ When the template has a table of contents, Word asks on opening whether it may u
 whether to update the whole table. Answer **Yes** and **Update entire table**: the page numbers and new
 subheadings are then right. A template without a table of contents opens without a question.
 
+## A presentation
+
+A PowerPoint template (`.pptx` or `.potx`) works the same way, with slides as sections.
+
+* Every slide with a title and a text box is a section. The text the template has on the slide is its
+  guidance. A slide without a text box stays as it is.
+* A slide whose title is still to fill in (`XXXX`) goes by its number, "Slide 1". A heading as the first block
+  of a slide sets its title.
+* The agents can add slides. A new slide is a copy of a template slide with its title, text box, date, footer
+  and slide number, so it has the template's layout.
+* Each table, chart and diagram gets a slide of its own behind the slide it belongs to, with its caption as
+  the title. A table takes the template's own table style.
+* Text that does not fit the text box goes on to a next slide with the same title. The fit is an estimate
+  from the size of the text box and of the letters, on the careful side: PowerPoint does not shrink text when
+  it opens a file.
+* A slide nobody wrote keeps the template's text. Delete it in PowerPoint when the presentation does not need it.
+
+The page on the left shows the slides as one document; the slides themselves are in **Open in PowerPoint**.
+
 ## Not in this version
 
-Speaking, listening along with a meeting, PowerPoint templates, Excel templates, working on one document from
-several Macs, and editing the text by hand in the app (use the chat, or Word afterwards).
+Excel templates, working on one document from several Macs, a bot that joins a Teams call, taking a slide
+out of a presentation, names between square brackets in a presentation, and editing the text by hand in the
+app (use the chat, or Word or PowerPoint afterwards).

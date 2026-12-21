@@ -533,6 +533,9 @@ targets:
           - WordDocumentWriter.swift
           - DocumentTemplateLibrary.swift
           - DocumentAgent.swift
+          - DocumentListening.swift
+          - PowerPointTemplate.swift
+          - PowerPointWriter.swift
     dependencies:
       - target: NativTranslationKit
       - target: WebRTCVAD

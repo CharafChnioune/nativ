@@ -134,7 +134,14 @@ enum DocumentAgent {
             - What you answer in the chat is for the user: write every word of it in \(language.chat), and name a section \
             by its title, never by its id.
             - Send several tool calls in one reply whenever you can. One call for each reply is much slower.
-            """
+            """ + (draft.format == .powerPoint ? """
+
+            - This document is a presentation: every section is one slide. Keep a slide short: at most six bullets of \
+            one line each, or two short paragraphs. When there is more to say, add a slide with add_section.
+            - A "heading" block as the first block of a slide sets the title of that slide. Do that for a slide whose \
+            name is only the word for slide and a number, such as "Slide 1".
+            - Each table, chart and diagram gets a slide of its own behind the slide it belongs to.
+            """ : "")
         switch role {
         case .writer:
             return shared + """
@@ -145,6 +152,9 @@ enum DocumentAgent {
                 call read_section first and send the old blocks together with the new ones.
                 - Something a section needs and nobody supplied becomes an open question (open_question), one per missing item. \
                 Leave a section empty rather than fill it with guesses.
+                - Lines that start with "Me:" or "Others in the meeting:" were spoken and written out by a speech model. \
+                They can hold misheard words, half sentences and small talk: take what belongs in the document and leave the rest. \
+                A decision or a number that is not clear in them becomes an open question.
                 - Fill in the fields (set_fields) and the form tables (fill_table) as soon as the information is there.
                 - Rows of comparable things (risks, costs, roles, products) go in a table block.
                 - When the tools are done, answer the user in at most four sentences: what you put where \
@@ -258,7 +268,7 @@ enum DocumentAgent {
                 tools.append(tool("fill_table", "Fills cells of a form table of the template. Give the rows from the top in the table's own shape: a value for a cell marked _, an empty text for every cell that stays as it is.",
                                   #"{"type":"object","properties":{"table_id":{"type":"string"},"rows":{"type":"array","items":{"type":"array","items":{"type":"string"}}}},"required":["table_id","rows"]}"#))
             }
-            if !draft.hasFixedSections {
+            if draft.canAddSections {
                 tools.append(tool("add_section", "Adds a section with this heading at the end, or after another section.",
                                   #"{"type":"object","properties":{"title":{"type":"string"},"after_section_id":{"type":"string"}},"required":["title"]}"#))
             }

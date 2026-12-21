@@ -248,7 +248,7 @@ struct ControlPanelView: View {
         }
         .onAppear {
             StudioStore.shared.attach(model, chat: chat, mcp: mcpHost)
-            DocumentStudioStore.shared.attach(model)
+            DocumentStudioStore.shared.attach(model, extensions: extensionManager)
             chat.openStudio = { [weak navigation] in navigation?.open(.studio) }
             applySidebarSelection(
                 navigation.requestedTab.map(ControlPanelSidebarSelection.tab) ?? sidebarSelection)

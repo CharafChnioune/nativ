@@ -193,11 +193,14 @@ struct DocumentDraft: Codable, Equatable, Identifiable, Sendable {
     }
 
     struct Message: Codable, Equatable, Sendable, Identifiable {
-        enum Role: String, Codable, Sendable { case user, assistant, activity }
+        /// `others` is what the other side of a meeting said.
+        enum Role: String, Codable, Sendable { case user, assistant, activity, others }
         let id: UUID
         let role: Role
         var text: String
         let date: Date
+        /// Spoken and written out by the app, not typed.
+        var heard: Bool? = nil
     }
 
     static let sectionLimit = 80
@@ -284,10 +287,13 @@ struct DocumentDraft: Codable, Equatable, Identifiable, Sendable {
         tables[index].cells = cells
     }
 
-    /// Adds a section to a template without headings of its own. Returns the new section's id.
+    /// A presentation always takes another slide; a Word template only when it has no headings of its own.
+    var canAddSections: Bool { !hasFixedSections || format == .powerPoint }
+
+    /// Adds a section, where the template allows that. Returns the new section's id.
     @discardableResult
     mutating func addSection(title: String, after sectionID: String? = nil) throws -> String {
-        guard !hasFixedSections else {
+        guard canAddSections else {
             throw DocumentProblem("This template has its own headings. Write inside the existing sections; use a \"heading\" block for a subheading.")
         }
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
