@@ -1,12 +1,16 @@
 import AppKit
 import NativServerKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct MCPSectionView: View {
     @ObservedObject var host: MCPHostManager
     var model: NativModel
     @State private var editing: MCPServerConfig?
     @State private var pendingDelete: MCPServerConfig?
+    @State private var normtijdenDraft: NormtijdenDraft?
+    @State private var normtijdenNotice: String?
+    @State private var normtijdenRequest: NormtijdenCheckRequest?
 
     private let catalog = MCPServerCatalog.bundled
 
@@ -37,6 +41,10 @@ struct MCPSectionView: View {
                         }
                     }
 
+                    serverGroup(title: "Normtijden") {
+                        normtijdenRows
+                    }
+
                     serverGroup(title: "Custom") {
                         if customServers.isEmpty {
                             Text("No custom servers have been added.")
@@ -61,6 +69,24 @@ struct MCPSectionView: View {
                 editing = nil
             }
         }
+        .sheet(item: $normtijdenDraft) { draft in
+            NormtijdenSetupSheet(draft: draft) { helper, folder, python, isEnabled in
+                // A check that finishes after this sheet was closed saves nothing.
+                guard normtijdenDraft?.id == draft.id else { return nil }
+                let problem = saveNormtijden(
+                    helper: helper, folder: folder, python: python, isEnabled: isEnabled
+                )
+                if problem == nil { normtijdenDraft = nil }
+                return problem
+            } onCancel: {
+                normtijdenDraft = nil
+            }
+        }
+        .sheet(item: $normtijdenRequest) { request in
+            NormtijdenCheckRequestSheet(request: request) {
+                normtijdenRequest = nil
+            }
+        }
         .alert(
             "Delete MCP server?",
             isPresented: Binding(
@@ -83,8 +109,151 @@ struct MCPSectionView: View {
     }
 
     private var customServers: [MCPServerConfig] {
-        catalog.customServers(in: model.settings.mcpServers).filter {
-            !$0.command.trimmingCharacters(in: .whitespaces).isEmpty
+        let normtijdenID = NormtijdenMCP.configuredServer(in: model.settings.mcpServers)?.id
+        return catalog.customServers(in: model.settings.mcpServers).filter {
+            $0.id != normtijdenID
+                && !$0.command.trimmingCharacters(in: .whitespaces).isEmpty
+        }
+    }
+
+    // MARK: Normtijden
+
+    @ViewBuilder
+    private var normtijdenRows: some View {
+        if let server = NormtijdenMCP.configuredServer(in: model.settings.mcpServers) {
+            let setup = NormtijdenMCP.setup(of: server)
+            MCPServerRow(
+                server: server,
+                state: host.states[server.id],
+                onToggle: { toggle(server) },
+                onReconnect: { host.reconnect(server.id) },
+                onEdit: { normtijdenDraft = NormtijdenDraft(server: server) },
+                onDelete: { pendingDelete = server }
+            )
+            VStack(alignment: .leading, spacing: 4) {
+                normtijdenDetail("Helper", setup.helper)
+                normtijdenDetail("Quotations folder", setup.folder)
+                normtijdenDetail("Python", setup.python)
+                HStack(spacing: 10) {
+                    Button("Check Quotation…") {
+                        checkQuote(with: server)
+                    }
+                    .controlSize(.small)
+                    .disabled(!normtijdenIsConnected(server))
+                    if !normtijdenIsConnected(server) {
+                        Text("Turn Normtijden on and wait for its tools to check a quotation.")
+                            .legacyTextStyle(.supporting)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if let normtijdenNotice {
+                        Text(normtijdenNotice)
+                            .legacyTextStyle(.supporting)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, 4)
+                let doubles = NormtijdenMCP.duplicates(in: model.settings.mcpServers)
+                    .map { $0.name.isEmpty ? $0.command : $0.name }
+                    .joined(separator: ", ")
+                if !doubles.isEmpty {
+                    Text("Another MCP server also starts this Normtijden helper: \(doubles). Nothing was changed or removed. A model sees the tools of the helper twice until you turn off or delete the one you do not need.")
+                        .legacyTextStyle(.supporting)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
+                }
+            }
+            .padding(.leading, 20)
+            .padding(.bottom, 11)
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Not set up")
+                        .legacyTextStyle(.rowTitle)
+                    Text("Check quotations against norm times with the local Normtijden helper. Nothing is connected until you choose the helper and a quotations folder.")
+                        .legacyTextStyle(.supporting)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                Button("Set Up…") {
+                    normtijdenDraft = NormtijdenDraft(server: nil)
+                }
+            }
+            .padding(.vertical, 11)
+        }
+    }
+
+    private func normtijdenDetail(_ label: LocalizedStringKey, _ path: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(label)
+                .legacyTextStyle(.supporting)
+                .foregroundStyle(.secondary)
+                .frame(width: 130, alignment: .leading)
+            Text(path.isEmpty ? String(localized: "Not chosen") : path)
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .lineLimit(2)
+                .truncationMode(.middle)
+        }
+    }
+
+    /// Stores the choices as the single Normtijden connection. Returns the
+    /// message to show when they are not valid.
+    private func saveNormtijden(
+        helper: String, folder: String, python: String, isEnabled: Bool
+    ) -> String? {
+        var servers = model.settings.mcpServers
+        do {
+            try NormtijdenMCP.save(
+                helper: helper, folder: folder, python: python,
+                isEnabled: isEnabled, in: &servers
+            )
+        } catch {
+            return error.localizedDescription.uiLocalized
+        }
+        model.settings.mcpServers = servers
+        normtijdenNotice = nil
+        return nil
+    }
+
+    private func normtijdenIsConnected(_ server: MCPServerConfig) -> Bool {
+        if case .connected = host.states[server.id] { return server.isEnabled }
+        return false
+    }
+
+    /// Lets the user choose one quotation inside the released folder and shows
+    /// the request to send in a chat, with the exact tool names of the connected
+    /// helper. Nothing is copied, sent or run here: the user copies the request
+    /// and the chat asks for each tool as it does for every MCP tool.
+    private func checkQuote(with server: MCPServerConfig) {
+        normtijdenNotice = nil
+        let folder = NormtijdenMCP.setup(of: server).folder
+        if let problem = NormtijdenMCP.launchProblem(for: server) {
+            normtijdenNotice = problem.localizedDescription.uiLocalized
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = URL(fileURLWithPath: folder, isDirectory: true)
+        panel.allowedContentTypes = NormtijdenMCP.quoteExtensions.sorted().compactMap {
+            UTType(filenameExtension: $0)
+        }
+        panel.prompt = String(localized: "Choose")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let quote = try NormtijdenMCP.validatedQuote(url.path, folder: folder)
+            let tools = try NormtijdenMCP.checkTools(in: host.tools(forServer: server.id))
+            normtijdenRequest = NormtijdenCheckRequest(
+                quote: quote,
+                text: NormtijdenMCP.checkRequest(quote: quote, tools: tools)
+            )
+        } catch {
+            normtijdenNotice = error.localizedDescription.uiLocalized
         }
     }
 
@@ -415,6 +584,302 @@ private extension GitHubSetupCallout where Accessory == EmptyView {
         ) {
             EmptyView()
         }
+    }
+}
+
+// MARK: - Normtijden setup
+
+private struct NormtijdenDraft: Identifiable {
+    let id = UUID()
+    let isNew: Bool
+    var helper: String
+    var folder: String
+    /// Empty means: let Amsi Lab find an installed Python 3.10 or newer.
+    var python: String
+    var isEnabled: Bool
+
+    init(server: MCPServerConfig?) {
+        isNew = server == nil
+        let setup = server.map(NormtijdenMCP.setup(of:))
+        helper = setup?.helper ?? ""
+        folder = setup?.folder ?? ""
+        python = setup?.python.hasPrefix("/") == true ? setup?.python ?? "" : ""
+        // A new connection stays off until the user turns it on here or in the list.
+        isEnabled = server?.isEnabled ?? false
+    }
+
+    var choices: NormtijdenMCP.Choices {
+        NormtijdenMCP.Choices(
+            helper: helper, folder: folder, python: python, isEnabled: isEnabled
+        )
+    }
+}
+
+private struct NormtijdenCheckRequest: Identifiable {
+    let id = UUID()
+    let quote: String
+    let text: String
+}
+
+/// Shows the request for one chosen quotation. It reaches the pasteboard only
+/// when the user presses the copy button.
+private struct NormtijdenCheckRequestSheet: View {
+    let request: NormtijdenCheckRequest
+    let onClose: () -> Void
+
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Check Quotation")
+                .legacyTextStyle(.sheetTitle)
+            Text(URL(fileURLWithPath: request.quote).lastPathComponent)
+                .legacyTextStyle(.rowTitle)
+            Text("1. Copy the request below.\n2. Open a chat with a model that can use tools and has Normtijden turned on.\n3. Paste the request and send it. Amsi Lab asks your permission for each tool as usual; the result and any questions appear in that chat.")
+                .legacyTextStyle(.supporting)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                Text(request.text)
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+            }
+            .frame(height: 150)
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color(nsColor: .separatorColor), lineWidth: 0.5)
+            )
+            Text("Nothing has been copied, sent or started yet. The request contains the full path of the file.")
+                .legacyTextStyle(.supporting)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                if copied {
+                    Text("Copied. Paste it into a chat to have the quotation checked.")
+                        .legacyTextStyle(.supporting)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Close", action: onClose)
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(request.text, forType: .string)
+                    copied = true
+                } label: {
+                    Label("Copy Request", systemImage: copied ? "checkmark" : "doc.on.doc")
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(20)
+        .frame(width: 560)
+    }
+}
+
+private struct NormtijdenSetupSheet: View {
+    /// Returns the message to show when the choices could not be saved.
+    let onSave: (_ helper: String, _ folder: String, _ python: String, _ isEnabled: Bool) -> String?
+    let onCancel: () -> Void
+
+    @State private var draft: NormtijdenDraft
+    @State private var problem: String?
+    @State private var gate = NormtijdenMCP.SaveGate()
+    @State private var checkTask: Task<Void, Never>?
+
+    private var isChecking: Bool { gate.isChecking }
+
+    init(
+        draft: NormtijdenDraft,
+        onSave: @escaping (String, String, String, Bool) -> String?,
+        onCancel: @escaping () -> Void
+    ) {
+        _draft = State(initialValue: draft)
+        self.onSave = onSave
+        self.onCancel = onCancel
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(draft.isNew ? "Connect Normtijden" : "Edit Normtijden Connection")
+                .legacyTextStyle(.sheetTitle)
+            Text("Amsi Lab starts the helper you choose with Python 3.10 or newer, directly and without a shell. Agents can only submit quotations from the folder you choose here. Rights, shared norms and stored data stay with the helper.")
+                .legacyTextStyle(.supporting)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            choice("Normtijden helper (mcp.py)", path: draft.helper) {
+                if let url = choose(files: true, types: [.pythonScript]) {
+                    draft.helper = url.path
+                    problem = nil
+                }
+            }
+            .disabled(isChecking)
+            choice("Folder agents may submit quotations from", path: draft.folder) {
+                if let url = choose(files: false) {
+                    draft.folder = url.path
+                    problem = nil
+                }
+            }
+            .disabled(isChecking)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Python 3.10 or newer")
+                    .legacyTextStyle(.supportingEmphasized)
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Text(draft.python.isEmpty ? String(localized: "Automatic") : draft.python)
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 8)
+                    if !draft.python.isEmpty {
+                        Button("Automatic") {
+                            draft.python = ""
+                            problem = nil
+                        }
+                    }
+                    Button("Choose…") {
+                        if let url = choose(files: true, resolvesAliases: false) {
+                            draft.python = url.path
+                            problem = nil
+                        }
+                    }
+                }
+            }
+            .disabled(isChecking)
+
+            Toggle("Turn on for agents", isOn: $draft.isEnabled)
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .disabled(isChecking)
+            if !draft.isEnabled {
+                Text("Agents cannot use Normtijden until you turn it on, here or in the list.")
+                    .legacyTextStyle(.supporting)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let problem {
+                Text(problem)
+                    .legacyTextStyle(.supporting)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+
+            HStack {
+                if isChecking {
+                    ProgressView().controlSize(.small)
+                    Text("Checking…")
+                        .legacyTextStyle(.supporting)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Cancel") {
+                    cancelCheck()
+                    onCancel()
+                }
+                Button("Save", action: save)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(isChecking || draft.helper.isEmpty || draft.folder.isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 560)
+        .onDisappear(perform: cancelCheck)
+    }
+
+    /// After this a check that is still running can no longer save or report.
+    private func cancelCheck() {
+        gate.cancel()
+        checkTask?.cancel()
+        checkTask = nil
+    }
+
+    private func choice(
+        _ label: LocalizedStringKey, path: String, action: @escaping () -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .legacyTextStyle(.supportingEmphasized)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Text(path.isEmpty ? String(localized: "Not chosen") : path)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(path.isEmpty ? Color.secondary : Color.primary)
+                    .textSelection(.enabled)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                Spacer(minLength: 8)
+                Button("Choose…", action: action)
+            }
+        }
+    }
+
+    private func choose(
+        files: Bool, types: [UTType] = [], resolvesAliases: Bool = true
+    ) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = files
+        panel.canChooseDirectories = !files
+        panel.canCreateDirectories = false
+        panel.allowsMultipleSelection = false
+        // A Python from Homebrew or python.org is a link in a bin folder; keep
+        // the link the user chose so an update of Python does not break it.
+        panel.resolvesAliases = resolvesAliases
+        panel.showsHiddenFiles = !resolvesAliases
+        if !types.isEmpty { panel.allowedContentTypes = types }
+        panel.prompt = String(localized: "Choose")
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    /// Checks the three choices off the main thread (finding and asking Python
+    /// for its version starts a process) and saves only when all are valid.
+    ///
+    /// One check at a time. Its result is used only when the sheet was not
+    /// cancelled or closed meanwhile and the choices are still the checked ones.
+    private func save() {
+        let choices = draft.choices
+        guard let token = gate.begin(choices) else { return }
+        let helper = choices.helper
+        let folder = choices.folder
+        let preferred = choices.python
+        let isEnabled = choices.isEnabled
+        problem = nil
+        checkTask = Task {
+            let outcome = await Task.detached(priority: .userInitiated) { () -> Outcome in
+                do {
+                    _ = try NormtijdenMCP.validatedHelper(helper)
+                    _ = try NormtijdenMCP.validatedFolder(folder)
+                    let searchPath = preferred.isEmpty
+                        ? ShellEnvironment.resolveFromLoginShell(names: ["PATH"])["PATH"]
+                        : nil
+                    return .python(
+                        try NormtijdenMCP.resolvePython(
+                            preferred: preferred.isEmpty ? nil : preferred,
+                            searchPath: searchPath
+                        )
+                    )
+                } catch {
+                    return .problem(error.localizedDescription)
+                }
+            }.value
+            guard !Task.isCancelled, gate.finish(token, current: draft.choices) else { return }
+            checkTask = nil
+            switch outcome {
+            case .python(let python):
+                problem = onSave(helper, folder, python, isEnabled)
+            case .problem(let message):
+                problem = message.uiLocalized
+            }
+        }
+    }
+
+    private enum Outcome: Sendable {
+        case python(String)
+        case problem(String)
     }
 }
 

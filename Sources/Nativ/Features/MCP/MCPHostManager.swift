@@ -127,9 +127,17 @@ final class MCPHostManager: ObservableObject {
                 }
             )
         }
+        let forwardedArguments: String?
+        do {
+            forwardedArguments = try NormtijdenMCP.checkedToolArguments(
+                argumentsJSON, server: route.connection.config
+            )
+        } catch {
+            throw MCPClientError.toolFailed(error.localizedDescription)
+        }
         guard requiresFolder(route.connection.config), let projectScope else {
             return try await route.connection.client.callTool(
-                name: route.toolName, argumentsJSON: argumentsJSON
+                name: route.toolName, argumentsJSON: forwardedArguments
             )
         }
 
@@ -334,6 +342,12 @@ final class MCPHostManager: ObservableObject {
         var pending: [(config: MCPServerConfig, client: MCPClient)] = []
         var githubPending: [(config: MCPServerConfig, executable: URL)] = []
         for config in toConnect where connections[config.id] == nil {
+            if let problem = NormtijdenMCP.launchProblem(for: config) {
+                states[config.id] = .failed(
+                    MCPConnectionFailure(message: problem.localizedDescription)
+                )
+                continue
+            }
             guard let executable = Self.resolveExecutable(config.command, searchPath: searchPath) else {
                 states[config.id] = .failed(
                     MCPConnectionFailure(message: String(localized: "Couldn’t find “\(config.command)”"))
@@ -354,7 +368,8 @@ final class MCPHostManager: ObservableObject {
                 environment: Self.childEnvironment(
                     searchPath: searchPath,
                     overrides: config.environment,
-                    excluding: catalogEntry?.excludedEnvironment ?? []
+                    excluding: (catalogEntry?.excludedEnvironment ?? [])
+                        + NormtijdenMCP.excludedEnvironment(for: config)
                 ),
                 workingDirectory: workingDirectory
             )

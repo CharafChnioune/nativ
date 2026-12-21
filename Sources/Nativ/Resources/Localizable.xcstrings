@@ -4059,6 +4059,120 @@
         }
       }
     },
+    "Not set up" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Niet ingesteld" } } }
+    },
+    "Set Up…" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Stel in…" } } }
+    },
+    "Helper" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Helper" } } }
+    },
+    "Quotations folder" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Map met offertes" } } }
+    },
+    "Not chosen" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Niet gekozen" } } }
+    },
+    "Turn on for agents" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Zet aan voor agenten" } } }
+    },
+    "Python 3.10 or newer" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Python 3.10 of nieuwer" } } }
+    },
+    "Check Quotation…" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Controleer offerte…" } } }
+    },
+    "Check Quotation" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Controleer offerte" } } }
+    },
+    "Copy Request" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kopieer verzoek" } } }
+    },
+    "Turn Normtijden on and wait for its tools to check a quotation." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Zet Normtijden aan en wacht op de tools om een offerte te controleren." } } }
+    },
+    "Agents cannot use Normtijden until you turn it on, here or in the list." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Agenten kunnen Normtijden pas gebruiken als u het aanzet, hier of in de lijst." } } }
+    },
+    "Another MCP server also starts this Normtijden helper: %@. Nothing was changed or removed. A model sees the tools of the helper twice until you turn off or delete the one you do not need." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Een andere MCP-server start dezelfde helper van Normtijden: %@. Er is niets gewijzigd of verwijderd. Een model ziet de tools van de helper dubbel tot u de server die u niet nodig hebt uitzet of verwijdert." } } }
+    },
+    "1. Copy the request below.\n2. Open a chat with a model that can use tools and has Normtijden turned on.\n3. Paste the request and send it. Amsi Lab asks your permission for each tool as usual; the result and any questions appear in that chat." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "1. Kopieer het verzoek hieronder.\n2. Open een chat met een model dat tools kan gebruiken en waarin Normtijden aan staat.\n3. Plak het verzoek en verstuur het. Amsi Lab vraagt zoals gebruikelijk uw toestemming voor elke tool; het resultaat en eventuele vragen verschijnen in die chat." } } }
+    },
+    "Nothing has been copied, sent or started yet. The request contains the full path of the file." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Er is nog niets gekopieerd, verstuurd of gestart. Het verzoek bevat het volledige pad van het bestand." } } }
+    },
+    "Check this quotation with Normtijden: %@" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Controleer deze offerte met Normtijden: %@" } } }
+    },
+    "1. Call %@ with exactly this path." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "1. Roep %@ aan met precies dit pad." } } }
+    },
+    "2. Call %@ with the quote id you get back." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "2. Roep %@ aan met het offertenummer dat u terugkrijgt." } } }
+    },
+    "3. Show me the result: status, differences in hours and amounts, each with its source. You can read it again with %@." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "3. Toon mij het resultaat: status, verschillen in uren en bedragen, elk met de bron. U kunt het opnieuw lezen met %@." } } }
+    },
+    "3. Show me the result: status, differences in hours and amounts, each with its source." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "3. Toon mij het resultaat: status, verschillen in uren en bedragen, elk met de bron." } } }
+    },
+    "4. Put every open question to me and pass my answer on with %@. Answer nothing on my behalf." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "4. Leg elke open vraag aan mij voor en geef mijn antwoord door met %@. Beantwoord niets namens mij." } } }
+    },
+    "4. Put every open question to me. Answer nothing on my behalf." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "4. Leg elke open vraag aan mij voor. Beantwoord niets namens mij." } } }
+    },
+    "Tell me what you are doing at each step. Do not approve, reject or send anything." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Vertel bij elke stap wat u doet. Keur niets goed of af en verstuur niets." } } }
+    },
+    "Normtijden is not connected. Turn it on and wait until its tools are listed." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Normtijden is niet verbonden. Zet het aan en wacht tot de tools worden getoond." } } }
+    },
+    "Copied. Paste it into a chat to have the quotation checked." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Gekopieerd. Plak het in een chat om de offerte te laten controleren." } } }
+    },
+    "Connect Normtijden" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Sluit Normtijden aan" } } }
+    },
+    "Edit Normtijden Connection" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Wijzig de aansluiting van Normtijden" } } }
+    },
+    "Normtijden helper (mcp.py)" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Helper van Normtijden (mcp.py)" } } }
+    },
+    "Folder agents may submit quotations from" : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Map waaruit agenten offertes mogen aanleveren" } } }
+    },
+    "Check quotations against norm times with the local Normtijden helper. Nothing is connected until you choose the helper and a quotations folder." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Controleer offertes op normtijden met de lokale helper van Normtijden. Er is niets aangesloten tot u de helper en een map met offertes kiest." } } }
+    },
+    "Amsi Lab starts the helper you choose with Python 3.10 or newer, directly and without a shell. Agents can only submit quotations from the folder you choose here. Rights, shared norms and stored data stay with the helper." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Amsi Lab start de gekozen helper met Python 3.10 of nieuwer, rechtstreeks en zonder shell. Agenten kunnen alleen offertes aanleveren uit de map die u hier kiest. Rechten, gedeelde normen en bewaarde gegevens blijven bij de helper." } } }
+    },
+    "Choose the Normtijden helper (mcp.py)." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kies de helper van Normtijden (mcp.py)." } } }
+    },
+    "The Normtijden helper must be chosen by its full path." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kies de helper van Normtijden met het volledige pad." } } }
+    },
+    "Choose the folder agents may submit quotations from." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kies de map waaruit agenten offertes mogen aanleveren." } } }
+    },
+    "The quotations folder must be chosen by its full path." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kies de map met offertes met het volledige pad." } } }
+    },
+    "No Python 3.10 or newer was found. Install Python yourself and choose it here; Amsi Lab installs nothing." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Er is geen Python 3.10 of nieuwer gevonden. Installeer Python zelf en kies het hier; Amsi Lab installeert niets." } } }
+    },
+    "The Python that comes with macOS (/usr/bin/python3) is older than 3.10. Choose a Python 3.10 or newer." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "De Python van macOS (/usr/bin/python3) is ouder dan 3.10. Kies een Python 3.10 of nieuwer." } } }
+    },
+    "The Normtijden connection was changed outside its settings. Open the Normtijden settings and save them again." : {
+      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "De aansluiting van Normtijden is buiten haar instellingen gewijzigd. Open de instellingen van Normtijden en bewaar ze opnieuw." } } }
+    },
     "Add MCP Server" : {
       "localizations" : {
         "nl" : {
