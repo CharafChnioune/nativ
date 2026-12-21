@@ -1708,6 +1708,28 @@
         }
       }
     },
+    "%lld fields" : {
+      "localizations" : {
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld veld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld velden"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files" : {
       "localizations" : {
         "en" : {
@@ -1764,6 +1786,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld filters toegepast"
+          }
+        }
+      }
+    },
+    "%lld form tables" : {
+      "localizations" : {
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld invultabel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld invultabellen"
+                }
+              }
+            }
           }
         }
       }
@@ -2248,6 +2292,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld procent resterend, %@ van %@ tokens gebruikt, tokens uit de cache voor het laatste antwoord: niet gerapporteerd"
+          }
+        }
+      }
+    },
+    "%lld pictures could not be drawn and are missing from the file." : {
+      "localizations" : {
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld afbeelding kon niet worden getekend en ontbreekt in het bestand."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld afbeeldingen konden niet worden getekend en ontbreken in het bestand."
+                }
+              }
+            }
           }
         }
       }
@@ -2841,6 +2907,26 @@
         }
       }
     },
+    "1. Call %@ with exactly this path." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Roep %@ aan met precies dit pad."
+          }
+        }
+      }
+    },
+    "1. Copy the request below.\n2. Open a chat with a model that can use tools and has Normtijden turned on.\n3. Paste the request and send it. Amsi Lab asks your permission for each tool as usual; the result and any questions appear in that chat." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Kopieer het verzoek hieronder.\n2. Open een chat met een model dat tools kan gebruiken en waarin Normtijden aan staat.\n3. Plak het verzoek en verstuur het. Amsi Lab vraagt zoals gebruikelijk uw toestemming voor elke tool; het resultaat en eventuele vragen verschijnen in die chat."
+          }
+        }
+      }
+    },
     "1.25×" : {
       "localizations" : {
         "nl" : {
@@ -2970,6 +3056,16 @@
         }
       }
     },
+    "2. Call %@ with the quote id you get back." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Roep %@ aan met het offertenummer dat u terugkrijgt."
+          }
+        }
+      }
+    },
     "20 minutes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3013,6 +3109,26 @@
         }
       }
     },
+    "3. Show me the result: status, differences in hours and amounts, each with its source." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Toon mij het resultaat: status, verschillen in uren en bedragen, elk met de bron."
+          }
+        }
+      }
+    },
+    "3. Show me the result: status, differences in hours and amounts, each with its source. You can read it again with %@." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Toon mij het resultaat: status, verschillen in uren en bedragen, elk met de bron. U kunt het opnieuw lezen met %@."
+          }
+        }
+      }
+    },
     "30 minutes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3042,6 +3158,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "16:00"
+          }
+        }
+      }
+    },
+    "4. Put every open question to me and pass my answer on with %@. Answer nothing on my behalf." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Leg elke open vraag aan mij voor en geef mijn antwoord door met %@. Beantwoord niets namens mij."
+          }
+        }
+      }
+    },
+    "4. Put every open question to me. Answer nothing on my behalf." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Leg elke open vraag aan mij voor. Beantwoord niets namens mij."
           }
         }
       }
@@ -4059,120 +4195,6 @@
         }
       }
     },
-    "Not set up" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Niet ingesteld" } } }
-    },
-    "Set Up…" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Stel in…" } } }
-    },
-    "Helper" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Helper" } } }
-    },
-    "Quotations folder" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Map met offertes" } } }
-    },
-    "Not chosen" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Niet gekozen" } } }
-    },
-    "Turn on for agents" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Zet aan voor agenten" } } }
-    },
-    "Python 3.10 or newer" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Python 3.10 of nieuwer" } } }
-    },
-    "Check Quotation…" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Controleer offerte…" } } }
-    },
-    "Check Quotation" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Controleer offerte" } } }
-    },
-    "Copy Request" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kopieer verzoek" } } }
-    },
-    "Turn Normtijden on and wait for its tools to check a quotation." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Zet Normtijden aan en wacht op de tools om een offerte te controleren." } } }
-    },
-    "Agents cannot use Normtijden until you turn it on, here or in the list." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Agenten kunnen Normtijden pas gebruiken als u het aanzet, hier of in de lijst." } } }
-    },
-    "Another MCP server also starts this Normtijden helper: %@. Nothing was changed or removed. A model sees the tools of the helper twice until you turn off or delete the one you do not need." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Een andere MCP-server start dezelfde helper van Normtijden: %@. Er is niets gewijzigd of verwijderd. Een model ziet de tools van de helper dubbel tot u de server die u niet nodig hebt uitzet of verwijdert." } } }
-    },
-    "1. Copy the request below.\n2. Open a chat with a model that can use tools and has Normtijden turned on.\n3. Paste the request and send it. Amsi Lab asks your permission for each tool as usual; the result and any questions appear in that chat." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "1. Kopieer het verzoek hieronder.\n2. Open een chat met een model dat tools kan gebruiken en waarin Normtijden aan staat.\n3. Plak het verzoek en verstuur het. Amsi Lab vraagt zoals gebruikelijk uw toestemming voor elke tool; het resultaat en eventuele vragen verschijnen in die chat." } } }
-    },
-    "Nothing has been copied, sent or started yet. The request contains the full path of the file." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Er is nog niets gekopieerd, verstuurd of gestart. Het verzoek bevat het volledige pad van het bestand." } } }
-    },
-    "Check this quotation with Normtijden: %@" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Controleer deze offerte met Normtijden: %@" } } }
-    },
-    "1. Call %@ with exactly this path." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "1. Roep %@ aan met precies dit pad." } } }
-    },
-    "2. Call %@ with the quote id you get back." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "2. Roep %@ aan met het offertenummer dat u terugkrijgt." } } }
-    },
-    "3. Show me the result: status, differences in hours and amounts, each with its source. You can read it again with %@." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "3. Toon mij het resultaat: status, verschillen in uren en bedragen, elk met de bron. U kunt het opnieuw lezen met %@." } } }
-    },
-    "3. Show me the result: status, differences in hours and amounts, each with its source." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "3. Toon mij het resultaat: status, verschillen in uren en bedragen, elk met de bron." } } }
-    },
-    "4. Put every open question to me and pass my answer on with %@. Answer nothing on my behalf." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "4. Leg elke open vraag aan mij voor en geef mijn antwoord door met %@. Beantwoord niets namens mij." } } }
-    },
-    "4. Put every open question to me. Answer nothing on my behalf." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "4. Leg elke open vraag aan mij voor. Beantwoord niets namens mij." } } }
-    },
-    "Tell me what you are doing at each step. Do not approve, reject or send anything." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Vertel bij elke stap wat u doet. Keur niets goed of af en verstuur niets." } } }
-    },
-    "Normtijden is not connected. Turn it on and wait until its tools are listed." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Normtijden is niet verbonden. Zet het aan en wacht tot de tools worden getoond." } } }
-    },
-    "Copied. Paste it into a chat to have the quotation checked." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Gekopieerd. Plak het in een chat om de offerte te laten controleren." } } }
-    },
-    "Connect Normtijden" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Sluit Normtijden aan" } } }
-    },
-    "Edit Normtijden Connection" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Wijzig de aansluiting van Normtijden" } } }
-    },
-    "Normtijden helper (mcp.py)" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Helper van Normtijden (mcp.py)" } } }
-    },
-    "Folder agents may submit quotations from" : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Map waaruit agenten offertes mogen aanleveren" } } }
-    },
-    "Check quotations against norm times with the local Normtijden helper. Nothing is connected until you choose the helper and a quotations folder." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Controleer offertes op normtijden met de lokale helper van Normtijden. Er is niets aangesloten tot u de helper en een map met offertes kiest." } } }
-    },
-    "Amsi Lab starts the helper you choose with Python 3.10 or newer, directly and without a shell. Agents can only submit quotations from the folder you choose here. Rights, shared norms and stored data stay with the helper." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Amsi Lab start de gekozen helper met Python 3.10 of nieuwer, rechtstreeks en zonder shell. Agenten kunnen alleen offertes aanleveren uit de map die u hier kiest. Rechten, gedeelde normen en bewaarde gegevens blijven bij de helper." } } }
-    },
-    "Choose the Normtijden helper (mcp.py)." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kies de helper van Normtijden (mcp.py)." } } }
-    },
-    "The Normtijden helper must be chosen by its full path." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kies de helper van Normtijden met het volledige pad." } } }
-    },
-    "Choose the folder agents may submit quotations from." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kies de map waaruit agenten offertes mogen aanleveren." } } }
-    },
-    "The quotations folder must be chosen by its full path." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Kies de map met offertes met het volledige pad." } } }
-    },
-    "No Python 3.10 or newer was found. Install Python yourself and choose it here; Amsi Lab installs nothing." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "Er is geen Python 3.10 of nieuwer gevonden. Installeer Python zelf en kies het hier; Amsi Lab installeert niets." } } }
-    },
-    "The Python that comes with macOS (/usr/bin/python3) is older than 3.10. Choose a Python 3.10 or newer." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "De Python van macOS (/usr/bin/python3) is ouder dan 3.10. Kies een Python 3.10 of nieuwer." } } }
-    },
-    "The Normtijden connection was changed outside its settings. Open the Normtijden settings and save them again." : {
-      "localizations" : { "nl" : { "stringUnit" : { "state" : "translated", "value" : "De aansluiting van Normtijden is buiten haar instellingen gewijzigd. Open de instellingen van Normtijden en bewaar ze opnieuw." } } }
-    },
     "Add MCP Server" : {
       "localizations" : {
         "nl" : {
@@ -4283,12 +4305,32 @@
         }
       }
     },
+    "Add a template first. You upload it once; the app keeps it." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg eerst een sjabloon toe. Je uploadt het één keer; de app bewaart het."
+          }
+        }
+      }
+    },
     "Add a title" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voeg een titel toe"
+          }
+        }
+      }
+    },
+    "Add template…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg sjabloon toe…"
           }
         }
       }
@@ -4512,6 +4554,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agentische codeer-CLI, afgestemd op Qwen"
+          }
+        }
+      }
+    },
+    "Agents cannot use Normtijden until you turn it on, here or in the list." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenten kunnen Normtijden pas gebruiken als u het aanzet, hier of in de lijst."
           }
         }
       }
@@ -5366,6 +5418,16 @@
         }
       }
     },
+    "Amsi Lab starts the helper you choose with Python 3.10 or newer, directly and without a shell. Agents can only submit quotations from the folder you choose here. Rights, shared norms and stored data stay with the helper." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Lab start de gekozen helper met Python 3.10 of nieuwer, rechtstreeks en zonder shell. Agenten kunnen alleen offertes aanleveren uit de map die u hier kiest. Rechten, gedeelde normen en bewaarde gegevens blijven bij de helper."
+          }
+        }
+      }
+    },
     "Amsi Lab validates and saves this as your active Hugging Face login." : {
       "localizations" : {
         "nl" : {
@@ -5605,6 +5667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuleer"
+          }
+        }
+      }
+    },
+    "Another MCP server also starts this Normtijden helper: %@. Nothing was changed or removed. A model sees the tools of the helper twice until you turn off or delete the one you do not need." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een andere MCP-server start dezelfde helper van Normtijden: %@. Er is niets gewijzigd of verwijderd. Een model ziet de tools van de helper dubbel tot u de server die u niet nodig hebt uitzet of verwijdert."
           }
         }
       }
@@ -7892,6 +7964,26 @@
         }
       }
     },
+    "Check Quotation" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer offerte"
+          }
+        }
+      }
+    },
+    "Check Quotation…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer offerte…"
+          }
+        }
+      }
+    },
     "Check against list" : {
       "localizations" : {
         "nl" : {
@@ -7933,6 +8025,16 @@
         }
       }
     },
+    "Check quotations against norm times with the local Normtijden helper. Nothing is connected until you choose the helper and a quotations folder." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer offertes op normtijden met de lokale helper van Normtijden. Er is niets aangesloten tot u de helper en een map met offertes kiest."
+          }
+        }
+      }
+    },
     "Check split" : {
       "localizations" : {
         "nl" : {
@@ -7965,12 +8067,32 @@
         }
       }
     },
+    "Check the whole document now and report." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loop het hele document na en meld wat je vindt."
+          }
+        }
+      }
+    },
     "Check this device’s CPU, GPU, memory, and disk usage." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bekijk het CPU-, GPU-, geheugen- en schijfgebruik van dit apparaat."
+          }
+        }
+      }
+    },
+    "Check this quotation with Normtijden: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer deze offerte met Normtijden: %@"
           }
         }
       }
@@ -8250,6 +8372,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies een .nativextension-pakket."
+          }
+        }
+      }
+    },
+    "Choose a Word template (.docx or .dotx)." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een Word-sjabloon (.docx of .dotx)."
+          }
+        }
+      }
+    },
+    "Choose a chat model first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies eerst een chatmodel."
           }
         }
       }
@@ -8861,6 +9003,16 @@
         }
       }
     },
+    "Choose one or more empty Word templates." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een of meer lege Word-sjablonen."
+          }
+        }
+      }
+    },
     "Choose project" : {
       "localizations" : {
         "nl" : {
@@ -8887,6 +9039,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies iemand anders"
+          }
+        }
+      }
+    },
+    "Choose the Normtijden helper (mcp.py)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies de helper van Normtijden (mcp.py)."
           }
         }
       }
@@ -8919,6 +9082,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies het exacte modelprofiel voor deze runtime-actie."
+          }
+        }
+      }
+    },
+    "Choose the folder agents may submit quotations from." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies de map waaruit agenten offertes mogen aanleveren."
           }
         }
       }
@@ -10127,6 +10301,16 @@
         }
       }
     },
+    "Connect Normtijden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sluit Normtijden aan"
+          }
+        }
+      }
+    },
     "Connect a remote Amsi Lab server" : {
       "localizations" : {
         "nl" : {
@@ -10519,6 +10703,16 @@
         }
       }
     },
+    "Copied. Paste it into a chat to have the quotation checked." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gekopieerd. Plak het in een chat om de offerte te laten controleren."
+          }
+        }
+      }
+    },
     "Copilot BYOK requires the GitHub Copilot extension, signed in." : {
       "localizations" : {
         "nl" : {
@@ -10585,6 +10779,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kopieer Markdown"
+          }
+        }
+      }
+    },
+    "Copy Request" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer verzoek"
           }
         }
       }
@@ -12257,6 +12461,16 @@
         }
       }
     },
+    "Delete document" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder document"
+          }
+        }
+      }
+    },
     "Delete from the work pane" : {
       "localizations" : {
         "nl" : {
@@ -12347,12 +12561,42 @@
         }
       }
     },
+    "Delete template" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder sjabloon"
+          }
+        }
+      }
+    },
     "Delete this action list" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verwijder deze actielijst"
+          }
+        }
+      }
+    },
+    "Delete this document?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit document verwijderen?"
+          }
+        }
+      }
+    },
+    "Delete this template?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit sjabloon verwijderen?"
           }
         }
       }
@@ -13013,6 +13257,16 @@
         }
       }
     },
+    "Documents made from it keep their own copy and stay as they are." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documenten die ermee zijn gemaakt, houden hun eigen kopie en blijven zoals ze zijn."
+          }
+        }
+      }
+    },
     "Documents, code, and HTML pages created in this chat appear here. You can also import a file." : {
       "localizations" : {
         "nl" : {
@@ -13407,6 +13661,16 @@
         }
       }
     },
+    "Draft a document from your own template. Tell the team what it is about and it fills in the template, with tables, charts and diagrams." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel een document op uit je eigen sjabloon. Vertel het team waar het over gaat en het vult het sjabloon in, met tabellen, grafieken en diagrammen."
+          }
+        }
+      }
+    },
     "Draft acceptance" : {
       "localizations" : {
         "nl" : {
@@ -13443,6 +13707,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sleep om te verplaatsen"
+          }
+        }
+      }
+    },
+    "Drop a Word template here (.docx or .dotx)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep een Word-sjabloon hierheen (.docx of .dotx)"
           }
         }
       }
@@ -13647,6 +13921,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wijzig MCP-server"
+          }
+        }
+      }
+    },
+    "Edit Normtijden Connection" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wijzig de aansluiting van Normtijden"
           }
         }
       }
@@ -15680,6 +15964,16 @@
         }
       }
     },
+    "Finish document" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rond af"
+          }
+        }
+      }
+    },
     "Finish editing your message before requesting a pull request." : {
       "localizations" : {
         "nl" : {
@@ -15878,6 +16172,16 @@
         }
       }
     },
+    "Folder agents may submit quotations from" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map waaruit agenten offertes mogen aanleveren"
+          }
+        }
+      }
+    },
     "Folder unavailable" : {
       "localizations" : {
         "nl" : {
@@ -15934,6 +16238,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Typ bijvoorbeeld"
+          }
+        }
+      }
+    },
+    "For example: PID Zonnedak stadhuis" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bijvoorbeeld: PID Zonnedak stadhuis"
           }
         }
       }
@@ -17334,6 +17648,16 @@
         }
       }
     },
+    "Helper" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helper"
+          }
+        }
+      }
+    },
     "Herinnering bewerken" : {
       "localizations" : {
         "nl" : {
@@ -17753,6 +18077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Houd het hele project offline beschikbaar"
+          }
+        }
+      }
+    },
+    "House style without headings" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huisstijl zonder koppen"
           }
         }
       }
@@ -21987,6 +22321,16 @@
         }
       }
     },
+    "Message to the team" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bericht aan het team"
+          }
+        }
+      }
+    },
     "Messages" : {
       "localizations" : {
         "nl" : {
@@ -23945,6 +24289,17 @@
         }
       }
     },
+    "No Python 3.10 or newer was found. Install Python yourself and choose it here; Amsi Lab installs nothing." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is geen Python 3.10 of nieuwer gevonden. Installeer Python zelf en kies het hier; Amsi Lab installeert niets."
+          }
+        }
+      }
+    },
     "No Safetensors models found" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -24235,6 +24590,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nog geen dicteringen"
+          }
+        }
+      }
+    },
+    "No documents yet. Start one from a template." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen documenten. Begin er een uit een sjabloon."
           }
         }
       }
@@ -25107,6 +25472,37 @@
         }
       }
     },
+    "Normtijden" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normtijden"
+          }
+        }
+      }
+    },
+    "Normtijden helper (mcp.py)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helper van Normtijden (mcp.py)"
+          }
+        }
+      }
+    },
+    "Normtijden is not connected. Turn it on and wait until its tools are listed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normtijden is niet verbonden. Zet het aan en wacht tot de tools worden getoond."
+          }
+        }
+      }
+    },
     "Norwegian" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25166,6 +25562,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet beschikbaar"
+          }
+        }
+      }
+    },
+    "Not chosen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet gekozen"
           }
         }
       }
@@ -25317,6 +25723,16 @@
         }
       }
     },
+    "Not set up" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet ingesteld"
+          }
+        }
+      }
+    },
     "Not supported" : {
       "localizations" : {
         "nl" : {
@@ -25373,6 +25789,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niets gevonden."
+          }
+        }
+      }
+    },
+    "Nothing has been copied, sent or started yet. The request contains the full path of the file." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is nog niets gekopieerd, verstuurd of gestart. Het verzoek bevat het volledige pad van het bestand."
           }
         }
       }
@@ -26260,6 +26686,16 @@
         }
       }
     },
+    "Open in Word" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Word"
+          }
+        }
+      }
+    },
     "Open latest linked meeting" : {
       "localizations" : {
         "nl" : {
@@ -26327,6 +26763,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open pull request #%@"
+          }
+        }
+      }
+    },
+    "Open questions" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open vragen"
           }
         }
       }
@@ -27844,6 +28290,16 @@
         }
       }
     },
+    "PowerPoint templates are not supported yet." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PowerPoint-sjablonen worden nog niet ondersteund."
+          }
+        }
+      }
+    },
     "Precision" : {
       "localizations" : {
         "nl" : {
@@ -28965,6 +29421,26 @@
         }
       }
     },
+    "Python" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python"
+          }
+        }
+      }
+    },
+    "Python 3.10 or newer" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python 3.10 of nieuwer"
+          }
+        }
+      }
+    },
     "Python is not available on this Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29096,6 +29572,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop Amsi Lab"
+          }
+        }
+      }
+    },
+    "Quotations folder" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map met offertes"
           }
         }
       }
@@ -32236,6 +32722,16 @@
         }
       }
     },
+    "Save as Word…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaar als Word…"
+          }
+        }
+      }
+    },
     "Save configuration" : {
       "localizations" : {
         "nl" : {
@@ -33545,6 +34041,16 @@
         }
       }
     },
+    "Send" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstuur"
+          }
+        }
+      }
+    },
     "Send (Return)" : {
       "localizations" : {
         "nl" : {
@@ -33962,6 +34468,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stel een API-sleutel in"
+          }
+        }
+      }
+    },
+    "Set Up…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel in…"
           }
         }
       }
@@ -36709,6 +37225,26 @@
         }
       }
     },
+    "Tell me what you are doing at each step. Do not approve, reject or send anything." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertel bij elke stap wat u doet. Keur niets goed of af en verstuur niets."
+          }
+        }
+      }
+    },
+    "Tell what the document is about, or paste your notes. The Writer puts it in the right sections, the Designer adds tables, charts and diagrams, and the Editor checks the whole when you choose Finish document." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertel waar het document over gaat, of plak je aantekeningen. De Schrijver zet het in de juiste secties, de Vormgever voegt tabellen, grafieken en diagrammen toe, en de Redacteur loopt het geheel na als je ‘Rond af’ kiest."
+          }
+        }
+      }
+    },
     "Telugu" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36750,12 +37286,32 @@
         }
       }
     },
+    "Template" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sjabloon"
+          }
+        }
+      }
+    },
     "Template default shown above. Enter text to override it." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hierboven staat de standaard uit de template. Voer tekst in om die te overschrijven."
+          }
+        }
+      }
+    },
+    "Templates" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sjablonen"
           }
         }
       }
@@ -37156,6 +37712,36 @@
         }
       }
     },
+    "The Designer looks for tables and charts…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Vormgever zoekt naar tabellen en grafieken…"
+          }
+        }
+      }
+    },
+    "The Editor checks the document…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Redacteur loopt het document na…"
+          }
+        }
+      }
+    },
+    "The Editor checks the whole document against the template" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Redacteur loopt het hele document na tegen het sjabloon"
+          }
+        }
+      }
+    },
     "The Hey Nativ model has a missing or invalid detection threshold." : {
       "localizations" : {
         "nl" : {
@@ -37217,12 +37803,45 @@
         }
       }
     },
+    "The Normtijden connection was changed outside its settings. Open the Normtijden settings and save them again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De aansluiting van Normtijden is buiten haar instellingen gewijzigd. Open de instellingen van Normtijden en bewaar ze opnieuw."
+          }
+        }
+      }
+    },
+    "The Normtijden helper must be chosen by its full path." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies de helper van Normtijden met het volledige pad."
+          }
+        }
+      }
+    },
     "The PDF could not be created. Try exporting as Word or plain text." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "De pdf kon niet worden gemaakt. Probeer te exporteren als Word of platte tekst."
+          }
+        }
+      }
+    },
+    "The Python that comes with macOS (/usr/bin/python3) is older than 3.10. Choose a Python 3.10 or newer." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Python van macOS (/usr/bin/python3) is ouder dan 3.10. Kies een Python 3.10 of nieuwer."
           }
         }
       }
@@ -37234,6 +37853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het TTS-antwoord bevatte geen audio."
+          }
+        }
+      }
+    },
+    "The Writer is writing…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Schrijver schrijft…"
           }
         }
       }
@@ -37832,6 +38461,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De beschrijving mag maximaal 512 tekens lang zijn."
+          }
+        }
+      }
+    },
+    "The document and its chat are removed from this Mac. Word files you saved stay where they are." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het document en de chat erbij worden van deze Mac verwijderd. Word-bestanden die je hebt bewaard, blijven staan."
           }
         }
       }
@@ -38647,6 +39286,16 @@
         }
       }
     },
+    "The model gave no answer." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het model gaf geen antwoord."
+          }
+        }
+      }
+    },
     "The model is not supported and is not loaded." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -38654,6 +39303,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het model wordt niet ondersteund en is niet geladen."
+          }
+        }
+      }
+    },
+    "The model server did not start." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De modelserver is niet gestart."
+          }
+        }
+      }
+    },
+    "The model server is not available yet." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De modelserver is nog niet beschikbaar."
           }
         }
       }
@@ -39033,6 +39702,16 @@
         }
       }
     },
+    "The page that draws charts is missing from the app." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De pagina die grafieken tekent, ontbreekt in de app."
+          }
+        }
+      }
+    },
     "The pagination cursor is invalid." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39060,6 +39739,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De gedeeltelijke download wordt uit de lokale cache verwijderd."
+          }
+        }
+      }
+    },
+    "The picture could not be drawn." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De afbeelding kon niet worden getekend."
           }
         }
       }
@@ -39551,6 +40240,17 @@
         }
       }
     },
+    "The quotations folder must be chosen by its full path." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies de map met offertes met het volledige pad."
+          }
+        }
+      }
+    },
     "The read_file and search_files tools remain unavailable in standalone chats until a folder is selected. Project chats use their project folder." : {
       "localizations" : {
         "nl" : {
@@ -39840,6 +40540,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De bewaarde snapshot van “%@” wordt verwijderd. Dit kan niet ongedaan worden gemaakt. Een eventueel herstelde checkout blijft behouden."
+          }
+        }
+      }
+    },
+    "The saved templates could not be read, so nothing is changed." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De bewaarde sjablonen konden niet worden gelezen, dus er wordt niets gewijzigd."
+          }
+        }
+      }
+    },
+    "The saved templates could not be read: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De bewaarde sjablonen konden niet worden gelezen: %@"
           }
         }
       }
@@ -42145,6 +42865,16 @@
         }
       }
     },
+    "This template is no longer in the library." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit sjabloon staat niet meer in de bibliotheek."
+          }
+        }
+      }
+    },
     "This updates only the speaker link in this recording. Other meetings keep their current links." : {
       "localizations" : {
         "nl" : {
@@ -43296,12 +44026,32 @@
         }
       }
     },
+    "Turn Normtijden on and wait for its tools to check a quotation." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet Normtijden aan en wacht op de tools om een offerte te controleren."
+          }
+        }
+      }
+    },
     "Turn On Smart Search" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schakel Slim zoeken in"
+          }
+        }
+      }
+    },
+    "Turn on for agents" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet aan voor agenten"
           }
         }
       }
@@ -44099,6 +44849,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upload één bestandsveld met een stilstaande referentieafbeelding."
+          }
+        }
+      }
+    },
+    "Upload the empty template once. The app keeps it, so later you only pick it." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload het lege sjabloon één keer. De app bewaart het, zodat je het daarna alleen nog kiest."
           }
         }
       }
@@ -45358,6 +46118,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beeld en documenten"
+          }
+        }
+      }
+    },
+    "Visuals added to: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visuals toegevoegd aan: %@"
           }
         }
       }
@@ -46678,6 +47448,16 @@
         }
       }
     },
+    "Your documents" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je documenten"
+          }
+        }
+      }
+    },
     "Your local dictation activity at a glance" : {
       "localizations" : {
         "nl" : {
@@ -47466,6 +48246,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "normaal"
+          }
+        }
+      }
+    },
+    "not filled in yet" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nog niet ingevuld"
           }
         }
       }

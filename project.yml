@@ -160,7 +160,11 @@ targets:
       - path: Sources/Nativ
         excludes:
           - ModelProviderIcons
+          - Resources/DocumentStudio
       - path: Sources/Nativ/ModelProviderIcons
+        type: folder
+        buildPhase: resources
+      - path: Sources/Nativ/Resources/DocumentStudio
         type: folder
         buildPhase: resources
       - path: scripts/local_update.py
@@ -522,6 +526,13 @@ targets:
       - path: Sources/Nativ/Utilities/LaunchAtLoginController.swift
       - path: Sources/Nativ/Features/Routines/Routine.swift
       - path: Sources/Nativ/Features/Routines/RoutineStore.swift
+      - path: Sources/Nativ/Features/DocumentStudio
+        includes:
+          - DocumentStudioModels.swift
+          - WordTemplate.swift
+          - WordDocumentWriter.swift
+          - DocumentTemplateLibrary.swift
+          - DocumentAgent.swift
     dependencies:
       - target: NativTranslationKit
       - target: WebRTCVAD

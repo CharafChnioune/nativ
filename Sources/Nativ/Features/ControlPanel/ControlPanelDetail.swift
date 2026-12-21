@@ -50,6 +50,8 @@ extension ControlPanelView {
                     sidebarSelection = .tab(.chat)
                 }
             }
+        case .documents:
+            DocumentStudioView(store: DocumentStudioStore.shared)
         case .scheduled:
             ScheduledTasksView(
                 model: model,

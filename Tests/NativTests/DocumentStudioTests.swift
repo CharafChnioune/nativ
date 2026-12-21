@@ -1,0 +1,494 @@
+import Foundation
+import NativServerKit
+import Testing
+import ZIPFoundation
+
+/// Word templates made for these tests, with the structure of the three kinds the feature has to fill:
+/// a report with guidance between square brackets, a form with tables, and a house style without headings.
+enum TestWordTemplate {
+    static let report = """
+        <w:p><w:pPr><w:pStyle w:val="Hoofdtekst"/></w:pPr><w:r><w:t>[Naam</w:t></w:r><w:r><w:t xml:space="preserve"> pro</w:t></w:r><w:r><w:t>ject]</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Projectplan</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pStyle w:val="Kop1"/></w:pPr><w:r><w:t>Inhoud</w:t></w:r></w:p>
+        <w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Table of Contents"/></w:docPartObj></w:sdtPr><w:sdtContent>\
+        <w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" </w:instrText></w:r>\
+        <w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Aanleiding 2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>\
+        </w:sdtContent></w:sdt>
+        <w:p><w:pPr><w:pStyle w:val="Kop1"/></w:pPr><w:r><w:t>Aanleiding</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pStyle w:val="Hoofdtekst"/></w:pPr><w:r><w:t>[Beschrijf de </w:t></w:r><w:r><w:t>aanleiding.</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pStyle w:val="Hoofdtekst"/></w:pPr><w:r><w:t>Noem ook de opdrachtgever.]</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pStyle w:val="Kop1"/></w:pPr><w:r><w:t>Planning</w:t></w:r></w:p>
+        <w:p><w:r><w:t>[Geef de planning.]</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Handtekening opdrachtgever voor akkoord</w:t></w:r></w:p>
+        """
+
+    static let form = """
+        <w:p><w:r><w:t>Overdrachtsformulier</w:t></w:r></w:p>
+        <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Datum</w:t></w:r></w:p></w:tc><w:tc><w:p/></w:tc></w:tr>\
+        <w:tr><w:tc><w:p><w:r><w:t>Locatie</w:t></w:r></w:p></w:tc><w:tc><w:p/></w:tc></w:tr></w:tbl>
+        <w:p><w:pPr><w:pStyle w:val="Kop1"/></w:pPr><w:r><w:t>Werkzaamheden</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Beschrijving project:</w:t></w:r></w:p>
+        <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Etage</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Kamer</w:t></w:r></w:p></w:tc></w:tr>\
+        <w:tr><w:tc><w:p/></w:tc><w:tc><w:p/></w:tc></w:tr></w:tbl>
+        """
+
+    static let styles = """
+        <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">\
+        <w:style w:type="paragraph" w:styleId="Kop1"><w:name w:val="heading 1"/><w:rPr><w:color w:val="EC0000"/></w:rPr></w:style>\
+        <w:style w:type="paragraph" w:styleId="Kop2"><w:name w:val="heading 2"/></w:style>\
+        <w:style w:type="paragraph" w:styleId="Hoofdtekst"><w:name w:val="Body Text"/></w:style></w:styles>
+        """
+
+    /// A Word file around this body. `template` gives it the content type of a .dotx.
+    static func data(body: String, template: Bool = false, header: String? = nil) throws -> Data {
+        let namespace = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\""
+        let main = template ? "template" : "document"
+        var files: [(String, String)] = [
+            ("[Content_Types].xml", """
+                <?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\
+                <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\
+                <Default Extension="xml" ContentType="application/xml"/>\
+                <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.\(main).main+xml"/></Types>
+                """),
+            ("word/_rels/document.xml.rels", """
+                <?xml version="1.0" encoding="UTF-8" standalone="yes"?>\
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>
+                """),
+            ("word/document.xml", """
+                <?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document \(namespace)><w:body>\(body)\
+                <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417"/></w:sectPr>\
+                </w:body></w:document>
+                """),
+            ("word/styles.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + styles),
+            ("word/settings.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:settings \(namespace)><w:compat/></w:settings>"),
+        ]
+        if let header {
+            files.append(("word/header1.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:hdr \(namespace)>\(header)</w:hdr>"))
+        }
+        let archive = try Archive(data: Data(), accessMode: .create)
+        for (path, text) in files {
+            let data = Data(text.utf8)
+            try archive.addEntry(with: path, type: .file, uncompressedSize: Int64(data.count), compressionMethod: .deflate) { position, size in
+                data.subdata(in: Int(position)..<Int(position) + size)
+            }
+        }
+        return try #require(archive.data)
+    }
+
+    static func draft(from data: Data, title: String = "Proef") throws -> DocumentDraft {
+        let outline = try WordTemplate.outline(of: data)
+        return DocumentDraft(
+            template: DocumentTemplate(id: UUID(), name: "Sjabloon", fileName: "x.docx", format: .word, addedAt: Date(), outline: outline),
+            title: title)
+    }
+
+    static func part(_ path: String, of data: Data) throws -> String {
+        let archive = try OfficeArchive.open(data)
+        let entry = try #require(archive[path])
+        return String(decoding: try OfficeArchive.data(for: entry, in: archive, limit: 8_000_000), as: UTF8.self)
+    }
+
+    /// The text of the document, one paragraph per line.
+    static func text(of data: Data) throws -> String {
+        try OfficePackage(data).xml("word/document.xml").rootElement()?.descendants("p").map(\.wordText).joined(separator: "\n") ?? ""
+    }
+}
+
+@Suite("Documents: Word templates")
+struct WordTemplateTests {
+    @Test("A report gives its fields, its sections with guidance, and its house colour")
+    func outlineOfAReport() throws {
+        let data = try TestWordTemplate.data(
+            body: TestWordTemplate.report, header: "<w:p><w:r><w:t>Plan [Naam project]</w:t></w:r></w:p>")
+        let outline = try WordTemplate.outline(of: data)
+
+        #expect(outline.fields == ["Naam project"])
+        // The heading above the table of contents is not a section to write.
+        #expect(outline.sections.map(\.title) == ["Aanleiding", "Planning"])
+        #expect(outline.sections.map(\.id) == ["s1", "s2"])
+        #expect(outline.sections[0].guidance == "Beschrijf de aanleiding.\nNoem ook de opdrachtgever.")
+        #expect(outline.sections[1].guidance == "Geef de planning.")
+        #expect(outline.colors.first == "EC0000")
+    }
+
+    @Test("Writing replaces only the guidance and the fields")
+    func writeAReport() throws {
+        let template = try TestWordTemplate.data(
+            body: TestWordTemplate.report, header: "<w:p><w:r><w:t>Plan [Naam project]</w:t></w:r></w:p>")
+        var draft = try TestWordTemplate.draft(from: template)
+        try draft.setFields(["naam project": "Zonnedak <A> & B"])
+        try draft.write(sectionID: "s1", blocks: [
+            DocumentBlock(type: .paragraph, text: "Het dak is **toe** aan vervanging."),
+            DocumentBlock(type: .heading, text: "Opdrachtgever"),
+            DocumentBlock(type: .bullets, items: ["Eerste", "Tweede"]),
+            DocumentBlock(type: .numbered, items: ["Stap een"]),
+            DocumentBlock(type: .table, columns: ["Fase", "Kosten"], rows: [["Bouw", "€ 10"]], caption: "Tabel 1"),
+        ])
+
+        let written = try WordDocumentWriter.document(from: template, draft: draft)
+        let text = try TestWordTemplate.text(of: written)
+        let xml = try TestWordTemplate.part("word/document.xml", of: written)
+
+        #expect(text.contains("Zonnedak <A> & B\nProjectplan"))
+        #expect(try OfficePackage(written).xml("word/header1.xml").rootElement()?.wordText == "Plan Zonnedak <A> & B")
+        #expect(text.contains("Het dak is toe aan vervanging.\nOpdrachtgever\nEerste\nTweede\nStap een"))
+        #expect(!text.contains("Beschrijf de aanleiding"))
+        #expect(!text.contains("Noem ook de opdrachtgever"))
+        // A section nobody wrote keeps its guidance; the table of contents and the signature stay.
+        #expect(text.contains("[Geef de planning.]"))
+        #expect(text.contains("Handtekening opdrachtgever voor akkoord"))
+        #expect(xml.contains("Table of Contents"))
+        #expect(xml.contains("<w:b/>") || xml.contains("<w:b></w:b>"))
+        // The subheading takes the template's style one level down.
+        #expect(xml.contains("w:val=\"Kop2\""))
+        // Word renews the table of contents when it opens the file.
+        #expect(try TestWordTemplate.part("word/settings.xml", of: written).contains("updateFields"))
+        // The lists get numbering of their own, as a part the package declares.
+        #expect(try TestWordTemplate.part("word/numbering.xml", of: written).contains("w:numFmt w:val=\"bullet\""))
+        #expect(try TestWordTemplate.part("[Content_Types].xml", of: written).contains("/word/numbering.xml"))
+        #expect(try TestWordTemplate.part("word/_rels/document.xml.rels", of: written).contains("numbering.xml"))
+
+        // What was written reads back as the same structure.
+        let back = try WordTemplate.outline(of: written)
+        #expect(back.sections.map(\.title) == ["Aanleiding", "Opdrachtgever", "Planning"])
+        #expect(back.fields.isEmpty)
+    }
+
+    @Test("A value that holds its own name between brackets is written once")
+    func fieldThatNamesItself() throws {
+        let template = try TestWordTemplate.data(body: TestWordTemplate.report)
+        var draft = try TestWordTemplate.draft(from: template)
+        try draft.setFields(["Naam project": "[Naam project] \u{1}B"])
+        let text = try TestWordTemplate.text(of: try WordDocumentWriter.document(from: template, draft: draft))
+        #expect(text.contains("[Naam project] B\nProjectplan"))
+    }
+
+    @Test("Guidance in the last paragraph of a Word section leaves the page settings in place")
+    func guidanceThatEndsASection() throws {
+        let template = try TestWordTemplate.data(body: """
+            <w:p><w:pPr><w:pStyle w:val="Kop1"/></w:pPr><w:r><w:t>Aanleiding</w:t></w:r></w:p>
+            <w:p><w:pPr><w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/></w:sectPr></w:pPr>\
+            <w:r><w:t>[Beschrijf de aanleiding.]</w:t></w:r></w:p>
+            <w:p><w:pPr><w:pStyle w:val="Kop1"/></w:pPr><w:r><w:t>Planning</w:t></w:r></w:p>
+            <w:p><w:r><w:t>[Geef de planning.]</w:t></w:r></w:p>
+            """)
+        var draft = try TestWordTemplate.draft(from: template)
+        try draft.write(sectionID: "s1", blocks: [DocumentBlock(type: .paragraph, text: "Het dak lekt.")])
+        let xml = try TestWordTemplate.part("word/document.xml", of: try WordDocumentWriter.document(from: template, draft: draft))
+        #expect(xml.components(separatedBy: "landscape").count == 2)
+        #expect(!xml.contains("Beschrijf de aanleiding"))
+        // The text stands before the break, in the part of the document it belongs to.
+        let text = try #require(xml.range(of: "Het dak lekt."))
+        let pageBreak = try #require(xml.range(of: "landscape"))
+        #expect(text.lowerBound < pageBreak.lowerBound)
+    }
+
+    @Test("A picture becomes a part of the file, at most as wide as the text")
+    func writeAPicture() throws {
+        let template = try TestWordTemplate.data(body: TestWordTemplate.report)
+        var draft = try TestWordTemplate.draft(from: template)
+        try draft.write(sectionID: "s2", blocks: [
+            DocumentBlock(type: .chart, chart: .bar, categories: ["A"], series: [.init(name: "Kosten", values: [1])], caption: "Figuur 1")
+        ])
+        let key = try #require(draft.visuals.first?.key)
+        #expect(key == "s2/0")
+
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+        let written = try WordDocumentWriter.document(
+            from: template, draft: draft, pictures: [key: .init(png: png, width: 2_000, height: 1_000)])
+        let archive = try OfficeArchive.open(written)
+        let entry = try #require(archive["word/media/amsi1.png"])
+        #expect(try OfficeArchive.data(for: entry, in: archive, limit: 100) == png)
+        #expect(try TestWordTemplate.part("[Content_Types].xml", of: written).contains("Extension=\"png\""))
+        #expect(try TestWordTemplate.part("word/_rels/document.xml.rels", of: written).contains("media/amsi1.png"))
+        // 11906 - 2 × 1417 twentieths of a point of text width, in English Metric Units.
+        let xml = try TestWordTemplate.part("word/document.xml", of: written)
+        #expect(xml.contains("cx=\"\((11_906 - 2 * 1_417) * 635)\""))
+        #expect(try TestWordTemplate.text(of: written).contains("Figuur 1"))
+    }
+
+    @Test("A form made from a .dotx becomes a document with its cells filled")
+    func writeAForm() throws {
+        let template = try TestWordTemplate.data(body: TestWordTemplate.form, template: true)
+        var draft = try TestWordTemplate.draft(from: template)
+
+        #expect(draft.tables.map(\.id) == ["t1", "t2"])
+        #expect(draft.tables[0].sectionID == nil)
+        #expect(draft.tables[1].sectionID == "s1")
+        #expect(draft.tables[0].cells == [["Datum", ""], ["Locatie", ""]])
+
+        try draft.fillTable(id: "t1", rows: [[nil, "21 december"], [nil, "Stadhuis"]])
+        try draft.write(sectionID: "s1", blocks: [DocumentBlock(type: .paragraph, text: "Schilderwerk.")])
+        let written = try WordDocumentWriter.document(from: template, draft: draft)
+
+        let types = try TestWordTemplate.part("[Content_Types].xml", of: written)
+        #expect(types.contains("wordprocessingml.document.main+xml"))
+        #expect(!types.contains("template.main"))
+        let text = try TestWordTemplate.text(of: written)
+        #expect(text.contains("Datum\n21 december\nLocatie\nStadhuis"))
+        // The label of the section stays above what is written under it.
+        #expect(text.contains("Beschrijving project:\nSchilderwerk."))
+        // No table of contents, so Word is not asked to renew fields.
+        #expect(!(try TestWordTemplate.part("word/settings.xml", of: written)).contains("updateFields"))
+        #expect(throws: DocumentProblem.self) { try draft.fillTable(id: "t1", rows: [["a", "b", "c"]]) }
+        // A value in the place of a label is refused; the label repeated and a value corrected are not.
+        #expect(throws: DocumentProblem.self) { try draft.fillTable(id: "t1", rows: [["22 december", nil]]) }
+        try draft.fillTable(id: "t1", rows: [["Datum", "22 december"]])
+        #expect(draft.tables.first?.cells.first == ["Datum", "22 december"])
+    }
+
+    @Test("A house style without headings takes sections of its own")
+    func writeABlankTemplate() throws {
+        let template = try TestWordTemplate.data(body: "<w:p/>")
+        var draft = try TestWordTemplate.draft(from: template)
+        #expect(!draft.hasFixedSections)
+
+        let first = try draft.addSection(title: "Aanleiding")
+        let second = try draft.addSection(title: "Besluit")
+        let between = try draft.addSection(title: "Afweging", after: first)
+        #expect(draft.sections.map(\.id) == [first, between, second])
+        try draft.write(sectionID: between, blocks: [DocumentBlock(type: .paragraph, text: "Twee opties.")])
+
+        let written = try WordDocumentWriter.document(from: template, draft: draft)
+        #expect(try TestWordTemplate.text(of: written).contains("Aanleiding\nAfweging\nTwee opties.\nBesluit"))
+        // The page settings stay the last element of the body.
+        #expect(try TestWordTemplate.part("word/document.xml", of: written).contains("</w:sectPr></w:body>"))
+
+        var fixed = try TestWordTemplate.draft(from: try TestWordTemplate.data(body: TestWordTemplate.report))
+        #expect(throws: DocumentProblem.self) { try fixed.addSection(title: "Extra") }
+    }
+
+    @Test("A file that is no Word document is refused")
+    func refuseOtherFiles() {
+        #expect(throws: (any Error).self) { try WordTemplate.outline(of: Data("geen zip".utf8)) }
+    }
+}
+
+@Suite("Documents: blocks")
+struct DocumentBlockTests {
+    @Test("A block keeps only what its kind uses")
+    func valid() throws {
+        let table = try DocumentBlock(type: .table, text: "weg", columns: ["A", "B"], rows: [["1", "2"]]).validated()
+        #expect(table.text == nil)
+        #expect(table.rows == [["1", "2"]])
+        let chart = try DocumentBlock(
+            type: .chart, chart: .donut, categories: ["A", "B"], series: [.init(name: "S", values: [1, 2])]).validated()
+        #expect(chart.chart == .donut)
+        #expect(try DocumentBlock(type: .diagram, mermaid: "flowchart TD\n A --> B").validated().mermaid?.hasPrefix("flowchart") == true)
+    }
+
+    @Test("A block the document cannot hold is refused with the reason")
+    func invalid() {
+        let refused: [DocumentBlock] = [
+            DocumentBlock(type: .paragraph, text: "  "),
+            DocumentBlock(type: .bullets, items: []),
+            DocumentBlock(type: .table, columns: ["A", "B"], rows: [["1"]]),
+            DocumentBlock(type: .table, columns: ["A"], rows: Array(repeating: ["1"], count: DocumentBlock.rowLimit + 1)),
+            DocumentBlock(type: .chart, categories: ["A"], series: [.init(name: "S", values: [1])]),
+            DocumentBlock(type: .chart, chart: .bar, categories: ["A", "B"], series: [.init(name: "S", values: [1])]),
+            DocumentBlock(type: .chart, chart: .bar, categories: ["A"], series: [.init(name: "S", values: [.nan])]),
+            DocumentBlock(type: .chart, chart: .pie, categories: ["A"], series: [.init(name: "S", values: [1]), .init(name: "T", values: [2])]),
+            DocumentBlock(type: .diagram, mermaid: "<script>alert(1)</script>"),
+        ]
+        for block in refused {
+            #expect(throws: DocumentProblem.self) { try block.validated() }
+        }
+    }
+}
+
+@Suite("Documents: library")
+@MainActor
+struct DocumentTemplateLibraryTests {
+    @Test("A template is remembered, and a document outlives its template")
+    func remember() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("DocumentStudioTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("Projectplan sjabloon.dotx")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try TestWordTemplate.data(body: TestWordTemplate.report, template: true).write(to: source)
+
+        let library = DocumentTemplateLibrary(root: root.appendingPathComponent("store"))
+        let template = try library.addTemplate(from: source)
+        #expect(template.name == "Projectplan sjabloon")
+        #expect(template.outline.sections.count == 2)
+        #expect(throws: DocumentProblem.self) { try library.addTemplate(from: root.appendingPathComponent("x.pdf")) }
+
+        var draft = try library.createDocument(templateID: template.id, title: "PID Zonnedak")
+        try draft.write(sectionID: "s1", blocks: [DocumentBlock(type: .paragraph, text: "Tekst.")])
+        try library.save(draft)
+
+        try library.deleteTemplate(id: template.id)
+        #expect(library.templates.isEmpty)
+        // The document has its own copy of the template.
+        let written = try WordDocumentWriter.document(from: try library.templateData(for: draft), draft: draft)
+        #expect(try TestWordTemplate.text(of: written).contains("Tekst."))
+
+        let reopened = DocumentTemplateLibrary(root: root.appendingPathComponent("store"))
+        #expect(reopened.templates.isEmpty)
+        #expect(reopened.documents.map(\.title) == ["PID Zonnedak"])
+        #expect(reopened.documents.first?.sections.first?.blocks.count == 1)
+
+        try reopened.deleteDocument(id: draft.id)
+        #expect(DocumentTemplateLibrary(root: root.appendingPathComponent("store")).documents.isEmpty)
+    }
+
+    @Test("A list of templates that cannot be read is left as it is")
+    func unreadableIndex() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("DocumentStudioTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data("{\"version\": 99, \"templates\": []}".utf8).write(to: root.appendingPathComponent("Templates.json"))
+        let source = root.appendingPathComponent("a.docx")
+        try TestWordTemplate.data(body: TestWordTemplate.report).write(to: source)
+
+        let library = DocumentTemplateLibrary(root: root)
+        #expect(library.lastErrorMessage != nil)
+        #expect(throws: DocumentProblem.self) { try library.addTemplate(from: source) }
+        #expect(String(decoding: try Data(contentsOf: root.appendingPathComponent("Templates.json")), as: UTF8.self).contains("99"))
+    }
+}
+
+@Suite("Documents: agents")
+struct DocumentAgentTests {
+    /// A model that answers with fixed replies, and keeps what it was sent.
+    actor Script {
+        private var replies: [DocumentAgent.Reply]
+        private(set) var requests: [[MLXChatMessage]] = []
+        private(set) var offered: [[String]] = []
+
+        init(_ replies: [DocumentAgent.Reply]) { self.replies = replies }
+
+        func next(_ messages: [MLXChatMessage], _ tools: [MLXChatToolDefinition]?) -> DocumentAgent.Reply {
+            requests.append(messages)
+            offered.append(tools?.map(\.function.name) ?? [])
+            return replies.isEmpty ? .init(content: "Klaar.") : replies.removeFirst()
+        }
+    }
+
+    static func call(_ name: String, _ arguments: String) -> MLXChatToolCall {
+        MLXChatToolCall(id: nil, function: MLXChatFunctionCall(name: name, arguments: arguments))
+    }
+
+    static func toolResults(in messages: [MLXChatMessage]) -> [String] {
+        messages.filter { $0.role == "tool" }.compactMap {
+            if case .text(let text)? = $0.content { return text }
+            return nil
+        }
+    }
+
+    @Test("The Writer fills the document through the tools, and a refused block is told why")
+    func writer() async throws {
+        let draft = try TestWordTemplate.draft(from: try TestWordTemplate.data(body: TestWordTemplate.report))
+        let script = Script([
+            .init(content: "", toolCalls: [
+                Self.call("set_fields", #"{"fields": {"Naam project": "Zonnedak"}}"#),
+                Self.call("write_section", #"{"section_id": "s1", "blocks": [{"type": "table", "columns": ["A", "B"], "rows": [["1"]]}]}"#),
+            ]),
+            .init(content: "", toolCalls: [
+                // Numbers as text and a cell as a number: both are what a model sends.
+                Self.call("write_section", #"""
+                    {"section_id": "s1", "blocks": [
+                      {"type": "paragraph", "text": "Het dak lekt."},
+                      {"type": "table", "columns": ["Post", "Bedrag"], "rows": [["Dak", 1200]]},
+                      {"type": "chart", "chart": "bar", "categories": ["Dak", "Gevel"], "series": [{"name": "Kosten", "values": ["1.200,50", "€ 1.250"]}]},
+                      {"type": "diagram", "mermaid": "flowchart TD\n A --> B"}]}
+                    """#),
+                Self.call("open_question", #"{"question": "Wie is de opdrachtgever?", "section_id": "s1"}"#),
+                Self.call("add_section", #"{"title": "Extra"}"#),
+            ]),
+            .init(content: "  De aanleiding staat erin.  "),
+        ])
+        let outcome = try await DocumentAgent.run(
+            role: .writer, draft: draft, input: "Het dak lekt.",
+            model: { await script.next($0, $1) },
+            check: { block, _ in block.type == .diagram && block.mermaid?.contains("kapot") == true ? "fout" : nil })
+
+        #expect(outcome.reply == "De aanleiding staat erin.")
+        #expect(outcome.changed == ["s1"])
+        #expect(outcome.draft.fields == ["Naam project": "Zonnedak"])
+        let blocks = try #require(outcome.draft.sections.first?.blocks)
+        #expect(blocks.map(\.type) == [.paragraph, .table, .chart, .diagram])
+        #expect(blocks[1].rows == [["Dak", "1200"]])
+        #expect(blocks[2].series?.first?.values == [1200.5, 1250])
+        #expect(outcome.draft.questions.map(\.text) == ["Wie is de opdrachtgever?"])
+
+        let requests = await script.requests
+        let results = Self.toolResults(in: try #require(requests.last))
+        #expect(results.count == 5)
+        #expect(results[0].hasPrefix("Fields set"))
+        #expect(results[1].hasPrefix("Refused: Block 1"))
+        // A template with headings of its own takes no new sections: the tool is not on offer.
+        #expect(results[4].hasPrefix("Refused"))
+        #expect(await script.offered.first?.contains("add_section") == false)
+        // The first request holds the document as it was.
+        if case .text(let first)? = requests.first?.last?.content {
+            #expect(first.contains("s1 \"Aanleiding\": empty."))
+            #expect(first.contains("Guidance: Beschrijf de aanleiding."))
+        } else {
+            Issue.record("The first request has no text.")
+        }
+    }
+
+    @Test("A diagram that cannot be drawn leaves the section as it was")
+    func brokenDiagram() async throws {
+        let draft = try TestWordTemplate.draft(from: try TestWordTemplate.data(body: TestWordTemplate.report))
+        let script = Script([
+            .init(content: "", toolCalls: [
+                Self.call("write_section", #"{"section_id": "s2", "blocks": [{"type": "diagram", "mermaid": "gantt\n kapot"}]}"#)
+            ])
+        ])
+        let outcome = try await DocumentAgent.run(
+            role: .writer, draft: draft, input: "Planning.",
+            model: { await script.next($0, $1) }, check: { _, _ in "Parse error on line 2" })
+        #expect(outcome.changed.isEmpty)
+        #expect(outcome.draft.sections[1].blocks.isEmpty)
+        let results = Self.toolResults(in: try #require(await script.requests.last))
+        #expect(results.first?.contains("cannot be drawn: Parse error on line 2") == true)
+    }
+
+    @Test("The Designer adds a block and cannot rewrite text")
+    func designer() async throws {
+        var draft = try TestWordTemplate.draft(from: try TestWordTemplate.data(body: TestWordTemplate.report))
+        try draft.write(sectionID: "s1", blocks: [DocumentBlock(type: .paragraph, text: "Kosten: dak 10, gevel 20.")])
+        try draft.ask("Wie betaalt?", sectionID: "s1")
+        let script = Script([
+            .init(content: "", toolCalls: [
+                Self.call("write_section", #"{"section_id": "s1", "blocks": []}"#),
+                Self.call("insert_block", #"""
+                    {"section_id": "s1", "block": {"type": "chart", "chart": "bar", "categories": ["Dak", "Gevel"],
+                     "series": [{"name": "Kosten", "values": [10, 20]}]}}
+                    """#),
+            ])
+        ])
+        let outcome = try await DocumentAgent.run(
+            role: .designer, draft: draft, input: "s1", model: { await script.next($0, $1) }, check: { _, _ in nil })
+
+        #expect(outcome.draft.sections[0].blocks.map(\.type) == [.paragraph, .chart])
+        #expect(outcome.draft.questions.count == 1)
+        #expect(await script.offered.first == ["document_outline", "read_section", "insert_block"])
+        #expect(Self.toolResults(in: try #require(await script.requests.last)).first?.hasPrefix("Refused") == true)
+    }
+
+    @Test("A reply that was all thinking is asked once more for the answer")
+    func emptyAnswer() async throws {
+        let draft = try TestWordTemplate.draft(from: try TestWordTemplate.data(body: TestWordTemplate.report))
+        let script = Script([.init(content: " ")])
+        let outcome = try await DocumentAgent.run(
+            role: .editor, draft: draft, input: "Controleer.", model: { await script.next($0, $1) }, check: { _, _ in nil })
+        #expect(outcome.reply == "Klaar.")
+        #expect(await script.offered.map(\.isEmpty) == [false, true])
+    }
+
+    @Test("An agent that keeps calling tools is told to answer")
+    func roundLimit() async throws {
+        let draft = try TestWordTemplate.draft(from: try TestWordTemplate.data(body: TestWordTemplate.report))
+        let loop = DocumentAgent.Reply(content: "", toolCalls: [Self.call("document_outline", "{}")])
+        let script = Script(Array(repeating: loop, count: DocumentAgent.maximumRounds + 5))
+        let outcome = try await DocumentAgent.run(
+            role: .editor, draft: draft, input: "Controleer.", model: { await script.next($0, $1) }, check: { _, _ in nil })
+        #expect(outcome.changed.isEmpty)
+        let offered = await script.offered
+        #expect(offered.count == DocumentAgent.maximumRounds + 1)
+        #expect(offered.last?.isEmpty == true)
+    }
+}

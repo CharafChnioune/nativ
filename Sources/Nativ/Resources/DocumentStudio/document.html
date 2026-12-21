@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<!-- Nothing is loaded from a network: only the files beside this page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:">
+<style>
+  :root { --main: #404040; color-scheme: light; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body { font: 14px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1c1c1e; }
+  body.preview { background: #e9e9ec; }
+  #stage { display: inline-block; width: 640px; padding: 8px; background: #fff; box-sizing: content-box; }
+  .visual { width: 640px; margin: 0 auto; }
+  .visual.chart { height: 380px; }
+  .visual.diagram { text-align: center; }
+  .visual.diagram svg { max-width: 100%; height: auto; }
+  .page { width: 640px; margin: 20px auto; padding: 48px 56px 64px; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .18); }
+  .page h1.title { font-size: 26px; font-weight: 600; color: var(--main); margin: 0 0 4px; }
+  .page .template { color: #6e6e73; font-size: 12px; margin-bottom: 20px; }
+  .page h2 { font-size: 19px; font-weight: 600; color: var(--main); margin: 28px 0 8px; scroll-margin-top: 12px; }
+  .page h2.level2 { font-size: 16px; }
+  .page h2.level3 { font-size: 14px; }
+  .page h3 { font-size: 15px; font-weight: 600; margin: 18px 0 6px; }
+  .page p { margin: 0 0 10px; white-space: pre-wrap; }
+  .page ul, .page ol { margin: 0 0 10px; padding-left: 24px; }
+  .page li { margin-bottom: 3px; white-space: pre-wrap; }
+  .page table { border-collapse: collapse; width: 100%; margin: 6px 0 4px; font-size: 13px; }
+  .page th, .page td { border: 1px solid #bfbfbf; padding: 4px 8px; text-align: left; vertical-align: top; white-space: pre-wrap; }
+  .page th { background: var(--main); color: var(--on-main, #fff); font-weight: 600; }
+  .page table.form td.label { background: #f4f4f6; font-weight: 600; }
+  .page .caption { text-align: center; font-style: italic; font-size: 12px; color: #3a3a3c; margin: 2px 0 14px; }
+  .page .guidance { color: #8e8e93; font-style: italic; font-size: 13px; border-left: 3px solid #d1d1d6; padding-left: 10px; }
+  .page .question { background: #fff6dd; border-left: 3px solid #e0a800; padding: 5px 10px; margin: 0 0 8px; font-size: 13px; }
+  .page .fields { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 13px; margin-bottom: 8px; }
+  .page .fields .name { color: #6e6e73; }
+  .page .fields .empty { color: #b0b0b5; font-style: italic; }
+  .page .changed { animation: flash 1.6s ease-out; }
+  .page .error { color: #b3261e; font-size: 12px; }
+  @keyframes flash { from { background: #fff2b8; } to { background: transparent; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="echarts.min.js"></script>
+<script src="mermaid.min.js"></script>
+<script src="document.js"></script>
+</body>
+</html>
