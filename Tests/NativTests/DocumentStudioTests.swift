@@ -653,6 +653,25 @@ enum TestPresentation {
     }
 }
 
+@Suite("Documents: echo in a meeting")
+struct DocumentEchoTests {
+    @Test("A turn of the microphone inside the others' speech is their voice from the speakers")
+    func echo() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        func span(_ from: Double, _ to: Double) -> ClosedRange<Date> { start.addingTimeInterval(from)...start.addingTimeInterval(to) }
+        let others = [span(0, 10), span(12, 20)]
+        // Heard a moment later than it was played, and all of it theirs.
+        #expect(DocumentListening.isEcho(span(0.2, 10.1), others: others))
+        // Two of their turns in one turn of the microphone.
+        #expect(DocumentListening.isEcho(span(8, 14.2), others: [span(0, 10.9), span(11.1, 20)]))
+        // The user answered right after them: their words are in the turn, so it is kept.
+        #expect(!DocumentListening.isEcho(span(5, 14), others: [span(0, 10)]))
+        // The user spoke while nobody else did.
+        #expect(!DocumentListening.isEcho(span(10.5, 11.8), others: others))
+        #expect(!DocumentListening.isEcho(span(3, 6), others: []))
+    }
+}
+
 @Suite("Documents: PowerPoint templates")
 struct PowerPointTemplateTests {
     @Test("Every slide with a title and a text box is a section, with the slide's own text as guidance")

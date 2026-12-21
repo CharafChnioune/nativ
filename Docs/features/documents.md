@@ -58,6 +58,9 @@ use (Parakeet on `mlx-audio` by default) writes out each turn on this Mac; nothi
 * **Listen along** starts a meeting recording with system audio, the same recording the Audio page makes, so
   a Teams call on this Mac is heard on both sides. Your microphone is "me", the system audio "the others".
   The recording can be paused and stopped here, in the menu bar and on the Audio page.
+* A Mac on its speakers plays the others into its own microphone. A turn of the microphone that falls inside
+  their speech is left out, so their words do not come in twice. What you say while someone else talks is in
+  the transcript afterwards, not in the live text.
 * The Writer starts when about 600 characters of speech have gathered, or 30 seconds after the first turn,
   and then keeps going while people talk. **Update now** starts it at once. The Designer follows when the
   Writer has caught up, and after three Writer rounds at the latest.

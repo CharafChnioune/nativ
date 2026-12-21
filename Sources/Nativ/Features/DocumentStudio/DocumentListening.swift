@@ -2,6 +2,7 @@
 import Foundation
 import NativServerKit
 import NativTranslationKit
+import os
 
 /// Cuts one stream of speech into turns, with the voice detector of Live Translate, and hands on the audio of
 /// each turn as 16 kHz mono 16-bit PCM.
@@ -31,6 +32,9 @@ actor DocumentSpeechTurns {
             }
         }
     }
+
+    /// How long the turn that is still open has run, in seconds.
+    var open: TimeInterval { Double(audio.count) / 32_000 }
 
     /// Hands on what was said so far: at the end of a turn, and when listening stops in the middle of one.
     func flush() {
@@ -93,15 +97,30 @@ final class DocumentListening {
     private var microphoneTurns: DocumentSpeechTurns?
     private var sides: [DocumentMeetingSide] = []
     private var tap: MeetingAudioTap?
-    private var queue: AsyncStream<(Speaker, Data)>.Continuation?
+    private var queue: AsyncStream<(Speaker, Data, Date)>.Continuation?
     private var writing: Task<Void, Never>?
+    /// In a meeting: whether a turn of the microphone was the others' voice from the Mac's own speakers.
+    private var echo: (@Sendable (ClosedRange<Date>) async -> Bool)?
+
+    /// A Mac on its speakers plays the others into its own microphone. A turn of the microphone that falls
+    /// inside their speech for four fifths is their voice; with less, the user spoke too and the turn is kept.
+    nonisolated static func isEcho(_ turn: ClosedRange<Date>, others: [ClosedRange<Date>]) -> Bool {
+        let covered = others.reduce(0.0) {
+            $0 + max(0, min($1.upperBound, turn.upperBound).timeIntervalSince(max($1.lowerBound, turn.lowerBound)))
+        }
+        return covered > 0.8 * turn.upperBound.timeIntervalSince(turn.lowerBound)
+    }
+
+    private nonisolated static func span(of audio: Data, until end: Date) -> ClosedRange<Date> {
+        end.addingTimeInterval(-Double(audio.count) / 32_000)...end
+    }
 
     /// Listens to the microphone until `stop`.
     func startMicrophone(transcribe: @escaping Transcribe, onTurn: @escaping OnTurn, onFailure: @escaping OnFailure) async throws {
         await stop()
         let detector = try WebRTCTranslationVoiceActivityDetector()
         let queue = begin(transcribe: transcribe, onTurn: onTurn, onFailure: onFailure)
-        let turns = DocumentSpeechTurns(detector: detector) { queue.yield((.me, $0)) }
+        let turns = DocumentSpeechTurns(detector: detector) { queue.yield((.me, $0, Date())) }
         let capture = TranslationAudioCapture(makeInput: { _ in
             AudioInputCaptureSession(owner: .init(name: String(localized: "Documents")))
         })
@@ -127,10 +146,23 @@ final class DocumentListening {
         let queue = begin(transcribe: transcribe, onTurn: onTurn, onFailure: onFailure)
         let failed: @Sendable (Error) -> Void = { error in Task { @MainActor in onFailure(error) } }
         do {
-            let me = try DocumentMeetingSide(sourceID: "microphone", finished: { queue.yield((.me, $0)) }, onFailure: failed)
+            let spoke = OSAllocatedUnfairLock(initialState: [ClosedRange<Date>]())
+            let me = try DocumentMeetingSide(sourceID: "microphone", finished: { queue.yield((.me, $0, Date())) }, onFailure: failed)
             sides.append(me)
-            let others = try DocumentMeetingSide(sourceID: "systemAudio", finished: { queue.yield((.others, $0)) }, onFailure: failed)
+            let others = try DocumentMeetingSide(
+                sourceID: "systemAudio",
+                finished: { audio in
+                    let now = Date()
+                    spoke.withLock { $0 = $0.suffix(30) + [Self.span(of: audio, until: now)] }
+                    queue.yield((.others, audio, now))
+                }, onFailure: failed)
             sides.append(others)
+            echo = { turn in
+                // The others' turn that is still open counts too.
+                let open = await others.turns.open
+                let now = Date()
+                return Self.isEcho(turn, others: spoke.withLock { $0 } + [now.addingTimeInterval(-open)...now])
+            }
             self.tap = tap
             tap.set { sample, isSystemAudio in (isSystemAudio ? others : me).consume(sample) }
         } catch {
@@ -149,6 +181,7 @@ final class DocumentListening {
         microphoneTurns = nil
         for side in sides { await side.stop() }
         sides = []
+        echo = nil
         queue?.finish()
         queue = nil
         await writing?.value
@@ -158,11 +191,12 @@ final class DocumentListening {
     /// Writes the turns out one after the other, in the order they were spoken.
     private func begin(
         transcribe: @escaping Transcribe, onTurn: @escaping OnTurn, onFailure: @escaping OnFailure
-    ) -> AsyncStream<(Speaker, Data)>.Continuation {
-        let (stream, continuation) = AsyncStream<(Speaker, Data)>.makeStream()
+    ) -> AsyncStream<(Speaker, Data, Date)>.Continuation {
+        let (stream, continuation) = AsyncStream<(Speaker, Data, Date)>.makeStream()
         queue = continuation
-        writing = Task {
-            for await (speaker, audio) in stream {
+        writing = Task { [weak self] in
+            for await (speaker, audio, ended) in stream {
+                if speaker == .me, let echo = self?.echo, await echo(Self.span(of: audio, until: ended)) { continue }
                 do {
                     let text = try await transcribe(KnowledgeMedia.wav(from: audio))
                         .trimmingCharacters(in: .whitespacesAndNewlines)
