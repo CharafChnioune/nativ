@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -240,8 +241,31 @@ def local_checkpoint(model, revision=None):
     raise _unknown("The local checkpoint is unavailable for memory estimation. Download it before loading it.")
 
 
+def expert_offload(folder, physical=None):
+    """(resident bytes, expert cache bytes) of an mlx_vlm.moe_offload folder, or None for any other folder.
+
+    Its routed experts stay on disk behind a cache of a set size, and mlx-vlm reads the rows of DeepSeek V4.1's
+    Engram tables from their file, so neither is resident: a 410 GB folder holds about 80 GB in memory.
+    """
+    if not (folder / "offload_index.json").is_file():
+        return None
+    resident = 0
+    for shard in folder.glob("*.safetensors"):
+        with shard.open("rb") as handle:
+            header = json.loads(handle.read(struct.unpack("<Q", handle.read(8))[0]))
+        resident += sum(tensor["data_offsets"][1] - tensor["data_offsets"][0] for name, tensor in header.items()
+                        if name != "__metadata__" and ".engram.embed." not in name)
+    experts = sum(path.stat().st_size for path in (folder / "experts").glob("*.safetensors"))
+    if physical is None:
+        physical = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    # shortcut: the cache gets half of the Mac's memory, make it a setting when someone needs another split.
+    # Measured on 128 GB with 70 GB: 86% of the experts asked for were in the cache, 4 tokens/s.
+    return resident, min(experts, physical // 2)
+
+
 def checkpoint_estimate(model, kind, *, revision=None, context_tokens=None):
     folder = local_checkpoint(model, revision)
+    offload = None
     try:
         config_path = folder / "config.json"
         config = json.loads(config_path.read_text()) if config_path.is_file() else {}
@@ -253,7 +277,8 @@ def checkpoint_estimate(model, kind, *, revision=None, context_tokens=None):
             config = nano_config(json.loads((folder / "params.json").read_text()), config or None)
             if not (folder / nano_index).is_file() or not (folder / "tekken.json").stat().st_size:
                 raise _unknown("Download the Mistral 5 Nano index and Tekken tokenizer before loading.")
-        weights = sum(path.stat().st_size for path in folder.rglob("*.safetensors") if path.is_file())
+        offload = expert_offload(folder)
+        weights = offload[0] if offload else sum(path.stat().st_size for path in folder.rglob("*.safetensors") if path.is_file())
         if not weights:
             # MLX also supports NumPy archives. Their compressed disk bytes can
             # be much smaller than the tensor storage needed by the allocator.
@@ -270,9 +295,15 @@ def checkpoint_estimate(model, kind, *, revision=None, context_tokens=None):
                     raise _unknown("The Mistral 5 Nano checkpoint is incomplete.")
             if not all((folder / shard).is_file() for shard in shards):
                 raise _unknown("The local checkpoint is incomplete. Download all indexed shards before loading it.")
-    except (AttributeError, KeyError, ValueError, TypeError, OSError, zipfile.BadZipFile):
+    except (AttributeError, KeyError, ValueError, TypeError, OSError, zipfile.BadZipFile, struct.error):
         raise _unknown("The local checkpoint inventory could not be read.") from None
-    return model_estimate(weights, config, kind, context_tokens)
+    estimate = model_estimate(weights, config, kind, context_tokens)
+    if offload:
+        # The cache fills while the model answers. It is weights; the workspace is sized on the resident part.
+        estimate["expert_cache_bytes"] = offload[1]
+        estimate["weights_bytes"] += offload[1]
+        estimate["estimated_bytes"] += offload[1]
+    return estimate
 
 
 _LTX25_STAGES = (

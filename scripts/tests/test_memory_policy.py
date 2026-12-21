@@ -195,6 +195,41 @@ class MemoryPolicyTests(unittest.TestCase):
         with self.assertRaises(GenerationError):
             model_estimate(1024, {}, context_tokens=12)
 
+    def test_expert_offload_folder_counts_its_resident_part_and_its_cache_not_every_file(self):
+        import struct
+        from nativ_generation.memory import expert_offload
+
+        def safetensors(path, tensors):
+            header, offset = {}, 0
+            for name, size in tensors.items():
+                header[name] = {"dtype": "U8", "shape": [size], "data_offsets": [offset, offset + size]}
+                offset += size
+            head = json.dumps(header).encode()
+            path.write_bytes(struct.pack("<Q", len(head)) + head + b"x" * offset)
+
+        (self.root / "config.json").write_text(json.dumps(self.config))
+        self.assertIsNone(expert_offload(self.root))
+        # The layout mlx_vlm.moe_offload writes: resident shards, one file of experts per layer, an index.
+        safetensors(self.root / "resident-0001.safetensors", {"language_model.layers.0.attn.wkv.weight": 100,
+                                                              "language_model.layers.1.engram.embed.weight": 5000})
+        (self.root / "experts").mkdir()
+        safetensors(self.root / "experts/layer_0000.safetensors", {"e0.gate_proj.weight": 3000})
+        experts = (self.root / "experts/layer_0000.safetensors").stat().st_size
+        (self.root / "model.safetensors.index.json").write_text(json.dumps({"weight_map": {"a": "resident-0001.safetensors"}}))
+        (self.root / "offload_index.json").write_text(json.dumps({"layers": [0], "num_experts": 1}))
+        self.assertEqual(expert_offload(self.root, physical=128 * GIB), (100, experts))
+        self.assertEqual(expert_offload(self.root, physical=2000), (100, 1000))
+        plain = model_estimate(100, self.config, "text_generation", 10)
+        estimate = checkpoint_estimate(self.root, "text_generation", context_tokens=10)
+        self.assertEqual(estimate["expert_cache_bytes"], experts)
+        self.assertEqual(estimate["weights_bytes"], 100 + experts)
+        self.assertEqual(estimate["workspace_bytes"], plain["workspace_bytes"])
+        self.assertEqual(estimate["estimated_bytes"], plain["estimated_bytes"] + experts)
+        (self.root / "resident-0001.safetensors").write_bytes(b"\x01")
+        with self.assertRaises(GenerationError) as error:
+            checkpoint_estimate(self.root, "text_generation", context_tokens=10)
+        self.assertEqual(error.exception.code, "memory_estimate_unknown")
+
     def test_selective_hub_download_is_measured_offline_without_repository_docs(self):
         from fnmatch import fnmatch
         (self.root / "model.safetensors").write_bytes(b"x" * 100)
@@ -368,6 +403,21 @@ class ModelLifecycleTests(unittest.TestCase):
             self.policy.reserve_row(generator, request)
         self.assertEqual(denied.exception.code, "insufficient_memory")
         self.assertEqual(len(self.policy.rows), 1)
+
+    def test_experts_in_the_cache_stop_counting_as_memory_to_come(self):
+        self.add("text_generation")
+        entry = self.policy.models["text_generation"]
+        entry["materialized"] = GIB // 8
+        held = [GIB // 2]
+        store = SimpleNamespace(stats=lambda: {"resident_bytes": held[0]})
+        generator = SimpleNamespace(model_path="model", model=SimpleNamespace(moe_offload_store=store))
+        for expected in (GIB // 8 + GIB // 2, GIB):  # never more than the model's reservation
+            request = SimpleNamespace(args=SimpleNamespace(max_tokens=16), prompt_tokens=16, session=None,
+                                      rqueue=object(), raw_inputs={})
+            self.policy.reserve_row(generator, request)
+            self.addCleanup(self.policy.rows[id(request.rqueue)][1].close)
+            self.assertEqual(entry["lease"].record["resident_bytes"], expected)
+            held[0] = 2 * GIB
 
     def test_auto_output_preserves_smaller_caps_and_requires_telemetry(self):
         self.add("text_generation")

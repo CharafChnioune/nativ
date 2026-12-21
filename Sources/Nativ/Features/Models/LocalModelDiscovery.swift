@@ -216,6 +216,12 @@ struct LocalModel: Identifiable, Equatable, Sendable {
         guard totalMemoryBytes > 0 else {
             return nil
         }
+        // An mlx-vlm expert-offload folder keeps its experts on disk, so its size says nothing about memory.
+        // The server decides at load whether it fits.
+        if let snapshotURL,
+           FileManager.default.fileExists(atPath: snapshotURL.appendingPathComponent("offload_index.json").path) {
+            return nil
+        }
 
         var estimates: [Double] = []
         if let sizeBytes, sizeBytes > 0 {

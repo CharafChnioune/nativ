@@ -319,6 +319,10 @@ class ModelMemory:
             # their actual context and generation limit before GPU prefill.
             estimate = checkpoint_estimate(model, kind if kind != "auto" else group,
                                            revision=kwargs.get("revision"), context_tokens=1)
+            if estimate.get("expert_cache_bytes"):
+                # mlx-vlm reads the limit here when it loads. Its own default counts the Engram tables as resident,
+                # comes out at 0 and then never evicts an expert.
+                os.environ["EXPERT_CACHE_GB"] = repr(estimate["expert_cache_bytes"] / 1e9)
             extra = 0
             if adapter:
                 extra += checkpoint_estimate(adapter, "adapter")["estimated_bytes"]
@@ -366,7 +370,7 @@ class ModelMemory:
                 lease.mark_resident(materialized)
                 with self.lock:
                     first = not self.models
-                    self.models[group] = dict(lease=lease, identity=identity, estimate=estimate,
+                    self.models[group] = dict(lease=lease, identity=identity, estimate=estimate, materialized=materialized,
                                               apc=apc, cache_budget_bytes=apc_limit, touched=self.clock())
                     if first:
                         self.changed.set()
@@ -400,6 +404,11 @@ class ModelMemory:
             if entry is None:
                 raise GenerationError("model_not_resident", "The model was unloaded before generation could begin.", status=409, retryable=True)
             row_bytes = entry["estimate"]["kv_bytes"]
+        store = getattr(getattr(generator, "model", None), "moe_offload_store", None)
+        if store is not None:
+            # An expert cache fills while the model answers. What it holds is used memory by now; counted as
+            # memory to come as well, the second request to a 70 GB cache was refused.
+            entry["lease"].mark_resident(entry["materialized"] + store.stats()["resident_bytes"])
         context = max(1, prompt_tokens + max_tokens)
         media = sum(getattr(v, "nbytes", 0) for v in (request.raw_inputs or {}).values())
         flexible = getattr(request.args, "_nativ_max_output", False)

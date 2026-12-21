@@ -1692,6 +1692,93 @@ def install_mistral_tool_calls() -> None:
     install_parallel_mistral_tool_calls(importlib.import_module("mlx_vlm.tools.parsers.mistral"))
 
 
+def install_offloaded_route_weights(moe_offload, switch_layers) -> None:
+    """mlx-vlm 0.8.5 calls an expert layer that reads from disk as layer(x, indices), its activation as (up, gate).
+
+    DeepSeek V4.1 calls layer(x, indices, weights) and activation(up, gate, weights), so an expert-offload
+    folder of that model failed on its first token. This hands every route its weight.
+    """
+    if getattr(moe_offload, "_nativ_route_weights_installed", False):
+        return
+    import mlx.core as mx
+    import numpy as np
+
+    class WeightedOffloadedSwitchGLU(switch_layers.OffloadedSwitchGLU):
+        def __call__(self, x, indices, weights):
+            self._idx = np.asarray(indices).reshape(-1)
+            self._order = np.argsort(self._idx, kind="stable")
+            self._weights = weights.reshape(-1)
+            return super().__call__(x, indices)
+
+        def _apply_selected(self, x, experts, local_indices, selected, *args):
+            w = self._weights  # one token: the library keeps the routes in their own order
+            if x.ndim == 3:  # a group of experts: the library takes the routes sorted by expert, then pads
+                slots = self._order[np.isin(self._idx[self._order], experts)]
+                w = w[mx.array(slots, dtype=mx.uint32)]
+                w = mx.concatenate([w, mx.ones((x.shape[0] - w.size,), w.dtype)])
+            weighted, self.activation = self.activation, lambda up, gate: weighted(up, gate, w[:, None, None])
+            try:
+                return super()._apply_selected(x, experts, local_indices, selected, *args)
+            finally:
+                self.activation = weighted
+
+    library = moe_offload.patch_model
+
+    def patch_model(model, *args, **kwargs):
+        store = library(model, *args, **kwargs)
+        for _, module in model.named_modules():
+            if type(module) is switch_layers.OffloadedSwitchGLU and type(module.activation).__name__ == "DeepseekV41SwiGLU":
+                module.__class__ = WeightedOffloadedSwitchGLU
+        return store
+
+    moe_offload.patch_model = patch_model
+    moe_offload._nativ_route_weights_installed = True
+
+
+def install_deepseek_v41_tool_parser(registry, v4) -> None:
+    """mlx-vlm 0.8.5 parses DeepSeek V4's `<｜DSML｜tool_calls>`. V4.1 writes `<｜DSML｜ calls>`, so its calls came back as text."""
+    if "deepseek_v41" in registry._BY_NAME:
+        return
+    import re
+    import sys
+    import types
+
+    parser = types.ModuleType("mlx_vlm.tools.parsers.deepseek_v41")
+    parser.tool_call_start, parser.tool_call_end = f"<{v4.DSML} calls>", f"</{v4.DSML} calls>"
+    invoke = re.compile(rf'<{v4.DSML} invoke\s+name="([^"]+)"\s*>(.*?)</{v4.DSML} invoke>', re.DOTALL)
+    parameter = re.compile(
+        rf'<{v4.DSML} parameter\s+name="([^"]+)"(?:\s+string="(true|false)")?\s*>(.*?)</{v4.DSML} parameter>', re.DOTALL)
+
+    def parse_tool_call(text, tools=None):
+        calls = []
+        for name, body in invoke.findall(text):
+            arguments = {}
+            for key, is_string, value in parameter.findall(body):
+                if key in arguments:
+                    raise ValueError(f"Duplicate DSML parameter: {key!r}")
+                arguments[key] = v4._decode_value(value, is_string)
+            calls.append(dict(name=name, arguments=arguments))
+        if not calls:
+            raise ValueError("No DSML tool invocation found.")
+        return calls
+
+    parser.parse_tool_call = parse_tool_call
+    sys.modules[parser.__name__] = parser  # where the registry imports a parser from
+    spec = registry.ParserSpec("deepseek_v41", ((parser.tool_call_start,),))
+    registry.SPECS += (spec,)
+    registry._BY_NAME[spec.name] = spec
+
+
+def install_route_weights() -> None:
+    import importlib
+    install_offloaded_route_weights(importlib.import_module("mlx_vlm.moe_offload"), importlib.import_module("mlx_vlm.models.switch_layers"))
+
+
+def install_deepseek_v41_tool_calls() -> None:
+    import importlib
+    install_deepseek_v41_tool_parser(importlib.import_module("mlx_vlm.tools.registry"), importlib.import_module("mlx_vlm.tools.parsers.deepseek_v4"))
+
+
 def install_speech_preload_on_audio_thread(app, audio) -> None:
     """mlx-vlm 0.8.3 preloads speech models on a pool thread, but speech runs on the audio worker thread.
 
@@ -1753,6 +1840,8 @@ install_fork_feature("embedding-positions", install_embedding_positions)
 install_fork_feature("folder-image-defaults", install_image_defaults)
 install_fork_feature("nano-discovery", install_nano_discovery)
 install_fork_feature("parallel-mistral-tool-calls", install_mistral_tool_calls)
+install_fork_feature("offloaded-route-weights", install_route_weights)
+install_fork_feature("deepseek-v41-tool-calls", install_deepseek_v41_tool_calls)
 install_runtime_settings_overlay()
 install_metrics_overlay()
 

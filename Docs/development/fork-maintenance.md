@@ -565,6 +565,29 @@ python="/Applications/Amsi Lab.app/Contents/Frameworks/NativServerKit.framework/
 "$python" -I -B scripts/verify_nemochonk.py mistralai/NemoChonk-Nano-95B-A7B-Preview
 ```
 
+## DeepSeek V4.1 from an expert-offload folder
+
+DeepSeek V4.1 Flash is 410 GB at four bits, more than a 128 GB Mac holds. `mlx_vlm.moe_offload` keeps its
+routed experts on disk behind a cache and reads the rows of the two Engram tables from their file. mlx-vlm
+0.8.5 can load such a folder (one with `offload_index.json`) but not yet run this model from it. The fork
+adds what is missing, in `PythonDistribution/Overlay`:
+
+| Gap in mlx-vlm 0.8.5 | Fork addition | Test |
+| --- | --- | --- |
+| The offloaded expert layer takes `(x, indices)`; V4.1 also passes the route weights | `install_offloaded_route_weights` in `nativ_server.py` | `scripts/tests/test_offloaded_route_weights.py` |
+| The tool parser knows V4's `<｜DSML｜tool_calls>`, V4.1 writes `<｜DSML｜ calls>` | `install_deepseek_v41_tool_parser` in `nativ_server.py` | `scripts/tests/test_deepseek_v41_tool_calls.py` |
+| The automatic expert cache size counts the Engram tables as resident and comes out at 0, which means no limit | `model_memory.py` sets `EXPERT_CACHE_GB` before the load | `scripts/tests/test_memory_policy.py` |
+
+Take each addition out when a release of mlx-vlm does the same; its test then fails or is skipped.
+
+Admission counts the resident tensors without the Engram tables, plus the expert cache: the size of all
+experts, at most half of the Mac's memory (`expert_offload` in `nativ_generation/memory.py`). On 128 GB
+that is 11 GB resident and a 64 GiB cache. What the cache holds counts as used memory from the next
+request on. The app shows no "does not fit" label for such a folder, because the folder size says nothing.
+
+The model's own chat template accepts `thinking_mode` "chat" or "thinking" only, and mlx-vlm sends
+"enabled" or "disabled". A folder made for the app maps these two in its `chat_template.jinja`.
+
 ## Chat prompt cache
 
 Upstream sends the chat's id as prompt-cache tenant (`X-APC-Tenant`). The server then keeps the

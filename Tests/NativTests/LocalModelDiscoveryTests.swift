@@ -1349,6 +1349,20 @@ final class LocalModelDiscoveryTests: XCTestCase {
                        [first.repoID, second.repoID])
     }
 
+    func testAnExpertOffloadFolderIsNotJudgedTooLargeByItsFileSize() throws {
+        let folder = temporaryCache.appendingPathComponent("DeepSeek-offload", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        func model() -> LocalModel {
+            LocalModel(repoID: folder.path, snapshotURL: folder, modifiedAt: nil, sizeBytes: 410_000_000_000,
+                       parameterCount: nil, quantizationBits: 4, quantizationGroupSize: 32, contextSize: nil,
+                       provider: nil, capabilities: [.text], drafterKind: nil, hiddenSize: nil)
+        }
+        let memory: UInt64 = 128 * 1024 * 1024 * 1024
+        XCTAssertEqual(model().memoryEstimate(totalMemoryBytes: memory)?.isUsable, false)
+        try Data("{}".utf8).write(to: folder.appendingPathComponent("offload_index.json"))
+        XCTAssertNil(model().memoryEstimate(totalMemoryBytes: memory))
+    }
+
     private func makeModel(
         repoID: String,
         capabilities: Set<LocalModelCapability>,
