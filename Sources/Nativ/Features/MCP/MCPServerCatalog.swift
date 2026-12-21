@@ -514,6 +514,11 @@ enum NormtijdenMCP {
         guard isStrictlyInside(resolved.path, resolvedFolder(folder)) else {
             throw Problem.quoteOutsideFolder(url.path)
         }
+        // A name with a line break would add lines of its own to the chat request made from it.
+        let breaks = CharacterSet.controlCharacters.union(.newlines)
+        guard !(url.path + resolved.path).unicodeScalars.contains(where: { breaks.contains($0) }) else {
+            throw Problem.quoteUnsupported(url.path)
+        }
         // The link is already followed, so this is the type of the file itself.
         guard let type = (try? fileManager.attributesOfItem(atPath: resolved.path))?[.type]
             as? FileAttributeType
