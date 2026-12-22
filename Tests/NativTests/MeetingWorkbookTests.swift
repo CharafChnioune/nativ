@@ -246,6 +246,11 @@ final class MeetingWorkbookTests: XCTestCase {
         XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "=SOM(A1)\n-2"))[3...],
                        [.text("'=SOM(A1)"), .key("alt+return"), .text("-2"), .key("forwarddelete"), .key("return")])
         XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "")).last, .key("forwarddelete"))
+        // A tab would carry the rest to the next cell, and a formula behind spaces or a line break is still one.
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "a\tb\r\nc\u{1B}"))[3...],
+                       [.text("a b"), .key("alt+return"), .text("c "), .key("forwarddelete"), .key("return")])
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: " \t=1+1"))[3], .text("'  =1+1"))
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "\n@x"))[3...4], [.text("'"), .key("alt+return")])
         XCTAssertEqual(MeetingWorkbook.downloadAddress(URL(string: "https://example.org/sites/a/Lijst.xlsx?d=w1&web=1")!).absoluteString,
                        "https://example.org/sites/a/Lijst.xlsx?d=w1&download=1")
     }

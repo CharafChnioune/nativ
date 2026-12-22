@@ -21,23 +21,30 @@ enum MeetingWorkbookWeb {
 
     /// Fetches the file as it is now. Chrome saves it in Downloads; the copy is read from there and moved to the Trash.
     static func download(_ address: URL) async throws -> (data: Data, name: String) {
-        let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         let started = Date().addingTimeInterval(-1)
         // A link that names the file gets only that file: the user may be downloading another workbook just now.
         let name = address.pathExtension.lowercased() == "xlsx" ? address.deletingPathExtension().lastPathComponent : ""
         _ = try await open(MeetingWorkbook.downloadAddress(address))
         for _ in 0..<120 {
             try await Task.sleep(for: .milliseconds(500))
-            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
-            for file in files where file.pathExtension.lowercased() == "xlsx" && file.lastPathComponent.hasPrefix(name) {
-                guard let made = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate, made >= started,
-                      let data = try? Data(contentsOf: file), (try? MeetingWorkbook.tabs(of: data)) != nil else { continue }
-                try? FileManager.default.trashItem(at: file, resultingItemURL: nil)
-                // Chrome numbers a name it already has in Downloads: "list (2).xlsx" is "list.xlsx".
-                return (data, file.lastPathComponent.replacingOccurrences(of: #" \(\d+\)(?=\.xlsx$)"#, with: "", options: [.regularExpression, .caseInsensitive]))
-            }
+            // Off the main thread: the first look into Downloads can wait for the user's answer to macOS.
+            if let file = await Task.detached(operation: { arrived(named: name, since: started) }).value { return file }
         }
         throw DocumentProblem(String(localized: "The file did not arrive from SharePoint. Check that you are signed in there in Chrome."))
+    }
+
+    private nonisolated static func arrived(named name: String, since started: Date) -> (data: Data, name: String)? {
+        let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        for file in files where file.pathExtension.lowercased() == "xlsx" && file.lastPathComponent.hasPrefix(name) {
+            guard let made = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate, made >= started,
+                  let data = try? Data(contentsOf: file), (try? MeetingWorkbook.tabs(of: data)) != nil else { continue }
+            try? FileManager.default.trashItem(at: file, resultingItemURL: nil)
+            // Chrome numbers a name it already has in Downloads: "list (2).xlsx" is "list.xlsx".
+            return (data, file.lastPathComponent.replacingOccurrences(
+                of: #" \(\d+\)(?=\.xlsx$)"#, with: "", options: [.regularExpression, .caseInsensitive]))
+        }
+        return nil
     }
 
     /// Types the cells into the workbook in Excel for the web.
@@ -45,7 +52,8 @@ enum MeetingWorkbookWeb {
         let (pid, area) = try await open(address)
         // The grid takes keys once the workbook is on screen: its name is in the window's title then. A sign-in page
         // never gets that title, so nothing is typed there.
-        let stem = (name as NSString).deletingPathExtension.lowercased()
+        // The start of the name: a window title is listed up to 60 characters.
+        let stem = String((name as NSString).deletingPathExtension.lowercased().prefix(40))
         var shown = false
         for _ in 0..<90 where !shown {
             try await Task.sleep(for: .seconds(1))
@@ -57,6 +65,10 @@ enum MeetingWorkbookWeb {
         try await Task.sleep(for: .seconds(5))
         for stroke in cells.flatMap(MeetingWorkbook.strokes) {
             try await hands.aimKeys(pid, in: area)
+            // The address bar has the keys: what is typed there goes to a search engine, so nothing more is typed.
+            guard await !hands.typesIntoBrowserField(pid) else {
+                throw DocumentProblem(String(localized: "The keys did not go to the workbook. Nothing more was typed. Look at the list on SharePoint, then update again."))
+            }
             switch stroke {
             case .key(let combo): try await hands.key(combo, pid: pid)
             case .text(let text): try await hands.type(text, pid: pid)

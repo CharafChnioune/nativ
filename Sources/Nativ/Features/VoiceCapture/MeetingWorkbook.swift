@@ -316,10 +316,17 @@ enum MeetingWorkbook {
     /// The keys that put one value in one cell of Excel for the web: jump to the cell, type, confirm.
     static func strokes(for cell: TemplateCell) -> [Stroke] {
         let jump: [Stroke] = [.key("ctrl+g"), .text(cell.address), .key("return")]
-        var text = cell.value ?? ""
+        // A tab or another control character is a key to Excel: it would carry the rest of the text into another cell.
+        var text = String((cell.value ?? "").replacingOccurrences(of: "\r\n", with: "\n").unicodeScalars.map { scalar -> Character in
+            switch scalar.properties.generalCategory {
+            case .lineSeparator, .paragraphSeparator: "\n"
+            case .control: scalar == "\n" || scalar == "\r" ? "\n" : " "
+            default: Character(scalar)
+            }
+        })
         if text.isEmpty { return jump + [.key("forwarddelete")] }
         // Typed text that starts like a formula would be run as one: an apostrophe in front keeps it text.
-        if let first = text.first, "=+-@".contains(first) { text = "'" + text }
+        if let first = text.first(where: { !$0.isWhitespace }), "=+-@".contains(first) { text = "'" + text }
         let lines = text.components(separatedBy: "\n").enumerated().flatMap { index, line in
             (index > 0 ? [Stroke.key("alt+return")] : []) + [.text(line)]
         }

@@ -59,7 +59,8 @@ Not offered yet: it has not been tried on a real SharePoint site. `defaults writ
 - **Link**: paste the address of the Excel file. Amsi opens it in a Chrome window on [its own screen](computer-use.md), with your session in Chrome, and Chrome saves a copy in Downloads. The app reads that copy, moves it to the Trash and keeps its own copy in `Meeting Action Lists`. The columns are confirmed as for a local file.
 - **Update list**: a fresh copy is fetched, the changes are worked out as for a local file, and Amsi types exactly those cells into Excel for the web: Control+G, the cell's address, Return, the value, Return. No model steers here. The file is never replaced by an upload: that would undo what a colleague typed in the meantime. Then a second copy is fetched and compared: what did not arrive stays waiting in the list, and the line under the button says how many changes that is.
 - Nothing is typed until the window's title holds the workbook's name, so a sign-in page gets no keys. Amsi does not sign in: do that yourself in Chrome.
-- A value that starts with `=`, `+`, `-` or `@` is typed with an apostrophe in front, so it is never run as a formula.
+- A value that starts with `=`, `+`, `-` or `@`, also behind spaces or a line break, is typed with an apostrophe in front, so it is never run as a formula. A tab or another control character is typed as a space: as a key it would carry the rest of the text into another cell.
+- Before every key the app checks that the keys do not go to a field of the browser itself. With the address bar in focus it stops: text typed there would go to a search engine.
 
 Not built: SharePoint lists, Word documents and Planner. They follow the first trial of this route, if it holds.
 

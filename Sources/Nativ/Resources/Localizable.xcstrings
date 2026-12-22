@@ -40060,6 +40060,16 @@
         }
       }
     },
+    "The keys did not go to the workbook. Nothing more was typed. Look at the list on SharePoint, then update again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De toetsen kwamen niet in de werkmap terecht. Er is niets meer getypt. Bekijk de lijst op SharePoint en werk dan opnieuw bij."
+          }
+        }
+      }
+    },
     "The launch command contains an unfinished quote or escape." : {
       "extractionState" : "manual",
       "localizations" : {

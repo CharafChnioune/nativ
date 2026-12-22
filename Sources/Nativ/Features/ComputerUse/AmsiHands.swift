@@ -150,6 +150,21 @@ actor AmsiHands {
                    secure: element.map(secure) ?? false)
     }
 
+    /// Whether this app's keys now go to a field of the browser itself, such as the address bar, and not to the page.
+    /// Text typed there would be sent to a search engine.
+    func typesIntoBrowserField(_ pid: pid_t) -> Bool {
+        var element = child(application(pid), kAXFocusedUIElementAttribute)
+        guard let focused = element, [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(text(focused, kAXRoleAttribute)) else {
+            return false
+        }
+        for _ in 0..<60 {
+            guard let current = element else { return true }
+            if text(current, kAXRoleAttribute) == "AXWebArea" { return false }
+            element = child(current, kAXParentAttribute)
+        }
+        return true
+    }
+
     /// The controls a model can aim at inside a screen area, front window first.
     func controls(in area: CGRect) -> (windows: [String], controls: [Control]) {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
