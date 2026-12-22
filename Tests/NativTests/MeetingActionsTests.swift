@@ -157,6 +157,14 @@ final class MeetingActionsTests: XCTestCase {
         store.accept(try XCTUnwrap(store.proposals(for: "m1").last).id, recordTitle: nil)
         XCTAssertEqual(store.series[0].items.count, 2)
         XCTAssertEqual(store.proposals(for: "m1").last?.decision, .accepted)
+        // An action that was done before comes back as a new one; proposed twice while open it is added once.
+        for _ in 0..<2 {
+            store.replacePendingProposals([
+                MeetingProposal(recordID: "m1", change: .add(kind: .action, text: "Send release notes", owner: "Sam", due: nil), quote: "again"),
+            ], for: "m1")
+            store.accept(try XCTUnwrap(store.proposals(for: "m1").last).id, recordTitle: nil)
+        }
+        XCTAssertEqual(store.series[0].items.map(\.status), [.done, .done, .open])
     }
 
     func testAMeetingWithoutAListGetsOneAndLaterChecksWaitForReview() throws {

@@ -192,7 +192,8 @@ final class MeetingActionStore: ObservableObject {
         if let changed = result.data {
             let backups = storageURL.deletingLastPathComponent()
                 .appendingPathComponent("Meeting Action Backups", isDirectory: true).appendingPathComponent(seriesID, isDirectory: true)
-            try MeetingWorkbook.backUp(data, named: url.lastPathComponent, in: backups, at: date)
+            // Named by the moment of writing, not by the meeting's day: a second update from one meeting keeps the first copy.
+            try MeetingWorkbook.backUp(data, named: url.lastPathComponent, in: backups)
             try changed.write(to: url, options: .atomic)
         }
         series[s].items = result.items
@@ -227,7 +228,7 @@ final class MeetingActionStore: ObservableObject {
         if !planned.cells.isEmpty {
             let backups = storageURL.deletingLastPathComponent()
                 .appendingPathComponent("Meeting Action Backups", isDirectory: true).appendingPathComponent(seriesID, isDirectory: true)
-            try MeetingWorkbook.backUp(before, named: URL(fileURLWithPath: link.path).lastPathComponent, in: backups, at: date)
+            try MeetingWorkbook.backUp(before, named: URL(fileURLWithPath: link.path).lastPathComponent, in: backups)
             // Typing that stops halfway leaves the list as it was: the next round reads what did arrive from the file.
             try await type(planned.cells, address)
             after = try await download(address)
@@ -300,8 +301,12 @@ final class MeetingActionStore: ObservableObject {
         let change = MeetingItem.Change(at: Date(), recordID: proposal.recordID, summary: Self.describe(proposal.change))
         switch proposal.change {
         case .add(let kind, let text, let owner, let due):
-            // A meeting checked a second time proposes its decisions again: the list keeps one.
-            if series[s].items.contains(where: { $0.kind == kind && $0.text.trimmed.caseInsensitiveCompare(text.trimmed) == .orderedSame }) { break }
+            // A meeting checked a second time proposes its decisions again: the list keeps one. An action that was
+            // done before may come back, so only one that is still open counts as the same.
+            if series[s].items.contains(where: {
+                $0.kind == kind && $0.text.trimmed.caseInsensitiveCompare(text.trimmed) == .orderedSame
+                    && (kind == .decision || $0.status == .open || $0.status == .inProgress)
+            }) { break }
             series[s].items.append(MeetingItem(kind: kind, text: text, owner: owner, due: due,
                                                status: kind == .decision ? .done : .open,
                                                sourceRecordID: proposal.recordID, sourceQuote: proposal.quote,

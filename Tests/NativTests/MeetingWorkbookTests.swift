@@ -340,11 +340,13 @@ final class MeetingWorkbookTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file), original)
         try FileManager.default.removeItem(at: lock)
 
-        XCTAssertEqual(try store.syncWorkbook(series.id, write: true), .init(changed: 1))
+        XCTAssertEqual(try store.syncWorkbook(series.id, write: true, date: Date(timeIntervalSince1970: 0)), .init(changed: 1))
         XCTAssertEqual(try grid(try Data(contentsOf: file))[2]?[3], "Gereed")
         let backups = folder.appendingPathComponent("store/Meeting Action Backups/\(series.id)")
         let copies = try FileManager.default.contentsOfDirectory(atPath: backups.path)
         XCTAssertEqual(copies.count, 1)
+        // The copy carries the moment of writing, not the meeting's day: two updates from one meeting are two copies.
+        XCTAssertFalse(copies[0].hasPrefix("1970"))
         XCTAssertEqual(try Data(contentsOf: backups.appendingPathComponent(copies[0])), original)
 
         // The last five copies stay.
