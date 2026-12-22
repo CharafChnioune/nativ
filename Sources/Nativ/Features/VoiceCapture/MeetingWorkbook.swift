@@ -11,6 +11,8 @@ struct MeetingWorkbookLink: Codable, Equatable, Sendable {
     var columns: [String: Int]
     /// The header's text in those columns when the file was linked: the header is found by it after rows moved.
     var names: [String: String] = [:]
+    /// The file's address on SharePoint. `path` is then the app's own copy, and changes are typed into the file there.
+    var url: String?
 
     func column(_ role: Role) -> Int? { columns[role.rawValue] }
 }
@@ -137,7 +139,7 @@ enum MeetingWorkbook {
     /// what changed in the list goes into the file: only those cells, and new items below the last row. A cell
     /// that changed on both sides is left alone and reported.
     static func sync(_ items: [MeetingItem], with data: Data, link: MeetingWorkbookLink, write: Bool, date: Date = Date())
-        throws -> (items: [MeetingItem], link: MeetingWorkbookLink, data: Data?, report: Report)
+        throws -> (items: [MeetingItem], link: MeetingWorkbookLink, data: Data?, report: Report, cells: [TemplateCell])
     {
         var package = try OfficePackage(data)
         guard let tab = try ExcelTemplate.worksheets(in: package).first(where: { $0.name == link.sheet }) else {
@@ -297,14 +299,40 @@ enum MeetingWorkbook {
             }
         }
 
-        guard write, !cells.isEmpty else { return (placed + waiting, link, nil, report) }
+        guard write, !cells.isEmpty else { return (placed + waiting, link, nil, report, []) }
         let document = try package.xml(tab.path)
         if let model = rows.last, next > first { addRows(first..<next, like: model, to: document) }
         try ExcelWriter.write(cells, into: document, styles: ExcelStyles(package))
         package.set(tab.path, document)
         if next > first { try stretchTables(of: tab.path, in: &package, from: first - 1, to: next - 1) }
         try ExcelWriter.recalculate(&package)
-        return (placed + waiting, link, try package.data(), report)
+        return (placed + waiting, link, try package.data(), report, cells)
+    }
+
+    // MARK: A file on SharePoint
+
+    enum Stroke: Equatable { case key(String), text(String) }
+
+    /// The keys that put one value in one cell of Excel for the web: jump to the cell, type, confirm.
+    static func strokes(for cell: TemplateCell) -> [Stroke] {
+        let jump: [Stroke] = [.key("ctrl+g"), .text(cell.address), .key("return")]
+        var text = cell.value ?? ""
+        if text.isEmpty { return jump + [.key("forwarddelete")] }
+        // Typed text that starts like a formula would be run as one: an apostrophe in front keeps it text.
+        if let first = text.first, "=+-@".contains(first) { text = "'" + text }
+        let lines = text.components(separatedBy: "\n").enumerated().flatMap { index, line in
+            (index > 0 ? [Stroke.key("alt+return")] : []) + [.text(line)]
+        }
+        // The forward delete drops an ending Excel proposed from another row of the column.
+        return jump + lines + [.key("forwarddelete"), .key("return")]
+    }
+
+    /// The address that hands over the file itself, where the given one opens it in Excel for the web.
+    static func downloadAddress(_ address: URL) -> URL {
+        guard var parts = URLComponents(url: address, resolvingAgainstBaseURL: false) else { return address }
+        parts.queryItems = (parts.queryItems ?? []).filter { !["web", "download"].contains($0.name.lowercased()) }
+            + [URLQueryItem(name: "download", value: "1")]
+        return parts.url ?? address
     }
 
     // MARK: Rows and tables

@@ -209,6 +209,60 @@ final class MeetingActionStore: ObservableObject {
         return result.report
     }
 
+    /// The same round for a list whose file is on SharePoint. A fresh copy is fetched, the changes are typed into
+    /// the file there (never uploaded: that would undo what a colleague typed meanwhile) and a second copy shows
+    /// which of them arrived. What did not arrive stays waiting in the list.
+    func syncWorkbookOnline(
+        _ seriesID: String, date: Date = Date(),
+        download: (URL) async throws -> Data, type: ([TemplateCell], URL) async throws -> Void
+    ) async throws -> MeetingWorkbook.Report {
+        guard let link = series.first(where: { $0.id == seriesID })?.workbook, let address = link.url.flatMap(URL.init(string:)) else {
+            return .init()
+        }
+        let before = try await download(address)
+        let original = series.first { $0.id == seriesID }?.items ?? []
+        let planned = try MeetingWorkbook.sync(original, with: before, link: link, write: true, date: date)
+        var report = planned.report
+        var after = before
+        var items = planned.items
+        if !planned.cells.isEmpty {
+            let backups = storageURL.deletingLastPathComponent()
+                .appendingPathComponent("Meeting Action Backups", isDirectory: true).appendingPathComponent(seriesID, isDirectory: true)
+            try MeetingWorkbook.backUp(before, named: URL(fileURLWithPath: link.path).lastPathComponent, in: backups, at: date)
+            try await type(planned.cells, address)
+            after = try await download(address)
+            // The list as it was, so every typed cell is still a change to look for. A new row counts as arrived
+            // when its text is there; its other cells are compared like any change.
+            items = try MeetingWorkbook.sync(original, with: before, link: link, write: false, date: date).items
+            let grid = try MeetingWorkbook.tabs(of: after).first { $0.name == planned.link.sheet }?.grid ?? [:]
+            for index in items.indices where items[index].place == nil {
+                guard let row = planned.items.first(where: { $0.id == items[index].id })?.place?.row,
+                      let column = planned.link.column(.text), grid[row]?[column] == items[index].text.trimmed else { continue }
+                items[index].place = .init(row: row, seen: [MeetingWorkbookLink.Role.text.rawValue: items[index].text.trimmed])
+            }
+        }
+        let checked = try MeetingWorkbook.sync(items, with: after, link: planned.link, write: false, date: date)
+        let left = planned.cells.isEmpty ? 0 : checked.report.changed + checked.report.added
+        if left > 0 {
+            report.changed = max(0, report.changed - checked.report.changed)
+            report.added = max(0, report.added - checked.report.added)
+            report.skipped.append(String(localized: "\(left) changes did not arrive in the file on SharePoint. Look at the list there, then update again."))
+        }
+        guard let s = series.firstIndex(where: { $0.id == seriesID }) else { return report }
+        series[s].items = checked.items
+        series[s].workbook = checked.link
+        try? FileManager.default.createDirectory(at: URL(fileURLWithPath: link.path).deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? after.write(to: URL(fileURLWithPath: link.path), options: .atomic)
+        save()
+        return report
+    }
+
+    /// Where the app keeps its own copy of a list that lives on SharePoint.
+    func copyURL(named name: String) -> URL {
+        storageURL.deletingLastPathComponent().appendingPathComponent("Meeting Action Lists", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true).appendingPathComponent(name)
+    }
+
     // MARK: Proposals
 
     func proposals(for recordID: String) -> [MeetingProposal] {

@@ -39,13 +39,15 @@ struct MeetingWorkbookBar: View {
     var before: () -> Void = {}
     @State private var message: String?
     @State private var failed = false
+    @State private var working = false
 
     var body: some View {
         if let link = series.workbook {
             HStack(spacing: 8) {
-                Label(URL(fileURLWithPath: link.path).lastPathComponent, systemImage: "tablecells")
-                    .lineLimit(1).truncationMode(.middle).help(link.path)
-                Button("Update list", action: update).buttonStyle(.borderedProminent).controlSize(.small)
+                Label(URL(fileURLWithPath: link.path).lastPathComponent, systemImage: link.url == nil ? "tablecells" : "cloud")
+                    .lineLimit(1).truncationMode(.middle).help(link.url ?? link.path)
+                Button("Update list", action: update).buttonStyle(.borderedProminent).controlSize(.small).disabled(working)
+                if working { ProgressView().controlSize(.small) }
                 if let message { Text(message).font(.caption).foregroundStyle(failed ? .red : .secondary) }
             }
         }
@@ -53,6 +55,24 @@ struct MeetingWorkbookBar: View {
 
     private func update() {
         before()
+        if series.workbook?.url != nil {
+            let name = URL(fileURLWithPath: series.workbook?.path ?? "").lastPathComponent
+            working = true
+            failed = false
+            message = String(localized: "Amsi types the changes into the file on SharePoint, in its own window…")
+            Task {
+                defer { working = false }
+                do {
+                    message = Self.text(try await store.syncWorkbookOnline(
+                        series.id, date: date, download: { try await MeetingWorkbookWeb.download($0).data },
+                        type: { try await MeetingWorkbookWeb.type($0, at: $1, named: name) }))
+                } catch {
+                    message = error.localizedDescription
+                    failed = true
+                }
+            }
+            return
+        }
         do {
             message = Self.text(try store.syncWorkbook(series.id, write: true, date: date))
             failed = false
@@ -289,6 +309,8 @@ struct MeetingActionListsView: View {
     @State private var selectedID: String?
     @State private var errorMessage: String?
     @State private var linking: MeetingWorkbookLinkDraft?
+    @State private var asksForAddress = false
+    @State private var address = ""
 
     // The newest list first: after a meeting that is the list it just made.
     private var selected: MeetingSeries? { store.series.first { $0.id == (selectedID ?? store.series.last?.id) } }
@@ -303,6 +325,7 @@ struct MeetingActionListsView: View {
                 Button { selectedID = store.createSeries(named: String(localized: "New action list")).id } label: { Label("New", systemImage: "plus") }
                 Spacer()
                 Button("Link to Excel file…", action: chooseWorkbook)
+                if MeetingWorkbookWeb.offered { Button("Link to SharePoint file…") { asksForAddress = true } }
                 Button("Import…", action: importList)
                 Menu("Export") {
                     Button("Excel (.xlsx)…") { export(xlsx: true) }
@@ -337,6 +360,39 @@ struct MeetingActionListsView: View {
                 }
             } onCancel: { linking = nil }
         }
+        .alert("Link to SharePoint file", isPresented: $asksForAddress) {
+            TextField("Address of the Excel file", text: $address)
+            Button("Fetch", action: fetchWorkbook)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Amsi fetches the file in its own Chrome window, with your session there.")
+        }
+    }
+
+    private func fetchWorkbook() {
+        guard let url = URL(string: address.trimmed), ["http", "https"].contains(url.scheme ?? "") else { return }
+        Task {
+            do {
+                let file = try await MeetingWorkbookWeb.download(url)
+                let copy = store.copyURL(named: file.name)
+                try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try file.data.write(to: copy)
+                try propose(file.data, path: copy.path, url: url.absoluteString)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func propose(_ data: Data, path: String, url: String? = nil) throws {
+        let tabs = try MeetingWorkbook.tabs(of: data)
+        guard let first = tabs.first else { throw DocumentTextExtractionError.invalidDocument }
+        // No row that looks like a header: the first tab is shown, to point the columns out by hand.
+        var link = MeetingWorkbook.proposal(for: tabs, path: path) ?? MeetingWorkbookLink(
+            path: path, sheet: first.name, headerRow: 1, columns: MeetingWorkbook.columns(in: first.grid, headerRow: 1))
+        link.url = url
+        linking = MeetingWorkbookLinkDraft(tabs: tabs, link: link)
+        errorMessage = nil
     }
 
     private func chooseWorkbook() {
@@ -344,13 +400,7 @@ struct MeetingActionListsView: View {
         panel.allowedContentTypes = [UTType(filenameExtension: "xlsx") ?? .data]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let tabs = try MeetingWorkbook.tabs(of: Data(contentsOf: url))
-            guard let first = tabs.first else { throw DocumentTextExtractionError.invalidDocument }
-            // No row that looks like a header: the first tab is shown, to point the columns out by hand.
-            let link = MeetingWorkbook.proposal(for: tabs, path: url.path) ?? MeetingWorkbookLink(
-                path: url.path, sheet: first.name, headerRow: 1, columns: MeetingWorkbook.columns(in: first.grid, headerRow: 1))
-            linking = MeetingWorkbookLinkDraft(tabs: tabs, link: link)
-            errorMessage = nil
+            try propose(Data(contentsOf: url), path: url.path)
         } catch {
             errorMessage = error.localizedDescription
         }

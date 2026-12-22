@@ -52,6 +52,17 @@ What the file decides:
 
 Not written: decisions in a tab of actions (they stay in the app's list), and rows are never deleted. A table with a totals row and a filter on the tab itself do not grow: new rows land below them. A formula or merged cell of the last row is not copied to a new row.
 
+## A list on SharePoint (trial)
+
+Not offered yet: it has not been tried on a real SharePoint site. `defaults write io.github.charafchnioune.nativ amsi.actions.sharePointTrial -bool YES` shows **Link to SharePoint file…**. Try it on a copy of a list first, never on the list your colleagues use.
+
+- **Link**: paste the address of the Excel file. Amsi opens it in a Chrome window on [its own screen](computer-use.md), with your session in Chrome, and Chrome saves a copy in Downloads. The app reads that copy, moves it to the Trash and keeps its own copy in `Meeting Action Lists`. The columns are confirmed as for a local file.
+- **Update list**: a fresh copy is fetched, the changes are worked out as for a local file, and Amsi types exactly those cells into Excel for the web: Control+G, the cell's address, Return, the value, Return. No model steers here. The file is never replaced by an upload: that would undo what a colleague typed in the meantime. Then a second copy is fetched and compared: what did not arrive stays waiting in the list, and the line under the button says how many changes that is.
+- Nothing is typed until the window's title holds the workbook's name, so a sign-in page gets no keys. Amsi does not sign in: do that yourself in Chrome.
+- A value that starts with `=`, `+`, `-` or `@` is typed with an apostrophe in front, so it is never run as a formula.
+
+Not built: SharePoint lists, Word documents and Planner. They follow the first trial of this route, if it holds.
+
 Developer check on a real file: `TEST_RUNNER_NATIV_ACTIONS_TEST_WORKBOOK=<copy of the file>` runs `MeetingWorkbookTests/testARealListKeepsItsShape`, prints the columns and counts only, and writes `<name>.bijgewerkt.xlsx` beside the copy.
 
 ## Limits

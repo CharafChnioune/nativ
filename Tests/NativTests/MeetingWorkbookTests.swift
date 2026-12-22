@@ -94,7 +94,7 @@ final class MeetingWorkbookTests: XCTestCase {
         ])
         let link = try link(data)
         XCTAssertEqual(link.headerRow, 3)
-        var (items, _, written, report) = try MeetingWorkbook.sync([], with: data, link: link, write: false)
+        var (items, _, written, report, _) = try MeetingWorkbook.sync([], with: data, link: link, write: false)
         XCTAssertNil(written)
         XCTAssertEqual(items.map(\.text), ["Tekening nakijken", "Offerte opvragen", "Planning rondsturen"])
         XCTAssertEqual(items.map(\.status), [.open, .done, .open])
@@ -237,6 +237,60 @@ final class MeetingWorkbookTests: XCTestCase {
         let again = try MeetingWorkbook.sync(result.items, with: written, link: result.link, write: true)
         XCTAssertNil(again.data)
         XCTAssertEqual(again.items.count, items.count)
+    }
+
+    func testEveryValueIsTypedAsTextInItsOwnCell() {
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 4, column: 28, value: "Gereed")),
+                       [.key("ctrl+g"), .text("AB4"), .key("return"), .text("Gereed"), .key("forwarddelete"), .key("return")])
+        // Nothing typed runs as a formula, a line break stays inside the cell, and an empty value clears the cell.
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "=SOM(A1)\n-2"))[3...],
+                       [.text("'=SOM(A1)"), .key("alt+return"), .text("-2"), .key("forwarddelete"), .key("return")])
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "")).last, .key("forwarddelete"))
+        XCTAssertEqual(MeetingWorkbook.downloadAddress(URL(string: "https://example.org/sites/a/Lijst.xlsx?d=w1&web=1")!).absoluteString,
+                       "https://example.org/sites/a/Lijst.xlsx?d=w1&download=1")
+    }
+
+    /// The file on SharePoint, played by a workbook in memory: typing either lands in it or does not.
+    func testAListOnSharePointKeepsWhatDidNotArriveWaiting() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("online-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var online = try workbook([1: ["Actie", "Wie", "Status"], 2: ["Tekening nakijken", "Sam", "Open"]])
+        let copy = folder.appendingPathComponent("lijst.xlsx")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try online.write(to: copy)
+        var link = try link(online, path: copy.path)
+        link.url = "https://example.org/sites/a/lijst.xlsx"
+        let store = MeetingActionStore(storageURL: folder.appendingPathComponent("store/Meeting Actions.json"))
+        let series = try store.createSeries(linkedTo: link)
+        var item = series.items[0]
+        item.status = .done
+        store.updateItem(item, in: series.id)
+        store.addItem(MeetingItem(kind: .action, text: "Vergunning aanvragen", owner: "Noor"), to: series.id)
+
+        // The window was not there: nothing was typed. Both changes stay waiting, and nothing is lost or doubled.
+        var typed: [TemplateCell] = []
+        let lost = try await store.syncWorkbookOnline(series.id, date: day, download: { _ in online }, type: { cells, _ in typed = cells })
+        XCTAssertEqual(typed.map(\.address), ["C2", "A3", "B3", "C3"])
+        XCTAssertEqual(lost.changed + lost.added, 0)
+        XCTAssertEqual(lost.skipped.count, 1)
+        XCTAssertEqual(store.series[0].items.map(\.text), ["Tekening nakijken", "Vergunning aanvragen"])
+        XCTAssertNil(store.series[0].items[1].place)
+
+        // Now the keys land: the second copy holds them, and the list knows both rows.
+        let arrived = try await store.syncWorkbookOnline(series.id, date: day, download: { _ in online }, type: { cells, _ in
+            var package = try OfficePackage(online)
+            let sheet = try package.xml("xl/worksheets/sheet1.xml")
+            try ExcelWriter.write(cells, into: sheet, styles: ExcelStyles(package))
+            package.set("xl/worksheets/sheet1.xml", sheet)
+            online = try package.data()
+        })
+        XCTAssertEqual(arrived, .init(changed: 1, added: 1))
+        XCTAssertEqual(store.series[0].items.map { $0.place?.row }, [2, 3])
+        XCTAssertEqual(store.series[0].items.map(\.status), [.done, .open])
+        XCTAssertEqual(try grid(try Data(contentsOf: copy))[3], [1: "Vergunning aanvragen", 2: "Noor", 3: "Open"])
+        // A third round has nothing to type.
+        let quiet = try await store.syncWorkbookOnline(series.id, date: day, download: { _ in online }, type: { _, _ in XCTFail("typed") })
+        XCTAssertEqual(quiet, .init())
     }
 
     func testTheStoreWritesTheFileKeepsACopyAndWaitsForExcel() throws {

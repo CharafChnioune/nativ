@@ -1610,6 +1610,28 @@
         }
       }
     },
+    "%lld changes did not arrive in the file on SharePoint. Look at the list there, then update again." : {
+      "localizations" : {
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld wijziging is niet aangekomen in het bestand op SharePoint. Bekijk de lijst daar en werk dan opnieuw bij."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld wijzigingen zijn niet aangekomen in het bestand op SharePoint. Bekijk de lijst daar en werk dan opnieuw bij."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld context" : {
       "localizations" : {
         "nl" : {
@@ -4512,6 +4534,16 @@
         }
       }
     },
+    "Address of the Excel file" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adres van het Excel-bestand"
+          }
+        }
+      }
+    },
     "Adjust the selected microphone’s input volume" : {
       "localizations" : {
         "nl" : {
@@ -5635,6 +5667,16 @@
         }
       }
     },
+    "Amsi fetches the file in its own Chrome window, with your session there." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi haalt het bestand op in zijn eigen Chrome-venster, met jouw sessie daar."
+          }
+        }
+      }
+    },
     "Amsi instructs Claude Code or Codex and repeats until the build and tests pass." : {
       "localizations" : {
         "nl" : {
@@ -5661,6 +5703,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amsi bedient apps op een eigen scherm terwijl jij doorwerkt."
+          }
+        }
+      }
+    },
+    "Amsi types the changes into the file on SharePoint, in its own window…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi typt de wijzigingen in het bestand op SharePoint, in zijn eigen venster…"
           }
         }
       }
@@ -9460,6 +9512,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies…"
+          }
+        }
+      }
+    },
+    "Chrome did not open a window on Amsi's screen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chrome opende geen venster op Amsi's scherm."
           }
         }
       }
@@ -15763,6 +15825,16 @@
         }
       }
     },
+    "Fetch" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haal op"
+          }
+        }
+      }
+    },
     "Fetch and read web pages as markdown." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21080,6 +21152,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koppel aan Excel-bestand…"
+          }
+        }
+      }
+    },
+    "Link to SharePoint file" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel aan SharePoint-bestand"
+          }
+        }
+      }
+    },
+    "Link to SharePoint file…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel aan SharePoint-bestand…"
           }
         }
       }
@@ -39500,6 +39592,16 @@
         }
       }
     },
+    "The file did not arrive from SharePoint. Check that you are signed in there in Chrome." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bestand kwam niet binnen van SharePoint. Controleer of je daar in Chrome bent ingelogd."
+          }
+        }
+      }
+    },
     "The file is no longer available. It may have been removed from the %@." : {
       "localizations" : {
         "nl" : {
@@ -42389,6 +42491,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De werkbronnen konden niet worden geïnstalleerd."
+          }
+        }
+      }
+    },
+    "The workbook did not open in Amsi's window. Sign in to SharePoint in Chrome, then update again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De werkmap ging niet open in Amsi's venster. Log in bij SharePoint in Chrome en werk dan opnieuw bij."
           }
         }
       }
