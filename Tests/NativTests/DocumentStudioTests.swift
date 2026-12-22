@@ -1120,3 +1120,103 @@ struct ExcelAgentTests {
         #expect(await script.offered.first == ["document_outline", "read_section", "insert_block"])
     }
 }
+
+@Suite("Documents: a questionnaire for Forms")
+struct FormsTests {
+    @MainActor
+    @Test("A questionnaire starts without a template and takes only questions and an explanation")
+    func draft() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("forms-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = DocumentTemplateLibrary(root: root)
+        var draft = try library.createDocument(templateID: DocumentTemplate.questionnaire.id, title: "Tevredenheid")
+        #expect(draft.format == .questionnaire && draft.sections.isEmpty && draft.canAddSections)
+        #expect(library.templates.isEmpty)
+        let section = try draft.addSection(title: "Werkplek", after: nil)
+        #expect(throws: DocumentProblem.self) {
+            try draft.write(sectionID: section, blocks: [DocumentBlock(type: .bullets, items: ["a"])])
+        }
+        #expect(throws: DocumentProblem.self) { try DocumentBlock(type: .question, text: "Ja?", items: ["Ja"]).validated() }
+        #expect(throws: DocumentProblem.self) { try FormsDocument.data(draft) }
+        try draft.write(sectionID: section, blocks: [
+            DocumentBlock(type: .paragraph, text: "Over je **werkplek**."),
+            DocumentBlock(type: .question, text: "Hoe tevreden ben je?", items: ["Zeer", "Niet"]),
+            DocumentBlock(type: .question, text: "Wat kan beter?"),
+        ])
+        let file = try FormsDocument.data(draft)
+        #expect(try WordTemplate.outline(of: file).sections.map(\.title) == ["Werkplek"])
+        let body = try TestWordTemplate.part("word/document.xml", of: file)
+        #expect(body.contains(">Over je werkplek.<"))
+        #expect(body.contains(">1. Hoe tevreden ben je?<") && body.contains(">A. Zeer<") && body.contains(">B. Niet<"))
+        #expect(body.contains(">2. Wat kan beter?<"))
+    }
+
+    @Test("A question has no place in another document")
+    func elsewhere() throws {
+        var draft = try TestWordTemplate.draft(from: try TestWordTemplate.data(body: TestWordTemplate.report))
+        #expect(throws: DocumentProblem.self) {
+            try draft.write(sectionID: "s1", blocks: [DocumentBlock(type: .question, text: "Ja?")])
+        }
+    }
+
+    @MainActor
+    @Test("The agents of a questionnaire are offered questions, and no visuals from the Designer")
+    func tools() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("forms-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let draft = try DocumentTemplateLibrary(root: root).createDocument(templateID: DocumentTemplate.questionnaire.id, title: "T")
+        let writer = DocumentAgent.definitions(for: .writer, draft: draft)
+        #expect(writer.map(\.function.name) == ["document_outline", "read_section", "write_section", "open_question", "add_section"])
+        let schema = String(decoding: try JSONEncoder().encode(writer[2].function.parameters), as: UTF8.self)
+        #expect(schema.contains(#""question","paragraph""#) && !schema.contains(#""chart","diagram""#))
+        #expect(DocumentAgent.definitions(for: .designer, draft: draft).map(\.function.name) == ["document_outline", "read_section"])
+        #expect(DocumentAgent.instructions(for: .writer, draft: draft).contains("Microsoft Forms"))
+    }
+}
+
+@Suite("Documents: Visio and Project files")
+struct DrawingExportTests {
+    @Test("A planning becomes phases, tasks, a milestone and what follows what")
+    func project() throws {
+        var draft = try TestWordTemplate.draft(from: try TestWordTemplate.data(body: TestWordTemplate.report))
+        try draft.write(sectionID: "s1", blocks: [DocumentBlock(type: .diagram, mermaid: ExcelExportTests.gantt, caption: "Planning & zo")])
+        let plans = try ProjectPlanWriter.plans(of: draft)
+        #expect(plans.count == 1 && plans[0].skipsWeekends)
+        let file = ProjectPlanWriter.data(title: "Zonnedak", plans: plans)
+        let xml = try XMLDocument(data: file)
+        let tasks = xml.rootElement()!.elements.first { $0.localName == "Tasks" }!.elements
+        func value(_ task: XMLElement, _ name: String) -> String { task.elements.first { $0.localName == name }?.stringValue ?? "" }
+        #expect(tasks.map { value($0, "Name") } == ["Voorbereiding", "Ontwerp", "Akkoord", "Uitvoering", "Bouw", "Oplevering"])
+        #expect(tasks.map { value($0, "OutlineLevel") } == ["1", "2", "2", "1", "2", "2"])
+        #expect(value(tasks[1], "Duration") == "PT40H0M0S" && value(tasks[1], "Finish") == "2027-01-08T17:00:00")
+        #expect(value(tasks[2], "Milestone") == "1")
+        // The milestone comes after the design, the build after the milestone.
+        #expect(tasks[2].elements.first { $0.localName == "PredecessorLink" }?.elements.first?.stringValue == "2")
+        #expect(tasks[4].elements.first { $0.localName == "PredecessorLink" }?.elements.first?.stringValue == "3")
+        try draft.write(sectionID: "s1", blocks: [DocumentBlock(type: .diagram, mermaid: "gantt\n  Iets zonder datum")])
+        #expect(throws: DocumentProblem.self) { try ProjectPlanWriter.plans(of: draft) }
+    }
+
+    @Test("A flowchart becomes shapes with connectors that are glued to them")
+    func visio() throws {
+        let node = { (id: String, x: Double, shape: String) in
+            VisioWriter.Drawing.Node(id: id, x: x, y: 48, width: 96, height: 48, shape: shape, text: "<\(id)>", fill: "#e6edf6", stroke: "#4f81bd")
+        }
+        let drawing = VisioWriter.Drawing(
+            width: 288, height: 96, groups: [], nodes: [node("A", 48, "rectangle"), node("B", 240, "diamond")],
+            edges: [.init(from: "A", to: "B", label: "Ja", arrow: true), .init(from: "A", to: "weg", label: "", arrow: true)])
+        let file = try VisioWriter.data([("Proces", drawing), ("Proces", drawing)])
+        let package = try OfficePackage(file)
+        #expect(package.has("visio/pages/page1.xml") && package.has("visio/pages/page2.xml"))
+        let page = try TestWordTemplate.part("visio/pages/page1.xml", of: file)
+        _ = try package.xml("visio/pages/page1.xml")
+        // 4 inches wide with its margins, 2 high; the first box sits in the middle of the left third.
+        #expect(try TestWordTemplate.part("visio/pages/pages.xml", of: file).contains("<Cell N=\"PageWidth\" V=\"4\"/>"))
+        #expect(page.contains("<Cell N=\"PinX\" V=\"1\"/>") && page.contains("<Cell N=\"FillPattern\" V=\"1\"/>") && page.contains("&lt;A&gt;"))
+        #expect(page.components(separatedBy: "<Connect ").count == 3)
+        // The line runs from the right edge of the first box to the left tip of the second, not between their middles.
+        #expect(page.contains("<Cell N=\"BeginX\" V=\"1.5\"") && page.contains("<Cell N=\"EndX\" V=\"2.5\""))
+        #expect(page.contains("_XFTRIGGER(Sheet.2!EventXFMod)"))
+        #expect(try TestWordTemplate.part("visio/pages/pages.xml", of: file).contains("Name=\"Proces 2\""))
+    }
+}

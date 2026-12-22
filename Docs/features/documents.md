@@ -151,8 +151,28 @@ takes it after an upload and you build the report there. The app does not sign i
 A planning is read from the Gantt source the agent wrote. A planning with a line that cannot be read is left out
 of the export, and the app says which line.
 
+## A questionnaire for Forms
+
+**New document → Questionnaire for Forms** needs no template. Say what you want to ask; the agents make the parts,
+the questions and their answer choices, and no pictures.
+
+**Save for Forms…** writes a plain Word file. In Microsoft Forms choose **Quick import** and pick it. Forms takes
+titles, choice questions and open questions, at most 10 MB, and converts English better than Dutch; check the
+result there. The app does not sign in to Microsoft and sends nothing.
+
+## Visio and Project
+
+**Export → Flowcharts as Visio…** writes every flowchart and organisation chart as a `.vsdx` with real shapes
+and connectors that stay joined when you move a shape, one page for each. The places are those of the drawing on
+the page. Visio does not run on a Mac; other kinds of diagram stay pictures in the document.
+
+**Export → Planning as Project…** writes the planning as a Microsoft Project XML file: phases as summary tasks,
+tasks with their dates, milestones and what follows what. It opens in Microsoft Project on Windows; Planner does
+not read it. A planning that excludes weekends gets a calendar of working days, one that does not counts every
+day. A line that cannot be read stops the export and is named.
+
 ## Not in this version
 
-Forms, PDF, Outlook, Visio and Project files, working on one document from several Macs, a bot that joins a Teams call, names between
+PDF and Outlook, working on one document from several Macs, a bot that joins a Teams call, names between
 square brackets in a presentation, and editing the text by hand in the app (use the chat, or Word or PowerPoint
 afterwards).

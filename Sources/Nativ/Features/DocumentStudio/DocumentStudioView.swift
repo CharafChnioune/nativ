@@ -181,6 +181,7 @@ struct DocumentStudioView: View {
     }
 
     static func summary(of template: DocumentTemplate) -> String {
+        if template.format == .questionnaire { return String(localized: "The agents write the questions; Forms imports the file") }
         let outline = template.outline
         if let sheets = outline.sheets {
             let cells = sheets.reduce(0) { $0 + $1.cells.filter { !$0.locked }.count }
@@ -216,40 +217,40 @@ private struct NewDocumentSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("New document").font(.title2.weight(.semibold))
-            if store.library.templates.isEmpty {
-                Text("Add a template first. You upload it once; the app keeps it.").foregroundStyle(.secondary)
-            } else {
-                Text("Template").font(.headline)
-                ScrollView {
-                    VStack(spacing: 6) {
-                        ForEach(store.library.templates) { template in
-                            Button {
-                                templateID = template.id
-                            } label: {
-                                HStack {
-                                    Image(systemName: templateID == template.id ? "largecircle.fill.circle" : "circle")
-                                        .foregroundStyle(templateID == template.id ? Color.accentColor : .secondary)
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(template.name).lineLimit(1)
-                                        Text(DocumentStudioView.summary(of: template)).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
+            Text("Template").font(.headline)
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach(store.library.templates + [.questionnaire]) { template in
+                        Button {
+                            templateID = template.id
+                        } label: {
+                            HStack {
+                                Image(systemName: templateID == template.id ? "largecircle.fill.circle" : "circle")
+                                    .foregroundStyle(templateID == template.id ? Color.accentColor : .secondary)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(template.name).lineLimit(1)
+                                    Text(DocumentStudioView.summary(of: template)).font(.caption).foregroundStyle(.secondary)
                                 }
-                                .padding(8)
-                                .background(.quaternary.opacity(templateID == template.id ? 0.8 : 0.3), in: RoundedRectangle(cornerRadius: 8))
-                                .contentShape(Rectangle())
+                                Spacer()
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(templateID == template.id ? .isSelected : [])
+                            .padding(8)
+                            .background(.quaternary.opacity(templateID == template.id ? 0.8 : 0.3), in: RoundedRectangle(cornerRadius: 8))
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(templateID == template.id ? .isSelected : [])
                     }
                 }
-                .frame(maxHeight: 260)
-                Text("Title").font(.headline)
-                TextField("For example: PID Zonnedak stadhuis", text: $title)
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit(create)
             }
+            .frame(maxHeight: 260)
+            if store.library.templates.isEmpty {
+                Text("For a Word, PowerPoint or Excel document, add your template first. You upload it once; the app keeps it.")
+                    .foregroundStyle(.secondary)
+            }
+            Text("Title").font(.headline)
+            TextField("For example: PID Zonnedak stadhuis", text: $title)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit(create)
             HStack {
                 Button("Add template…", action: addTemplate)
                 Spacer()
@@ -261,8 +262,9 @@ private struct NewDocumentSheet: View {
         }
         .padding(22)
         .frame(width: 520)
-        .onAppear { templateID = templateID ?? store.library.templates.first?.id }
-        .onChange(of: store.library.templates.count) { _, _ in templateID = templateID ?? store.library.templates.last?.id }
+        .onAppear { templateID = templateID ?? store.library.templates.first?.id ?? DocumentTemplate.questionnaire.id }
+        // A template added from here is the one meant.
+        .onChange(of: store.library.templates.count) { old, new in if new > old { templateID = store.library.templates.last?.id } }
     }
 
     private func create() {

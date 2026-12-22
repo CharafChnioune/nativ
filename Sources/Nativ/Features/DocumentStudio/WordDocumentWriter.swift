@@ -135,7 +135,7 @@ enum WordDocumentWriter {
             var made: [XMLElement] = []
             for (index, block) in section.blocks.enumerated() {
                 switch block.type {
-                case .paragraph:
+                case .paragraph, .question:
                     made.append(try paragraph(Self.runs(block.text ?? ""), properties: Self.bodyProperties(body)))
                 case .heading:
                     made += try heading(block.text ?? "", level: section.level + 1)

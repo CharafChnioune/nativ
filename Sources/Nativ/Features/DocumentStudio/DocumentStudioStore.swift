@@ -146,6 +146,8 @@ final class DocumentStudioStore {
                 else { continue }
                 written[id] = nil
                 rounds[id] = nil
+                // Forms takes no pictures, so a questionnaire has no work for the Designer.
+                if self.draft(id)?.format == .questionnaire { continue }
                 await self.perform(
                     .designer, on: id,
                     input: "These sections were just written: \(changed.joined(separator: ", ")). Read each of them and add a visual where its content supports one.")
@@ -446,6 +448,7 @@ final class DocumentStudioStore {
 
     /// The document as a file in the layout of its template. Also returns how many pictures could not be drawn.
     func file(for draft: DocumentDraft) async throws -> (data: Data, missingPictures: Int) {
+        if draft.format == .questionnaire { return (try FormsDocument.data(draft), 0) }
         var pictures: [String: WordDocumentWriter.Picture] = [:]
         var missing = 0
         for visual in draft.visuals {
@@ -461,6 +464,7 @@ final class DocumentStudioStore {
             case .word: try WordDocumentWriter.document(from: template, draft: draft, pictures: pictures)
             case .powerPoint: try PowerPointWriter.presentation(from: template, draft: draft, pictures: pictures)
             case .excel, .excelMacro: try ExcelWriter.workbook(from: template, draft: draft, pictures: pictures)
+            case .questionnaire: try FormsDocument.data(draft)
             }
         return (data, missing)
     }
@@ -485,18 +489,52 @@ final class DocumentStudioStore {
     func exportNumbers() {
         guard let draft = document else { return }
         let datasets = ExcelExport.datasets(of: draft)
-        guard !datasets.isEmpty else { return }
-        let panel = NSSavePanel()
         let name = (Self.fileName(for: draft) as NSString).deletingPathExtension
-        panel.nameFieldStringValue = String(localized: "\(name) - numbers") + ".xlsx"
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard !datasets.isEmpty, let url = destination(String(localized: "\(name) - numbers") + ".xlsx") else { return }
         do { try ExcelExport.workbook(datasets).write(to: url, options: .atomic) } catch { errorMessage = error.localizedDescription }
         // A planning that could not be read is not in the file: say which line stops it.
-        for block in draft.sections.filter({ $0.leftOut != true }).flatMap(\.blocks)
-        where block.type == .diagram && block.mermaid?.trimmed.hasPrefix("gantt") == true {
+        for (_, block) in draft.diagrams(["gantt"]) {
             do { _ = try ProjectPlan.tasks(fromGantt: block.mermaid ?? "") } catch { errorMessage = error.localizedDescription }
         }
+    }
+
+    /// The flowcharts and organisation charts of the document as a Visio drawing, one page each.
+    func exportVisio() {
+        guard let draft = document else { return }
+        let diagrams = draft.diagrams(["flowchart", "graph"])
+        let name = (Self.fileName(for: draft) as NSString).deletingPathExtension
+        guard !diagrams.isEmpty, let url = destination(name + ".vsdx") else { return }
+        Task {
+            do {
+                var pages: [(name: String, drawing: VisioWriter.Drawing)] = []
+                for diagram in diagrams {
+                    pages.append((diagram.name, try await DocumentVisualRenderer.shared.graph(of: diagram.block, colors: draft.colors)))
+                }
+                try VisioWriter.data(pages).write(to: url, options: .atomic)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// The planning of the document as a Microsoft Project file.
+    func exportProject() {
+        guard let draft = document else { return }
+        do {
+            let plans = try ProjectPlanWriter.plans(of: draft)
+            let name = (Self.fileName(for: draft) as NSString).deletingPathExtension
+            guard !plans.isEmpty, let url = destination(name + ".xml") else { return }
+            try ProjectPlanWriter.data(title: draft.title, plans: plans).write(to: url, options: .atomic)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func destination(_ name: String) -> URL? {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.canCreateDirectories = true
+        return panel.runModal() == .OK ? panel.url : nil
     }
 
     private func write(_ draft: DocumentDraft, to url: URL, open: Bool) async {

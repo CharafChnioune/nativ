@@ -4315,16 +4315,6 @@
         }
       }
     },
-    "Add a template first. You upload it once; the app keeps it." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voeg eerst een sjabloon toe. Je uploadt het één keer; de app bewaart het."
-          }
-        }
-      }
-    },
     "Add a title" : {
       "localizations" : {
         "nl" : {
@@ -16231,6 +16221,16 @@
         }
       }
     },
+    "Flowcharts as Visio…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stroomschema's als Visio…"
+          }
+        }
+      }
+    },
     "Fn" : {
       "localizations" : {
         "nl" : {
@@ -16298,6 +16298,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volgt nieuwe uitvoer"
+          }
+        }
+      }
+    },
+    "For a Word, PowerPoint or Excel document, add your template first. You upload it once; the app keeps it." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor een Word-, PowerPoint- of Excel-document voeg je eerst je sjabloon toe. Dat doe je één keer; de app bewaart het."
           }
         }
       }
@@ -18763,6 +18773,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open in Cursor Settings → Models."
+          }
+        }
+      }
+    },
+    "In Forms, choose Quick import and pick this file" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies in Forms voor Snel importeren en selecteer dit bestand"
           }
         }
       }
@@ -28241,6 +28261,16 @@
         }
       }
     },
+    "Planning as Project…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planning als Project…"
+          }
+        }
+      }
+    },
     "Play" : {
       "localizations" : {
         "nl" : {
@@ -29700,6 +29730,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bevraag en bewerk een lokale SQLite-database."
+          }
+        }
+      }
+    },
+    "Questionnaire for Forms" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vragenlijst voor Forms"
           }
         }
       }
@@ -32958,6 +32998,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bewaar configuratie"
+          }
+        }
+      }
+    },
+    "Save for Forms…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaar voor Forms…"
           }
         }
       }
@@ -38241,6 +38291,16 @@
         }
       }
     },
+    "The agents write the questions; Forms imports the file" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De agenten maken de vragen; Forms importeert het bestand"
+          }
+        }
+      }
+    },
     "The app did not confirm the action. Check the window before trying again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40546,6 +40606,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De uitkomst van de indiening bij de aanbieder is onbekend; het verzoek mag niet opnieuw worden ingediend."
+          }
+        }
+      }
+    },
+    "The questionnaire has no questions yet." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De vragenlijst heeft nog geen vragen."
           }
         }
       }

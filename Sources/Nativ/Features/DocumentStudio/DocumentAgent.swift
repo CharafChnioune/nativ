@@ -164,6 +164,13 @@ enum DocumentAgent {
             - Each table, chart and diagram gets a slide of its own behind the slide it belongs to.
             - A slide nobody writes keeps the template's own text. Leave a slide out with remove_section only when \
             the user asks for that; otherwise note an open question for a slide you have nothing for.
+            """ : "") + (draft.format == .questionnaire ? """
+
+            - This document is a questionnaire for Microsoft Forms. Every section is a group of questions; add sections \
+            with add_section. A section holds "question" blocks, and at most one "paragraph" at the top that explains it.
+            - A question block: "text" is the question, "items" are the answers to choose from; leave "items" out for an \
+            open question. Ask one thing per question, in words the reader knows, without steering them to an answer.
+            - No other blocks, no tables, charts or diagrams, and no numbers or letters in front of questions and answers.
             """ : "")
         switch role {
         case .writer where draft.format.isExcel:
@@ -298,7 +305,7 @@ enum DocumentAgent {
     static func definitions(for role: DocumentAgentRole, draft: DocumentDraft) -> [MLXChatToolDefinition] {
         let block = """
             {"type":"object","properties":{
-            "type":{"type":"string","enum":["paragraph","heading","bullets","numbered","table","chart","diagram"]},
+            "type":{"type":"string","enum":[\(draft.format == .questionnaire ? #""question","paragraph""# : #""paragraph","heading","bullets","numbered","table","chart","diagram""#)]},
             "text":{"type":"string","description":"For paragraph and heading."},
             "items":{"type":"array","items":{"type":"string"},"description":"For bullets and numbered."},
             "columns":{"type":"array","items":{"type":"string"},"description":"For table: the header cells."},
@@ -354,7 +361,7 @@ enum DocumentAgent {
                               #"{"type":"object","properties":{"sheet":{"type":"string"}},"required":["sheet"]}"#))
         }
         // A workbook's Writer has no write_section, so it adds a chart the user asks for this way.
-        if role != .writer || draft.format.isExcel {
+        if (role != .writer || draft.format.isExcel) && !(role == .designer && draft.format == .questionnaire) {
             tools.append(tool("insert_block", "Adds one block to a section without changing the rest. position 0 is the top; leave it out to add at the end.",
                               #"{"type":"object","properties":{"section_id":{"type":"string"},"position":{"type":"integer"},"block":\#(block)},"required":["section_id","block"]}"#))
         }

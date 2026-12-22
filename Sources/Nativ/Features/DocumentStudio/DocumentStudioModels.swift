@@ -11,6 +11,8 @@ struct DocumentProblem: LocalizedError, Equatable {
 struct DocumentBlock: Codable, Equatable, Sendable {
     enum Kind: String, Codable, CaseIterable, Sendable {
         case paragraph, heading, bullets, numbered, table, chart, diagram
+        /// A question of a questionnaire: with choices in `items`, or open without.
+        case question
     }
 
     enum Chart: String, Codable, CaseIterable, Sendable {
@@ -60,6 +62,17 @@ struct DocumentBlock: Codable, Equatable, Sendable {
                 throw DocumentProblem("A \(type.rawValue) needs a non-empty \"text\".")
             }
             block.text = text
+            block.caption = nil
+        case .question:
+            guard let text = Self.clean(text, limit: 1_000) else {
+                throw DocumentProblem("A question needs a non-empty \"text\".")
+            }
+            let choices = (items ?? []).compactMap { Self.clean($0, limit: 300) }
+            guard choices.count != 1, choices.count <= 10 else {
+                throw DocumentProblem("A choice question needs 2 to 10 \"items\"; leave \"items\" out for an open question.")
+            }
+            block.text = text
+            block.items = choices.isEmpty ? nil : choices
             block.caption = nil
         case .bullets, .numbered:
             let items = (items ?? []).compactMap { Self.clean($0, limit: Self.textLimit) }
@@ -158,11 +171,13 @@ struct DocumentTemplate: Codable, Equatable, Identifiable, Sendable {
         case word, powerPoint, excel
         /// A workbook with macros: they stay in the file.
         case excelMacro
+        /// A questionnaire for Microsoft Forms, made without a template.
+        case questionnaire
 
         /// The extension of a filled-in document.
         var fileExtension: String {
             switch self {
-            case .word: "docx"
+            case .word, .questionnaire: "docx"
             case .powerPoint: "pptx"
             case .excel: "xlsx"
             case .excelMacro: "xlsm"
@@ -266,6 +281,12 @@ struct DocumentDraft: Codable, Equatable, Identifiable, Sendable {
             throw DocumentProblem("There is no section \"\(sectionID)\". Call document_outline for the section ids.")
         }
         guard blocks.count <= 60 else { throw DocumentProblem("A section takes at most 60 blocks.") }
+        guard blocks.allSatisfy({ format == .questionnaire ? $0.type == .question || $0.type == .paragraph : $0.type != .question }) else {
+            throw DocumentProblem(
+                format == .questionnaire
+                    ? "A questionnaire takes only question blocks and an explaining paragraph."
+                    : "A question block belongs only in a questionnaire.")
+        }
         sections[index].blocks = try blocks.map { try $0.validated() }
         sections[index].leftOut = nil
         questions.removeAll { $0.sectionID == sectionID }
@@ -360,4 +381,15 @@ struct DocumentDraft: Codable, Equatable, Identifiable, Sendable {
     }
 
     static func visualKey(section: String, index: Int) -> String { "\(section)/\(index)" }
+}
+
+extension DocumentDraft {
+    /// The diagrams of these Mermaid kinds in the parts that go into the document, with a name for each.
+    func diagrams(_ kinds: Set<String>) -> [(name: String, block: DocumentBlock)] {
+        sections.filter { $0.leftOut != true }.flatMap { section in
+            section.blocks
+                .filter { $0.type == .diagram && kinds.contains(String($0.mermaid?.trimmed.prefix { !$0.isWhitespace } ?? "")) }
+                .map { (name: $0.caption ?? $0.title ?? section.title, block: $0) }
+        }
+    }
 }

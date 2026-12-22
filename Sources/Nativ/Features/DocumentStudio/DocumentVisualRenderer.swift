@@ -51,6 +51,25 @@ final class DocumentVisualRenderer: NSObject, WKNavigationDelegate {
         return picture
     }
 
+    /// The boxes and connectors of a flowchart as it is drawn, for a drawing in another program.
+    func graph(of block: DocumentBlock, colors: [String]) async throws -> VisioWriter.Drawing {
+        let previous = last
+        let work = Task { @MainActor [self] () throws -> VisioWriter.Drawing in
+            await previous.value
+            let web = try await loadedWebView()
+            let data = try JSONSerialization.jsonObject(with: JSONEncoder().encode(block))
+            let result = try await web.callAsyncJavaScript(
+                "return await graphOf(block, colors)", arguments: ["block": data, "colors": colors], contentWorld: .page)
+            guard let graph = result as? [String: Any] else {
+                throw DocumentProblem(String(localized: "The picture could not be drawn."))
+            }
+            if let error = graph["error"] as? String { throw DocumentProblem(error) }
+            return try JSONDecoder().decode(VisioWriter.Drawing.self, from: JSONSerialization.data(withJSONObject: graph))
+        }
+        last = Task { _ = try? await work.value }
+        return try await work.value
+    }
+
     /// The picture, or a refusal after twenty seconds: a diagram that never finishes may not hold up every later one.
     private func draw(_ block: DocumentBlock, colors: [String]) async throws -> WordDocumentWriter.Picture {
         drawings += 1

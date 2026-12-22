@@ -162,7 +162,7 @@ enum PowerPointWriter {
                 // The place of the block in the section, which names its picture.
                 let index = offset + section.blocks.count - blocks.count
                 switch block.type {
-                case .paragraph:
+                case .paragraph, .question:
                     paragraph(Self.runs(block.text ?? "", language: language), properties: plain, length: (block.text ?? "").count)
                 case .heading:
                     paragraph(Self.run(block.text ?? "", language: language, bold: true), properties: plain, length: (block.text ?? "").count)

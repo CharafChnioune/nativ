@@ -87,6 +87,8 @@ final class DocumentTemplateLibrary {
             case .word: try WordTemplate.outline(of: data)
             case .powerPoint: try PowerPointTemplate.outline(of: data)
             case .excel, .excelMacro: try ExcelTemplate.outline(of: data)
+            // Built in: no file is ever added as one.
+            case .questionnaire: TemplateOutline()
             }
         let id = UUID()
         let template = DocumentTemplate(
@@ -116,14 +118,17 @@ final class DocumentTemplateLibrary {
 
     @discardableResult
     func createDocument(templateID: UUID, title: String) throws -> DocumentDraft {
-        guard let template = templates.first(where: { $0.id == templateID }) else {
+        let isQuestionnaire = templateID == DocumentTemplate.questionnaire.id
+        guard let template = isQuestionnaire ? DocumentTemplate.questionnaire : templates.first(where: { $0.id == templateID }) else {
             throw DocumentProblem(String(localized: "This template is no longer in the library."))
         }
         let draft = DocumentDraft(template: template, title: Self.displayName(title))
         let folder = documentsURL.appendingPathComponent(draft.id.uuidString, isDirectory: true)
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-        try fileManager.copyItem(
-            at: templatesURL.appendingPathComponent(template.fileName), to: Self.templateCopy(in: folder, format: template.format))
+        if !isQuestionnaire {
+            try fileManager.copyItem(
+                at: templatesURL.appendingPathComponent(template.fileName), to: Self.templateCopy(in: folder, format: template.format))
+        }
         try save(draft)
         return draft
     }
@@ -182,4 +187,12 @@ final class DocumentTemplateLibrary {
             .appendingPathComponent(NativBuildIdentity.applicationSupportDirectoryName, isDirectory: true)
             .appendingPathComponent("DocumentStudio", isDirectory: true)
     }
+}
+
+extension DocumentTemplate {
+    /// Built into the app: a questionnaire has no file of its own, the agents make its parts.
+    static let questionnaire = DocumentTemplate(
+        id: UUID(uuidString: "6E0B7A52-2F4C-4C4B-9D7A-0F0A5C3B9E11")!,
+        name: String(localized: "Questionnaire for Forms"), fileName: "", format: .questionnaire,
+        addedAt: Date(timeIntervalSince1970: 0), outline: TemplateOutline())
 }

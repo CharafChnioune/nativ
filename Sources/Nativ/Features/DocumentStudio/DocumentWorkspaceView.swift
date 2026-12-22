@@ -51,14 +51,9 @@ struct DocumentWorkspaceView: View {
             Button("Finish document") { store.finish() }
                 .disabled(store.busyDocument != nil)
                 .help("The Editor checks the whole document against the template")
-            if !ExcelExport.datasets(of: draft).isEmpty {
-                Menu("Export") {
-                    Button("Numbers as Excel…") { store.exportNumbers() }
-                }
-                .fixedSize()
-                .help("The tables, charts and planning as a workbook, for Power BI")
-            }
+            exportMenu(draft)
             Button(Self.saveTitle(draft.format)) { store.saveAs() }
+                .help(draft.format == .questionnaire ? Text("In Forms, choose Quick import and pick this file") : Text(verbatim: ""))
             Button(Self.openTitle(draft.format)) { store.openFile() }
                 .buttonStyle(.borderedProminent)
         }
@@ -199,17 +194,37 @@ struct DocumentWorkspaceView: View {
         store.send(text)
     }
 
+    /// Only what this document holds is offered.
+    @ViewBuilder
+    private func exportMenu(_ draft: DocumentDraft) -> some View {
+        let numbers = !ExcelExport.datasets(of: draft).isEmpty
+        let charts = !draft.diagrams(["flowchart", "graph"]).isEmpty
+        let planning = !draft.diagrams(["gantt"]).isEmpty
+        if numbers || charts || planning {
+            Menu("Export") {
+                if numbers {
+                    Button("Numbers as Excel…") { store.exportNumbers() }
+                        .help("The tables, charts and planning as a workbook, for Power BI")
+                }
+                if charts { Button("Flowcharts as Visio…") { store.exportVisio() } }
+                if planning { Button("Planning as Project…") { store.exportProject() } }
+            }
+            .fixedSize()
+        }
+    }
+
     private static func saveTitle(_ format: DocumentTemplate.Format) -> LocalizedStringKey {
         switch format {
         case .word: "Save as Word…"
         case .powerPoint: "Save as PowerPoint…"
         case .excel, .excelMacro: "Save as Excel…"
+        case .questionnaire: "Save for Forms…"
         }
     }
 
     private static func openTitle(_ format: DocumentTemplate.Format) -> LocalizedStringKey {
         switch format {
-        case .word: "Open in Word"
+        case .word, .questionnaire: "Open in Word"
         case .powerPoint: "Open in PowerPoint"
         case .excel, .excelMacro: "Open in Excel"
         }

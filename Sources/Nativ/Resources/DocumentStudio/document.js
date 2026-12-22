@@ -145,6 +145,75 @@ async function drawVisual(host, block, colors) {
   else await drawDiagram(host, block, colors);
 }
 
+// The boxes and connectors of a drawn flowchart with their places, for a drawing in another program.
+async function graphOf(block, colors) {
+  const stage = document.getElementById("stage");
+  stage.replaceChildren();
+  const host = document.createElement("div");
+  stage.appendChild(host);
+  try {
+    await drawDiagram(host, block, palette(colors));
+    const drawing = host.firstElementChild;
+    const origin = drawing.getBoundingClientRect();
+    // Mermaid gives colours as rgb(); a drawing program takes hex.
+    const hex = (value) => {
+      const parts = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?/.exec(value || "");
+      if (!parts || parts[4] === "0") return null;
+      return "#" + parts.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+    };
+    // Each line of a label is its own tspan.
+    const words = (node) => [...node.querySelectorAll("text")]
+      .flatMap((text) => (text.children.length ? [...text.children] : [text]).map((line) => line.textContent.trim()))
+      .filter(Boolean).join("\n");
+    const boxOf = (group, id) => {
+      const outline = group.querySelector(":scope > rect, :scope > polygon, :scope > circle, :scope > ellipse, :scope > path, :scope > g.basic");
+      if (!outline) return null;
+      const box = outline.getBoundingClientRect();
+      const inner = outline.localName === "g" ? outline.querySelector("path, rect, polygon") || outline : outline;
+      const style = getComputedStyle(inner);
+      const shape = inner.localName === "polygon" && inner.points.numberOfItems === 4 ? "diamond"
+        : inner.localName === "circle" || inner.localName === "ellipse" ? "ellipse"
+        : inner.localName === "path" || Number(inner.getAttribute("rx")) > 0 ? "rounded" : "rectangle";
+      return { id, x: box.left + box.width / 2 - origin.left, y: box.top + box.height / 2 - origin.top,
+        width: box.width, height: box.height, shape, text: words(group),
+        fill: hex(style.fill), stroke: hex(style.stroke) };
+    };
+    const name = (group, index) => group.getAttribute("data-id") || group.id || "shape" + index;
+    const nodes = [...drawing.querySelectorAll("g.node")].map((group, i) => boxOf(group, name(group, i))).filter(Boolean);
+    const groups = [...drawing.querySelectorAll("g.cluster")].map((group, i) => boxOf(group, name(group, i))).filter(Boolean);
+    // A connector joins the boxes its ends lie on. A line stops short for its arrow head, and it may lie inside
+    // a group's frame, so a box within reach goes before any frame.
+    const nearest = (point) => {
+      const away = (node) => Math.hypot(
+        Math.max(Math.abs(point.x - node.x) - node.width / 2, 0), Math.max(Math.abs(point.y - node.y) - node.height / 2, 0));
+      const best = (list) => list.reduce((found, node) => (!found || away(node) < away(found) ? node : found), null);
+      const node = best(nodes);
+      return node && away(node) <= 16 ? node : best(groups) || node;
+    };
+    const labels = [...drawing.querySelectorAll("g.edgeLabel[data-id]")];
+    // The lines, without the arrow heads that are drawn as paths of their own.
+    const edges = [...drawing.querySelectorAll("g.edgePaths path:not(.marker)")].map((path) => {
+      const length = path.getTotalLength(), matrix = path.getScreenCTM();
+      const at = (d) => {
+        const p = path.getPointAtLength(d).matrixTransform(matrix);
+        return { x: p.x - origin.left, y: p.y - origin.top };
+      };
+      const from = nearest(at(0)), to = nearest(at(length));
+      if (!from || !to) return null;
+      const label = labels.findIndex((one) => one && one.getAttribute("data-id").startsWith(`L_${from.id}_${to.id}_`));
+      const text = label < 0 ? "" : words(labels[label]);
+      if (label >= 0) labels[label] = null;
+      const arrow = !!path.getAttribute("marker-end") || !!path.nextElementSibling?.classList.contains("marker");
+      return { from: from.id, to: to.id, label: text, arrow };
+    }).filter(Boolean);
+    return { width: origin.width, height: origin.height, nodes, groups, edges };
+  } catch (error) {
+    return { error: String(error && error.message || error).slice(0, 600) };
+  } finally {
+    stage.replaceChildren();
+  }
+}
+
 // One chart or diagram on an empty page. Returns the size to capture, or the reason it cannot be drawn.
 async function renderVisual(block, colors) {
   document.body.className = "";
@@ -274,6 +343,9 @@ async function renderDocument(draft, texts) {
     for (const question of draft.questions.filter((q) => q.sectionID === section.id)) body.appendChild(element("div", "question", question.text));
     if (!section.blocks.length && section.guidance) body.appendChild(element("p", "guidance", section.guidance));
     if (sheet) body.appendChild(grid(sheet));
+    // Questions are numbered through the whole questionnaire.
+    let number = draft.sections.slice(0, draft.sections.indexOf(section))
+      .reduce((sum, one) => sum + one.blocks.filter((b) => b.type === "question").length, 0);
     for (const block of section.blocks) {
       switch (block.type) {
         case "paragraph": body.appendChild(element("p", "", block.text)); break;
@@ -286,6 +358,13 @@ async function renderDocument(draft, texts) {
           break;
         }
         case "table": body.appendChild(table(block.columns, block.rows, false)); break;
+        case "question": {
+          body.appendChild(element("p", "", `${++number}. ${block.text}`));
+          const choices = element("ul", "choices");
+          for (const item of block.items || []) choices.appendChild(element("li", "", item));
+          body.appendChild(block.items ? choices : element("div", "open-answer"));
+          break;
+        }
         default: {
           const host = element("div", "");
           body.appendChild(host);
