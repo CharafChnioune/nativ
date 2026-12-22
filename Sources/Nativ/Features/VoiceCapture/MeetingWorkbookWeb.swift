@@ -60,6 +60,10 @@ enum MeetingWorkbookWeb {
 
     /// Types the cells into the workbook in Excel for the web.
     static func type(_ cells: [TemplateCell], on sheet: String, at address: URL, named name: String) async throws {
+        // The tab's name is typed as keys, and it comes from the file: a name Excel would refuse is not typed at all.
+        guard MeetingWorkbook.typable(sheet) else {
+            throw DocumentProblem(String(localized: "The name of the tab cannot be typed safely. Rename the tab in Excel, then link the file again."))
+        }
         let (pid, area) = try await open(address)
         // The user watches the typing in the window on Amsi's screen, and its Pause and Stop hold here too.
         AmsiScreen.shared.stopped = false

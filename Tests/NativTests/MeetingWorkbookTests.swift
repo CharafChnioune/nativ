@@ -302,6 +302,9 @@ final class MeetingWorkbookTests: XCTestCase {
         XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: " \t=1+1"), sheet: "A")[3], .text("'=1+1"))
         XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "x\u{2028} @y"), sheet: "A")[3...5],
                        [.text("x"), .key("alt+return"), .text(" @y")])
+        // A tab name that would act as keys, or that Excel does not allow, is refused before anything is typed.
+        XCTAssertEqual(["Acties", "Sam's lijst", "Acties\nA1", "A\tB", "a/b", "[x]", "", String(repeating: "a", count: 32)].map(MeetingWorkbook.typable),
+                       [true, true, false, false, false, false, false, false])
         XCTAssertEqual(MeetingWorkbook.downloadAddress(URL(string: "https://example.org/sites/a/Lijst.xlsx?d=w1&web=1")!).absoluteString,
                        "https://example.org/sites/a/Lijst.xlsx?d=w1&download=1")
     }

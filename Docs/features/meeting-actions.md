@@ -65,6 +65,7 @@ Not offered yet: it has not been tried on a real SharePoint site. `defaults writ
 - While Amsi types, the window **Amsi's screen** shows what it does. **Pause** and **Stop** there hold between two cells. After a stop, what was typed so far is in the file, and the next **Update list** types the rest.
 - When the round ends, Amsi closes its Chrome window, so the workbook does not show you as present to colleagues.
 - The app needs the Accessibility permission for this, as for [computer use](computer-use.md).
+- The tab's name is typed too, and it comes from the file: a name Excel itself would not allow (a control character, one of `: \ / ? * [ ]`, more than 31 characters) is refused before any key.
 - A value that starts with `=`, `+`, `-` or `@`, also behind spaces or a line break, is typed with an apostrophe in front, so it is never run as a formula. A tab or another control character is typed as a space: as a key it would carry the rest of the text into another cell.
 - Before every key the app checks that the keys do not go to a field of the browser itself. With the address bar in focus it stops: text typed there would go to a search engine.
 

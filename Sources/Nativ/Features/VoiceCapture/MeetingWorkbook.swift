@@ -383,6 +383,14 @@ enum MeetingWorkbook {
     }
 
     /// The keys that put one value in one cell of Excel for the web: jump to the cell, type, confirm.
+    /// A tab name as Excel itself allows it. Such a name holds nothing that acts as a key when it is typed.
+    static func typable(_ sheet: String) -> Bool {
+        !sheet.isEmpty && sheet.count <= 31 && !sheet.unicodeScalars.contains { scalar in
+            [.control, .format, .lineSeparator, .paragraphSeparator].contains(scalar.properties.generalCategory)
+                || ":\\/?*[]".unicodeScalars.contains(scalar)
+        }
+    }
+
     /// The tab is named in every jump: the workbook may open on another tab, and a bare address would then land there.
     static func strokes(for cell: TemplateCell, sheet: String) -> [Stroke] {
         let jump: [Stroke] = [.key("ctrl+g"), .text("'" + sheet.replacingOccurrences(of: "'", with: "''") + "'!" + cell.address), .key("return")]

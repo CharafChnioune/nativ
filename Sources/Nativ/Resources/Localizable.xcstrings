@@ -40540,6 +40540,16 @@
         }
       }
     },
+    "The name of the tab cannot be typed safely. Rename the tab in Excel, then link the file again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De naam van het tabblad kan niet veilig worden getypt. Hernoem het tabblad in Excel en koppel het bestand daarna opnieuw."
+          }
+        }
+      }
+    },
     "The name your own voice gets in recordings." : {
       "localizations" : {
         "nl" : {
