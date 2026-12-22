@@ -95,10 +95,15 @@ enum DocumentAgent {
                 }
                 if draft != before {
                     draft.updatedAt = Date()
-                    for (old, new) in zip(before.sections, draft.sections) where old != new && !changed.contains(new.id) {
+                    // In a workbook only filled cells ask for the Designer: after a visual alone it would undo a removal.
+                    for (old, new) in zip(before.sections, draft.sections)
+                    where old != new && !changed.contains(new.id) && (role == .designer || !draft.format.isExcel) {
                         changed.append(new.id)
                     }
                     changed += draft.sections.dropFirst(before.sections.count).map(\.id).filter { !changed.contains($0) }
+                    for (old, new) in zip(before.sheets ?? [], draft.sheets ?? []) where old != new && !changed.contains(new.id) {
+                        changed.append(new.id)
+                    }
                     await onChange(draft)
                 }
                 messages.append(MLXChatMessage(role: "tool", content: result, toolCallID: call.id, name: call.function?.name))
@@ -114,7 +119,10 @@ enum DocumentAgent {
     static func languages(of draft: DocumentDraft) -> (document: String, chat: String) {
         let english = Locale(identifier: "en")
         let own = Locale.current.language.languageCode?.identifier ?? "en"
-        let sample = draft.sections.map { $0.title + ". " + $0.guidance }.joined(separator: " ")
+        // A workbook's tabs have short names and no guidance: the labels of its forms tell its language.
+        let sample = (draft.sections.map { $0.title + ". " + $0.guidance }
+            + (draft.sheets ?? []).flatMap { $0.cells.map(\.text).filter { !$0.isEmpty }.prefix(60) })
+            .joined(separator: " ")
         let template = sample.count > 60 ? NLLanguageRecognizer.dominantLanguage(for: sample)?.rawValue : nil
         return (
             english.localizedString(forLanguageCode: template ?? own) ?? "English",
@@ -137,7 +145,17 @@ enum DocumentAgent {
             - What you answer in the chat is for the user: write every word of it in \(language.chat), and name a section \
             by its title, never by its id.
             - Send several tool calls in one reply whenever you can. One call for each reply is much slower.
-            """ + (draft.format == .powerPoint ? """
+            """ + (draft.format.isExcel ? """
+
+            - This document is an Excel workbook: every section is one tab, shown as a map of its cells with their addresses. \
+            Fill it in with set_cells. There is no write_section.
+            - In the map, _ is an empty cell to fill in, = is what was filled in, a text in quotes is a label of the form, \
+            and a text with ~ before it is the template's own. Replace a ~ text only where it is an example value, an \
+            explanation of what belongs there, or out of date, and you have the real information. A heading stays.
+            - A cell that lists words in [brackets] gets its colour from those words: write one of them exactly.
+            - Keep values short: one fact in a cell, one item in a row of a list. Write dates as 2027-03-14 and numbers \
+            without words around them. A cell takes plain text: no ** or *.
+            """ : "") + (draft.format == .powerPoint ? """
 
             - This document is a presentation: every section is one slide. Keep a slide short: at most six bullets of \
             one line each, or two short paragraphs. When there is more to say, add a slide with add_section.
@@ -148,6 +166,43 @@ enum DocumentAgent {
             the user asks for that; otherwise note an open question for a slide you have nothing for.
             """ : "")
         switch role {
+        case .writer where draft.format.isExcel:
+            return shared + """
+
+
+                You are the Writer. Put what the user says or what was said in the meeting in the cells where it belongs.
+                - Read the labels beside and above a cell to know what it is for. Never write beside the form.
+                - Something the form needs and nobody supplied becomes an open question (open_question), one per missing item. \
+                Leave a cell empty rather than fill it with guesses.
+                - Add a chart or diagram with insert_block only when the user asks for one; it is shown on a separate tab. \
+                remove_visuals takes the visuals of a tab away.
+                - Lines that start with "Me:" or "Others in the meeting:" were spoken and written out by a speech model. \
+                They can hold misheard words, half sentences and small talk: take what belongs in the form and leave the rest.
+                - When the tools are done, answer the user in at most four sentences: what you filled in and what you \
+                still need to know.
+                """
+        case .designer where draft.format.isExcel:
+            return shared + """
+
+
+                You are the Designer. You get tabs that were just filled in. Where their numbers or a planning support it, \
+                add a chart or diagram with insert_block; it is shown on a separate tab. You never change a cell.
+                - Numbers per item: a bar chart. Shares of a whole: a donut. A planning with dates: a gantt diagram.
+                - A chart uses only numbers that are in the form. A weak visual is worse than none, and a tab that already \
+                has a visual of the same numbers gets no second one.
+                - When done, answer with the single word: done.
+                """
+        case .editor where draft.format.isExcel:
+            return shared + """
+
+
+                You are the Editor. Check the workbook: cells that are still the template's example, contradictions \
+                between cells, statuses that do not fit their explanation, unclear wording.
+                - First read every tab, with read_section calls in one reply.
+                - Then fix what can be fixed from what is in the document and the conversation, with set_cells.
+                - What only the user can supply becomes an open question (open_question).
+                - When done, give a report of at most six short lines: what you fixed and what is still open.
+                """
         case .writer:
             return shared + """
 
@@ -199,12 +254,15 @@ enum DocumentAgent {
         if !draft.fieldNames.isEmpty {
             lines.append("Fields: " + draft.fieldNames.map { "\($0) = \(draft.fields[$0].map { "\"\($0)\"" } ?? "(empty)")" }.joined(separator: "; "))
         }
-        if draft.sections.isEmpty {
+        if let sheets = draft.sheets {
+            lines.append("Tabs:")
+            for sheet in sheets { lines.append("TAB \(sheet.id) \"\(sheet.name)\"\n\(sheet.map)") }
+        } else if draft.sections.isEmpty {
             lines.append("Sections: none yet. This template has no headings of its own: add sections with add_section.")
         } else {
             lines.append("Sections:")
         }
-        for section in draft.sections {
+        for section in draft.sheets == nil ? draft.sections : [] {
             var line = "- \(section.id) \"\(section.title)\": "
             if section.leftOut == true {
                 line += "left out of the presentation."
@@ -260,7 +318,14 @@ enum DocumentAgent {
             tool("read_section", "Returns the blocks of one section as JSON, and its guidance.",
                  #"{"type":"object","properties":{"section_id":{"type":"string"}},"required":["section_id"]}"#),
         ]
-        if role != .designer {
+        if role != .designer, draft.format.isExcel {
+            tools += [
+                tool("set_cells", "Fills cells of one tab by their address. An empty value puts back what the template held. Open questions of the tab are cleared: ask again what is still missing.",
+                     #"{"type":"object","properties":{"sheet":{"type":"string","description":"The tab's id, such as s1."},"cells":{"type":"object","additionalProperties":{"type":"string"},"description":"Address and value, such as {\"C2\": \"Zonnedak\", \"C17\": \"Onder controle\"}."}},"required":["sheet","cells"]}"#),
+                tool("open_question", "Notes something the document needs and nobody supplied yet. The user sees it beside the document.",
+                     #"{"type":"object","properties":{"question":{"type":"string"},"section_id":{"type":"string","description":"The tab it belongs to, if any."}},"required":["question"]}"#),
+            ]
+        } else if role != .designer {
             tools += [
                 tool("write_section", "Replaces the whole content of one section by these blocks, in this order.",
                      #"{"type":"object","properties":{"section_id":{"type":"string"},"blocks":{"type":"array","items":\#(block)}},"required":["section_id","blocks"]}"#),
@@ -284,7 +349,12 @@ enum DocumentAgent {
                                   #"{"type":"object","properties":{"section_id":{"type":"string"}},"required":["section_id"]}"#))
             }
         }
-        if role != .writer {
+        if draft.format.isExcel, role != .designer {
+            tools.append(tool("remove_visuals", "Removes the charts and diagrams of one tab.",
+                              #"{"type":"object","properties":{"sheet":{"type":"string"}},"required":["sheet"]}"#))
+        }
+        // A workbook's Writer has no write_section, so it adds a chart the user asks for this way.
+        if role != .writer || draft.format.isExcel {
             tools.append(tool("insert_block", "Adds one block to a section without changing the rest. position 0 is the top; leave it out to add at the end.",
                               #"{"type":"object","properties":{"section_id":{"type":"string"},"position":{"type":"integer"},"block":\#(block)},"required":["section_id","block"]}"#))
         }
@@ -320,6 +390,10 @@ enum DocumentAgent {
             guard let section = draft.sections.first(where: { $0.id == id }) else {
                 throw DocumentProblem("There is no section \"\(id)\".")
             }
+            if let sheet = draft.sheets?.first(where: { $0.id == id }) {
+                let visuals = section.blocks.map { "\nVisual: \($0.type.rawValue) \($0.title ?? $0.caption ?? "")" }.joined()
+                return "TAB \(sheet.id) \"\(sheet.name)\"\n\(sheet.map)\(visuals)"
+            }
             let blocks = String(decoding: try JSONEncoder().encode(section.blocks), as: UTF8.self)
             return "Section \(section.id) \"\(section.title)\"\nGuidance: \(section.guidance.isEmpty ? "(none)" : section.guidance)\nBlocks: \(blocks)"
         case "write_section":
@@ -333,6 +407,9 @@ enum DocumentAgent {
                 throw DocumentProblem("There is no section \"\(id)\".")
             }
             let block = try await checked(try blocks(from: arguments["block"].map { [$0] }), colors: draft.colors, check: check)
+            guard !draft.format.isExcel || block.allSatisfy(\.isVisual) else {
+                throw DocumentProblem("A workbook takes only a chart or diagram as a block; it goes on a separate tab.")
+            }
             var blocks = draft.sections[index].blocks
             let position = (arguments["position"] as? NSNumber)?.intValue ?? blocks.count
             blocks.insert(contentsOf: block, at: min(max(position, 0), blocks.count))
@@ -340,6 +417,27 @@ enum DocumentAgent {
             try draft.write(sectionID: id, blocks: blocks)
             draft.questions = questions
             return "Added to section \(id)."
+        case "set_cells":
+            var values: [String: String] = [:]
+            if let cells = arguments["cells"] as? [String: Any] {
+                values = cells.mapValues(Self.text)
+            } else if let cells = arguments["cells"] as? [[String: Any]] {
+                for cell in cells {
+                    if let address = (cell["cell"] ?? cell["address"]) as? String { values[address] = Self.text(cell["value"] ?? "") }
+                }
+            }
+            guard !values.isEmpty else { throw DocumentProblem("\"cells\" must be an object of address and value.") }
+            let tab = try string("sheet")
+            let outcome = try draft.setCells(sheet: tab, values: values)
+            var answer = "Filled \(outcome.filled.count) cell\(outcome.filled.count == 1 ? "" : "s")."
+            if !outcome.refused.isEmpty { answer += " Refused: " + outcome.refused.prefix(20).joined(separator: "; ") + "." }
+            let id = draft.sheets?.first { $0.id == tab || $0.name.caseInsensitiveCompare(tab) == .orderedSame }?.id
+            let cleared = draft.questions.filter { $0.sectionID == id }.map(\.text)
+            if !outcome.filled.isEmpty, !cleared.isEmpty {
+                draft.questions.removeAll { $0.sectionID == id }
+                answer += " Open questions of this tab were cleared; ask again any that is still open: " + cleared.joined(separator: " / ")
+            }
+            return answer
         case "set_fields":
             guard let fields = arguments["fields"] as? [String: Any] else { throw DocumentProblem("\"fields\" must be an object of name and value.") }
             try draft.setFields(fields.mapValues { ($0 as? String) ?? "\($0)" })
@@ -355,6 +453,13 @@ enum DocumentAgent {
             let id = try string("section_id")
             try draft.leaveOut(sectionID: id)
             return "Section \(id) is left out of the presentation."
+        case "remove_visuals":
+            let id = try string("sheet")
+            guard draft.format.isExcel, let index = draft.sections.firstIndex(where: { $0.id == id }) else {
+                throw DocumentProblem("There is no tab \"\(id)\".")
+            }
+            draft.sections[index].blocks = []
+            return "Visuals of tab \(id) removed."
         case "open_question":
             try draft.ask(try string("question"), sectionID: (arguments["section_id"] as? String).flatMap { $0.isEmpty ? nil : $0 })
             return "Noted."
@@ -410,7 +515,7 @@ enum DocumentAgent {
     }
 
     /// A number as a model writes it: 12.5, "12,5", "€ 1.250" or "40%".
-    private static func number(_ value: Any) -> Double {
+    static func number(_ value: Any) -> Double {
         if let number = value as? NSNumber { return number.doubleValue }
         var text = Self.text(value).filter { $0.isNumber || $0 == "," || $0 == "." || $0 == "-" }
         // Dutch writes 1.250 for a thousand and 12,5 for a half.

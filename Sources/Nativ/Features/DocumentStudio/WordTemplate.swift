@@ -6,6 +6,9 @@ struct OfficePackage {
     private(set) var order: [String] = []
     private(set) var parts: [String: Data] = [:]
 
+    /// An empty package, for a file that is written from nothing.
+    init() {}
+
     init(_ data: Data) throws {
         let archive = try OfficeArchive.open(data)
         for entry in archive where entry.type == .file {

@@ -233,6 +233,28 @@ async function renderDocument(draft, texts) {
   for (const form of tables(null)) page.appendChild(table(null, form.cells, true));
   for (const question of draft.questions.filter((q) => !q.sectionID)) page.appendChild(element("div", "question", question.text));
 
+  // A tab of a workbook: the rows that hold something, with what was filled in marked.
+  const grid = (sheet) => {
+    const shown = sheet.cells.filter((c) => (c.value ?? c.text) || c.formula);
+    const columns = [...new Set(shown.map((c) => c.column))].sort((a, b) => a - b);
+    const made = element("table", "sheet");
+    const body = made.createTBody();
+    for (const row of [...new Set(shown.map((c) => c.row))].sort((a, b) => a - b)) {
+      const line = body.insertRow();
+      let index = 0;
+      for (const cell of sheet.cells.filter((c) => c.row === row && columns.includes(c.column)).sort((a, b) => a.column - b.column)) {
+        const at = columns.indexOf(cell.column);
+        if (at < index) continue;
+        if (at > index) line.appendChild(element("td", "")).colSpan = at - index;
+        const kind = cell.value != null ? "filled" : cell.locked && !cell.formula ? "label" : "";
+        const made = line.appendChild(element("td", kind, cell.value ?? cell.text));
+        made.colSpan = Math.max(1, columns.filter((c) => c >= cell.column && c < cell.column + cell.span).length);
+        index = at + made.colSpan;
+      }
+    }
+    return made;
+  };
+
   const drawn = [];
   let changed = null;
   const seen = {};
@@ -242,7 +264,8 @@ async function renderDocument(draft, texts) {
     page.appendChild(heading);
     const body = element("div", "");
     page.appendChild(body);
-    const signature = JSON.stringify(section.blocks);
+    const sheet = (draft.sheets || []).find((one) => one.id === section.id);
+    const signature = JSON.stringify([section.blocks, sheet && sheet.cells.map((c) => c.value)]);
     seen[section.id] = signature;
     if (lastSections[section.id] !== undefined && lastSections[section.id] !== signature) {
       body.className = "changed";
@@ -250,6 +273,7 @@ async function renderDocument(draft, texts) {
     }
     for (const question of draft.questions.filter((q) => q.sectionID === section.id)) body.appendChild(element("div", "question", question.text));
     if (!section.blocks.length && section.guidance) body.appendChild(element("p", "guidance", section.guidance));
+    if (sheet) body.appendChild(grid(sheet));
     for (const block of section.blocks) {
       switch (block.type) {
         case "paragraph": body.appendChild(element("p", "", block.text)); break;

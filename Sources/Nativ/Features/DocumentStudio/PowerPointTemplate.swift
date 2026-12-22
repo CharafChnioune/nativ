@@ -164,15 +164,6 @@ enum PowerPointTemplate {
             guard let next = PowerPointXML.relationships(of: part, in: package).first(where: { $0.type == kind })?.target else { return [] }
             part = next
         }
-        guard let theme = try? package.xml(part).rootElement() else { return [] }
-        var colors: [String] = []
-        for index in 1...6 {
-            let value = theme.descendants("accent\(index)", uri: WordXML.drawing).first?
-                .descendants("srgbClr", uri: WordXML.drawing).first?.attribute(forName: "val")?.stringValue?.uppercased()
-            if let value, value.range(of: "^[0-9A-F]{6}$", options: .regularExpression) != nil, !colors.contains(value) {
-                colors.append(value)
-            }
-        }
-        return colors
+        return package.accentColors(of: part)
     }
 }

@@ -146,6 +146,8 @@ struct TemplateOutline: Codable, Equatable, Sendable {
     var fields: [String] = []
     var sections: [Section] = []
     var tables: [Table] = []
+    /// The tabs of a workbook; its cells are filled in by their address.
+    var sheets: [TemplateSheet]? = nil
     /// House colours as six hex digits, the main colour first.
     var colors: [String] = []
 }
@@ -153,15 +155,28 @@ struct TemplateOutline: Codable, Equatable, Sendable {
 /// An empty template the user uploaded, kept for reuse.
 struct DocumentTemplate: Codable, Equatable, Identifiable, Sendable {
     enum Format: String, Codable, Sendable {
-        case word, powerPoint
+        case word, powerPoint, excel
+        /// A workbook with macros: they stay in the file.
+        case excelMacro
 
         /// The extension of a filled-in document.
-        var fileExtension: String { self == .word ? "docx" : "pptx" }
+        var fileExtension: String {
+            switch self {
+            case .word: "docx"
+            case .powerPoint: "pptx"
+            case .excel: "xlsx"
+            case .excelMacro: "xlsm"
+            }
+        }
+
+        var isExcel: Bool { self == .excel || self == .excelMacro }
 
         init?(templateExtension: String) {
             switch templateExtension.lowercased() {
             case "docx", "dotx": self = .word
             case "pptx", "potx": self = .powerPoint
+            case "xlsx", "xltx": self = .excel
+            case "xlsm": self = .excelMacro
             default: return nil
             }
         }
@@ -217,6 +232,7 @@ struct DocumentDraft: Codable, Equatable, Identifiable, Sendable {
     var fields: [String: String] = [:]
     var sections: [Section]
     var tables: [TemplateOutline.Table]
+    var sheets: [TemplateSheet]? = nil
     /// For each form table, the cells that hold text of the template itself: the labels of the form.
     let labelCells: [String: [[Bool]]]
     var colors: [String]
@@ -236,6 +252,7 @@ struct DocumentDraft: Codable, Equatable, Identifiable, Sendable {
             Section(id: $0.id, title: $0.title, level: $0.level, guidance: $0.guidance)
         }
         tables = template.outline.tables
+        sheets = template.outline.sheets
         labelCells = Dictionary(tables.map { ($0.id, $0.cells.map { $0.map { !$0.isEmpty } }) }, uniquingKeysWith: { first, _ in first })
         colors = template.outline.colors
         createdAt = now

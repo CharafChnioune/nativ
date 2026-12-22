@@ -8,8 +8,8 @@ Everything stays on this Mac: the templates, the documents, the model and the pi
 
 ## Templates
 
-Add a Word or PowerPoint template (`.docx`, `.dotx`, `.pptx` or `.potx`) with **Add template…** or by dropping
-it on the page. The app keeps the empty template in `Application Support/<app>/DocumentStudio/Templates` and reads what it asks for:
+Add a Word, PowerPoint or Excel template (`.docx`, `.dotx`, `.pptx`, `.potx`, `.xlsx`, `.xltx` or `.xlsm`) with
+**Add template…** or by dropping it on the page. The app keeps the empty template in `Application Support/<app>/DocumentStudio/Templates` and reads what it asks for:
 
 | In the template | What the app makes of it |
 | --- | --- |
@@ -22,7 +22,8 @@ it on the page. The app keeps the empty template in `Application Support/<app>/D
 **Delete template** removes it from the library. A document keeps its own copy of its template, so documents
 you already made stay whole.
 
-What the app makes of a PowerPoint template is under [A presentation](#a-presentation).
+What the app makes of a PowerPoint template is under [A presentation](#a-presentation), and of an Excel
+template under [A workbook](#a-workbook).
 
 ## A document
 
@@ -124,8 +125,34 @@ A PowerPoint template (`.pptx` or `.potx`) works the same way, with slides as se
 
 The page on the left shows the slides as one document; the slides themselves are in **Open in PowerPoint**.
 
+## A workbook
+
+An Excel template (`.xlsx`, `.xltx` or `.xlsm`) is a form of cells. Every visible tab is a section. Old `.xls`
+and `.xlt` files are not read: open one in Excel and save it as `.xlsx` or `.xltx`.
+
+* The agents see each tab as a map of its cells with their addresses, and fill them by address. The page shows
+  the rows that hold something, with the filled cells marked in yellow.
+* Where a form has a print area, the form is what lies inside it.
+* A formula, a heading that ends with a colon and a short label without digits in the first column stay as they
+  are. Other text the template holds, such as an example value or an explanation, can be replaced.
+* A cell that gets its colour from a word, by a colour rule or a list of choices, takes one of those words.
+* A number is written as a number, and a date or percentage as such when the cell is formatted that way. Styles,
+  merged cells, formulas, colour rules and macros stay as they are; Excel works the formulas out again on
+  opening. A filled-in `.xltx` is saved as `.xlsx`.
+* Charts and diagrams are pictures on an extra tab. The agents add one where the numbers support it, or when you
+  ask; ask to take it out again and it is gone.
+
+## Numbers for Power BI
+
+**Export → Numbers as Excel…** writes every table, chart and planning of a document, of any kind, as a workbook
+with one tab each. Each is an Excel table with numbers, dates and percentages typed, so the Power BI service
+takes it after an upload and you build the report there. The app does not sign in to Microsoft.
+
+A planning is read from the Gantt source the agent wrote. A planning with a line that cannot be read is left out
+of the export, and the app says which line.
+
 ## Not in this version
 
-Excel templates, working on one document from several Macs, a bot that joins a Teams call, names between
+Forms, PDF, Outlook, Visio and Project files, working on one document from several Macs, a bot that joins a Teams call, names between
 square brackets in a presentation, and editing the text by hand in the app (use the chat, or Word or PowerPoint
 afterwards).

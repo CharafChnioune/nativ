@@ -69,7 +69,11 @@ final class DocumentTemplateLibrary {
     @discardableResult
     func addTemplate(from url: URL, name: String? = nil) throws -> DocumentTemplate {
         guard let format = DocumentTemplate.Format(templateExtension: url.pathExtension) else {
-            throw DocumentProblem(String(localized: "Choose a Word or PowerPoint template (.docx, .dotx, .pptx or .potx)."))
+            if ["xls", "xlt"].contains(url.pathExtension.lowercased()) {
+                throw DocumentProblem(String(localized: "This is an old Excel file. Open it in Excel and save it as .xlsx or .xltx first."))
+            }
+            throw DocumentProblem(
+                String(localized: "Choose a Word, PowerPoint or Excel template (.docx, .dotx, .pptx, .potx, .xlsx, .xltx or .xlsm)."))
         }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -78,7 +82,12 @@ final class DocumentTemplateLibrary {
             throw DocumentTextExtractionError.archiveTooLarge
         }
         let data = try Data(contentsOf: url)
-        let outline = try format == .word ? WordTemplate.outline(of: data) : PowerPointTemplate.outline(of: data)
+        let outline =
+            switch format {
+            case .word: try WordTemplate.outline(of: data)
+            case .powerPoint: try PowerPointTemplate.outline(of: data)
+            case .excel, .excelMacro: try ExcelTemplate.outline(of: data)
+            }
         let id = UUID()
         let template = DocumentTemplate(
             id: id,

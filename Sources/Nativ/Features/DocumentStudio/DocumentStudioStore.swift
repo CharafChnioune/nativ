@@ -442,10 +442,10 @@ final class DocumentStudioStore {
         return { audio in try await client.transcribe(audioData: audio, fileName: "turn.wav", model: modelID).text }
     }
 
-    // MARK: The Word or PowerPoint file
+    // MARK: The Word, PowerPoint or Excel file
 
     /// The document as a file in the layout of its template. Also returns how many pictures could not be drawn.
-    func wordFile(for draft: DocumentDraft) async throws -> (data: Data, missingPictures: Int) {
+    func file(for draft: DocumentDraft) async throws -> (data: Data, missingPictures: Int) {
         var pictures: [String: WordDocumentWriter.Picture] = [:]
         var missing = 0
         for visual in draft.visuals {
@@ -456,13 +456,16 @@ final class DocumentStudioStore {
             }
         }
         let template = try library.templateData(for: draft)
-        let data = try draft.format == .word
-            ? WordDocumentWriter.document(from: template, draft: draft, pictures: pictures)
-            : PowerPointWriter.presentation(from: template, draft: draft, pictures: pictures)
+        let data =
+            switch draft.format {
+            case .word: try WordDocumentWriter.document(from: template, draft: draft, pictures: pictures)
+            case .powerPoint: try PowerPointWriter.presentation(from: template, draft: draft, pictures: pictures)
+            case .excel, .excelMacro: try ExcelWriter.workbook(from: template, draft: draft, pictures: pictures)
+            }
         return (data, missing)
     }
 
-    func saveAsWord() {
+    func saveAs() {
         guard let draft = document else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = Self.fileName(for: draft)
@@ -471,16 +474,34 @@ final class DocumentStudioStore {
         Task { await write(draft, to: url, open: false) }
     }
 
-    func openInWord() {
+    func openFile() {
         guard let draft = document else { return }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiDocuments/\(draft.id.uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         Task { await write(draft, to: folder.appendingPathComponent(Self.fileName(for: draft)), open: true) }
     }
 
+    /// The tables, charts and planning of the document as a workbook, for Power BI.
+    func exportNumbers() {
+        guard let draft = document else { return }
+        let datasets = ExcelExport.datasets(of: draft)
+        guard !datasets.isEmpty else { return }
+        let panel = NSSavePanel()
+        let name = (Self.fileName(for: draft) as NSString).deletingPathExtension
+        panel.nameFieldStringValue = String(localized: "\(name) - numbers") + ".xlsx"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try ExcelExport.workbook(datasets).write(to: url, options: .atomic) } catch { errorMessage = error.localizedDescription }
+        // A planning that could not be read is not in the file: say which line stops it.
+        for block in draft.sections.filter({ $0.leftOut != true }).flatMap(\.blocks)
+        where block.type == .diagram && block.mermaid?.trimmed.hasPrefix("gantt") == true {
+            do { _ = try ProjectPlan.tasks(fromGantt: block.mermaid ?? "") } catch { errorMessage = error.localizedDescription }
+        }
+    }
+
     private func write(_ draft: DocumentDraft, to url: URL, open: Bool) async {
         do {
-            let file = try await wordFile(for: draft)
+            let file = try await self.file(for: draft)
             try file.data.write(to: url, options: .atomic)
             if file.missingPictures > 0 {
                 errorMessage = String(localized: "\(file.missingPictures) pictures could not be drawn and are missing from the file.")
@@ -503,6 +524,7 @@ extension DocumentDraft {
         fields = other.fields
         sections = other.sections
         tables = other.tables
+        sheets = other.sheets
         questions = other.questions
         updatedAt = max(updatedAt, other.updatedAt)
     }

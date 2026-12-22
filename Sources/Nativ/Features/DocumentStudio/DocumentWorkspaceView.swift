@@ -51,8 +51,15 @@ struct DocumentWorkspaceView: View {
             Button("Finish document") { store.finish() }
                 .disabled(store.busyDocument != nil)
                 .help("The Editor checks the whole document against the template")
-            Button(draft.format == .word ? "Save as Word…" : "Save as PowerPoint…") { store.saveAsWord() }
-            Button(draft.format == .word ? "Open in Word" : "Open in PowerPoint") { store.openInWord() }
+            if !ExcelExport.datasets(of: draft).isEmpty {
+                Menu("Export") {
+                    Button("Numbers as Excel…") { store.exportNumbers() }
+                }
+                .fixedSize()
+                .help("The tables, charts and planning as a workbook, for Power BI")
+            }
+            Button(Self.saveTitle(draft.format)) { store.saveAs() }
+            Button(Self.openTitle(draft.format)) { store.openFile() }
                 .buttonStyle(.borderedProminent)
         }
         .padding(.horizontal, 16)
@@ -190,6 +197,22 @@ struct DocumentWorkspaceView: View {
         let text = message
         message = ""
         store.send(text)
+    }
+
+    private static func saveTitle(_ format: DocumentTemplate.Format) -> LocalizedStringKey {
+        switch format {
+        case .word: "Save as Word…"
+        case .powerPoint: "Save as PowerPoint…"
+        case .excel, .excelMacro: "Save as Excel…"
+        }
+    }
+
+    private static func openTitle(_ format: DocumentTemplate.Format) -> LocalizedStringKey {
+        switch format {
+        case .word: "Open in Word"
+        case .powerPoint: "Open in PowerPoint"
+        case .excel, .excelMacro: "Open in Excel"
+        }
     }
 
     static func activity(of role: DocumentAgentRole) -> String {

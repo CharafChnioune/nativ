@@ -10,7 +10,7 @@ struct DocumentStudioView: View {
     @State private var templateToDelete: DocumentTemplate?
     @State private var documentToDelete: DocumentDraft?
 
-    static let templateTypes = ["docx", "dotx", "pptx", "potx"].compactMap { UTType(filenameExtension: $0) }
+    static let templateTypes = ["docx", "dotx", "pptx", "potx", "xlsx", "xltx", "xlsm"].compactMap { UTType(filenameExtension: $0) }
 
     var body: some View {
         Group {
@@ -160,7 +160,7 @@ struct DocumentStudioView: View {
                 .padding(12)
                 .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
             }
-            Text("Drop a Word or PowerPoint template here (.docx, .dotx, .pptx or .potx)")
+            Text("Drop a Word, PowerPoint or Excel template here")
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(18)
@@ -182,6 +182,10 @@ struct DocumentStudioView: View {
 
     static func summary(of template: DocumentTemplate) -> String {
         let outline = template.outline
+        if let sheets = outline.sheets {
+            let cells = sheets.reduce(0) { $0 + $1.cells.filter { !$0.locked }.count }
+            return String(localized: "Tabs: \(sheets.count)") + " · " + String(localized: "Cells to fill in: \(cells)")
+        }
         var parts: [String] = []
         if !outline.sections.isEmpty { parts.append(String(localized: "\(outline.sections.count) sections")) }
         if !outline.tables.isEmpty { parts.append(String(localized: "\(outline.tables.count) form tables")) }
@@ -195,7 +199,7 @@ struct DocumentStudioView: View {
         panel.allowedContentTypes = Self.templateTypes
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.message = String(localized: "Choose one or more empty Word or PowerPoint templates.")
+        panel.message = String(localized: "Choose one or more empty Word, PowerPoint or Excel templates.")
         guard panel.runModal() == .OK else { return }
         store.addTemplates(from: panel.urls)
     }

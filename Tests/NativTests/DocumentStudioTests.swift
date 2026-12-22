@@ -830,3 +830,278 @@ struct PowerPointTemplateTests {
         #expect(text.components(separatedBy: "Planning").count - 1 == order.count - 3)
     }
 }
+
+/// An Excel template made for these tests, shaped like a status report: labels in the first column, an example
+/// status with its colour rules, a formula, a list under a header and a hidden tab.
+enum TestWorkbook {
+    static func data(template: Bool = false) throws -> Data {
+        let main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        let office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        let relations = "http://schemas.openxmlformats.org/package/2006/relationships"
+        let kind = "application/vnd.openxmlformats-officedocument.spreadsheetml"
+        func text(_ address: String, _ value: String, _ style: Int = 0) -> String {
+            "<c r=\"\(address)\" s=\"\(style)\" t=\"inlineStr\"><is><t>\(value)</t></is></c>"
+        }
+        func empty(_ address: String, _ style: Int = 1) -> String { "<c r=\"\(address)\" s=\"\(style)\"/>" }
+        let explanation = "Beschrijf hier in een paar zinnen hoe het project er deze periode voor staat en waarom."
+        let sheet = "<worksheet xmlns=\"\(main)\"><sheetData>"
+            + "<row r=\"2\">" + text("B2", "Naam project") + empty("C2") + empty("D2") + empty("E2") + empty("H2") + "</row>"
+            + "<row r=\"3\">" + text("B3", "Startdatum:") + empty("C3", 2) + "</row>"
+            + "<row r=\"4\">" + text("B4", "Voortgang:") + empty("C4", 3) + "</row>"
+            + "<row r=\"5\">" + text("B5", "STATUS") + text("C5", "Onder controle", 1) + "</row>"
+            + "<row r=\"6\">" + text("B6", "Som") + "<c r=\"C6\" s=\"1\"><f>1+1</f><v>2</v></c>" + "</row>"
+            + "<row r=\"8\">" + text("B8", "Nr.:") + text("C8", "Omschrijving:") + "</row>"
+            + (9...11).map { "<row r=\"\($0)\">" + empty("B\($0)") + empty("C\($0)") + "</row>" }.joined()
+            + "<row r=\"13\">" + text("B13", explanation) + "</row>"
+            + "</sheetData><mergeCells count=\"1\"><mergeCell ref=\"C2:E2\"/></mergeCells>"
+            + "<conditionalFormatting sqref=\"C5\">"
+            + "<cfRule type=\"containsText\" priority=\"1\" operator=\"containsText\" text=\"Onder druk\"/>"
+            + "<cfRule type=\"cellIs\" priority=\"2\" operator=\"equal\"><formula>\"NVT\"</formula></cfRule>"
+            + "</conditionalFormatting></worksheet>"
+        let styles = "<styleSheet xmlns=\"\(main)\"><fills count=\"1\"><fill><patternFill patternType=\"none\"/></fill></fills>"
+            + "<borders count=\"2\"><border/><border><left style=\"thin\"/></border></borders><cellXfs count=\"4\">"
+            + "<xf numFmtId=\"0\" borderId=\"0\" fillId=\"0\"/><xf numFmtId=\"0\" borderId=\"1\" fillId=\"0\"/>"
+            + "<xf numFmtId=\"14\" borderId=\"1\" fillId=\"0\"/><xf numFmtId=\"9\" borderId=\"1\" fillId=\"0\"/></cellXfs></styleSheet>"
+        let workbook = "<workbook xmlns=\"\(main)\" xmlns:r=\"\(office)\"><sheets>"
+            + "<sheet name=\"Rapportage\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Keuzes\" sheetId=\"2\" state=\"hidden\" r:id=\"rId2\"/>"
+            + "</sheets><definedNames><definedName name=\"_xlnm.Print_Area\" localSheetId=\"0\">Rapportage!$B$2:$E$13</definedName></definedNames></workbook>"
+        let main_ = template ? "\(kind).template.main+xml" : "\(kind).sheet.main+xml"
+        let files: [(String, String)] = [
+            ("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+                + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+                + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+                + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"\(main_)\"/></Types>"),
+            ("_rels/.rels", "<Relationships xmlns=\"\(relations)\"><Relationship Id=\"rId1\" Type=\"\(office)/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"),
+            ("xl/workbook.xml", workbook),
+            ("xl/_rels/workbook.xml.rels", "<Relationships xmlns=\"\(relations)\">"
+                + "<Relationship Id=\"rId1\" Type=\"\(office)/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
+                + "<Relationship Id=\"rId2\" Type=\"\(office)/worksheet\" Target=\"worksheets/sheet2.xml\"/></Relationships>"),
+            ("xl/styles.xml", styles),
+            ("xl/worksheets/sheet1.xml", sheet),
+            ("xl/worksheets/sheet2.xml", "<worksheet xmlns=\"\(main)\"><sheetData/></worksheet>"),
+        ]
+        var package = OfficePackage()
+        for (path, content) in files {
+            package.set(path, Data(("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + content).utf8))
+        }
+        return try package.data()
+    }
+
+    static func draft(from data: Data) throws -> DocumentDraft {
+        let outline = try ExcelTemplate.outline(of: data)
+        return DocumentDraft(
+            template: DocumentTemplate(id: UUID(), name: "Rapport", fileName: "r.xlsx", format: .excel, addedAt: Date(), outline: outline),
+            title: "Proef")
+    }
+
+    static func cell(_ address: String, of draft: DocumentDraft) throws -> TemplateCell {
+        let sheet = try #require(draft.sheets?.first)
+        return sheet.cells[try #require(sheet.index(of: address))]
+    }
+}
+
+@Suite("Documents: Excel templates")
+struct ExcelTemplateTests {
+    @Test("The form is found: labels and formulas locked, empty and example cells open, status words read")
+    func outline() throws {
+        let draft = try TestWorkbook.draft(from: try TestWorkbook.data())
+        // The hidden tab is not part of the form.
+        #expect(draft.sections.map(\.title) == ["Rapportage"])
+        #expect(draft.sheets?.count == 1)
+        #expect(try TestWorkbook.cell("B2", of: draft).locked)
+        #expect(try TestWorkbook.cell("B3", of: draft).locked)
+        #expect(try TestWorkbook.cell("C6", of: draft).locked)
+        #expect(try TestWorkbook.cell("C6", of: draft).formula)
+        let merged = try TestWorkbook.cell("D2", of: draft)
+        #expect(merged.address == "C2" && merged.span == 3 && !merged.locked && merged.text.isEmpty)
+        let status = try TestWorkbook.cell("C5", of: draft)
+        #expect(status.text == "Onder controle" && !status.locked && status.words == ["Onder druk", "NVT"])
+        #expect(try !TestWorkbook.cell("B9", of: draft).locked)
+        #expect(try !TestWorkbook.cell("C11", of: draft).locked)
+        // A long text in the first column explains something and may be replaced.
+        #expect(try !TestWorkbook.cell("B13", of: draft).locked)
+        // Outside the print area.
+        #expect(draft.sheets?.first?.index(of: "H2") == nil)
+        let map = try #require(draft.sheets?.first?.map)
+        #expect(map.contains("2: B2 \"Naam project\" | C2 _"))
+        #expect(map.contains("C5 ~\"Onder controle\" [Onder druk/NVT]"))
+        #expect(map.contains("C6 formula"))
+        #expect(map.contains("9-11: empty, to fill in, in columns B C"))
+    }
+
+    @Test("Cells are filled by address; a label and a formula are refused")
+    func setCells() throws {
+        var draft = try TestWorkbook.draft(from: try TestWorkbook.data())
+        let outcome = try draft.setCells(
+            sheet: "rapportage", values: ["D2": "Zonnedak", "B2": "Iets anders", "C6": "3", "Z99": "x", "C5": "Onder druk"])
+        #expect(outcome.filled == ["C5", "C2"])
+        #expect(outcome.refused.count == 3)
+        #expect(try TestWorkbook.cell("C2", of: draft).value == "Zonnedak")
+        #expect(try TestWorkbook.cell("B2", of: draft).value == nil)
+        // An empty value, or the template's own text, puts the template's content back.
+        _ = try draft.setCells(sheet: "s1", values: ["C2": "", "C5": "Onder controle"])
+        #expect(try TestWorkbook.cell("C2", of: draft).value == nil)
+        #expect(try TestWorkbook.cell("C5", of: draft).value == nil)
+        #expect(throws: DocumentProblem.self) { try draft.setCells(sheet: "s9", values: ["A1": "x"]) }
+    }
+
+    @Test("The workbook keeps its styles and formulas, types the values and takes a picture on its own tab")
+    func write() throws {
+        let template = try TestWorkbook.data(template: true)
+        var draft = try TestWorkbook.draft(from: template)
+        _ = try draft.setCells(sheet: "s1", values: ["C2": "=Zonnedak & <co>", "C3": "2027-03-14", "C4": "40%", "B9": "1", "C9": "007"])
+        try draft.write(sectionID: "s1", blocks: [
+            DocumentBlock(type: .chart, chart: .bar, title: "Kosten", categories: ["A"], series: [.init(name: "n", values: [1])])
+        ])
+        let key = DocumentDraft.visualKey(section: "s1", index: 0)
+        let file = try ExcelWriter.workbook(
+            from: template, draft: draft, pictures: [key: .init(png: Data([0x89, 0x50, 0x4E, 0x47]), width: 1200, height: 600)])
+
+        let sheet = try TestWordTemplate.part("xl/worksheets/sheet1.xml", of: file)
+        #expect(sheet.contains(#"<c r="C2" s="1" t="inlineStr"><is><t xml:space="preserve">=Zonnedak &amp; &lt;co&gt;</t></is></c>"#))
+        #expect(sheet.contains(#"<c r="C3" s="2"><v>46460</v></c>"#))
+        #expect(sheet.contains(#"<c r="C4" s="3"><v>0.4</v></c>"#))
+        #expect(sheet.contains(#"<c r="B9" s="1"><v>1</v></c>"#))
+        #expect(sheet.contains(">007</t>"))
+        #expect(sheet.contains("<f>1+1</f>"))
+        #expect(sheet.contains("Onder controle"))
+        let workbook = try TestWordTemplate.part("xl/workbook.xml", of: file)
+        #expect(workbook.contains("fullCalcOnLoad=\"1\""))
+        #expect(workbook.contains("sheetId=\"3\""))
+        let types = try TestWordTemplate.part("[Content_Types].xml", of: file)
+        #expect(types.contains("sheet.main+xml") && !types.contains("template.main+xml"))
+        #expect(types.contains("Extension=\"png\"") && types.contains("drawing+xml"))
+        #expect(try TestWordTemplate.part("xl/drawings/drawing1.xml", of: file).contains("cx=\"8572500\""))
+        #expect(try OfficePackage(file).has("xl/media/amsi1.png"))
+        // Read again, the workbook is still a form.
+        #expect(try ExcelTemplate.outline(of: file).sections.first?.title == "Rapportage")
+    }
+
+    @Test("Values that look like codes or carry words stay text")
+    func typed() {
+        #expect(ExcelWriter.typed("1.250", as: .general) == .number("1250"))
+        #expect(ExcelWriter.typed("12,5", as: .general) == .number("12.5"))
+        #expect(ExcelWriter.typed("€ 1.250", as: .general) == .text("€ 1.250"))
+        #expect(ExcelWriter.typed("€ 1.250", as: .number) == .number("1250"))
+        #expect(ExcelWriter.typed("007", as: .general) == .text("007"))
+        #expect(ExcelWriter.typed("Fase 2", as: .general) == .text("Fase 2"))
+        #expect(ExcelWriter.typed("31-2-2027", as: .date) == .text("31-2-2027"))
+        #expect(ExcelWriter.typed("5", as: .text) == .text("5"))
+    }
+}
+
+@Suite("Documents: numbers as a workbook")
+struct ExcelExportTests {
+    static let gantt = """
+        gantt
+          dateFormat YYYY-MM-DD
+          excludes weekends
+          section Voorbereiding
+          Ontwerp :a1, 2027-01-04, 5d
+          Akkoord :milestone, m1, after a1, 0d
+          section Uitvoering
+          Bouw :crit, after m1, 2w
+          Oplevering :2027-03-01, 2027-03-03
+        """
+
+    @Test("A planning is read task by task, and a line that is not understood is refused")
+    func planning() throws {
+        let tasks = try ProjectPlan.tasks(fromGantt: Self.gantt)
+        #expect(tasks.map(\.name) == ["Ontwerp", "Akkoord", "Bouw", "Oplevering"])
+        #expect(tasks.map(\.section) == ["Voorbereiding", "Voorbereiding", "Uitvoering", "Uitvoering"])
+        // Five working days from Monday 4 January end with Friday the 8th.
+        #expect(ProjectPlan.day(ProjectPlan.span(of: tasks[0]).last) == "2027-01-08")
+        #expect(tasks[1].milestone && ProjectPlan.day(tasks[1].start) == "2027-01-09")
+        #expect(tasks[2].after == [1])
+        #expect(ProjectPlan.span(of: tasks[3]).days == 2)
+        #expect(throws: DocumentProblem.self) { try ProjectPlan.tasks(fromGantt: "gantt\n  Iets zonder datum") }
+        #expect(throws: DocumentProblem.self) { try ProjectPlan.tasks(fromGantt: "gantt\n  X :after nergens, 3d") }
+    }
+
+    @Test("Every table, chart and planning becomes an Excel table with typed columns")
+    func export() throws {
+        var draft = try TestWordTemplate.draft(from: try TestWordTemplate.data(body: TestWordTemplate.report))
+        try draft.write(sectionID: "s1", blocks: [
+            DocumentBlock(type: .table, columns: ["Post", "Bedrag", "Deel", ""], rows: [["Panelen", "€ 48.500", "75%", "2027-01-04"]],
+                          caption: "Kosten: project/2027"),
+            DocumentBlock(type: .chart, chart: .bar, title: "Kosten: project/2027", categories: ["A", "B"],
+                          series: [.init(name: "Begroot", values: [1.5, 2])], unit: "€"),
+        ])
+        try draft.write(sectionID: "s2", blocks: [DocumentBlock(type: .diagram, mermaid: Self.gantt)])
+        let datasets = ExcelExport.datasets(of: draft)
+        #expect(datasets.count == 3)
+        #expect(datasets[1].rows == [["A", "1.5"], ["B", "2"]])
+        #expect(datasets[2].rows.count == 4)
+
+        let file = try ExcelExport.workbook(datasets)
+        let workbook = try TestWordTemplate.part("xl/workbook.xml", of: file)
+        // A sheet name takes no colon or slash, and no two tabs share one.
+        #expect(workbook.contains("name=\"Kosten  project 2027\"") && workbook.contains("name=\"Kosten  project 2027 2\""))
+        let table = try TestWordTemplate.part("xl/tables/table1.xml", of: file)
+        #expect(table.contains("displayName=\"Kosten_project_2027\"") && table.contains("ref=\"A1:D2\""))
+        let sheet = try TestWordTemplate.part("xl/worksheets/sheet1.xml", of: file)
+        #expect(sheet.contains("<c r=\"B2\" s=\"4\"><v>48500</v></c>"))
+        #expect(sheet.contains("<c r=\"C2\" s=\"2\"><v>0.75</v></c>"))
+        #expect(sheet.contains("<c r=\"D2\" s=\"1\"><v>46391</v></c>"))
+        #expect(try TestWordTemplate.part("xl/worksheets/sheet2.xml", of: file).contains("<c r=\"B2\" s=\"5\"><v>1.5</v></c>"))
+    }
+}
+
+@Suite("Documents: agents on a workbook")
+struct ExcelAgentTests {
+    @Test("The Writer fills cells by address, is told what was refused, and the tab counts as changed")
+    func fill() async throws {
+        let draft = try TestWorkbook.draft(from: try TestWorkbook.data())
+        let script = DocumentAgentTests.Script([
+            .init(content: "", toolCalls: [
+                DocumentAgentTests.call("set_cells", #"{"sheet":"s1","cells":{"C2":"Zonnedak","B2":"x","C4":40}}"#),
+                DocumentAgentTests.call("write_section", #"{"section_id":"s1","blocks":[]}"#),
+                DocumentAgentTests.call("read_section", #"{"section_id":"s1"}"#),
+            ])
+        ])
+        let outcome = try await DocumentAgent.run(
+            role: .writer, draft: draft, input: "NEW FROM THE USER\nHet project heet Zonnedak.",
+            model: { await script.next($0, $1) }, check: { _, _ in nil })
+        #expect(await script.offered.first == ["document_outline", "read_section", "set_cells", "open_question", "remove_visuals", "insert_block"])
+        let first = await script.requests.first
+        #expect(first?.contains { if case .text(let text)? = $0.content { text.contains("TAB s1 \"Rapportage\"") } else { false } } == true)
+        let results = DocumentAgentTests.toolResults(in: await script.requests.last ?? [])
+        #expect(results[0].hasPrefix("Filled 2 cells. Refused: B2 holds the form's own label"))
+        #expect(results[1].contains("There is no tool \"write_section\""))
+        #expect(results[2].contains("C2 = \"Zonnedak\"") && results[2].contains("C4 = \"40\""))
+        #expect(outcome.changed == ["s1"])
+    }
+
+    @Test("The Writer adds and removes a visual when asked, which does not call the Designer")
+    func visualOnRequest() async throws {
+        var draft = try TestWorkbook.draft(from: try TestWorkbook.data())
+        let chart = #"{"section_id":"s1","block":{"type":"chart","chart":"bar","title":"Kosten","categories":["A"],"series":[{"name":"n","values":[1]}]}}"#
+        let adding = DocumentAgentTests.Script([.init(content: "", toolCalls: [DocumentAgentTests.call("insert_block", chart)])])
+        let added = try await DocumentAgent.run(
+            role: .writer, draft: draft, input: "x", model: { await adding.next($0, $1) }, check: { _, _ in nil })
+        #expect(added.draft.sections.first?.blocks.count == 1)
+        #expect(added.changed.isEmpty)
+        draft = added.draft
+        let removing = DocumentAgentTests.Script([.init(content: "", toolCalls: [DocumentAgentTests.call("remove_visuals", #"{"sheet":"s1"}"#)])])
+        let removed = try await DocumentAgent.run(
+            role: .writer, draft: draft, input: "x", model: { await removing.next($0, $1) }, check: { _, _ in nil })
+        #expect(removed.draft.sections.first?.blocks.isEmpty == true)
+        #expect(removed.changed.isEmpty)
+    }
+
+    @Test("The Designer adds only charts and diagrams to a workbook")
+    func visualsOnly() async throws {
+        let draft = try TestWorkbook.draft(from: try TestWorkbook.data())
+        let script = DocumentAgentTests.Script([
+            .init(content: "", toolCalls: [
+                DocumentAgentTests.call("insert_block", #"{"section_id":"s1","block":{"type":"paragraph","text":"x"}}"#),
+                DocumentAgentTests.call("insert_block", #"{"section_id":"s1","block":{"type":"chart","chart":"bar","categories":["A"],"series":[{"name":"n","values":[1]}]}}"#),
+            ])
+        ])
+        let outcome = try await DocumentAgent.run(
+            role: .designer, draft: draft, input: "x", model: { await script.next($0, $1) }, check: { _, _ in nil })
+        #expect(outcome.draft.sections.first?.blocks.map(\.type) == [.chart])
+        #expect(outcome.changed == ["s1"])
+        #expect(await script.offered.first == ["document_outline", "read_section", "insert_block"])
+    }
+}

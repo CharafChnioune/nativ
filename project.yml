@@ -536,6 +536,10 @@ targets:
           - DocumentListening.swift
           - PowerPointTemplate.swift
           - PowerPointWriter.swift
+          - ExcelTemplate.swift
+          - ExcelWriter.swift
+          - ExcelExport.swift
+          - ProjectPlan.swift
     dependencies:
       - target: NativTranslationKit
       - target: WebRTCVAD

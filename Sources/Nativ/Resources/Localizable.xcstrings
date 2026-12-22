@@ -230,6 +230,16 @@
         }
       }
     },
+    "%@ - numbers" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ - cijfers"
+          }
+        }
+      }
+    },
     "%@ / %@" : {
       "localizations" : {
         "en" : {
@@ -7742,6 +7752,26 @@
         }
       }
     },
+    "Category" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categorie"
+          }
+        }
+      }
+    },
+    "Cells to fill in: %lld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invulvakken: %lld"
+          }
+        }
+      }
+    },
     "Change" : {
       "localizations" : {
         "nl" : {
@@ -7879,6 +7909,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grafiekweergave"
+          }
+        }
+      }
+    },
+    "Charts" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grafieken"
           }
         }
       }
@@ -8386,12 +8426,12 @@
         }
       }
     },
-    "Choose a Word or PowerPoint template (.docx, .dotx, .pptx or .potx)." : {
+    "Choose a Word, PowerPoint or Excel template (.docx, .dotx, .pptx, .potx, .xlsx, .xltx or .xlsm)." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een Word- of PowerPoint-sjabloon (.docx, .dotx, .pptx of .potx)."
+            "value" : "Kies een Word-, PowerPoint- of Excel-sjabloon (.docx, .dotx, .pptx, .potx, .xlsx, .xltx of .xlsm)."
           }
         }
       }
@@ -9013,12 +9053,12 @@
         }
       }
     },
-    "Choose one or more empty Word or PowerPoint templates." : {
+    "Choose one or more empty Word, PowerPoint or Excel templates." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een of meer lege Word- of PowerPoint-sjablonen."
+            "value" : "Kies een of meer lege Word-, PowerPoint- of Excel-sjablonen."
           }
         }
       }
@@ -9821,6 +9861,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live metingen verzamelen…"
+          }
+        }
+      }
+    },
+    "Column" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolom"
           }
         }
       }
@@ -11999,6 +12049,16 @@
         }
       }
     },
+    "Data" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gegevens"
+          }
+        }
+      }
+    },
     "Date" : {
       "localizations" : {
         "nl" : {
@@ -12015,6 +12075,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dag"
+          }
+        }
+      }
+    },
+    "Days" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagen"
           }
         }
       }
@@ -13721,12 +13791,12 @@
         }
       }
     },
-    "Drop a Word or PowerPoint template here (.docx, .dotx, .pptx or .potx)" : {
+    "Drop a Word, PowerPoint or Excel template here" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sleep een Word- of PowerPoint-sjabloon hierheen (.docx, .dotx, .pptx of .potx)"
+            "value" : "Sleep hier een Word-, PowerPoint- of Excel-sjabloon naartoe"
           }
         }
       }
@@ -22542,6 +22612,16 @@
         }
       }
     },
+    "Milestone" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mijlpaal"
+          }
+        }
+      }
+    },
     "Min P" : {
       "localizations" : {
         "nl" : {
@@ -25913,6 +25993,16 @@
         }
       }
     },
+    "Numbers as Excel…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cijfers als Excel…"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "nl" : {
@@ -26722,6 +26812,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open in standaardapp"
+          }
+        }
+      }
+    },
+    "Open in Excel" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Excel"
           }
         }
       }
@@ -27980,6 +28080,16 @@
         }
       }
     },
+    "Phase" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fase"
+          }
+        }
+      }
+    },
     "Pick Worktree for a project chat. Close it and the work stays; delete it and a snapshot is kept for recovery." : {
       "localizations" : {
         "nl" : {
@@ -28107,6 +28217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plan van de manager"
+          }
+        }
+      }
+    },
+    "Planning" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planning"
           }
         }
       }
@@ -32802,6 +32922,16 @@
         }
       }
     },
+    "Save as Excel…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaar als Excel…"
+          }
+        }
+      }
+    },
     "Save as PowerPoint…" : {
       "localizations" : {
         "nl" : {
@@ -37234,6 +37364,16 @@
         }
       }
     },
+    "Tabs: %lld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabbladen: %lld"
+          }
+        }
+      }
+    },
     "Take a Screenshot" : {
       "localizations" : {
         "nl" : {
@@ -37281,6 +37421,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beoogde duur"
+          }
+        }
+      }
+    },
+    "Task" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taak"
           }
         }
       }
@@ -41268,6 +41418,16 @@
         }
       }
     },
+    "The tables, charts and planning as a workbook, for Power BI" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De tabellen, grafieken en planning als werkmap, voor Power BI"
+          }
+        }
+      }
+    },
     "The target changed. Check the window and request a new action." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42286,6 +42446,16 @@
         }
       }
     },
+    "This is an old Excel file. Open it in Excel and save it as .xlsx or .xltx first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit is een oud Excel-bestand. Open het in Excel en bewaar het eerst als .xlsx of .xltx."
+          }
+        }
+      }
+    },
     "This is not an Amsi Lab chat export." : {
       "localizations" : {
         "nl" : {
@@ -42355,6 +42525,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze bibliotheek bestaat niet meer."
+          }
+        }
+      }
+    },
+    "This line of the planning is not understood: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze regel van de planning wordt niet begrepen: %@"
           }
         }
       }
@@ -43103,6 +43283,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dit item is niet meer beschikbaar in deze chat. Vraag de items in het werkpaneel opnieuw op."
+          }
+        }
+      }
+    },
+    "This workbook has no cells to fill in." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze werkmap heeft geen invulvakken."
           }
         }
       }
@@ -45701,6 +45891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio controleren en wegschrijven"
+          }
+        }
+      }
+    },
+    "Value" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waarde"
           }
         }
       }
