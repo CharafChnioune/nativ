@@ -19,6 +19,17 @@ private enum GlobalChatCapabilityTarget: Hashable {
     case customTool(String)
     case skill(UUID)
     case mcpServer(UUID)
+    case group(String)
+
+    var keys: [String] {
+        switch self {
+        case .nativeTools(let names): names.map(ChatToolSelection.tool)
+        case .customTool(let name): [ChatToolSelection.tool(name)]
+        case .skill(let id): [ChatToolSelection.skill(id)]
+        case .mcpServer(let id): [ChatToolSelection.server(id)]
+        case .group(let key): [key]
+        }
+    }
 }
 
 private struct GlobalChatCapabilityItem: Identifiable {
@@ -34,6 +45,8 @@ private struct GlobalChatCapabilityItem: Identifiable {
 
 struct ChatCapabilitiesSheet: View {
     var model: NativModel
+    @ObservedObject var chat: ChatViewModel
+    @State private var thisChat = true
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openExtensionsHubSection) private var openExtensionsHubSection
     @State private var query = ""
@@ -49,6 +62,16 @@ struct ChatCapabilitiesSheet: View {
 
     private var allItems: [GlobalChatCapabilityItem] {
         var items = nativeToolItems
+        if thisChat {
+            items += [
+                .init(id: "knowledge", target: .group("knowledge"), title: String(localized: "Knowledge libraries"),
+                      detail: String(localized: "Search linked libraries and attachments"), kind: .tool,
+                      systemImage: "books.vertical", isAvailable: true, setupSection: nil),
+                .init(id: "studio", target: .group("studio"), title: "Studio",
+                      detail: String(localized: "Tools from Studio"), kind: .tool,
+                      systemImage: "wrench.and.screwdriver", isAvailable: true, setupSection: nil)
+            ]
+        }
         items += model.settings.customTools.map { tool in
             GlobalChatCapabilityItem(
                 id: "custom-tool-\(tool.id.uuidString)",
@@ -108,7 +131,7 @@ struct ChatCapabilitiesSheet: View {
         var seenConfigurations = Set<ChatNativeToolConfiguration>()
         return ChatToolRegistry.descriptors(canEditImage: false).compactMap { descriptor in
             let toolName = descriptor.definition.function.name
-            guard !ChatToolRegistry.alwaysOnToolNames.contains(toolName) else { return nil }
+            guard thisChat || !ChatToolRegistry.alwaysOnToolNames.contains(toolName) else { return nil }
             let configuration = descriptor.configuration
             if let configuration,
                 configuration.toolNames.count > 1,
@@ -120,7 +143,8 @@ struct ChatCapabilitiesSheet: View {
             return GlobalChatCapabilityItem(
                 id: "native-tool-\(toolName)",
                 target: .nativeTools(toolNames),
-                title: descriptor.displayTitle ?? configuration?.displayName ?? humanized(toolName).uiLocalized,
+                title: toolName == ChatWorkToolRegistry.toolName ? String(localized: "Work pane") :
+                    descriptor.displayTitle ?? configuration?.displayName ?? humanized(toolName).uiLocalized,
                 detail: String(localized: "Tool · Built-in"),
                 kind: .tool,
                 systemImage: configuration?.systemImage ?? "wrench.and.screwdriver",
@@ -133,15 +157,29 @@ struct ChatCapabilitiesSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Directory")
+                Text("Sources and tools")
                     .legacyTextStyle(.sheetTitle)
                 Spacer()
+                Picker("Scope", selection: $thisChat) {
+                    Text("This chat").tag(true)
+                    Text("All chats").tag(false)
+                }.pickerStyle(.segmented).labelsHidden().frame(width: 210)
                 NativHoverCloseButton { dismiss() }
             }
 
-            Text("These settings apply to every chat.")
-                .legacyTextStyle(.supporting)
-                .foregroundStyle(.secondary)
+            if thisChat {
+                HStack {
+                    Text(chat.canChooseChatTools
+                        ? String(localized: "Only what is switched on goes with your next message.")
+                        : String(localized: "Wait until the chat has finished."))
+                        .font(.callout).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("All Off") { chat.setChatTools(.init(defaultOn: false)) }
+                    Button("Reset") { chat.setChatTools(.init()) }
+                }.disabled(!chat.canChooseChatTools)
+            } else {
+                Text("These settings apply to every chat.").foregroundStyle(.secondary)
+            }
 
             TextField("Search directory", text: $query)
                 .textFieldStyle(.roundedBorder)
@@ -168,7 +206,7 @@ struct ChatCapabilitiesSheet: View {
             .scrollIndicators(.hidden)
         }
         .padding(20)
-        .frame(width: 500, height: 540)
+        .frame(width: 564, height: 560)
     }
 
     @ViewBuilder
@@ -192,7 +230,42 @@ struct ChatCapabilitiesSheet: View {
 
     @ViewBuilder
     private func capabilityRow(_ item: GlobalChatCapabilityItem) -> some View {
-        if item.isAvailable {
+        if thisChat && item.isAvailable {
+            let enabled = isEnabled(item)
+            let selected = enabled && item.target.keys.allSatisfy { chat.chatTools[$0] }
+            HStack(spacing: 8) {
+                capabilityRowContent(item)
+                if !enabled {
+                    Button("Off for all chats") { thisChat = false }.buttonStyle(.link)
+                } else {
+                    Toggle(item.title, isOn: Binding(get: { selected }, set: { value in
+                        var choice = chat.chatTools
+                        for key in item.target.keys { choice[key] = value }
+                        chat.setChatTools(choice)
+                    })).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                        .disabled(!chat.canChooseChatTools)
+                }
+            }
+            if selected, case .mcpServer(let id) = item.target {
+                let tools = chat.mcpHost?.tools(forServer: id) ?? []
+                if !tools.isEmpty {
+                    DisclosureGroup("\(tools.filter { !chat.chatTools.excludedMCPTools.contains($0.name) }.count) of \(tools.count) tools") {
+                        ForEach(tools, id: \.name) { tool in
+                            Toggle(tool.displayName, isOn: Binding(get: {
+                                !chat.chatTools.excludedMCPTools.contains(tool.name)
+                            }, set: { value in
+                                var choice = chat.chatTools
+                                if value { choice.excludedMCPTools.remove(tool.name) }
+                                else { choice.excludedMCPTools.insert(tool.name) }
+                                chat.setChatTools(choice)
+                            })).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }.padding(.leading, 36).padding(.bottom, 8).disabled(!chat.canChooseChatTools)
+                } else {
+                    Text("No tools connected yet").foregroundStyle(.secondary).padding(.leading, 36)
+                }
+            }
+        } else if item.isAvailable {
             Button {
                 toggle(item)
             } label: {
@@ -233,7 +306,7 @@ struct ChatCapabilitiesSheet: View {
 
             Spacer(minLength: 20)
 
-            if isEnabled(item) {
+            if !thisChat && isEnabled(item) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color.green)
@@ -250,7 +323,8 @@ struct ChatCapabilitiesSheet: View {
         guard item.isAvailable else { return false }
         switch item.target {
         case .nativeTools(let toolNames):
-            return toolNames.allSatisfy(model.settings.isToolEnabled)
+            return toolNames.allSatisfy { ChatToolRegistry.alwaysOnToolNames.contains($0) || model.settings.isToolEnabled($0) }
+        case .group: return true
         case .customTool(let toolName):
             return model.settings.isToolEnabled(toolName)
         case .skill(let id):
@@ -262,6 +336,7 @@ struct ChatCapabilitiesSheet: View {
 
     private func toggle(_ item: GlobalChatCapabilityItem) {
         switch item.target {
+        case .group: return
         case .nativeTools(let toolNames):
             let enabled = !toolNames.allSatisfy(model.settings.isToolEnabled)
             for toolName in toolNames {

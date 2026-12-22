@@ -333,7 +333,7 @@ final class RoutineRunner {
                 )
                 outcome = ChatToolExecutionOutcome(content: content, attachments: [])
             case .mcp:
-                guard mcpHost.handlesTool(named: name) else {
+                guard mcpHost.handlesTool(named: name), WorkSourcePack.mayRun(name, modelServer: baseURL) else {
                     throw ScheduledToolExecutionError.unavailable(name)
                 }
                 let content = try await mcpHost.callTool(

@@ -614,7 +614,7 @@ struct ChatComposer<ContextHeader: View>: View {
             )
         }
         .sheet(isPresented: $showsCapabilities) {
-            ChatCapabilitiesSheet(model: model)
+            ChatCapabilitiesSheet(model: model, chat: viewModel)
         }
     }
 
@@ -647,10 +647,10 @@ struct ChatComposer<ContextHeader: View>: View {
             onAttachImages: { dismissAddPanelAndPerform(viewModel.chooseAttachments) },
             onPasteImage: { dismissAddPanelAndPerform(viewModel.pasteImageFromClipboard) },
             onCaptureScreenshot: { dismissAddPanelAndPerform(viewModel.captureScreenshot) },
-            isSourceSearchEnabled: model.settings.isToolEnabled(PublicSourceTool.name),
+            isSourceSearchEnabled: globalToolIsEnabled(PublicSourceTool.name, isAvailable: true),
             onInsertSourceCommand: {
                 dismissAddPanelAndPerform {
-                    if model.settings.isToolEnabled(PublicSourceTool.name) {
+                    if globalToolIsEnabled(PublicSourceTool.name, isAvailable: true) {
                         viewModel.insertSourceCommand(undoManager: undoManager)
                     } else {
                         showsCapabilities = true
@@ -684,7 +684,7 @@ struct ChatComposer<ContextHeader: View>: View {
     }
 
     private func globalToolIsEnabled(_ toolName: String, isAvailable: Bool) -> Bool {
-        isAvailable && model.settings.isToolEnabled(toolName)
+        isAvailable && model.settings.isToolEnabled(toolName) && viewModel.chatTools[ChatToolSelection.tool(toolName)]
     }
 
     private func toggleGlobalBrowsingTool(
@@ -699,10 +699,13 @@ struct ChatComposer<ContextHeader: View>: View {
             return
         }
 
-        model.settings.setToolEnabled(
-            !model.settings.isToolEnabled(toolName),
-            toolName: toolName
-        )
+        guard model.settings.isToolEnabled(toolName) else {
+            dismissAddPanelAndPerform { showsCapabilities = true }
+            return
+        }
+        var choice = viewModel.chatTools
+        choice[ChatToolSelection.tool(toolName)].toggle()
+        viewModel.setChatTools(choice)
         showsAddPanel = false
     }
 
@@ -2638,9 +2641,9 @@ struct ChatComposerActionPanel: View {
 
                         if let onOpenCapabilities {
                             ChatComposerActionRow(
-                                title: "Directory",
-                                detail: String(localized: "Manage tools, skills, and connections"),
-                                systemName: "square.grid.2x2",
+                                title: "Sources and tools",
+                                detail: String(localized: "Choose what the model may use in this chat"),
+                                systemName: "switch.2",
                                 showsDisclosure: true,
                                 action: onOpenCapabilities
                             )

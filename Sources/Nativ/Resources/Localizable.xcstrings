@@ -200,6 +200,22 @@
         }
       }
     },
+    "%@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$lld)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%lld)"
+          }
+        }
+      }
+    },
     "%@ (Default)" : {
       "localizations" : {
         "nl" : {
@@ -2228,6 +2244,22 @@
         }
       }
     },
+    "%lld of %lld tools" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld tools"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld van %lld tools"
+          }
+        }
+      }
+    },
     "%lld optional permissions are off." : {
       "localizations" : {
         "nl" : {
@@ -3693,6 +3725,16 @@
         }
       }
     },
+    "AFIS, Normtijden, Planon and TOPdesk: read-only tools that read the page you have open in Chrome. Choose per chat which of them a model may use: + → Sources and tools." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AFIS, Normtijden, Planon en TOPdesk: tools die alleen lezen, van de pagina die je in Chrome open hebt. Kies per chat welke een model mag gebruiken: + → Bronnen en tools."
+          }
+        }
+      }
+    },
     "AI pair programming in your terminal" : {
       "localizations" : {
         "nl" : {
@@ -4130,6 +4172,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het werkelijke aantal gedecodeerde frames en de afmetingen zijn vereist."
+          }
+        }
+      }
+    },
+    "Actualiseren" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiseren"
           }
         }
       }
@@ -4599,6 +4651,16 @@
         }
       }
     },
+    "All Off" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles uit"
+          }
+        }
+      }
+    },
     "All Sensors" : {
       "localizations" : {
         "nl" : {
@@ -4636,6 +4698,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle mogelijkheden"
+          }
+        }
+      }
+    },
+    "All chats" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle chats"
           }
         }
       }
@@ -4868,6 +4940,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alleen deze ontvanger (optioneel)"
+          }
+        }
+      }
+    },
+    "Alleen lezen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen lezen"
+          }
+        }
+      }
+    },
+    "Alleen lezen. Vraag in de chat bijvoorbeeld om een pandrapport met bronnen, resterende levensduur en openstaande meldingen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen lezen. Vraag in de chat bijvoorbeeld om een pandrapport met bronnen, resterende levensduur en openstaande meldingen."
           }
         }
       }
@@ -9227,6 +9319,16 @@
         }
       }
     },
+    "Choose the work sources pack (Amsi-Werkbronnen.zip). Amsi Lab runs the installer inside it." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies het werkbronnenpakket (Amsi-Werkbronnen.zip). Amsi Lab draait het installatiescript dat erin zit."
+          }
+        }
+      }
+    },
     "Choose two different languages for corrected-direction replay." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9244,6 +9346,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies twee verschillende talen."
+          }
+        }
+      }
+    },
+    "Choose what the model may use in this chat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies wat het model in deze chat mag gebruiken"
           }
         }
       }
@@ -10688,6 +10800,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Controleer op de doel-Mac of de actie heeft plaatsgevonden. Amsi herhaalt de actie niet automatisch."
+          }
+        }
+      }
+    },
+    "Controleer portefeuille" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer portefeuille"
           }
         }
       }
@@ -13096,6 +13218,7 @@
       }
     },
     "Directory" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -14221,6 +14344,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Een tool vraagt standaard toestemming. De strengste regel geldt op deze Mac."
+          }
+        }
+      }
+    },
+    "Eenmalig" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eenmalig"
           }
         }
       }
@@ -15802,6 +15935,16 @@
         }
       }
     },
+    "Filter op bron, code of tekst" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter op bron, code of tekst"
+          }
+        }
+      }
+    },
     "Filter transcript by speaker" : {
       "localizations" : {
         "nl" : {
@@ -16696,12 +16839,32 @@
         }
       }
     },
+    "Geen aantoonbaar antwoord in deze selectie." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen aantoonbaar antwoord in deze selectie."
+          }
+        }
+      }
+    },
     "Geen agenten gevonden" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen agenten gevonden"
+          }
+        }
+      }
+    },
+    "Geen bevestigde regels in deze selectie. Bekijk ook de dekking." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen bevestigde regels in deze selectie. Bekijk ook de dekking."
           }
         }
       }
@@ -17844,6 +18007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hervat"
+          }
+        }
+      }
+    },
+    "Het pand verdwijnt uit jouw portefeuille. In Planon blijft alles ongewijzigd." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het pand verdwijnt uit jouw portefeuille. In Planon blijft alles ongewijzigd."
           }
         }
       }
@@ -19292,6 +19465,16 @@
         }
       }
     },
+    "Install Work Sources…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer werkbronnen…"
+          }
+        }
+      }
+    },
     "Install a %@ on-device model to search artifacts by their contents." : {
       "localizations" : {
         "nl" : {
@@ -20084,6 +20267,16 @@
         }
       }
     },
+    "Kies een object en start een controle. Bevestigde gegevens verschijnen hier vanzelf." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een object en start een controle. Bevestigde gegevens verschijnen hier vanzelf."
+          }
+        }
+      }
+    },
     "Kies een opdracht" : {
       "localizations" : {
         "nl" : {
@@ -20210,6 +20403,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kennis en Slim zoeken"
+          }
+        }
+      }
+    },
+    "Knowledge libraries" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kennisbibliotheken"
           }
         }
       }
@@ -21115,6 +21318,26 @@
         }
       }
     },
+    "Load in Chrome" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laad in Chrome"
+          }
+        }
+      }
+    },
+    "Load in Chrome opens Chrome and shows the four folders. Paste chrome://extensions into the address bar (it is on the clipboard), switch on Developer mode and drag the folders onto the page. After an update, reload them there." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laad in Chrome opent Chrome en toont de vier mappen. Plak chrome://extensions in de adresbalk (het staat op het klembord), zet de ontwikkelaarsmodus aan en sleep de mappen op de pagina. Herlaad ze daar na een update."
+          }
+        }
+      }
+    },
     "Load on Demand" : {
       "localizations" : {
         "nl" : {
@@ -21451,6 +21674,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uitloggen bij Hugging Face?"
+          }
+        }
+      }
+    },
+    "Lokale historie van %@ verwijderen?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokale historie van %@ verwijderen?"
           }
         }
       }
@@ -21949,6 +22182,7 @@
       }
     },
     "Manage tools, skills, and connections" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -22628,6 +22862,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Microfoon niet beschikbaar"
+          }
+        }
+      }
+    },
+    "Mijn portefeuille" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mijn portefeuille"
           }
         }
       }
@@ -23630,6 +23874,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Naam van de nieuwe versie"
+          }
+        }
+      }
+    },
+    "Naam, straat of code" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naam, straat of code"
           }
         }
       }
@@ -25487,6 +25741,16 @@
         }
       }
     },
+    "No tools connected yet" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen tools verbonden"
+          }
+        }
+      }
+    },
     "No transcription model was recorded for these legacy transcripts." : {
       "localizations" : {
         "nl" : {
@@ -25669,6 +25933,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Normtijden is niet verbonden. Zet het aan en wacht tot de tools worden getoond."
+          }
+        }
+      }
+    },
+    "Normtijden kept its old settings: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normtijden hield zijn oude instellingen: %@"
           }
         }
       }
@@ -26093,6 +26367,16 @@
         }
       }
     },
+    "Off for all chats" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit voor alle chats"
+          }
+        }
+      }
+    },
     "Official Nativ release" : {
       "localizations" : {
         "nl" : {
@@ -26192,6 +26476,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Op jouw scherm"
+          }
+        }
+      }
+    },
+    "Onderdeel" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onderdeel"
           }
         }
       }
@@ -26387,6 +26681,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alleen je eigen prompts kunnen worden gewijzigd"
+          }
+        }
+      }
+    },
+    "Only what is switched on goes with your next message." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen wat aan staat gaat mee met je volgende bericht."
           }
         }
       }
@@ -26661,6 +26965,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Modellen"
+          }
+        }
+      }
+    },
+    "Open Planon in Chrome en controleer de aanmelding." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Planon in Chrome en controleer de aanmelding."
           }
         }
       }
@@ -27584,6 +27898,26 @@
         }
       }
     },
+    "Pand zoeken" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pand zoeken"
+          }
+        }
+      }
+    },
+    "Pandrapport" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pandrapport"
+          }
+        }
+      }
+    },
     "Parameters" : {
       "localizations" : {
         "nl" : {
@@ -27938,6 +28272,16 @@
         }
       }
     },
+    "Pauze" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauze"
+          }
+        }
+      }
+    },
     "Pauzeer" : {
       "localizations" : {
         "nl" : {
@@ -28281,6 +28625,16 @@
         }
       }
     },
+    "Planon" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planon"
+          }
+        }
+      }
+    },
     "Play" : {
       "localizations" : {
         "nl" : {
@@ -28434,6 +28788,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Port"
+          }
+        }
+      }
+    },
+    "Portefeuille en rapporten" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portefeuille en rapporten"
           }
         }
       }
@@ -33379,6 +33743,16 @@
         }
       }
     },
+    "Scope" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereik"
+          }
+        }
+      }
+    },
     "Screen & System Audio Recording access is required to capture audio from other apps." : {
       "localizations" : {
         "nl" : {
@@ -33625,6 +33999,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoeken is niet beschikbaar. Probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Search linked libraries and attachments" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doorzoek gekoppelde bibliotheken en bijlagen"
           }
         }
       }
@@ -35507,6 +35891,16 @@
         }
       }
     },
+    "Sluiten" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sluiten"
+          }
+        }
+      }
+    },
     "Small" : {
       "localizations" : {
         "nl" : {
@@ -35723,6 +36117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bronnen"
+          }
+        }
+      }
+    },
+    "Sources and tools" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bronnen en tools"
           }
         }
       }
@@ -41789,6 +42193,26 @@
         }
       }
     },
+    "The work sources are already being installed." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De werkbronnen worden al geïnstalleerd."
+          }
+        }
+      }
+    },
+    "The work sources could not be installed." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De werkbronnen konden niet worden geïnstalleerd."
+          }
+        }
+      }
+    },
     "The worker did not return an owned media candidate." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42162,6 +42586,16 @@
         }
       }
     },
+    "This chat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze chat"
+          }
+        }
+      }
+    },
     "This chat already has 24 work items." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42404,6 +42838,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dit bestand is gewijzigd. Selecteer de passage opnieuw voordat je een bewerking aanvraagt."
+          }
+        }
+      }
+    },
+    "This file is not a work sources pack." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit bestand is geen werkbronnenpakket."
           }
         }
       }
@@ -43812,6 +44256,16 @@
         }
       }
     },
+    "Tools from Studio" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools uit Studio"
+          }
+        }
+      }
+    },
     "Tools gebruiken voorbeeldgegevens." : {
       "localizations" : {
         "nl" : {
@@ -44582,6 +45036,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uit"
+          }
+        }
+      }
+    },
+    "Uit portefeuille verwijderen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit portefeuille verwijderen"
           }
         }
       }
@@ -46025,6 +46489,16 @@
         }
       }
     },
+    "Vastgoed in Chrome" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastgoed in Chrome"
+          }
+        }
+      }
+    },
     "Verbind Ja met" : {
       "localizations" : {
         "nl" : {
@@ -46168,6 +46642,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De app en de lokale handtekening worden gecontroleerd…"
+          }
+        }
+      }
+    },
+    "Vernieuwen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vernieuwen"
           }
         }
       }
@@ -46376,6 +46860,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verwijder herinnering"
+          }
+        }
+      }
+    },
+    "Verwijder lokaal" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder lokaal"
           }
         }
       }
@@ -46776,6 +47270,16 @@
         }
       }
     },
+    "Volgen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volgen"
+          }
+        }
+      }
+    },
     "Volledige simulatie met modelinstellingen" : {
       "localizations" : {
         "nl" : {
@@ -46846,6 +47350,16 @@
         }
       }
     },
+    "Voortgang" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voortgang"
+          }
+        }
+      }
+    },
     "Vorige teamversie herstellen?" : {
       "localizations" : {
         "nl" : {
@@ -46876,6 +47390,26 @@
         }
       }
     },
+    "Vraag Amsi Lab" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraag Amsi Lab"
+          }
+        }
+      }
+    },
+    "Vraag over dit pand, bijvoorbeeld wanneer installaties aflopen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraag over dit pand, bijvoorbeeld wanneer installaties aflopen"
+          }
+        }
+      }
+    },
     "Vul bij Ontwerp een opdracht in om de planning te gebruiken." : {
       "localizations" : {
         "nl" : {
@@ -46902,6 +47436,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht op %@"
+          }
+        }
+      }
+    },
+    "Wachten op Chrome" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachten op Chrome"
           }
         }
       }
@@ -46954,6 +47498,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht tot de actieve installatie is gestopt."
+          }
+        }
+      }
+    },
+    "Wait until the chat has finished." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wacht tot de chat klaar is."
           }
         }
       }
@@ -47534,6 +48088,16 @@
         }
       }
     },
+    "Wis" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wis"
+          }
+        }
+      }
+    },
     "Woman" : {
       "localizations" : {
         "nl" : {
@@ -47641,6 +48205,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Broneditor van werkpaneel"
+          }
+        }
+      }
+    },
+    "Work sources" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkbronnen"
           }
         }
       }
@@ -48114,6 +48688,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zet onder elkaar"
+          }
+        }
+      }
+    },
+    "Zoek" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoek"
           }
         }
       }

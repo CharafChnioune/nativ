@@ -1371,7 +1371,53 @@ final class ChatViewModel: ObservableObject {
     }
 
     func toolScope(for sessionID: UUID, settings: NativSettings) -> ChatToolScope {
-        projectStore.toolScope(for: projectID(for: sessionID), settings: settings, worktree: worktree(for: sessionID))
+        var scope = projectStore.toolScope(for: projectID(for: sessionID), settings: settings, worktree: worktree(for: sessionID))
+        let session = currentSessionID == sessionID ? currentSession : storedSessions.first { $0.id == sessionID }
+        scope.chatTools = session?.chatTools ?? ChatToolSelection()
+        return scope
+    }
+
+    var chatTools: ChatToolSelection { currentSession?.chatTools ?? ChatToolSelection() }
+    var canChooseChatTools: Bool {
+        guard let id = currentSessionID else { return false }
+        return !isLoadingSessions && !isCurrentSessionSending && canModifySession(id)
+    }
+
+    func setChatTools(_ selection: ChatToolSelection) {
+        guard canChooseChatTools, var session = currentSessionSnapshot else { return }
+        session.chatTools = selection == ChatToolSelection() ? nil : selection
+        guard saveSession(session) else { return }
+        currentSession = session
+        upsertStoredSession(session)
+        objectWillChange.send()
+    }
+
+    func selectedForChat(_ name: String, selection: ChatToolSelection) -> Bool {
+        if name.hasPrefix("mcp__") {
+            return mcpHost?.permits(name, selection: selection) == true
+        }
+        if name.hasPrefix("studio_") || name == StudioPracticeTool.definition.function.name
+            || StudioToolCatalog.shared.handles(name) {
+            return selection["studio"]
+        }
+        if name == ChatKnowledgeTools.searchName || name == ChatKnowledgeTools.readName {
+            return selection["knowledge"]
+        }
+        return selection[ChatToolSelection.tool(name)]
+    }
+
+    /// Why a call the chat did not offer is refused. A name nobody registered keeps the failure that
+    /// gives the model its recovery hint; "disabled" is for a real tool that is switched off.
+    func refusal(of toolName: String?, settings: NativSettings) -> any Error {
+        guard let toolName else { return ChatUnknownToolError.unknownTool("unknown") }
+        let registered = toolName.hasPrefix("mcp__")
+            ? mcpHost?.handlesTool(named: toolName) == true
+            : ChatToolRegistry.definitions(canEditImage: true).contains { $0.function.name == toolName }
+                || settings.customTools.contains { $0.toolName == toolName }
+                || StudioToolCatalog.shared.handles(toolName)
+                || [StudioPracticeTool.definition.function.name, ChatKnowledgeTools.searchName,
+                    ChatKnowledgeTools.readName].contains(toolName)
+        return registered ? StudioToolFailure.disabled : ChatUnknownToolError.unknownTool(toolName)
     }
 
     private func worktree(for sessionID: UUID) -> ChatGitWorktree? {
@@ -2283,11 +2329,13 @@ final class ChatViewModel: ObservableObject {
         settings: NativSettings,
         scope: ChatToolScope
     ) -> Bool {
+        guard selectedForChat(toolName, selection: scope.chatTools) else { return false }
         guard ChatToolRegistry.alwaysOnToolNames.contains(toolName) || settings.isToolEnabled(toolName) else {
             return false
         }
         if toolName == "studio_download" {
-            return settings.isToolEnabled(ChatFileWriteToolRegistry.writeToolName) && scope.fileWriteToolsAreAvailable
+            return scope.chatTools[ChatToolSelection.tool(ChatFileWriteToolRegistry.writeToolName)]
+                && settings.isToolEnabled(ChatFileWriteToolRegistry.writeToolName) && scope.fileWriteToolsAreAvailable
         }
         if scope.isProject, ChatToolScope.projectToolNames.contains(toolName) {
             return scope.projectToolsAreAvailable
@@ -2931,6 +2979,9 @@ final class ChatViewModel: ObservableObject {
                                                    isMCP: false, usesNativeFilesystem: false, protectedWrite: false)
         let answer: String
         do {
+            guard selectedForChat(name, selection: request.toolScope.chatTools) else {
+                throw StudioProblem("Schakel Openbare bronnen in via + → Bronnen en tools voor deze chat.")
+            }
             guard !request.accessMode.requiresApproval(for: operation),
                   request.settings.isToolEnabled(name), settings.isToolEnabled(name),
                   !settings.customTools.contains(where: { $0.toolName == name }),
@@ -3035,10 +3086,12 @@ final class ChatViewModel: ObservableObject {
         else {
             throw NativChatError.invalidResponse
         }
-        let documentMessages = Array(initialMessages[..<initialAssistantIndex])
-        await knowledge.prepareTurn(
-            request: queuedRequest.id, session: queuedRequest.sessionID, messages: documentMessages,
-            libraries: knowledgeLibraryIDs(for: queuedRequest.sessionID), offersTools: queuedRequest.languageModelSupportsTools)
+        let documentMessages = Array(initialMessages[..<initialAssistantIndex]).historyForModelWithCurrentTurn()
+        if queuedRequest.toolScope.chatTools["knowledge"] {
+            await knowledge.prepareTurn(
+                request: queuedRequest.id, session: queuedRequest.sessionID, messages: documentMessages,
+                libraries: knowledgeLibraryIDs(for: queuedRequest.sessionID), offersTools: queuedRequest.languageModelSupportsTools)
+        }
         defer { knowledge.finish(queuedRequest.id) }
         var documentContext = PreparedDocumentContext(
             result: try await knowledge.contexts(for: documentMessages, request: queuedRequest.id, builder: documentContextBuilder),
@@ -3241,6 +3294,16 @@ final class ChatViewModel: ObservableObject {
                     queuedRequest.settings.customTools.first { $0.toolName == toolName }
                 }
                 let toolName = toolCall.function?.name
+                // Check before a proposal, approval, terminal preflight or any other side effect.
+                guard let requested = toolName,
+                      selectedForChat(requested, selection: queuedRequest.toolScope.chatTools),
+                      request.tools?.contains(where: { $0.function.name == requested }) == true else {
+                    updateToolMessage(toolMessageID, in: queuedRequest.sessionID, status: .failed,
+                        content: ChatToolDispatcher.failurePayload(
+                            toolName: toolName, error: refusal(of: toolName, settings: queuedRequest.settings)),
+                        attachments: [])
+                    continue
+                }
                 let isMCP = toolName.flatMap { mcpHost?.handlesTool(named: $0) } ?? false
                 let usesNativeFilesystem = toolName.flatMap { mcpHost?.usesNativeFilesystemTool(named: $0) } ?? false
                 if case .failure(let error) = workRequestAtConsent {
@@ -3558,6 +3621,9 @@ final class ChatViewModel: ObservableObject {
                         let toolName = toolCall.function?.name,
                         host.handlesTool(named: toolName)
                     {
+                        guard WorkSourcePack.mayRun(toolName, modelServer: activeSettings.serverBaseURL) else {
+                            throw StudioToolFailure.disabled
+                        }
                         let result = try await host.callTool(
                             named: toolName,
                             argumentsJSON: toolCall.function?.arguments,
@@ -3757,7 +3823,8 @@ final class ChatViewModel: ObservableObject {
             return nil
         }
 
-        var precedingMessages = Array(sessionMessages[..<assistantIndex])
+        // The current local turn may use its tool result. Future turns must re-check access.
+        var precedingMessages = Array(sessionMessages[..<assistantIndex]).historyForModelWithCurrentTurn()
         if queuedRequest.appendsToResponse, assistantMessageID == queuedRequest.assistantMessageID,
            let response = queuedRequest.resumingResponse {
             // Keep the partial answer as a frozen request prefix while new
@@ -3788,10 +3855,12 @@ final class ChatViewModel: ObservableObject {
                 sessionPrompt: settings.systemPrompt,
                 personalizationPrompt: queuedRequest.personalizationSnapshot,
                 projectPrompt: queuedRequest.toolScope.systemPrompt,
-                includesChatWork: queuedRequest.languageModelSupportsTools,
+                includesChatWork: includesWorkContext,
                 includesToolGuide: !toolDefinitions.isEmpty,
                 includesComputer: toolDefinitions.contains(ComputerChatTool.definition),
-                skills: settings.skills.filter(\.isEnabled),
+                skills: settings.skills.filter {
+                    $0.isEnabled && queuedRequest.toolScope.chatTools[ChatToolSelection.skill($0.id)]
+                },
                 toolRoundLimitReached: queuedRequest.languageModelSupportsTools && !advertisesTools
             ),
             transcript: precedingMessages[...],

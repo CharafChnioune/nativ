@@ -41,7 +41,7 @@ struct ChatArchiveConversation: Codable, Equatable {
         customTitle = chat.customTitle
         createdAt = chat.createdAt
         updatedAt = chat.updatedAt
-        messages = chat.messages
+        messages = chat.messages.withoutPlanonResults()
         imageGenerationModelID = chat.imageGenerationModelID
         personalizationSnapshot = includePersonalization ? chat.personalizationSnapshot : nil
     }

@@ -154,6 +154,7 @@ enum ChatConversationBranch {
             workState: source.workState,
             personalizationSnapshot: source.personalizationSnapshot,
             accessMode: source.accessMode,
+            chatTools: source.chatTools,
             libraryIDs: source.libraryIDs
         )
     }

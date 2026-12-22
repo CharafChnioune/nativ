@@ -43,9 +43,14 @@ final class MCPHostManager: ObservableObject {
 
     func toolDefinitions(projectScope: ChatToolScope? = nil) -> [MLXChatToolDefinition] {
         connections.values.flatMap { connection -> [MLXChatToolDefinition] in
+            let selection = projectScope?.chatTools ?? ChatToolSelection()
+            guard selection[ChatToolSelection.server(connection.config.id)] else { return [] }
+            let allowed = Self.toolDefinitions(for: connection).filter {
+                !selection.excludedMCPTools.contains($0.function.name)
+            }
             if usesNativeFilesystem(connection.config) {
                 guard let projectScope else { return [] }
-                return Self.toolDefinitions(for: connection).filter { definition in
+                return allowed.filter { definition in
                     let name = String(definition.function.name.dropFirst("mcp__\(connection.slug)__".count))
                     guard let tool = MCPFilesystemTools.Tool(rawValue: name) else { return false }
                     return tool.writesFiles
@@ -57,7 +62,7 @@ final class MCPHostManager: ObservableObject {
                 requiresFolder(connection.config) {
                 return []
             }
-            return Self.toolDefinitions(for: connection)
+            return allowed
         }
     }
 
@@ -75,6 +80,11 @@ final class MCPHostManager: ObservableObject {
 
     func handlesTool(named name: String) -> Bool {
         route(for: name) != nil
+    }
+
+    func permits(_ name: String, selection: ChatToolSelection) -> Bool {
+        guard let route = route(for: name) else { return false }
+        return selection.permitsMCP(route.connection.config.id, name: name)
     }
 
     /// Only this adapter executes locally through Nativ's verified filesystem policy.
@@ -104,6 +114,11 @@ final class MCPHostManager: ObservableObject {
     ) async throws -> String {
         guard let route = route(for: name) else {
             throw MCPClientError.notConnected
+        }
+        for scope in [projectScope, currentProjectScope?()].compactMap({ $0 }) {
+            guard scope.chatTools.permitsMCP(route.connection.config.id, name: name) else {
+                throw MCPClientError.toolFailed("This tool is switched off for this chat.")
+            }
         }
         if usesNativeFilesystem(route.connection.config) {
             guard let projectScope, let tool = MCPFilesystemTools.Tool(rawValue: route.toolName) else {

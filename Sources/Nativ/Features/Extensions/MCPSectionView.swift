@@ -11,6 +11,8 @@ struct MCPSectionView: View {
     @State private var normtijdenDraft: NormtijdenDraft?
     @State private var normtijdenNotice: String?
     @State private var normtijdenRequest: NormtijdenCheckRequest?
+    @State private var packBusy = false
+    @State private var packNotice: String?
 
     private let catalog = MCPServerCatalog.bundled
 
@@ -39,6 +41,10 @@ struct MCPSectionView: View {
                                 builtInServerRow(entry)
                             }
                         }
+                    }
+
+                    serverGroup(title: "Work sources") {
+                        workSourceRows
                     }
 
                     serverGroup(title: "Normtijden") {
@@ -110,10 +116,111 @@ struct MCPSectionView: View {
 
     private var customServers: [MCPServerConfig] {
         let normtijdenID = NormtijdenMCP.configuredServer(in: model.settings.mcpServers)?.id
+        let listedAsWorkSource = Set(workSourceServers.map(\.id))
         return catalog.customServers(in: model.settings.mcpServers).filter {
             $0.id != normtijdenID
+                && !listedAsWorkSource.contains($0.id)
                 && !$0.command.trimmingCharacters(in: .whitespaces).isEmpty
         }
+    }
+
+    // MARK: Work sources
+
+    @ViewBuilder
+    private var workSourceRows: some View {
+        let installed = WorkSourcePack.isInstalled()
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(installed ? "Installed" : "Not installed")
+                    .legacyTextStyle(.rowTitle)
+                Text("AFIS, Normtijden, Planon and TOPdesk: read-only tools that read the page you have open in Chrome. Choose per chat which of them a model may use: + → Sources and tools.")
+                    .legacyTextStyle(.supporting)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 12)
+            if packBusy { ProgressView().controlSize(.small) }
+            if installed {
+                Button("Load in Chrome") { loadWorkSourcesInChrome() }
+            }
+            Button("Install Work Sources…") { installWorkSources() }
+                .disabled(packBusy)
+        }
+        .padding(.vertical, 11)
+        if installed {
+            Text("Load in Chrome opens Chrome and shows the four folders. Paste chrome://extensions into the address bar (it is on the clipboard), switch on Developer mode and drag the folders onto the page. After an update, reload them there.")
+                .legacyTextStyle(.supporting)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 8)
+        }
+        if let packNotice {
+            Text(packNotice)
+                .legacyTextStyle(.supporting)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .padding(.bottom, 8)
+        }
+        ForEach(workSourceServers) { server in
+            Divider()
+            MCPServerRow(
+                server: server,
+                state: host.states[server.id],
+                onToggle: { toggle(server) },
+                onReconnect: { host.reconnect(server.id) },
+                onEdit: { editing = server },
+                onDelete: { pendingDelete = server }
+            )
+            if server.name == "Planon" { PlanonSection(model: model) }
+        }
+    }
+
+    /// One server per source of the pack: the one `WorkSourcePack.configure` writes to. Any other
+    /// server, also one with the same name, stays in the Custom list.
+    private var workSourceServers: [MCPServerConfig] {
+        WorkSourcePack.serverNames.compactMap { name in
+            model.settings.mcpServers.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        }
+    }
+
+    private func installWorkSources() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.zip]
+        panel.message = String(localized: "Choose the work sources pack (Amsi-Werkbronnen.zip). Amsi Lab runs the installer inside it.")
+        guard panel.runModal() == .OK, let zip = panel.url else { return }
+        packBusy = true
+        packNotice = nil
+        Task {
+            let outcome = await Task.detached(priority: .userInitiated) {
+                Result {
+                    try WorkSourcePack.install(
+                        zip: zip, searchPath: ShellEnvironment.resolveFromLoginShell(names: ["PATH"])["PATH"])
+                }
+            }.value
+            packBusy = false
+            do {
+                _ = try outcome.get()
+                var servers = model.settings.mcpServers
+                packNotice = try WorkSourcePack.configure(&servers)
+                model.settings.mcpServers = servers
+                // Same settings as before an update: only a restart makes the helpers run the new files.
+                let packed = workSourceServers + [NormtijdenMCP.configuredServer(in: servers)].compactMap { $0 }
+                for server in packed { host.reconnect(server.id) }
+            } catch {
+                packNotice = error.localizedDescription
+            }
+        }
+    }
+
+    private func loadWorkSourcesInChrome() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(WorkSourcePack.extensionsAddress, forType: .string)
+        // Chrome refuses its own pages (chrome://…) from another app, so the address goes by the clipboard.
+        if let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
+            NSWorkspace.shared.openApplication(at: chrome, configuration: NSWorkspace.OpenConfiguration())
+        }
+        NSWorkspace.shared.activateFileViewerSelecting(WorkSourcePack.extensionFolders())
     }
 
     // MARK: Normtijden
@@ -601,7 +708,9 @@ private struct NormtijdenDraft: Identifiable {
     init(server: MCPServerConfig?) {
         isNew = server == nil
         let setup = server.map(NormtijdenMCP.setup(of:))
-        helper = setup?.helper ?? ""
+        // With the work sources pack installed, its helper is the one to connect.
+        let packed = WorkSourcePack.normtijdenHelper().path
+        helper = setup?.helper ?? (FileManager.default.fileExists(atPath: packed) ? packed : "")
         folder = setup?.folder ?? ""
         python = setup?.python.hasPrefix("/") == true ? setup?.python ?? "" : ""
         // A new connection stays off until the user turns it on here or in the list.

@@ -14,6 +14,28 @@ struct ChatPersistenceFailure: Equatable, Sendable {
 // key, so every existing chat loads without folder membership and appears in the
 // normal sidebar listing. The next save omits that key. Obsolete folders.json
 // files are ignored; migration never depends on their presence or validity.
+/// A session may narrow global permissions. With a closed default newly installed sources stay off.
+struct ChatToolSelection: Codable, Equatable, Sendable {
+    var defaultOn = true
+    private var overrides: [String: Bool] = [:]
+    // shortcut: holds full tool names, and those start with the server's name: renaming a server
+    // brings its switched-off tools back. Key by server id when servers get renamed in practice.
+    var excludedMCPTools: Set<String> = []
+
+    init(defaultOn: Bool = true) { self.defaultOn = defaultOn }
+    subscript(_ key: String) -> Bool {
+        get { overrides[key] ?? defaultOn }
+        set { overrides[key] = newValue == defaultOn ? nil : newValue }
+    }
+
+    static func server(_ id: UUID) -> String { "server/" + id.uuidString }
+    static func skill(_ id: UUID) -> String { "skill/" + id.uuidString }
+    static func tool(_ name: String) -> String { "tool/" + name }
+    func permitsMCP(_ id: UUID, name: String) -> Bool {
+        self[Self.server(id)] && !excludedMCPTools.contains(name)
+    }
+}
+
 struct ChatSession: Identifiable, Equatable, Codable {
     static let newChatTitle = "New chat"
 
@@ -37,6 +59,7 @@ struct ChatSession: Identifiable, Equatable, Codable {
     var worktree: ChatGitWorktree? = nil
     var workFilesInWorktree: Bool? = nil
     var accessMode: ChatAccessMode? = nil
+    var chatTools: ChatToolSelection? = nil
     /// Knowledge libraries this chat searches, next to those of its project.
     var libraryIDs: [UUID]? = nil
 
@@ -1013,6 +1036,10 @@ struct ChatSessionStore {
             )
 
             var persisted = session
+            if persisted.messages.contains(where: { $0.includesPlanon }) {
+                persisted.messages = persisted.messages.withoutPlanonResults()
+                persisted.compaction = nil
+            }
             _ = try persisted.externalizeAssets(using: mediaStore)
             // Callers can supply the prior file state. Worktree saves still read the
             // persisted migration marker so a stale window cannot migrate twice.
@@ -1278,5 +1305,63 @@ private extension ChatSession {
 enum ChatSessionLoadPolicy {
     static func shouldNormalizeOnApply(sessionID: UUID, activeRequestSessionID: UUID?) -> Bool {
         sessionID != activeRequestSessionID
+    }
+}
+
+// A saved chat cannot act as an unguarded second copy of the local Planon database.
+extension ChatTranscriptMessage {
+    static let planonHistoryNotice = "Planon · Raadpleeg de actuele gegevens via Planon in Amsi Lab."
+
+    static func planonTool(_ name: String?) -> Bool {
+        guard let name else { return false }
+        return name.lowercased().hasPrefix("mcp__planon")
+    }
+
+    var includesPlanon: Bool {
+        Self.planonTool(toolName) || (toolCalls + streamingToolCalls).contains { Self.planonTool($0.function?.name) }
+    }
+}
+
+extension Array where Element == ChatTranscriptMessage {
+    // Omit the entire protected exchange from the next model prompt. Replaying a
+    // notice for every tool result can make the model repeat it for another source.
+    // Keep the transcript and its message IDs intact in the UI and on disk.
+    func historyForModel() -> Self {
+        var result: Self = []
+        var start = 0
+        var skip = false
+        for i in indices {
+            let message = self[i]
+            if message.role == .user {
+                if !skip { result.append(contentsOf: self[start..<i]) }
+                start = i
+                skip = false
+            }
+            if message.includesPlanon ||
+                (message.role == .assistant && message.content == ChatTranscriptMessage.planonHistoryNotice) {
+                skip = true
+            }
+        }
+        if !skip { result.append(contentsOf: self[start...]) }
+        return result
+    }
+
+    /// The turn being answered may use its own tool results and attachments; earlier turns are filtered.
+    func historyForModelWithCurrentTurn() -> Self {
+        guard let current = lastIndex(where: { $0.role == .user }) else { return self }
+        return Array(self[..<current]).historyForModel() + Array(self[current...])
+    }
+
+    func withoutPlanonResults() -> Self {
+        guard contains(where: \.includesPlanon) else { return self }
+        var protected = false
+        return map { message in
+            if message.role == .user { protected = false }
+            protected = protected || message.includesPlanon
+            guard protected else { return message }
+            return ChatTranscriptMessage(id: message.id, role: .assistant,
+                content: ChatTranscriptMessage.planonHistoryNotice,
+                createdAt: message.createdAt)
+        }
     }
 }

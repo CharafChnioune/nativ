@@ -313,6 +313,7 @@ extension StudioStore {
             return StudioToolReceipt(content)
         }
         if let mcp, mcp.handlesTool(named: node.tool) {
+            guard WorkSourcePack.mayRun(node.tool, modelServer: settings.serverBaseURL) else { throw StudioToolFailure.disabled }
             try markDispatch()
             return try await StudioToolReceipt(mcp.callTool(named: node.tool, argumentsJSON: args,
                 projectScope: scope, currentProjectScope: { [weak self] in

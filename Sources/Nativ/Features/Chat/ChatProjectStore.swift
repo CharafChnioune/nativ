@@ -85,6 +85,7 @@ struct ChatToolScope: Equatable, Sendable {
     let rootPath: String?
     let projectToolsEnabled: Bool
     var standaloneWriteRootPath: String? = nil
+    var chatTools = ChatToolSelection()
     var worktree: ChatGitWorktree? = nil
 
     var isProject: Bool {
