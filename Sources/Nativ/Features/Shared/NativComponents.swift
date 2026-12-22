@@ -352,7 +352,9 @@ enum LegacyTypography {
             case .pageTitle:
                 .system(size: 20, weight: .semibold)
             case .brandTitle:
-                .system(size: 18, weight: .semibold)
+                // Snell Roundhand ships with macOS; the owner wants the name in joined-up script.
+                // The Black cut: Bold gets too thin at this size, most of all on a dark sidebar.
+                .custom("SnellRoundhand-Black", size: 24)
             case .sheetTitle:
                 .system(size: 18, weight: .semibold)
             case .detailTitle:
