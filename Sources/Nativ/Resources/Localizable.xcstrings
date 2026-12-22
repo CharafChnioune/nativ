@@ -14560,6 +14560,16 @@
         }
       }
     },
+    "End date" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einddatum"
+          }
+        }
+      }
+    },
     "End the recording once the meeting app has released the microphone and nothing has played for a minute." : {
       "localizations" : {
         "nl" : {
@@ -36383,6 +36393,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start gesprek"
+          }
+        }
+      }
+    },
+    "Start date" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startdatum"
           }
         }
       }

@@ -38,8 +38,8 @@ enum ExcelExport {
                     found.append(Dataset(
                         name: block.caption ?? String(localized: "Planning"),
                         columns: [
-                            String(localized: "Phase"), String(localized: "Task"), String(localized: "Start"),
-                            String(localized: "End"), String(localized: "Days"), String(localized: "Milestone"),
+                            String(localized: "Phase"), String(localized: "Task"), String(localized: "Start date"),
+                            String(localized: "End date"), String(localized: "Days"), String(localized: "Milestone"),
                         ],
                         rows: tasks.map { task in
                             let span = ProjectPlan.span(of: task)

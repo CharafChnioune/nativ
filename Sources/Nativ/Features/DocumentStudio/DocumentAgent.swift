@@ -315,7 +315,7 @@ enum DocumentAgent {
             "categories":{"type":"array","items":{"type":"string"},"description":"For chart: the labels on the axis, or the slices of a pie."},
             "series":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"values":{"type":"array","items":{"type":"number"}}},"required":["name","values"]},"description":"For chart: each series has one number per category. A pie or donut has one series."},
             "unit":{"type":"string","description":"For chart: the unit of the numbers, such as € or %."},
-            "mermaid":{"type":"string","description":"For diagram: Mermaid source. First line is the kind: flowchart TD, flowchart LR, gantt, timeline, mindmap, sequenceDiagram or stateDiagram-v2. Put a label with punctuation between double quotes: A[\\"Besluit (MT)\\"]. A gantt needs: dateFormat YYYY-MM-DD, then section lines and tasks such as: Ontwerp :a1, 2027-01-04, 20d"},
+            "mermaid":{"type":"string","description":"For diagram: Mermaid source. First line is the kind: flowchart TD, flowchart LR, gantt, timeline, mindmap, sequenceDiagram or stateDiagram-v2. Put a label with punctuation between double quotes: A[\\"Besluit (MT)\\"]. A gantt needs: dateFormat YYYY-MM-DD, then section lines and tasks such as: Ontwerp :a1, 2027-01-04, 20d. A task that follows another is written with after and not with a date: Bouw :a2, after a1, 40d"},
             "caption":{"type":"string","description":"For table, chart and diagram: the line under it."}
             },"required":["type"]}
             """
