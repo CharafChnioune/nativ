@@ -179,11 +179,19 @@ enum MeetingWorkbook {
         /// What a cell holds for a field of the item.
         func text(of item: MeetingItem, _ role: Role) -> String {
             switch role {
-            case .text: item.text.trimmed
-            case .owner: (item.owner ?? "").trimmed
-            case .due: (item.due ?? "").trimmed
-            case .remark: (item.remark ?? "").trimmed
+            case .text: plain(item.text)
+            case .owner: plain(item.owner ?? "")
+            case .due: plain(item.due ?? "")
+            case .remark: plain(item.remark ?? "")
             default: word(item.status)
+            }
+        }
+        /// Whether two cell texts say the same for a field: a status by its meaning, a deadline by its day.
+        func same(_ role: Role, _ a: String, _ b: String) -> Bool {
+            switch role {
+            case .status, .done: status(a) == status(b)
+            case .due where ExcelTemplate.serialDay(a) != nil: ExcelTemplate.serialDay(a) == ExcelTemplate.serialDay(b)
+            default: plain(a) == plain(b)
             }
         }
         /// The cell's new text when the item no longer says what the file last held there; nil when it still does.
@@ -192,7 +200,7 @@ enum MeetingWorkbook {
             switch role {
             case .status, .done: return status(seen) == item.status ? nil : own
             case .due where ExcelTemplate.serialDay(own) != nil && ExcelTemplate.serialDay(own) == ExcelTemplate.serialDay(seen): return nil
-            default: return own == seen ? nil : own
+            default: return own == plain(seen) ? nil : own
             }
         }
         func take(_ text: String, _ role: Role, into item: inout MeetingItem) {
@@ -218,6 +226,17 @@ enum MeetingWorkbook {
             if free.count == 1, claimed.insert(free[0]).inserted { rowOf[item.id] = free[0] }
         }
 
+        // An item the list made that the file already holds takes that row: a colleague typed it there as well, or an
+        // update was cut short after its text. Its other cells are compared like any change.
+        var items = items
+        for index in items.indices where items[index].place == nil && items[index].kind == (decisions ? .decision : .action) {
+            let own = plain(items[index].text)
+            let free = rows.filter { plain(cell($0, .text)) == own && !claimed.contains($0) }
+            guard !own.isEmpty, free.count == 1, claimed.insert(free[0]).inserted else { continue }
+            items[index].place = .init(row: free[0], seen: [Role.text.rawValue: cell(free[0], .text)])
+            rowOf[items[index].id] = free[0]
+        }
+
         var placed: [MeetingItem] = [], waiting: [MeetingItem] = [], cells: [TemplateCell] = [], report = Report()
         for var item in items {
             guard var place = item.place else {
@@ -237,7 +256,7 @@ enum MeetingWorkbook {
             for role in fields {
                 let seen = place.seen[role.rawValue] ?? "", now = cell(row, role)
                 if let want = wanted(item, role, seen: seen) {
-                    if now == want { place.seen[role.rawValue] = now } else if now == seen { writes.append((role, want)) } else { both = true }
+                    if same(role, now, want) { place.seen[role.rawValue] = now } else if now == seen { writes.append((role, want)) } else { both = true }
                 } else if now != seen {
                     take(now, role, into: &item)
                     place.seen[role.rawValue] = now
@@ -313,17 +332,22 @@ enum MeetingWorkbook {
 
     enum Stroke: Equatable { case key(String), text(String) }
 
-    /// The keys that put one value in one cell of Excel for the web: jump to the cell, type, confirm.
-    static func strokes(for cell: TemplateCell) -> [Stroke] {
-        let jump: [Stroke] = [.key("ctrl+g"), .text(cell.address), .key("return")]
-        // A tab or another control character is a key to Excel: it would carry the rest of the text into another cell.
-        var text = String((cell.value ?? "").replacingOccurrences(of: "\r\n", with: "\n").unicodeScalars.map { scalar -> Character in
+    /// A cell's text without tabs and other control characters. Typed into Excel for the web they are keys: a tab
+    /// would carry the rest of the text into another cell.
+    static func plain(_ text: String) -> String {
+        String(text.replacingOccurrences(of: "\r\n", with: "\n").unicodeScalars.map { scalar -> Character in
             switch scalar.properties.generalCategory {
             case .lineSeparator, .paragraphSeparator: "\n"
             case .control: scalar == "\n" || scalar == "\r" ? "\n" : " "
             default: Character(scalar)
             }
-        })
+        }).trimmed
+    }
+
+    /// The keys that put one value in one cell of Excel for the web: jump to the cell, type, confirm.
+    static func strokes(for cell: TemplateCell) -> [Stroke] {
+        let jump: [Stroke] = [.key("ctrl+g"), .text(cell.address), .key("return")]
+        var text = plain(cell.value ?? "")
         if text.isEmpty { return jump + [.key("forwarddelete")] }
         // Typed text that starts like a formula would be run as one: an apostrophe in front keeps it text.
         if let first = text.first(where: { !$0.isWhitespace }), "=+-@".contains(first) { text = "'" + text }

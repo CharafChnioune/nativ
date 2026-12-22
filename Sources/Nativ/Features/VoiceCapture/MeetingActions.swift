@@ -224,24 +224,17 @@ final class MeetingActionStore: ObservableObject {
         let planned = try MeetingWorkbook.sync(original, with: before, link: link, write: true, date: date)
         var report = planned.report
         var after = before
-        var items = planned.items
         if !planned.cells.isEmpty {
             let backups = storageURL.deletingLastPathComponent()
                 .appendingPathComponent("Meeting Action Backups", isDirectory: true).appendingPathComponent(seriesID, isDirectory: true)
             try MeetingWorkbook.backUp(before, named: URL(fileURLWithPath: link.path).lastPathComponent, in: backups, at: date)
+            // Typing that stops halfway leaves the list as it was: the next round reads what did arrive from the file.
             try await type(planned.cells, address)
             after = try await download(address)
-            // The list as it was, so every typed cell is still a change to look for. A new row counts as arrived
-            // when its text is there; its other cells are compared like any change.
-            items = try MeetingWorkbook.sync(original, with: before, link: link, write: false, date: date).items
-            let grid = try MeetingWorkbook.tabs(of: after).first { $0.name == planned.link.sheet }?.grid ?? [:]
-            for index in items.indices where items[index].place == nil {
-                guard let row = planned.items.first(where: { $0.id == items[index].id })?.place?.row,
-                      let column = planned.link.column(.text), grid[row]?[column] == items[index].text.trimmed else { continue }
-                items[index].place = .init(row: row, seen: [MeetingWorkbookLink.Role.text.rawValue: items[index].text.trimmed])
-            }
         }
-        let checked = try MeetingWorkbook.sync(items, with: after, link: planned.link, write: false, date: date)
+        // The list as it was against the file as it is now: every typed cell that is not there is still a change.
+        // shortcut: the number and the date of a new row are not compared, add them when a trial shows they get lost.
+        let checked = try MeetingWorkbook.sync(original, with: after, link: link, write: false, date: date)
         let left = planned.cells.isEmpty ? 0 : checked.report.changed + checked.report.added
         if left > 0 {
             report.changed = max(0, report.changed - checked.report.changed)

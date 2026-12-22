@@ -248,9 +248,10 @@ final class MeetingWorkbookTests: XCTestCase {
         XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "")).last, .key("forwarddelete"))
         // A tab would carry the rest to the next cell, and a formula behind spaces or a line break is still one.
         XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "a\tb\r\nc\u{1B}"))[3...],
-                       [.text("a b"), .key("alt+return"), .text("c "), .key("forwarddelete"), .key("return")])
-        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: " \t=1+1"))[3], .text("'  =1+1"))
-        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "\n@x"))[3...4], [.text("'"), .key("alt+return")])
+                       [.text("a b"), .key("alt+return"), .text("c"), .key("forwarddelete"), .key("return")])
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: " \t=1+1"))[3], .text("'=1+1"))
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "x\u{2028} @y"))[3...5],
+                       [.text("x"), .key("alt+return"), .text(" @y")])
         XCTAssertEqual(MeetingWorkbook.downloadAddress(URL(string: "https://example.org/sites/a/Lijst.xlsx?d=w1&web=1")!).absoluteString,
                        "https://example.org/sites/a/Lijst.xlsx?d=w1&download=1")
     }
@@ -293,6 +294,19 @@ final class MeetingWorkbookTests: XCTestCase {
         XCTAssertEqual(store.series[0].items.map { $0.place?.row }, [2, 3])
         XCTAssertEqual(store.series[0].items.map(\.status), [.done, .open])
         XCTAssertEqual(try grid(try Data(contentsOf: copy))[3], [1: "Vergunning aanvragen", 2: "Noor", 3: "Open"])
+        // An update cut short after a new row's text: the next round finds that row and types only what is missing.
+        store.addItem(MeetingItem(kind: .action, text: "Steiger\tbestellen", owner: "Sam"), to: series.id)
+        var package = try OfficePackage(online)
+        let sheet = try package.xml("xl/worksheets/sheet1.xml")
+        try ExcelWriter.write([TemplateCell(row: 4, column: 1, value: "Steiger bestellen")], into: sheet, styles: ExcelStyles(package))
+        package.set("xl/worksheets/sheet1.xml", sheet)
+        online = try package.data()
+        typed = []
+        _ = try await store.syncWorkbookOnline(series.id, date: day, download: { _ in online }, type: { cells, _ in typed = cells })
+        // The empty status cell already says "open", so only the owner is missing.
+        XCTAssertEqual(typed.map(\.address), ["B4"])
+        store.deleteItem(store.series[0].items[2].id, in: series.id)
+
         // A third round has nothing to type.
         let quiet = try await store.syncWorkbookOnline(series.id, date: day, download: { _ in online }, type: { _, _ in XCTFail("typed") })
         XCTAssertEqual(quiet, .init())
