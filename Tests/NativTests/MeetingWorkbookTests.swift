@@ -306,6 +306,12 @@ final class MeetingWorkbookTests: XCTestCase {
         // The empty status cell already says "open", so only the owner is missing.
         XCTAssertEqual(typed.map(\.address), ["B4"])
         store.deleteItem(store.series[0].items[2].id, in: series.id)
+        // In a numbered list that row also gets the next number.
+        let numbered = try workbook([1: ["Nr", "Actie", "Wie"], 2: ["1", "Tekening nakijken", "Sam"], 3: ["", "Steiger bestellen", ""]])
+        let rest = try MeetingWorkbook.sync([MeetingItem(kind: .action, text: "Steiger bestellen", owner: "Sam")], with: numbered,
+                                            link: self.link(numbered), write: true)
+        XCTAssertEqual(rest.cells.map { $0.address + "=" + ($0.value ?? "") }.sorted(), ["A3=2", "C3=Sam"])
+        XCTAssertEqual(rest.report, .init(changed: 1))
 
         // A third round has nothing to type.
         let quiet = try await store.syncWorkbookOnline(series.id, date: day, download: { _ in online }, type: { _, _ in XCTFail("typed") })

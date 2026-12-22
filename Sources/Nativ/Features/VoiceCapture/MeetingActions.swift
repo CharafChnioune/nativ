@@ -300,6 +300,8 @@ final class MeetingActionStore: ObservableObject {
         let change = MeetingItem.Change(at: Date(), recordID: proposal.recordID, summary: Self.describe(proposal.change))
         switch proposal.change {
         case .add(let kind, let text, let owner, let due):
+            // A meeting checked a second time proposes its decisions again: the list keeps one.
+            if series[s].items.contains(where: { $0.kind == kind && $0.text.trimmed.caseInsensitiveCompare(text.trimmed) == .orderedSame }) { break }
             series[s].items.append(MeetingItem(kind: kind, text: text, owner: owner, due: due,
                                                status: kind == .decision ? .done : .open,
                                                sourceRecordID: proposal.recordID, sourceQuote: proposal.quote,

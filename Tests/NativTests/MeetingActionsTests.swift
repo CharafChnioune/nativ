@@ -149,6 +149,14 @@ final class MeetingActionsTests: XCTestCase {
         let reloaded = MeetingActionStore(storageURL: url)
         XCTAssertEqual(reloaded.series, store.series)
         XCTAssertEqual(reloaded.proposals.map(\.decision), [.accepted, .accepted, .accepted, .rejected])
+
+        // The same meeting checked again proposes its decision again: the list keeps one.
+        store.replacePendingProposals([
+            MeetingProposal(recordID: "m1", change: .add(kind: .decision, text: " launch friday", owner: nil, due: nil), quote: "We agreed"),
+        ], for: "m1")
+        store.accept(try XCTUnwrap(store.proposals(for: "m1").last).id, recordTitle: nil)
+        XCTAssertEqual(store.series[0].items.count, 2)
+        XCTAssertEqual(store.proposals(for: "m1").last?.decision, .accepted)
     }
 
     func testAMeetingWithoutAListGetsOneAndLaterChecksWaitForReview() throws {

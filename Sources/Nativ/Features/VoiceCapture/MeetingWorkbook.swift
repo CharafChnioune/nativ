@@ -228,14 +228,16 @@ enum MeetingWorkbook {
 
         // An item the list made that the file already holds takes that row: a colleague typed it there as well, or an
         // update was cut short after its text. Its other cells are compared like any change.
-        var items = items
+        var items = items, taken = Set<Int>()
         for index in items.indices where items[index].place == nil && items[index].kind == (decisions ? .decision : .action) {
             let own = plain(items[index].text)
             let free = rows.filter { plain(cell($0, .text)) == own && !claimed.contains($0) }
             guard !own.isEmpty, free.count == 1, claimed.insert(free[0]).inserted else { continue }
             items[index].place = .init(row: free[0], seen: [Role.text.rawValue: cell(free[0], .text)])
             rowOf[items[index].id] = free[0]
+            taken.insert(free[0])
         }
+        var number = link.column(.number).flatMap { column in rows.isEmpty ? 0 : rows.compactMap { Int(grid[$0]?[column] ?? "") }.max() }
 
         var placed: [MeetingItem] = [], waiting: [MeetingItem] = [], cells: [TemplateCell] = [], report = Report()
         for var item in items {
@@ -262,10 +264,21 @@ enum MeetingWorkbook {
                     place.seen[role.rawValue] = now
                 }
             }
+            // A row taken over without its number or date gets them, as a new row does.
+            var rest: [TemplateCell] = []
+            if write, !both, taken.contains(row) {
+                func missing(_ role: Role) -> Int? { link.column(role).flatMap { grid[row]?[$0] == nil ? $0 : nil } }
+                if let column = missing(.number), let last = number {
+                    number = last + 1
+                    rest.append(TemplateCell(row: row, column: column, value: "\(last + 1)"))
+                }
+                if let column = missing(.date) { rest.append(TemplateCell(row: row, column: column, value: day)) }
+            }
             if both {
                 report.skipped.append(String(localized: "Row \(row) was changed in the file as well: nothing was written there."))
-            } else if !writes.isEmpty {
+            } else if !writes.isEmpty || !rest.isEmpty {
                 report.changed += 1
+                cells += rest
                 for (role, text) in writes where write {
                     cells.append(TemplateCell(row: row, column: link.column(role) ?? 1, value: text))
                     place.seen[role.rawValue] = text
@@ -296,7 +309,6 @@ enum MeetingWorkbook {
         var next = (rows.last ?? header) + 1
         if (next..<next + fitting.count).contains(where: { grid[$0] != nil }) { next = (grid.keys.max() ?? header) + 1 }
         let first = next
-        var number = link.column(.number).flatMap { column in rows.isEmpty ? 0 : rows.compactMap { Int(grid[$0]?[column] ?? "") }.max() }
         if write {
             for index in waiting.indices where fitting.contains(where: { $0.id == waiting[index].id }) {
                 var seen: [String: String] = [:]
