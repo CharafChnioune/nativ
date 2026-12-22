@@ -1692,6 +1692,16 @@ def install_mistral_tool_calls() -> None:
     install_parallel_mistral_tool_calls(importlib.import_module("mlx_vlm.tools.parsers.mistral"))
 
 
+def install_multiline_tool_arguments(parser) -> None:
+    """Qwen writes real line breaks inside JSON (a diagram's source), and mlx-vlm 0.8.5 then fails the whole answer."""
+    parser.json = SimpleNamespace(loads=lambda text: json.loads(text, strict=False), JSONDecodeError=json.JSONDecodeError)
+
+
+def install_qwen_tool_arguments() -> None:
+    import importlib
+    install_multiline_tool_arguments(importlib.import_module("mlx_vlm.tools.parsers.qwen3_coder"))
+
+
 def install_offloaded_route_weights(moe_offload, switch_layers) -> None:
     """mlx-vlm 0.8.5 calls an expert layer that reads from disk as layer(x, indices), its activation as (up, gate).
 
@@ -1840,6 +1850,7 @@ install_fork_feature("embedding-positions", install_embedding_positions)
 install_fork_feature("folder-image-defaults", install_image_defaults)
 install_fork_feature("nano-discovery", install_nano_discovery)
 install_fork_feature("parallel-mistral-tool-calls", install_mistral_tool_calls)
+install_fork_feature("qwen-multiline-tool-arguments", install_qwen_tool_arguments)
 install_fork_feature("offloaded-route-weights", install_route_weights)
 install_fork_feature("deepseek-v41-tool-calls", install_deepseek_v41_tool_calls)
 install_runtime_settings_overlay()
