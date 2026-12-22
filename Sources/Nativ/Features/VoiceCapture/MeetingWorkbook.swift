@@ -146,6 +146,10 @@ enum MeetingWorkbook {
             throw DocumentProblem(String(localized: "The tab “\(link.sheet)” is no longer in the Excel file. Link the file again."))
         }
         let grid = try ExcelTemplate.grid(of: tab.path, in: package)
+        let document = try package.xml(tab.path)
+        // A cell with a formula is the file's own work: the list never writes over it.
+        let formulas = Set(document.rootElement()?.elements.first { $0.localName == "sheetData" }?.elements.flatMap(\.elements)
+            .filter { $0.elements.contains { $0.localName == "f" } }.compactMap { $0.attribute(forName: "r")?.stringValue } ?? [])
         guard let header = headerRow(of: link, in: grid), let textColumn = link.column(.text) else {
             throw DocumentProblem(String(localized: "The header row of the action list was not found. Link the file again."))
         }
@@ -198,7 +202,8 @@ enum MeetingWorkbook {
         func wanted(_ item: MeetingItem, _ role: Role, seen: String) -> String? {
             let own = text(of: item, role)
             switch role {
-            case .status, .done: return status(seen) == item.status ? nil : own
+            // By what the file can say: a tick column has no word for "in progress", so that is no change to write.
+            case .status, .done: return status(seen) == status(own) ? nil : own
             case .due where ExcelTemplate.serialDay(own) != nil && ExcelTemplate.serialDay(own) == ExcelTemplate.serialDay(seen): return nil
             default: return own == plain(seen) ? nil : own
             }
@@ -217,22 +222,36 @@ enum MeetingWorkbook {
         // or a row was added above it.
         var rowOf: [String: Int] = [:], claimed = Set<Int>()
         func known(_ item: MeetingItem) -> String { item.place?.seen[Role.text.rawValue] ?? "" }
+        // A text that two rows or two items share does not say which row is whose: such a row is an item's only
+        // while the rest of what the list last saw there still stands. Else a change could land in the other one's row.
+        let inRows = Dictionary(grouping: rows, by: { cell($0, .text) }).mapValues(\.count)
+        let inItems = Dictionary(grouping: items.filter { $0.place != nil }, by: known).mapValues(\.count)
+        func fits(_ item: MeetingItem, _ row: Int) -> Bool {
+            let text = known(item)
+            guard cell(row, .text) == text else { return false }
+            let shared = (inRows[text] ?? 0) > 1 || (inItems[text] ?? 0) > 1
+            return !shared || fields.allSatisfy { cell(row, $0) == (item.place?.seen[$0.rawValue] ?? "") }
+        }
         for item in items {
-            guard let row = item.place?.row, !known(item).isEmpty, cell(row, .text) == known(item), claimed.insert(row).inserted else { continue }
+            guard let row = item.place?.row, !known(item).isEmpty, fits(item, row), claimed.insert(row).inserted else { continue }
             rowOf[item.id] = row
         }
         for item in items where item.place != nil && rowOf[item.id] == nil {
-            let free = rows.filter { cell($0, .text) == known(item) && !claimed.contains($0) }
+            let free = rows.filter { fits(item, $0) && !claimed.contains($0) }
             if free.count == 1, claimed.insert(free[0]).inserted { rowOf[item.id] = free[0] }
         }
 
         // An item the list made that the file already holds takes that row: a colleague typed it there as well, or an
         // update was cut short after its text. Its other cells are compared like any change.
+        // Letters and digits decide: Excel for the web may change capitals and punctuation of what is typed, and the
+        // file's wording is then kept.
+        func folded(_ text: String) -> String { String(text.lowercased().filter { $0.isLetter || $0.isNumber }) }
         var items = items, taken = Set<Int>()
         for index in items.indices where items[index].place == nil && items[index].kind == (decisions ? .decision : .action) {
-            let own = plain(items[index].text)
-            let free = rows.filter { plain(cell($0, .text)) == own && !claimed.contains($0) }
+            let own = folded(items[index].text)
+            let free = rows.filter { folded(cell($0, .text)) == own && !claimed.contains($0) }
             guard !own.isEmpty, free.count == 1, claimed.insert(free[0]).inserted else { continue }
+            items[index].text = cell(free[0], .text)
             items[index].place = .init(row: free[0], seen: [Role.text.rawValue: cell(free[0], .text)])
             rowOf[items[index].id] = free[0]
             taken.insert(free[0])
@@ -274,14 +293,21 @@ enum MeetingWorkbook {
                 }
                 if let column = missing(.date) { rest.append(TemplateCell(row: row, column: column, value: day)) }
             }
+            let computed = writes.filter { formulas.contains(ExcelTemplate.address(row: row, column: link.column($0.role) ?? 1)) }
+            writes.removeAll { change in computed.contains { $0.role == change.role } }
             if both {
                 report.skipped.append(String(localized: "Row \(row) was changed in the file as well: nothing was written there."))
-            } else if !writes.isEmpty || !rest.isEmpty {
-                report.changed += 1
-                cells += rest
-                for (role, text) in writes where write {
-                    cells.append(TemplateCell(row: row, column: link.column(role) ?? 1, value: text))
-                    place.seen[role.rawValue] = text
+            } else {
+                if !computed.isEmpty {
+                    report.skipped.append(String(localized: "Row \(row) has a formula where the list changed: that cell was left as it is."))
+                }
+                if !writes.isEmpty || !rest.isEmpty {
+                    report.changed += 1
+                    cells += rest
+                    for (role, text) in writes where write {
+                        cells.append(TemplateCell(row: row, column: link.column(role) ?? 1, value: text))
+                        place.seen[role.rawValue] = text
+                    }
                 }
             }
             item.place = place
@@ -331,8 +357,8 @@ enum MeetingWorkbook {
         }
 
         guard write, !cells.isEmpty else { return (placed + waiting, link, nil, report, []) }
-        let document = try package.xml(tab.path)
         if let model = rows.last, next > first { addRows(first..<next, like: model, to: document) }
+        lendLooks(to: cells, below: header, in: document)
         try ExcelWriter.write(cells, into: document, styles: ExcelStyles(package))
         package.set(tab.path, document)
         if next > first { try stretchTables(of: tab.path, in: &package, from: first - 1, to: next - 1) }
@@ -357,8 +383,9 @@ enum MeetingWorkbook {
     }
 
     /// The keys that put one value in one cell of Excel for the web: jump to the cell, type, confirm.
-    static func strokes(for cell: TemplateCell) -> [Stroke] {
-        let jump: [Stroke] = [.key("ctrl+g"), .text(cell.address), .key("return")]
+    /// The tab is named in every jump: the workbook may open on another tab, and a bare address would then land there.
+    static func strokes(for cell: TemplateCell, sheet: String) -> [Stroke] {
+        let jump: [Stroke] = [.key("ctrl+g"), .text("'" + sheet.replacingOccurrences(of: "'", with: "''") + "'!" + cell.address), .key("return")]
         var text = plain(cell.value ?? "")
         if text.isEmpty { return jump + [.key("forwarddelete")] }
         // Typed text that starts like a formula would be run as one: an apostrophe in front keeps it text.
@@ -382,14 +409,45 @@ enum MeetingWorkbook {
 
     /// Gives each new row the look of the list's last row: its height and the style of every cell, without the content.
     /// shortcut: a formula or a merged cell of that row is not copied, copy them when a list has a calculated column.
+    /// A cell the file left empty often has no look of its own. It takes the one of the nearest row above in its
+    /// column, so a deadline lands as a date among dates and not as text.
+    private static func lendLooks(to cells: [TemplateCell], below header: Int, in document: XMLDocument) {
+        guard let data = document.rootElement()?.elements.first(where: { $0.localName == "sheetData" }) else { return }
+        var rows: [Int: XMLElement] = [:]
+        for row in data.elements { if let number = row.integer("r") { rows[number] = row } }
+        func cell(_ row: Int, _ column: Int) -> XMLElement? {
+            let address = ExcelTemplate.address(row: row, column: column)
+            return rows[row]?.elements.first { $0.attribute(forName: "r")?.stringValue == address }
+        }
+        for target in cells {
+            guard let row = rows[target.row], cell(target.row, target.column)?.attribute(forName: "s") == nil,
+                  let look = stride(from: target.row - 1, to: header, by: -1).lazy
+                      .compactMap({ cell($0, target.column)?.attribute(forName: "s")?.stringValue }).first
+            else { continue }
+            if let existing = cell(target.row, target.column) {
+                existing.set("s", look)
+            } else {
+                let made = XMLElement(name: row.elements.first?.name ?? data.name.map { $0.replacingOccurrences(of: "sheetData", with: "c") } ?? "c")
+                made.set("r", target.address)
+                made.set("s", look)
+                let after = row.elements.firstIndex {
+                    ($0.attribute(forName: "r")?.stringValue.flatMap { ExcelTemplate.position($0) }?.column ?? 0) > target.column
+                } ?? row.childCount
+                row.insertChild(made, at: after)
+            }
+        }
+    }
+
     private static func addRows(_ numbers: Range<Int>, like model: Int, to document: XMLDocument) {
         guard let root = document.rootElement(), let data = root.elements.first(where: { $0.localName == "sheetData" }),
               let source = data.elements.first(where: { $0.integer("r") == model }) else { return }
         for number in numbers where !data.elements.contains(where: { $0.integer("r") == number }) {
             guard let row = source.copy() as? XMLElement else { continue }
             row.set("r", "\(number)")
-            // The copied row says which columns it fills; the new row fills its own.
+            // The copied row says which columns it fills; the new row fills its own. And it shows, also when the
+            // last row is hidden by a filter.
             row.removeAttribute(forName: "spans")
+            row.removeAttribute(forName: "hidden")
             for cell in row.elements {
                 guard let place = cell.attribute(forName: "r")?.stringValue.flatMap({ ExcelTemplate.position($0) }) else { continue }
                 cell.set("r", ExcelTemplate.address(row: number, column: place.column))

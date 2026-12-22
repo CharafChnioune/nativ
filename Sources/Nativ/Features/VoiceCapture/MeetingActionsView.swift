@@ -55,8 +55,8 @@ struct MeetingWorkbookBar: View {
 
     private func update() {
         before()
-        if series.workbook?.url != nil {
-            let name = URL(fileURLWithPath: series.workbook?.path ?? "").lastPathComponent
+        if let link = series.workbook, link.url != nil {
+            let name = URL(fileURLWithPath: link.path).lastPathComponent
             working = true
             failed = false
             message = String(localized: "Amsi types the changes into the file on SharePoint, in its own window…")
@@ -65,7 +65,7 @@ struct MeetingWorkbookBar: View {
                 do {
                     message = Self.text(try await store.syncWorkbookOnline(
                         series.id, date: date, download: { try await MeetingWorkbookWeb.download($0).data },
-                        type: { try await MeetingWorkbookWeb.type($0, at: $1, named: name) }))
+                        type: { try await MeetingWorkbookWeb.type($0, on: link.sheet, at: $1, named: name) }))
                 } catch {
                     message = error.localizedDescription
                     failed = true

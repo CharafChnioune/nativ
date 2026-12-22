@@ -41,14 +41,17 @@ What the file gets:
 - Only the cells that changed. Styles, formulas, other tabs and everything else stay as they are.
 - New actions below the last row of the list, with the look of that row, the next number and the day of the meeting when the list has those columns. An Excel table grows with them.
 - "Done" the way the file writes it: its own word in a status column ("Done", "Gereed"), or its own mark in a "done" column (the tick it uses, the day when it holds dates, else a cross).
-- A copy of the file as it was, first. The last five are in `Meeting Action Backups` in the Application Support folder, not beside the file: that folder may be shared.
+- A copy of the file as it was, first, one per update. The last five are in `Meeting Action Backups` in the Application Support folder, not beside the file: that folder may be shared.
+- A deadline as a date when the column holds dates: an empty cell takes the look of the cell above it.
 
 What the file decides:
 
 - The file is read again before every check and every update. What a colleague changed there is taken into the list; a row they added becomes an item; a row they removed leaves the list.
 - Rows are found by their text, so sorting the list or adding rows above it is fine.
 - A cell that changed both in the file and in the list is not written: the line under the button says which row.
-- While the file is open in Excel nothing is written. Close it there and press the button again.
+- A cell with a formula is never written over: the line says which row, and the change stays in the app's list.
+- Two rows with the same text are told apart by their other cells. When a colleague changed those too, the app does not guess: the item's change is not written and the line says so.
+- While the file is open in Excel on this Mac nothing is written. Close it there and press the button again. A colleague who has the file open through OneDrive or SharePoint is not seen: for a shared file use the SharePoint route below once it is released.
 
 Not written: decisions in a tab of actions (they stay in the app's list), and rows are never deleted. A table with a totals row and a filter on the tab itself do not grow: new rows land below them. A formula or merged cell of the last row is not copied to a new row.
 
@@ -57,13 +60,15 @@ Not written: decisions in a tab of actions (they stay in the app's list), and ro
 Not offered yet: it has not been tried on a real SharePoint site. `defaults write io.github.charafchnioune.nativ amsi.actions.sharePointTrial -bool YES` shows **Link to SharePoint file…**. Try it on a copy of a list first, never on the list your colleagues use.
 
 - **Link**: paste the address of the Excel file. Amsi opens it in a Chrome window on [its own screen](computer-use.md), with your session in Chrome, and Chrome saves a copy in Downloads. The app reads that copy, moves it to the Trash and keeps its own copy in `Meeting Action Lists`. The columns are confirmed as for a local file.
-- **Update list**: a fresh copy is fetched, the changes are worked out as for a local file, and Amsi types exactly those cells into Excel for the web: Control+G, the cell's address, Return, the value, Return. No model steers here. The file is never replaced by an upload: that would undo what a colleague typed in the meantime. Then a second copy is fetched and compared: what did not arrive stays waiting in the list, and the line under the button says how many changes that is.
+- **Update list**: a fresh copy is fetched, the changes are worked out as for a local file, and Amsi types exactly those cells into Excel for the web: Control+G, the tab's name and the cell's address (`'Acties'!D7`), Return, the value, Return. No model steers here. The file is never replaced by an upload: that would undo what a colleague typed in the meantime. Then a second copy is fetched and compared: what did not arrive stays waiting in the list, and the line under the button says how many changes that is.
 - Nothing is typed until the window's title holds the workbook's name, so a sign-in page gets no keys. Amsi does not sign in: do that yourself in Chrome. The browser is Google Chrome, not Chrome Canary.
 - While Amsi types, the window **Amsi's screen** shows what it does. **Pause** and **Stop** there hold between two cells. After a stop, what was typed so far is in the file, and the next **Update list** types the rest.
 - When the round ends, Amsi closes its Chrome window, so the workbook does not show you as present to colleagues.
 - The app needs the Accessibility permission for this, as for [computer use](computer-use.md).
 - A value that starts with `=`, `+`, `-` or `@`, also behind spaces or a line break, is typed with an apostrophe in front, so it is never run as a formula. A tab or another control character is typed as a space: as a key it would carry the rest of the text into another cell.
 - Before every key the app checks that the keys do not go to a field of the browser itself. With the address bar in focus it stops: text typed there would go to a search engine.
+
+Known limit: the cells are found by their address in the copy that was just fetched. A colleague who inserts, deletes or sorts rows in the seconds between that copy and the last key shifts the rows, and a value can land one row off. The second copy shows that as changes that did not arrive; SharePoint's version history brings the file back.
 
 Not built: SharePoint lists, Word documents and Planner. They follow the first trial of this route, if it holds.
 

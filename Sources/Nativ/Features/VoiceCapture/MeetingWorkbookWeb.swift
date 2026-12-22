@@ -59,7 +59,7 @@ enum MeetingWorkbookWeb {
     }
 
     /// Types the cells into the workbook in Excel for the web.
-    static func type(_ cells: [TemplateCell], at address: URL, named name: String) async throws {
+    static func type(_ cells: [TemplateCell], on sheet: String, at address: URL, named name: String) async throws {
         let (pid, area) = try await open(address)
         // The user watches the typing in the window on Amsi's screen, and its Pause and Stop hold here too.
         AmsiScreen.shared.stopped = false
@@ -85,7 +85,7 @@ enum MeetingWorkbookWeb {
             guard !AmsiScreen.shared.stopped else {
                 throw DocumentProblem(String(localized: "Stopped. What was typed so far is in the file. Update the list again for the rest."))
             }
-            for stroke in MeetingWorkbook.strokes(for: cell) {
+            for stroke in MeetingWorkbook.strokes(for: cell, sheet: sheet) {
                 try await hands.aimKeys(pid, in: area)
                 // The address bar has the keys: what is typed there goes to a search engine, so nothing more is typed.
                 guard await !hands.typesIntoBrowserField(pid) else {

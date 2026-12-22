@@ -16,6 +16,7 @@ final class MeetingWorkbookTests: XCTestCase {
                 let address = ExcelTemplate.address(row: number, column: column + 1)
                 if text.isEmpty { return "<c r=\"\(address)\" s=\"1\"/>" }
                 if text.hasPrefix("d:") { return "<c r=\"\(address)\" s=\"2\"><v>\(text.dropFirst(2))</v></c>" }
+                if text.hasPrefix("f:") { return "<c r=\"\(address)\" s=\"1\" t=\"str\"><f>T(\"\(text.dropFirst(2))\")</f><v>\(text.dropFirst(2))</v></c>" }
                 if Int(text) != nil { return "<c r=\"\(address)\" s=\"1\"><v>\(text)</v></c>" }
                 return "<c r=\"\(address)\" s=\"1\" t=\"inlineStr\"><is><t>\(text)</t></is></c>"
             }.joined() + "</row>"
@@ -239,18 +240,67 @@ final class MeetingWorkbookTests: XCTestCase {
         XCTAssertEqual(again.items.count, items.count)
     }
 
+    /// What a second reader found: rows that share a text, a formula, a tick beside "in progress", a hidden last row
+    /// and a deadline in a cell without a look.
+    func testAChangeNeverLandsInAnotherRowOrOverAFormula() throws {
+        // Two rows with the same text; the first is deleted in the file while its item is done in the list.
+        let twins = try workbook([1: ["Actie", "Wie", "Status"], 2: ["Offerte opvragen", "Piet", "Open"], 3: ["Offerte opvragen", "Jan", "Open"]])
+        var (items, link, _, _, _) = try MeetingWorkbook.sync([], with: twins, link: link(twins), write: false)
+        items[0].status = .done
+        let jan = try workbook([1: ["Actie", "Wie", "Status"], 2: ["Offerte opvragen", "Jan", "Open"]])
+        let moved = try MeetingWorkbook.sync(items, with: jan, link: link, write: true)
+        XCTAssertTrue(moved.cells.isEmpty, "Piet's done must not land in Jan's row")
+        XCTAssertEqual(moved.report.skipped.count, 1)
+        XCTAssertEqual(moved.items.first { $0.owner == "Jan" }?.place?.row, 2)
+
+        // A status worked out by a formula stays a formula.
+        let computed = try workbook([1: ["Actie", "Wie", "Status"], 2: ["Tekening nakijken", "Sam", "f:Open"]])
+        (items, link, _, _, _) = try MeetingWorkbook.sync([], with: computed, link: self.link(computed), write: false)
+        items[0].status = .done
+        items[0].owner = "Noor"
+        let kept = try MeetingWorkbook.sync(items, with: computed, link: link, write: true)
+        XCTAssertEqual(kept.cells.map(\.address), ["B2"])
+        XCTAssertEqual(kept.report.skipped.count, 1)
+        XCTAssertEqual(kept.report.changed, 1)
+
+        // A tick column cannot say "in progress": a colleague's tick is taken, the row is not stuck.
+        let ticks = try workbook([1: ["Actie", "Wie", "Gereed"], 2: ["Tekening nakijken", "Sam", ""]])
+        (items, link, _, _, _) = try MeetingWorkbook.sync([], with: ticks, link: self.link(ticks), write: false)
+        items[0].status = .inProgress
+        let ticked = try workbook([1: ["Actie", "Wie", "Gereed"], 2: ["Tekening nakijken", "Sam", "x"]])
+        let taken = try MeetingWorkbook.sync(items, with: ticked, link: link, write: true)
+        XCTAssertEqual(taken.items[0].status, .done)
+        XCTAssertTrue(taken.report.skipped.isEmpty)
+
+        // The last row is hidden by a filter: a new row shows. A deadline in a cell without a look is a date like the one above.
+        var package = try OfficePackage(try workbook([1: ["Actie", "Wie", "Deadline"], 2: ["Tekening nakijken", "Sam", "d:46000"], 3: ["Offerte opvragen", "Noor"]]))
+        let sheet = try package.xml("xl/worksheets/sheet1.xml")
+        sheet.rootElement()?.elements.first { $0.localName == "sheetData" }?.elements.last?.set("hidden", "1")
+        package.set("xl/worksheets/sheet1.xml", sheet)
+        let hidden = try package.data()
+        (items, link, _, _, _) = try MeetingWorkbook.sync([], with: hidden, link: self.link(hidden), write: false)
+        items[1].due = "2027-03-14"
+        let written = try MeetingWorkbook.sync(items + [MeetingItem(kind: .action, text: "Vergunning aanvragen")], with: hidden, link: link, write: true)
+        let result = try OfficePackage(try XCTUnwrap(written.data)).xml("xl/worksheets/sheet1.xml")
+        let rows = result.rootElement()?.elements.first { $0.localName == "sheetData" }?.elements ?? []
+        XCTAssertEqual(rows.map { $0.attribute(forName: "hidden")?.stringValue }, [nil, nil, "1", nil])
+        let deadline = rows[2].elements.first { $0.attribute(forName: "r")?.stringValue == "C3" }
+        XCTAssertEqual(deadline?.attribute(forName: "s")?.stringValue, "2")
+        XCTAssertEqual(deadline?.elements.first { $0.localName == "v" }?.stringValue, "\(try XCTUnwrap(ExcelTemplate.serialDay("2027-03-14")))")
+    }
+
     func testEveryValueIsTypedAsTextInItsOwnCell() {
-        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 4, column: 28, value: "Gereed")),
-                       [.key("ctrl+g"), .text("AB4"), .key("return"), .text("Gereed"), .key("forwarddelete"), .key("return")])
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 4, column: 28, value: "Gereed"), sheet: "Sam's lijst"),
+                       [.key("ctrl+g"), .text("'Sam''s lijst'!AB4"), .key("return"), .text("Gereed"), .key("forwarddelete"), .key("return")])
         // Nothing typed runs as a formula, a line break stays inside the cell, and an empty value clears the cell.
-        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "=SOM(A1)\n-2"))[3...],
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "=SOM(A1)\n-2"), sheet: "A")[3...],
                        [.text("'=SOM(A1)"), .key("alt+return"), .text("-2"), .key("forwarddelete"), .key("return")])
-        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "")).last, .key("forwarddelete"))
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: ""), sheet: "A").last, .key("forwarddelete"))
         // A tab would carry the rest to the next cell, and a formula behind spaces or a line break is still one.
-        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "a\tb\r\nc\u{1B}"))[3...],
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "a\tb\r\nc\u{1B}"), sheet: "A")[3...],
                        [.text("a b"), .key("alt+return"), .text("c"), .key("forwarddelete"), .key("return")])
-        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: " \t=1+1"))[3], .text("'=1+1"))
-        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "x\u{2028} @y"))[3...5],
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: " \t=1+1"), sheet: "A")[3], .text("'=1+1"))
+        XCTAssertEqual(MeetingWorkbook.strokes(for: TemplateCell(row: 2, column: 1, value: "x\u{2028} @y"), sheet: "A")[3...5],
                        [.text("x"), .key("alt+return"), .text(" @y")])
         XCTAssertEqual(MeetingWorkbook.downloadAddress(URL(string: "https://example.org/sites/a/Lijst.xlsx?d=w1&web=1")!).absoluteString,
                        "https://example.org/sites/a/Lijst.xlsx?d=w1&download=1")

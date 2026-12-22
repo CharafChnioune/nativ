@@ -233,9 +233,12 @@ final class MeetingActionStore: ObservableObject {
             try await type(planned.cells, address)
             after = try await download(address)
         }
-        // The list as it was against the file as it is now: every typed cell that is not there is still a change.
+        // The list as it is now (the user may have changed an item while Amsi typed) against the file as it is now:
+        // every typed cell that is not there is still a change, and a cell Excel made something else of is reported.
         // shortcut: the number and the date of a new row are not compared, add them when a trial shows they get lost.
-        let checked = try MeetingWorkbook.sync(original, with: after, link: link, write: false, date: date)
+        let current = series.first { $0.id == seriesID }?.items ?? original
+        let checked = try MeetingWorkbook.sync(current, with: after, link: link, write: false, date: date)
+        report.skipped = checked.report.skipped
         let left = planned.cells.isEmpty ? 0 : checked.report.changed + checked.report.added
         if left > 0 {
             report.changed = max(0, report.changed - checked.report.changed)

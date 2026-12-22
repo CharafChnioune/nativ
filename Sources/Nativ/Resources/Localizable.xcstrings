@@ -33139,6 +33139,16 @@
         }
       }
     },
+    "Row %lld has a formula where the list changed: that cell was left as it is." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel %lld heeft een formule op de plek waar de lijst is gewijzigd: die cel is gelaten zoals hij is."
+          }
+        }
+      }
+    },
     "Row %lld was changed in the file as well: nothing was written there." : {
       "localizations" : {
         "nl" : {
