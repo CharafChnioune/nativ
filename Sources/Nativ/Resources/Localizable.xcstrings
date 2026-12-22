@@ -5556,6 +5556,16 @@
         }
       }
     },
+    "Amsi Lab needs the Accessibility permission to work in its own window. Allow it in System Settings > Privacy & Security > Accessibility." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Lab heeft de toestemming Toegankelijkheid nodig om in zijn eigen venster te werken. Sta die toe in Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid."
+          }
+        }
+      }
+    },
     "Amsi Lab server" : {
       "localizations" : {
         "nl" : {
@@ -37424,6 +37434,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gestopt"
+          }
+        }
+      }
+    },
+    "Stopped. What was typed so far is in the file. Update the list again for the rest." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestopt. Wat tot nu toe is getypt, staat in het bestand. Werk de lijst opnieuw bij voor de rest."
           }
         }
       }

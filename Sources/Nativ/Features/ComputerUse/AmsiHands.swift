@@ -150,6 +150,13 @@ actor AmsiHands {
                    secure: element.map(secure) ?? false)
     }
 
+    /// Closes this app's windows on Amsi's screen by their own close button: a key for it could reach a window of the user.
+    func closeWindows(_ pid: pid_t, in area: CGRect) {
+        for window in windows(pid) where inside(window, area) {
+            if let button = child(window, kAXCloseButtonAttribute) { AXUIElementPerformAction(button, kAXPressAction as CFString) }
+        }
+    }
+
     /// Whether this app's keys now go to a field of the browser itself, such as the address bar, and not to the page.
     /// Text typed there would be sent to a search engine.
     func typesIntoBrowserField(_ pid: pid_t) -> Bool {

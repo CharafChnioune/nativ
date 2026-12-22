@@ -70,6 +70,7 @@ struct MeetingWorkbookBar: View {
                     message = error.localizedDescription
                     failed = true
                 }
+                await MeetingWorkbookWeb.close()
             }
             return
         }
@@ -372,8 +373,11 @@ struct MeetingActionListsView: View {
     private func fetchWorkbook() {
         guard let url = URL(string: address.trimmed), ["http", "https"].contains(url.scheme ?? "") else { return }
         Task {
+            let fetched: Result<(data: Data, name: String), Error>
+            do { fetched = .success(try await MeetingWorkbookWeb.download(url)) } catch { fetched = .failure(error) }
+            await MeetingWorkbookWeb.close()
             do {
-                let file = try await MeetingWorkbookWeb.download(url)
+                let file = try fetched.get()
                 let copy = store.copyURL(named: file.name)
                 try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try file.data.write(to: copy)
