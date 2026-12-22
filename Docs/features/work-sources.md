@@ -63,13 +63,18 @@ Switching a source off in a chat does not stop a check that is running in the Ch
 
 ## What the app keeps to itself
 
-- The tools of these four sources run only when the app talks to the model server on this Mac, in a
-  chat, a routine and a Studio run alike.
+- Amsi Lab gives the answers of these four sources only to its own model server on this Mac, in a
+  chat, a routine and a Studio run alike. When the app is set to reach that server at another address
+  than this Mac's own (127.0.0.1), the tools are refused.
+- That server runs the model on this Mac, or on a Mac you paired with it (Developer → MLX via
+  Tailscale). In that case the answers of a work source travel to that Mac over the Tailscale
+  connection, as every other chat text does. Use a model on this Mac, or switch the pairing off, when
+  work data must not leave this Mac.
 - A turn that used a Planon tool is not written into the saved chat or into an exported chat, and
   does not go along with later prompts: a saved chat must not become a second, unguarded copy of the
   Planon data. Ask again to get current data.
 
-That second rule covers the chat only. What a model writes into a file or a work-pane document stays
+The Planon rule covers the chat only. What a model writes into a file or a work-pane document stays
 there, and so do the report of a Studio run and the one-line summary of a routine run. Both rules go
 by the name of the tool server: a server counts as Planon when its name starts with "Planon".
 

@@ -25,8 +25,10 @@ enum WorkSourcePack {
         FileManager.default.fileExists(atPath: root.appendingPathComponent(installerName).path)
     }
 
-    /// The sources hold work data: a tool of theirs runs only when the model that gets the result is
-    /// served on this Mac. Goes by the server's name, as the tool name carries nothing else.
+    /// The sources hold work data: a tool of theirs runs only when its result goes to the app's own
+    /// model server at a loopback address. Goes by the server's name, as the tool name carries nothing else.
+    /// shortcut: that server may still hand the model work to a Mac the owner paired (AmsiNetwork);
+    /// refuse on that route too when work data may not leave this Mac at all.
     static func mayRun(_ toolName: String, modelServer: URL) -> Bool {
         let name = toolName.lowercased()
         guard ["planon", "topdesk", "afis", "normtijden"].contains(where: { name.hasPrefix("mcp__" + $0) }) else {
