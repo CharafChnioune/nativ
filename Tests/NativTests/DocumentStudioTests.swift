@@ -929,6 +929,21 @@ struct ExcelTemplateTests {
         #expect(map.contains("9-11: empty, to fill in, in columns B C"))
     }
 
+    @Test("A merged range or print area over the whole sheet is read without walking every cell of it")
+    func wholeSheet() throws {
+        var package = try OfficePackage(try TestWorkbook.data())
+        for (path, old, new) in [
+            ("xl/worksheets/sheet1.xml", "C2:E2", "C2:XFD1048576"), ("xl/workbook.xml", "$B$2:$E$13", "$A$1:$XFD$1048576"),
+        ] {
+            let text = String(decoding: try #require(package.parts[path]), as: UTF8.self)
+            package.set(path, Data(text.replacingOccurrences(of: old, with: new).utf8))
+        }
+        let draft = try TestWorkbook.draft(from: try package.data())
+        let merged = try TestWorkbook.cell("D9", of: draft)
+        #expect(merged.address == "C2" && merged.span == 98)
+        #expect(try TestWorkbook.cell("B9", of: draft).address == "B9")
+    }
+
     @Test("Cells are filled by address; a label and a formula are refused")
     func setCells() throws {
         var draft = try TestWorkbook.draft(from: try TestWorkbook.data())

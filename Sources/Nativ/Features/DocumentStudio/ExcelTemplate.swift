@@ -143,6 +143,10 @@ enum ExcelTemplate {
     static let sheetLimit = 10
     static let cellLimit = 1_500
     static let rowLimit = 300
+    // shortcut: a form is read this wide and this far down, raise these when a real template is larger.
+    static let columnLimit = 100
+    static let reach = 2_000
+    static let mergeLimit = 2_000
     /// Text in the first column that is longer than this explains something: it is no label.
     static let labelLimit = 60
 
@@ -274,7 +278,7 @@ enum ExcelTemplate {
         area: [(rows: ClosedRange<Int>, columns: ClosedRange<Int>)]?, strings: [String], styles: ExcelStyles
     ) -> TemplateSheet {
         func child(_ name: String) -> [XMLElement] { root.elements.first { $0.localName == name }?.elements ?? [] }
-        let merges = child("mergeCells").compactMap { $0.attribute(forName: "ref")?.stringValue }
+        let merges = Array(child("mergeCells").compactMap { $0.attribute(forName: "ref")?.stringValue }.prefix(mergeLimit))
         let merged = merges.compactMap { range($0) }
 
         struct Found { var text: String; var formula: Bool; var style: Int }
@@ -290,7 +294,7 @@ enum ExcelTemplate {
         }
 
         // The print area says where the form is; without one it is what holds text, and some rows below it.
-        let bounds: (rows: ClosedRange<Int>, columns: ClosedRange<Int>)
+        var bounds: (rows: ClosedRange<Int>, columns: ClosedRange<Int>)
         if let area, let first = area.first {
             bounds = area.dropFirst().reduce(first) { sum, next in
                 (min(sum.rows.lowerBound, next.rows.lowerBound)...max(sum.rows.upperBound, next.rows.upperBound),
@@ -304,16 +308,21 @@ enum ExcelTemplate {
             bounds = (1...(lastRow + 20), firstColumn...lastColumn)
         }
 
-        // The merged ranges inside the form, by their first cell; every other cell of a range is covered.
+        // A print area can name the whole sheet.
+        bounds.rows = bounds.rows.lowerBound...min(bounds.rows.upperBound, bounds.rows.lowerBound + reach - 1)
+        bounds.columns = bounds.columns.lowerBound...min(bounds.columns.upperBound, bounds.columns.lowerBound + columnLimit - 1)
+
+        // The merged ranges inside the form, by their first cell; every other cell of a range is covered. A range
+        // is asked about, never listed cell by cell: one range can span the whole sheet.
         var heads: [Int: [Int: Int]] = [:]
-        var covered: Set<Int> = []
         for merge in merged where bounds.rows.contains(merge.rows.lowerBound) && bounds.columns.contains(merge.columns.lowerBound) {
-            heads[merge.rows.lowerBound, default: [:]][merge.columns.lowerBound] = merge.columns.count
-            for row in merge.rows.clamped(to: bounds.rows) {
-                for column in merge.columns.clamped(to: bounds.columns)
-                where row != merge.rows.lowerBound || column != merge.columns.lowerBound {
-                    covered.insert(row * 20_000 + column)
-                }
+            heads[merge.rows.lowerBound, default: [:]][merge.columns.lowerBound] =
+                merge.columns.clamped(to: bounds.columns).count
+        }
+        func covered(_ row: Int, _ column: Int) -> Bool {
+            merged.contains {
+                $0.rows.contains(row) && $0.columns.contains(column)
+                    && (row != $0.rows.lowerBound || column != $0.columns.lowerBound)
             }
         }
 
@@ -323,7 +332,7 @@ enum ExcelTemplate {
         let rows = Set(found.keys).union(heads.keys).filter(bounds.rows.contains).sorted().prefix(rowLimit)
         for row in rows {
             let columns = Set(found[row]?.keys.map { $0 } ?? []).union(heads[row]?.keys.map { $0 } ?? [])
-            for column in columns.sorted() where bounds.columns.contains(column) && !covered.contains(row * 20_000 + column) {
+            for column in columns.sorted() where bounds.columns.contains(column) && !covered(row, column) {
                 let content = found[row]?[column]
                 let text = content?.text ?? "", formula = content?.formula ?? false
                 let span = heads[row]?[column]
