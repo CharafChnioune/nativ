@@ -9,6 +9,11 @@ struct MeetingItem: Codable, Equatable, Identifiable, Sendable {
         let recordID: String?
         let summary: String
     }
+    /// Where the item sits in its list's Excel file, and what the app last read or wrote in each column there.
+    struct Place: Codable, Equatable, Sendable {
+        var row: Int
+        var seen: [String: String]
+    }
 
     var id = UUID().uuidString
     var kind: Kind
@@ -21,6 +26,7 @@ struct MeetingItem: Codable, Equatable, Identifiable, Sendable {
     var sourceQuote: String?
     var updatedAt = Date()
     var history: [Change] = []
+    var place: Place?
 }
 
 /// A change the model proposes from one meeting. See `MeetingActionStore.receive` for when it applies by itself.
@@ -44,6 +50,8 @@ struct MeetingSeries: Codable, Equatable, Identifiable, Sendable {
     var items: [MeetingItem] = []
     var recordIDs: [String] = []
     var applicationName: String?
+    /// The Excel file the list lives in, when it was linked to one.
+    var workbook: MeetingWorkbookLink?
 }
 
 @MainActor
@@ -151,6 +159,54 @@ final class MeetingActionStore: ObservableObject {
         guard let index = series.firstIndex(where: { $0.id == seriesID }) else { return }
         series[index].items += items
         save()
+    }
+
+    // MARK: Excel file
+
+    /// A new list that lives in an Excel file: its rows become the items.
+    @discardableResult
+    func createSeries(linkedTo link: MeetingWorkbookLink) throws -> MeetingSeries {
+        var created = MeetingSeries(name: URL(fileURLWithPath: link.path).deletingPathExtension().lastPathComponent)
+        created.workbook = link
+        series.append(created)
+        do {
+            try syncWorkbook(created.id, write: false)
+        } catch {
+            series.removeAll { $0.id == created.id }
+            throw error
+        }
+        return series.first { $0.id == created.id } ?? created
+    }
+
+    /// Reads the list's Excel file again and, with `write`, puts the list's own changes in it. The file as it was
+    /// is copied first, beside the app's data and not beside the file: that folder may be shared with colleagues.
+    @discardableResult
+    func syncWorkbook(_ seriesID: String, write: Bool, date: Date = Date()) throws -> MeetingWorkbook.Report {
+        guard let s = series.firstIndex(where: { $0.id == seriesID }), let link = series[s].workbook else { return .init() }
+        let url = URL(fileURLWithPath: link.path)
+        if write, MeetingWorkbook.isOpenInExcel(url) {
+            throw DocumentProblem(String(localized: "The file is open in Excel. Close it there, then update the list again."))
+        }
+        let data = try Data(contentsOf: url)
+        let result = try MeetingWorkbook.sync(series[s].items, with: data, link: link, write: write, date: date)
+        if let changed = result.data {
+            let backups = storageURL.deletingLastPathComponent()
+                .appendingPathComponent("Meeting Action Backups", isDirectory: true).appendingPathComponent(seriesID, isDirectory: true)
+            try MeetingWorkbook.backUp(data, named: url.lastPathComponent, in: backups, at: date)
+            try changed.write(to: url, options: .atomic)
+        }
+        series[s].items = result.items
+        series[s].workbook = result.link
+        // A suggestion for a row that left the file has nothing to change any more.
+        let itemIDs = Set(result.items.map(\.id)), recordIDs = Set(series[s].recordIDs)
+        proposals.removeAll {
+            if case .update(let itemID, _, _, _, _) = $0.change, $0.decision == .pending, recordIDs.contains($0.recordID) {
+                return !itemIDs.contains(itemID)
+            }
+            return false
+        }
+        save()
+        return result.report
     }
 
     // MARK: Proposals

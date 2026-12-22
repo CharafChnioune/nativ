@@ -28,6 +28,32 @@ Audio → **Action Lists** shows every list as a table, the newest list first. I
 
 Lists are stored in `Meeting Actions.json` in Nativ's Application Support folder.
 
+## A list that lives in an Excel file
+
+**Link to Excel file…** makes a list from an action list you already keep in Excel, and keeps writing to that file.
+
+1. The app finds the tab and the header row and proposes which column is the action, the owner, the deadline, the status or the "done" column, the remark, the number and the date. The header may be on any of the first 30 rows and the columns may have Dutch or English names; when no column is called an action, it is the column with the most text. Confirm or correct this once for the file.
+2. Every row with an action becomes an item that remembers its row. Link a meeting to this list as to any other.
+3. After a meeting the suggested changes are shown with their quotes. **Update list** takes them over and writes them into the file. In **Action Lists** the same button writes what you changed by hand.
+
+What the file gets:
+
+- Only the cells that changed. Styles, formulas, other tabs and everything else stay as they are.
+- New actions below the last row of the list, with the look of that row, the next number and the day of the meeting when the list has those columns. An Excel table grows with them.
+- "Done" the way the file writes it: its own word in a status column ("Done", "Gereed"), or its own mark in a "done" column (the tick it uses, the day when it holds dates, else a cross).
+- A copy of the file as it was, first. The last five are in `Meeting Action Backups` in the Application Support folder, not beside the file: that folder may be shared.
+
+What the file decides:
+
+- The file is read again before every check and every update. What a colleague changed there is taken into the list; a row they added becomes an item; a row they removed leaves the list.
+- Rows are found by their text, so sorting the list or adding rows above it is fine.
+- A cell that changed both in the file and in the list is not written: the line under the button says which row.
+- While the file is open in Excel nothing is written. Close it there and press the button again.
+
+Not written: decisions in a tab of actions (they stay in the app's list), and rows are never deleted. A table with a totals row and a filter on the tab itself do not grow: new rows land below them. A formula or merged cell of the last row is not copied to a new row.
+
+Developer check on a real file: `TEST_RUNNER_NATIV_ACTIONS_TEST_WORKBOOK=<copy of the file>` runs `MeetingWorkbookTests/testARealListKeepsItsShape`, prints the columns and counts only, and writes `<name>.bijgewerkt.xlsx` beside the copy.
+
 ## Limits
 
 - The quality depends on the local model. Measured on 2026-11-11 with GLM-4.7-Flash 4-bit on two Dutch test meetings, 3 out of 3 runs gave the right result: the decision, actions with owner and due date, "klaar" as status done, and no action for a loose idea. Check a new list anyway: every item keeps the quote it came from.

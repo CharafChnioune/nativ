@@ -1308,6 +1308,8 @@ final class AudioCaptureLibrary: ObservableObject {
             guard let self else { return }
             do {
                 let context = try await self.languageModelContext()
+                // A list in an Excel file is read again first: a colleague may have closed or added rows there.
+                if let series = actions.seriesContaining(recordID: record.id) { _ = try? actions.syncWorkbook(series.id, write: false) }
                 let openItems = actions.seriesContaining(recordID: record.id)?.items
                     .filter { $0.status == .open || $0.status == .inProgress } ?? []
                 let proposals = try await MeetingActionExtractor.extract(

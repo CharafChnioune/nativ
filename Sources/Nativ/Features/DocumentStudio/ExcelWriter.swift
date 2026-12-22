@@ -55,7 +55,7 @@ enum ExcelWriter {
         return .text(value)
     }
 
-    private static func write(_ cells: [TemplateCell], into document: XMLDocument, styles: ExcelStyles) throws {
+    static func write(_ cells: [TemplateCell], into document: XMLDocument, styles: ExcelStyles) throws {
         guard let root = document.rootElement(), let data = root.elements.first(where: { $0.localName == "sheetData" }) else {
             throw DocumentTextExtractionError.invalidDocument
         }
@@ -107,7 +107,7 @@ enum ExcelWriter {
     }
 
     /// Excel works the formulas out again when it opens the file, with what was filled in.
-    private static func recalculate(_ package: inout OfficePackage) throws {
+    static func recalculate(_ package: inout OfficePackage) throws {
         let workbook = try package.xml("xl/workbook.xml")
         guard let root = workbook.rootElement() else { throw DocumentTextExtractionError.invalidDocument }
         let calculation: XMLElement

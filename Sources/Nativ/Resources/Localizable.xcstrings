@@ -1890,6 +1890,28 @@
         }
       }
     },
+    "%lld items do not belong on this tab and stay in Amsi Lab." : {
+      "localizations" : {
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld punt hoort niet op dit tabblad en blijft in Amsi Lab."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld punten horen niet op dit tabblad en blijven in Amsi Lab."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld libraries" : {
       "localizations" : {
         "nl" : {
@@ -2461,6 +2483,28 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld verzoeken"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld rows with an action" : {
+      "localizations" : {
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld regel met een actie"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld regels met een actie"
                 }
               }
             }
@@ -12181,6 +12225,16 @@
         }
       }
     },
+    "Date added" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datum toegevoegd"
+          }
+        }
+      }
+    },
     "Day" : {
       "localizations" : {
         "nl" : {
@@ -15174,6 +15228,22 @@
         }
       }
     },
+    "Excel file updated: %lld changed, %lld added." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Excel file updated: %1$lld changed, %2$lld added."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excel-bestand bijgewerkt: %lld gewijzigd, %lld toegevoegd."
+          }
+        }
+      }
+    },
     "Exclude from all microphone use" : {
       "localizations" : {
         "nl" : {
@@ -17856,6 +17926,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Headernamen mogen alleen letters, cijfers en koppeltekens bevatten."
+          }
+        }
+      }
+    },
+    "Header on row %lld" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koprij op regel %lld"
           }
         }
       }
@@ -20980,6 +21060,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koppel aan %@"
+          }
+        }
+      }
+    },
+    "Link to Excel file…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel aan Excel-bestand…"
           }
         }
       }
@@ -26293,6 +26383,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stuur me een melding wanneer deze geplande taak is voltooid"
+          }
+        }
+      }
+    },
+    "Number" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nummer"
           }
         }
       }
@@ -32917,6 +33017,16 @@
         }
       }
     },
+    "Row %lld was changed in the file as well: nothing was written there." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel %lld is ook in het bestand gewijzigd: daar is niets geschreven."
+          }
+        }
+      }
+    },
     "Run" : {
       "localizations" : {
         "nl" : {
@@ -38496,6 +38606,16 @@
         }
       }
     },
+    "The Excel file is already up to date." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het Excel-bestand is al bijgewerkt."
+          }
+        }
+      }
+    },
     "The Hey Nativ model has a missing or invalid detection threshold." : {
       "localizations" : {
         "nl" : {
@@ -39370,6 +39490,16 @@
         }
       }
     },
+    "The file is open in Excel. Close it there, then update the list again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bestand staat open in Excel. Sluit het daar en werk de lijst dan opnieuw bij."
+          }
+        }
+      }
+    },
     "The file location is not a regular file." : {
       "localizations" : {
         "nl" : {
@@ -39515,6 +39645,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De generatie is niet gevonden."
+          }
+        }
+      }
+    },
+    "The header row of the action list was not found. Link the file again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De koprij van de actielijst is niet gevonden. Koppel het bestand opnieuw."
           }
         }
       }
@@ -41908,6 +42048,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het samenvattingsmodel stopte voordat de notities af waren. Verhoog de limiet voor uitvoertokens of probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "The tab “%@” is no longer in the Excel file. Link the file again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het tabblad “%@” staat niet meer in het Excel-bestand. Koppel het bestand opnieuw."
           }
         }
       }
@@ -45675,6 +45825,16 @@
         }
       }
     },
+    "Update list" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werk lijst bij"
+          }
+        }
+      }
+    },
     "Update now" : {
       "localizations" : {
         "nl" : {
@@ -47977,6 +48137,16 @@
         }
       }
     },
+    "Which column holds what?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welke kolom is wat?"
+          }
+        }
+      }
+    },
     "While paused, move the mouse, press a key, or use your dictation shortcut to resume. Saying “hey nativ” cannot resume a paused microphone." : {
       "localizations" : {
         "nl" : {
@@ -50232,6 +50402,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "‘%@’ is groter dan 2 GB. Voeg het bestand toe aan een bibliotheek op de pagina Kennis: daar blijft het staan waar het is."
+          }
+        }
+      }
+    },
+    "“%@” is no longer in the file." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” staat niet meer in het bestand."
           }
         }
       }

@@ -244,6 +244,19 @@ enum ExcelTemplate {
         }
     }
 
+    /// What every cell of a tab shows, by row and column: for a list, which has no form to find.
+    static func grid(of path: String, in package: OfficePackage) throws -> [Int: [Int: String]] {
+        let strings = sharedStrings(in: package), styles = ExcelStyles(package)
+        let rows = try package.xml(path).rootElement()?.elements.first { $0.localName == "sheetData" }?.elements ?? []
+        var grid: [Int: [Int: String]] = [:]
+        for cell in rows.flatMap(\.elements) where cell.localName == "c" {
+            guard let place = cell.attribute(forName: "r")?.stringValue.flatMap({ position($0) }) else { continue }
+            let text = shown(cell, strings: strings, kind: styles.kind(of: cell.integer("s") ?? 0)).trimmed
+            if !text.isEmpty { grid[place.row, default: [:]][place.column] = text }
+        }
+        return grid
+    }
+
     private static func sharedStrings(in package: OfficePackage) -> [String] {
         let root = try? package.xml("xl/sharedStrings.xml").rootElement()
         return root?.elements.filter { $0.localName == "si" }.map(richText) ?? []

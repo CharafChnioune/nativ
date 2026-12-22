@@ -1,0 +1,275 @@
+import XCTest
+
+/// An action list that lives in an Excel file. Every workbook here is made in the test.
+@MainActor
+final class MeetingWorkbookTests: XCTestCase {
+    private typealias Role = MeetingWorkbookLink.Role
+
+    /// A workbook with one tab. A whole number is stored as a number, "d:46000" as a date; every cell has style 1.
+    private func workbook(_ rows: [Int: [String]], table: String? = nil) throws -> Data {
+        let main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        let relations = "http://schemas.openxmlformats.org/package/2006/relationships"
+        let office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        let width = rows.values.map(\.count).max() ?? 1
+        let sheetRows = rows.sorted { $0.key < $1.key }.map { number, cells in
+            "<row r=\"\(number)\" ht=\"30\" customHeight=\"1\">" + cells.enumerated().map { column, text in
+                let address = ExcelTemplate.address(row: number, column: column + 1)
+                if text.isEmpty { return "<c r=\"\(address)\" s=\"1\"/>" }
+                if text.hasPrefix("d:") { return "<c r=\"\(address)\" s=\"2\"><v>\(text.dropFirst(2))</v></c>" }
+                if Int(text) != nil { return "<c r=\"\(address)\" s=\"1\"><v>\(text)</v></c>" }
+                return "<c r=\"\(address)\" s=\"1\" t=\"inlineStr\"><is><t>\(text)</t></is></c>"
+            }.joined() + "</row>"
+        }.joined()
+        var files = [
+            ("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+                + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+                + "<Default Extension=\"xml\" ContentType=\"application/xml\"/></Types>"),
+            ("_rels/.rels", "<Relationships xmlns=\"\(relations)\"><Relationship Id=\"rId1\" Type=\"\(office)/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"),
+            ("xl/workbook.xml", "<workbook xmlns=\"\(main)\" xmlns:r=\"\(office)\"><sheets><sheet name=\"Acties\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"),
+            ("xl/_rels/workbook.xml.rels", "<Relationships xmlns=\"\(relations)\"><Relationship Id=\"rId1\" Type=\"\(office)/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>"),
+            ("xl/styles.xml", "<styleSheet xmlns=\"\(main)\"><cellXfs count=\"3\"><xf numFmtId=\"0\"/><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>"),
+            ("xl/worksheets/sheet1.xml", "<worksheet xmlns=\"\(main)\" xmlns:r=\"\(office)\">"
+                + "<dimension ref=\"A1:\(ExcelTemplate.address(row: rows.keys.max() ?? 1, column: width))\"/><sheetData>\(sheetRows)</sheetData>"
+                + (table == nil ? "" : "<tableParts count=\"1\"><tablePart r:id=\"rId1\"/></tableParts>") + "</worksheet>"),
+        ]
+        if let table {
+            files.append(("xl/worksheets/_rels/sheet1.xml.rels", "<Relationships xmlns=\"\(relations)\"><Relationship Id=\"rId1\" Type=\"\(office)/table\" Target=\"../tables/table1.xml\"/></Relationships>"))
+            files.append(("xl/tables/table1.xml", "<table xmlns=\"\(main)\" id=\"1\" name=\"Acties\" displayName=\"Acties\" ref=\"\(table)\"><autoFilter ref=\"\(table)\"/></table>"))
+        }
+        var package = OfficePackage()
+        for (path, content) in files {
+            package.set(path, Data(("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + content).utf8))
+        }
+        return try package.data()
+    }
+
+    private func link(_ data: Data, path: String = "/tmp/lijst.xlsx") throws -> MeetingWorkbookLink {
+        let tabs = try MeetingWorkbook.tabs(of: data)
+        let found = try XCTUnwrap(MeetingWorkbook.proposal(for: tabs, path: path))
+        return MeetingWorkbook.named(found, in: tabs.first { $0.name == found.sheet }?.grid ?? [:])
+    }
+
+    private func grid(_ data: Data) throws -> MeetingWorkbook.Grid { try MeetingWorkbook.tabs(of: data)[0].grid }
+
+    private let day = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 12))!
+
+    /// The ten layouts of real action lists: where the header is and what each column is called.
+    func testTheColumnsOfTenLayoutsAreFound() {
+        let layouts: [(header: [String], row: Int, columns: [Role: Int])] = [
+            (["Datum", "Actie", "Actiehouder", "Vervaldatum", "Status inputs", "Priority", "Weightage"], 1, [.date: 1, .text: 2, .owner: 3, .due: 4, .status: 5]),
+            (["deadline / afgerond", "Actie", "doelgroep", "wie", "Opmerking"], 2, [.due: 1, .text: 2, .owner: 4, .remark: 5]),
+            (["ActieID", "Actiehouder", "Onderwerp", "Actie omschrijving", "Opmerking", "Status", "Deadline"], 3,
+             [.number: 1, .owner: 2, .text: 4, .remark: 5, .status: 6, .due: 7]),
+            (["Nr", "Beschrijving", "Wie", "Extra info", "Status"], 6, [.number: 1, .text: 2, .owner: 3, .remark: 4, .status: 5]),
+            (["#", "Datum", "Actie", "Actiehouder", "Status", "Onderwerp", "Issue nr. JIRA", "Opmerking op datum"], 2,
+             [.number: 1, .date: 2, .text: 3, .owner: 4, .status: 5, .remark: 8]),
+            (["#", "Datum", "Besluit", "Genomen door", "Opmerking"], 1, [.number: 1, .date: 2, .text: 3, .owner: 4, .remark: 5]),
+            (["Actie", "Actiehouder", "Gereed?"], 1, [.text: 1, .owner: 2, .done: 3]),
+            (["Actie", "Opmerking", "opdracht", "Uitgevoerd"], 3, [.text: 1, .remark: 2, .done: 4]),
+            (["Onderdeel", "actie", "actiehouder"], 1, [.text: 2, .owner: 3]),
+            // No column is called an action here: it is the one with the most text.
+            (["Uitzoekwerk", "", "ruimte", "aktiehouder", "gereed"], 1, [.text: 1, .owner: 4, .done: 5]),
+        ]
+        for layout in layouts {
+            var grid: MeetingWorkbook.Grid = [:]
+            if layout.row > 1 { grid[1] = [1: "Actielijst bouwteam"] }
+            grid[layout.row] = Dictionary(uniqueKeysWithValues: layout.header.enumerated().filter { !$0.element.isEmpty }.map { ($0.offset + 1, $0.element) })
+            let text = layout.columns[.text] ?? 1
+            for row in layout.row + 1...layout.row + 3 {
+                grid[row] = Dictionary(uniqueKeysWithValues: layout.header.indices.map { ($0 + 1, $0 + 1 == text ? "De tekening van de kelder nakijken" : "Done") })
+            }
+            let found = MeetingWorkbook.proposal(for: [.init(name: "Blad1", grid: grid)], path: "/tmp/a.xlsx")
+            XCTAssertEqual(found?.headerRow, layout.row, "\(layout.header)")
+            XCTAssertEqual(found?.columns, Dictionary(uniqueKeysWithValues: layout.columns.map { ($0.key.rawValue, $0.value) }), "\(layout.header)")
+        }
+    }
+
+    func testLinkingReadsTheRowsAndUpdatingWritesOnlyWhatChanged() throws {
+        let data = try workbook([
+            1: ["Actielijst bouwteam"],
+            3: ["Nr", "Actie", "Actiehouder", "Status", "Opmerking"],
+            4: ["1", "Tekening nakijken", "Sam", "Open", ""],
+            5: ["2", "Offerte opvragen", "Noor", "Done", "Binnen"],
+            6: ["3", "Planning rondsturen", "", "Open", ""],
+        ])
+        let link = try link(data)
+        XCTAssertEqual(link.headerRow, 3)
+        var (items, _, written, report) = try MeetingWorkbook.sync([], with: data, link: link, write: false)
+        XCTAssertNil(written)
+        XCTAssertEqual(items.map(\.text), ["Tekening nakijken", "Offerte opvragen", "Planning rondsturen"])
+        XCTAssertEqual(items.map(\.status), [.open, .done, .open])
+        XCTAssertEqual(items.map(\.owner), ["Sam", "Noor", nil])
+        XCTAssertEqual(items.map { $0.place?.row }, [4, 5, 6])
+        XCTAssertEqual(report, .init())
+
+        // A meeting closes the first action, adds a remark to the third, and brings a new action and a decision.
+        items[0].status = .done
+        items[2].remark = "Besproken"
+        items.append(MeetingItem(kind: .action, text: "Vergunning aanvragen", owner: "Sam", due: "2027-01-15"))
+        items.append(MeetingItem(kind: .decision, text: "We starten in maart", status: .done))
+        let waiting = try MeetingWorkbook.sync(items, with: data, link: link, write: false)
+        XCTAssertNil(waiting.data)
+        XCTAssertEqual(waiting.report, .init(changed: 2, added: 1, kept: 1))
+
+        let updated = try MeetingWorkbook.sync(items, with: data, link: link, write: true, date: day)
+        XCTAssertEqual(updated.report, .init(changed: 2, added: 1, kept: 1))
+        let after = try grid(try XCTUnwrap(updated.data))
+        // "Done" is the file's own word; the new row has the next number and the file's word for open.
+        XCTAssertEqual(after[4], [1: "1", 2: "Tekening nakijken", 3: "Sam", 4: "Done"])
+        XCTAssertEqual(after[5], try grid(data)[5])
+        XCTAssertEqual(after[6]?[5], "Besproken")
+        XCTAssertEqual(after[7], [1: "4", 2: "Vergunning aanvragen", 3: "Sam", 4: "Open"])
+        XCTAssertNil(after[8])
+        XCTAssertEqual(updated.items.first { $0.text == "Vergunning aanvragen" }?.place?.row, 7)
+        XCTAssertNil(updated.items.first { $0.kind == .decision }?.place)
+
+        // The new row looks like the last one, and the tab says how far it reaches now.
+        let sheet = try XCTUnwrap(OfficePackage(try XCTUnwrap(updated.data)).xml("xl/worksheets/sheet1.xml").rootElement())
+        let row = try XCTUnwrap(sheet.elements.first { $0.localName == "sheetData" }?.elements.first { $0.integer("r") == 7 })
+        XCTAssertEqual(row.attribute(forName: "ht")?.stringValue, "30")
+        XCTAssertEqual(row.elements.map { $0.integer("s") }, [1, 1, 1, 1, 1])
+        XCTAssertEqual(sheet.elements.first { $0.localName == "dimension" }?.attribute(forName: "ref")?.stringValue, "A1:E7")
+
+        // Nothing is left to do: a second round writes nothing.
+        let again = try MeetingWorkbook.sync(updated.items, with: try XCTUnwrap(updated.data), link: updated.link, write: true, date: day)
+        XCTAssertNil(again.data)
+        XCTAssertEqual(again.report, .init(kept: 1))
+        XCTAssertEqual(again.items.map(\.id), updated.items.map(\.id))
+    }
+
+    func testAColleaguesChangeIsTakenOverAndAChangeOnBothSidesIsLeftAlone() throws {
+        let rows = [
+            1: ["Actie", "Wie", "Status"],
+            2: ["Tekening nakijken", "Sam", "Open"],
+            3: ["Offerte opvragen", "Noor", "Open"],
+        ]
+        let link = try link(try workbook(rows))
+        var items = try MeetingWorkbook.sync([], with: try workbook(rows), link: link, write: false).items
+
+        // In the file a colleague drops the first action and hands the second to someone else; the meeting closed the first.
+        var theirs = rows
+        theirs[2] = ["Tekening nakijken", "Sam", "Vervallen"]
+        theirs[3] = ["Offerte opvragen", "Ravi", "Open"]
+        items[0].status = .done
+        let result = try MeetingWorkbook.sync(items, with: try workbook(theirs), link: link, write: true)
+        XCTAssertNil(result.data)
+        XCTAssertEqual(result.report.skipped.count, 1)
+        XCTAssertTrue(result.report.skipped[0].contains("2"))
+        XCTAssertEqual(result.items[0].status, .done)
+        XCTAssertEqual(result.items[1].owner, "Ravi")
+    }
+
+    func testRowsThatMovedAreFoundAndARowThatLeftTheFileLeavesTheList() throws {
+        let rows = [
+            1: ["Actie", "Wie", "Status"],
+            2: ["Tekening nakijken", "Sam", "Open"],
+            3: ["Offerte opvragen", "Noor", "Open"],
+            4: ["Planning rondsturen", "Sam", "Open"],
+        ]
+        let link = try link(try workbook(rows))
+        var items = try MeetingWorkbook.sync([], with: try workbook(rows), link: link, write: false).items
+        // A title was put above the list, the second row was removed and a new one was added at the top.
+        let moved = [
+            1: ["Bouwteam", "december"],
+            2: ["Actie", "Wie", "Status"],
+            3: ["Sleutels ophalen", "Ravi", "Open"],
+            4: ["Planning rondsturen", "Sam", "Open"],
+            5: ["Tekening nakijken", "Sam", "Open"],
+        ]
+        items[0].status = .done
+        let result = try MeetingWorkbook.sync(items, with: try workbook(moved), link: link, write: true)
+        XCTAssertEqual(result.link.headerRow, 2)
+        XCTAssertEqual(result.items.map(\.text), ["Sleutels ophalen", "Planning rondsturen", "Tekening nakijken"])
+        XCTAssertEqual(result.items[2].id, items[0].id)
+        XCTAssertEqual(result.items[1].id, items[2].id)
+        XCTAssertEqual(try grid(try XCTUnwrap(result.data))[5]?[3], "Gereed")
+        XCTAssertEqual(result.report, .init(changed: 1))
+
+        // Without its header the list is not guessed at.
+        XCTAssertThrowsError(try MeetingWorkbook.sync(items, with: try workbook([1: ["Iets", "anders"], 2: ["a", "b"]]), link: link, write: true))
+    }
+
+    func testATableGrowsAndADoneColumnGetsTheFilesOwnMark() throws {
+        let ticks = try workbook([1: ["Actie", "Actiehouder", "Gereed?"], 2: ["Tekening nakijken", "Sam", "ja"], 3: ["Offerte opvragen", "Noor", ""]], table: "A1:C3")
+        let link = try link(ticks)
+        XCTAssertEqual(link.column(.done), 3)
+        var items = try MeetingWorkbook.sync([], with: ticks, link: link, write: false).items
+        XCTAssertEqual(items.map(\.status), [.done, .open])
+        items[1].status = .done
+        items.append(MeetingItem(kind: .action, text: "Vergunning aanvragen"))
+        let result = try MeetingWorkbook.sync(items, with: ticks, link: link, write: true, date: day)
+        let data = try XCTUnwrap(result.data)
+        XCTAssertEqual(try grid(data)[3]?[3], "ja")
+        XCTAssertEqual(try grid(data)[4], [1: "Vergunning aanvragen"])
+        let table = try XCTUnwrap(OfficePackage(data).xml("xl/tables/table1.xml").rootElement())
+        XCTAssertEqual(table.attribute(forName: "ref")?.stringValue, "A1:C4")
+        XCTAssertEqual(table.elements.first?.attribute(forName: "ref")?.stringValue, "A1:C4")
+
+        // A column of dates gets the day of the meeting; an empty one gets a cross.
+        for (mark, expected) in [("d:46000", "22-12-2026"), ("", "x")] {
+            let file = try workbook([1: ["Actie", "Gereed"], 2: ["Tekening nakijken", mark], 3: ["Offerte opvragen", ""]])
+            var items = try MeetingWorkbook.sync([], with: file, link: try self.link(file), write: false).items
+            items[1].status = .done
+            let written = try MeetingWorkbook.sync(items, with: file, link: try self.link(file), write: true, date: day)
+            XCTAssertEqual(try grid(try XCTUnwrap(written.data))[3]?[2], expected)
+        }
+    }
+
+    /// Opt-in check on a real list: set NATIV_ACTIONS_TEST_WORKBOOK to a copy of the file. Prints its shape only,
+    /// never its text, and writes the updated copy beside it.
+    func testARealListKeepsItsShape() throws {
+        guard let path = ProcessInfo.processInfo.environment["NATIV_ACTIONS_TEST_WORKBOOK"] else {
+            throw XCTSkip("Set NATIV_ACTIONS_TEST_WORKBOOK to a copy of an action list")
+        }
+        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+        let link = try link(data, path: path)
+        var items = try MeetingWorkbook.sync([], with: data, link: link, write: false).items
+        print("WORKBOOK header row \(link.headerRow), columns \(link.columns.sorted { $0.value < $1.value }), "
+            + "items \(items.count), done \(items.filter { $0.status == .done }.count)")
+        let open = items.indices.filter { items[$0].status == .open }
+        if let first = open.first { items[first].status = .done }
+        if open.count > 1 { items[open[1]].owner = "Proef" }
+        items.append(MeetingItem(kind: .action, text: "Proefactie uit de testvergadering", owner: "Proef", due: "2027-01-15"))
+        let result = try MeetingWorkbook.sync(items, with: data, link: link, write: true)
+        print("WORKBOOK report \(result.report.changed) changed, \(result.report.added) added, \(result.report.skipped.count) skipped")
+        let written = try XCTUnwrap(result.data)
+        try written.write(to: URL(fileURLWithPath: path).deletingPathExtension().appendingPathExtension("bijgewerkt.xlsx"))
+        let again = try MeetingWorkbook.sync(result.items, with: written, link: result.link, write: true)
+        XCTAssertNil(again.data)
+        XCTAssertEqual(again.items.count, items.count)
+    }
+
+    func testTheStoreWritesTheFileKeepsACopyAndWaitsForExcel() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("workbook-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("lijst.xlsx")
+        let original = try workbook([1: ["Actie", "Wie", "Status"], 2: ["Tekening nakijken", "Sam", "Open"]])
+        try original.write(to: file)
+        let store = MeetingActionStore(storageURL: folder.appendingPathComponent("store/Meeting Actions.json"))
+        let series = try store.createSeries(linkedTo: try link(original, path: file.path))
+        XCTAssertEqual(series.name, "lijst")
+        XCTAssertEqual(series.items.map(\.text), ["Tekening nakijken"])
+
+        var item = series.items[0]
+        item.status = .done
+        store.updateItem(item, in: series.id)
+        // Excel has the file open: nothing is written.
+        let lock = folder.appendingPathComponent("~$lijst.xlsx")
+        try Data().write(to: lock)
+        XCTAssertThrowsError(try store.syncWorkbook(series.id, write: true))
+        XCTAssertEqual(try Data(contentsOf: file), original)
+        try FileManager.default.removeItem(at: lock)
+
+        XCTAssertEqual(try store.syncWorkbook(series.id, write: true), .init(changed: 1))
+        XCTAssertEqual(try grid(try Data(contentsOf: file))[2]?[3], "Gereed")
+        let backups = folder.appendingPathComponent("store/Meeting Action Backups/\(series.id)")
+        let copies = try FileManager.default.contentsOfDirectory(atPath: backups.path)
+        XCTAssertEqual(copies.count, 1)
+        XCTAssertEqual(try Data(contentsOf: backups.appendingPathComponent(copies[0])), original)
+
+        // The last five copies stay.
+        for second in 0..<7 { try MeetingWorkbook.backUp(original, named: "lijst.xlsx", in: backups, at: Date(timeIntervalSince1970: Double(second))) }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: backups.path).count, 5)
+    }
+}

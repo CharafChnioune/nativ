@@ -14,6 +14,63 @@ extension MeetingItem.Status {
     }
 }
 
+extension MeetingWorkbookLink.Role {
+    var title: String {
+        switch self {
+        case .text: String(localized: "Action")
+        case .owner: String(localized: "Owner")
+        case .due: String(localized: "Due")
+        case .status: String(localized: "Status")
+        case .done: String(localized: "Done")
+        case .remark: String(localized: "Remark")
+        case .number: String(localized: "Number")
+        case .date: String(localized: "Date added")
+        }
+    }
+}
+
+/// The Excel file of a linked list, with the one button that brings the file and the list in line.
+struct MeetingWorkbookBar: View {
+    let series: MeetingSeries
+    @ObservedObject var store: MeetingActionStore
+    /// The day new rows get in the file's date column.
+    var date = Date()
+    /// What happens first, such as taking over the changes a meeting suggests.
+    var before: () -> Void = {}
+    @State private var message: String?
+    @State private var failed = false
+
+    var body: some View {
+        if let link = series.workbook {
+            HStack(spacing: 8) {
+                Label(URL(fileURLWithPath: link.path).lastPathComponent, systemImage: "tablecells")
+                    .lineLimit(1).truncationMode(.middle).help(link.path)
+                Button("Update list", action: update).buttonStyle(.borderedProminent).controlSize(.small)
+                if let message { Text(message).font(.caption).foregroundStyle(failed ? .red : .secondary) }
+            }
+        }
+    }
+
+    private func update() {
+        before()
+        do {
+            message = Self.text(try store.syncWorkbook(series.id, write: true, date: date))
+            failed = false
+        } catch {
+            message = error.localizedDescription
+            failed = true
+        }
+    }
+
+    static func text(_ report: MeetingWorkbook.Report) -> String {
+        var lines = [report.changed + report.added == 0
+            ? String(localized: "The Excel file is already up to date.")
+            : String(localized: "Excel file updated: \(report.changed) changed, \(report.added) added.")]
+        if report.kept > 0 { lines.append(String(localized: "\(report.kept) items do not belong on this tab and stay in Amsi Lab.")) }
+        return (lines + report.skipped).joined(separator: " ")
+    }
+}
+
 /// The "Actions" tab of a meeting: link to a series, review proposals, see the series' list.
 struct MeetingActionsPane: View {
     let record: AudioTranscriptionRecord
@@ -39,6 +96,9 @@ struct MeetingActionsPane: View {
                 if !pending.isEmpty { proposalList }
                 if let linked {
                     Text(linked.name).font(.headline)
+                    MeetingWorkbookBar(series: linked, store: store, date: record.recordedAt) {
+                        pending.forEach { store.accept($0.id, recordTitle: record.displayTitle) }
+                    }
                     MeetingItemsTable(seriesID: linked.id, store: store, minHeight: 220)
                 } else if pending.isEmpty && !store.extractingRecordIDs.contains(record.id) {
                     Text("No action list yet. Link this meeting to a series, or find actions to start a new list.")
@@ -228,6 +288,7 @@ struct MeetingActionListsView: View {
     @ObservedObject var analytics: AudioAnalyticsStore
     @State private var selectedID: String?
     @State private var errorMessage: String?
+    @State private var linking: MeetingWorkbookLinkDraft?
 
     // The newest list first: after a meeting that is the list it just made.
     private var selected: MeetingSeries? { store.series.first { $0.id == (selectedID ?? store.series.last?.id) } }
@@ -241,6 +302,7 @@ struct MeetingActionListsView: View {
                 .fixedSize()
                 Button { selectedID = store.createSeries(named: String(localized: "New action list")).id } label: { Label("New", systemImage: "plus") }
                 Spacer()
+                Button("Link to Excel file…", action: chooseWorkbook)
                 Button("Import…", action: importList)
                 Menu("Export") {
                     Button("Excel (.xlsx)…") { export(xlsx: true) }
@@ -255,6 +317,7 @@ struct MeetingActionListsView: View {
                 }
             }
             if let selected {
+                MeetingWorkbookBar(series: selected, store: store)
                 MeetingItemsTable(seriesID: selected.id, store: store)
             } else {
                 Text("No action lists yet. Each meeting gets one once its summary is ready. You can also import an existing list.")
@@ -263,6 +326,34 @@ struct MeetingActionListsView: View {
             if let errorMessage { Text(errorMessage).foregroundStyle(.red).font(.caption) }
         }
         .padding(20)
+        .sheet(item: $linking) { draft in
+            MeetingWorkbookLinkEditor(tabs: draft.tabs, link: draft.link) { link in
+                linking = nil
+                do {
+                    selectedID = try store.createSeries(linkedTo: link).id
+                    errorMessage = nil
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+            } onCancel: { linking = nil }
+        }
+    }
+
+    private func chooseWorkbook() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "xlsx") ?? .data]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let tabs = try MeetingWorkbook.tabs(of: Data(contentsOf: url))
+            guard let first = tabs.first else { throw DocumentTextExtractionError.invalidDocument }
+            // No row that looks like a header: the first tab is shown, to point the columns out by hand.
+            let link = MeetingWorkbook.proposal(for: tabs, path: url.path) ?? MeetingWorkbookLink(
+                path: url.path, sheet: first.name, headerRow: 1, columns: MeetingWorkbook.columns(in: first.grid, headerRow: 1))
+            linking = MeetingWorkbookLinkDraft(tabs: tabs, link: link)
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func importList() {
@@ -303,5 +394,63 @@ struct MeetingActionListsView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// A file that was chosen, with what the app thinks its columns are, waiting for the user to confirm.
+private struct MeetingWorkbookLinkDraft: Identifiable {
+    let id = UUID()
+    let tabs: [MeetingWorkbook.Tab]
+    let link: MeetingWorkbookLink
+}
+
+/// Asked once for a file: which tab holds the list, where its header is, and which column holds what.
+private struct MeetingWorkbookLinkEditor: View {
+    let tabs: [MeetingWorkbook.Tab]
+    @State var link: MeetingWorkbookLink
+    let onLink: (MeetingWorkbookLink) -> Void
+    let onCancel: () -> Void
+
+    private var grid: MeetingWorkbook.Grid { tabs.first { $0.name == link.sheet }?.grid ?? [:] }
+    private var columns: [Int] {
+        Array(1...max(1, min(40, grid.filter { $0.key >= link.headerRow }.values.flatMap(\.keys).max() ?? 1)))
+    }
+    private var rowCount: Int {
+        guard let column = link.column(.text) else { return 0 }
+        return grid.filter { $0.key > link.headerRow && $0.value[column] != nil }.count
+    }
+
+    var body: some View {
+        Form {
+            Text("Which column holds what?").font(.headline)
+            Picker("Tab", selection: $link.sheet) {
+                ForEach(tabs.map(\.name), id: \.self) { Text($0) }
+            }
+            Stepper("Header on row \(link.headerRow)", value: $link.headerRow, in: 1...200)
+            ForEach(MeetingWorkbookLink.Role.allCases, id: \.self) { role in
+                Picker(role.title, selection: Binding(get: { link.columns[role.rawValue] }, set: { link.columns[role.rawValue] = $0 })) {
+                    Text("None").tag(Int?.none)
+                    ForEach(columns, id: \.self) { column in
+                        Text([MeetingActionsSpreadsheet.columnName(column - 1), grid[link.headerRow]?[column]].compactMap { $0 }.joined(separator: " · "))
+                            .tag(Optional(column))
+                    }
+                }
+            }
+            Text("\(rowCount) rows with an action").foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Cancel", action: onCancel)
+                Button("Link") { onLink(MeetingWorkbook.named(link, in: grid)) }.keyboardShortcut(.defaultAction)
+                    .disabled(rowCount == 0)
+            }
+        }
+        .padding(20)
+        .frame(width: 460)
+        .onChange(of: link.sheet) { _, _ in
+            let found = MeetingWorkbook.proposal(for: tabs.filter { $0.name == link.sheet }, path: link.path)
+            link.headerRow = found?.headerRow ?? 1
+            link.columns = MeetingWorkbook.columns(in: grid, headerRow: link.headerRow)
+        }
+        .onChange(of: link.headerRow) { _, _ in link.columns = MeetingWorkbook.columns(in: grid, headerRow: link.headerRow) }
     }
 }
