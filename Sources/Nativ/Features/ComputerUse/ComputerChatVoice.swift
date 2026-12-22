@@ -6,13 +6,15 @@ import SwiftUI
 @MainActor @Observable
 final class ComputerChatVoice {
     enum Source { case pointer, keyboard, accessibility, conversation }
-    enum Phase: Equatable { case idle, loading, recording, finishing, waiting(submission: UUID, user: UUID) }
+    enum Phase: Equatable { case idle, loading, recording, finishing, waiting(submission: UUID, user: UUID), speaking }
 
     struct Input {
         let model: NativModel
         let chat: ChatViewModel
         let tools, vision: Bool
         let contextWindow: Int?
+        /// How an answer is read aloud. Nil where the chat has no player: the conversation then only listens.
+        var speech: ChatResponseSpeechContext? = nil
         let onSend: (Bool, Bool) -> Void
     }
 
@@ -37,6 +39,10 @@ final class ComputerChatVoice {
     private var initial: State?
     private var selectedPeer: String?
     private var choices: [String: CommandRecognizer] = [:]
+    private var hush: (() -> Void)?
+    static let speaksKey = "amsi.voice.speaksAnswers"
+    /// In a conversation Amsi says its answer before it listens again.
+    private(set) var speaks = UserDefaults.standard.object(forKey: speaksKey) as? Bool ?? true
     private(set) var source: Source?
     private(set) var phase: Phase = .idle
     private(set) var transcript = ""
@@ -87,6 +93,13 @@ final class ComputerChatVoice {
             choices[key] = newValue
             UserDefaults.standard.set(newValue.rawValue, forKey: key)
         }
+    }
+
+    func setSpeaks(_ on: Bool) {
+        speaks = on
+        UserDefaults.standard.set(on, forKey: Self.speaksKey)
+        // Switched off in the middle of an answer: Amsi falls silent and listens.
+        if !on { hush?() }
     }
 
     static func hasDraft(_ chat: ChatViewModel) -> Bool {
@@ -222,6 +235,8 @@ final class ComputerChatVoice {
             stop(current.hasDraft ? Self.draftHint : nil)
             return
         }
+        // While Amsi speaks the microphone stays closed, so it never hears itself. `spoken` opens it again.
+        if phase == .speaking { return }
         guard case .waiting(let submitted, let user) = phase else {
             if current != initial { stop() }
             return
@@ -229,16 +244,41 @@ final class ComputerChatVoice {
         // A queued request or tool consent is still busy even between assistant messages.
         guard current.submission == submitted else { stop(); return }
         guard !current.busy else { return }
-        stop()
-        if !current.loadingModel, input.chat.latestUserMessageID == user, Self.finishedReply(input.chat.messages.last) {
-            begin(.conversation, input: input)
+        let reply = input.chat.messages.last
+        guard !current.loadingModel, input.chat.latestUserMessageID == user, Self.finishedReply(reply), let reply else {
+            stop()
+            return
         }
+        guard speaks, let context = input.speech else {
+            stop()
+            begin(.conversation, input: input)
+            return
+        }
+        turn = UUID()
+        launch?.cancel()
+        launch = nil
+        speech.cancel()
+        phase = .speaking
+        hush = { context.speech.stop() }
+        context.speech.toggle(messageID: reply.id, text: reply.content, settings: context.settings,
+                              preparation: context.preparation.speaking(reply.content))
+        // Nothing to say, or no voice: listen at once.
+        if context.speech.messageID == nil { spoken(input) }
+    }
+
+    /// The answer was said to its end, or the user stopped it: the conversation listens again.
+    func spoken(_ input: Input) {
+        guard phase == .speaking else { return }
+        stop()
+        begin(.conversation, input: input)
     }
 
     func stop(_ message: String? = nil) {
         turn = UUID()
         launch?.cancel()
         launch = nil
+        hush?()
+        hush = nil
         speech.cancel()
         initial = nil
         source = nil
@@ -250,6 +290,7 @@ final class ComputerChatVoice {
 
 struct ComputerChatVoiceStatus: View {
     let voice: ComputerChatVoice
+    var speech: ChatResponseSpeech? = nil
 
     private var status: String {
         switch voice.phase {
@@ -258,19 +299,24 @@ struct ComputerChatVoiceStatus: View {
         case .recording: voice.conversation ? String(localized: "Conversation active") : String(localized: "Listening…")
         case .finishing: String(localized: "Finishing transcript…")
         case .waiting: String(localized: "Microphone paused until the reply finishes.")
+        case .speaking: String(localized: "Amsi is speaking. The microphone opens again after the answer.")
         }
     }
 
     var body: some View {
         if voice.active || voice.note != nil || !voice.peer.isEmpty {
             HStack(spacing: 8) {
-                Image(systemName: voice.phase == .recording ? "waveform" : voice.active ? "mic.slash" : "info.circle")
+                Image(systemName: voice.phase == .recording ? "waveform" : voice.phase == .speaking ? "speaker.wave.2"
+                      : voice.active ? "mic.slash" : "info.circle")
                     .foregroundStyle(voice.phase == .recording ? Color.red : Color.secondary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: status).lineLimit(2)
                     if voice.active {
                         Text(verbatim: voice.recognizer.title + " · " + voice.destination).foregroundStyle(.secondary).lineLimit(1)
                         if !voice.tools { Text(verbatim: ComputerChatVoice.toolsHint).foregroundStyle(.orange) }
+                    }
+                    if voice.phase == .speaking, let voiceID = speech?.preparingModelID, !voiceID.contains("phonon") {
+                        Text("Phonon is not installed for this language: the read-aloud voice speaks.").foregroundStyle(.secondary)
                     }
                     if !voice.transcript.isEmpty { Text(verbatim: voice.transcript).lineLimit(2).truncationMode(.head) }
                 }
@@ -299,12 +345,14 @@ struct ComputerChatVoiceControls: View {
     let supportsTools: Bool
     let supportsVision: Bool
     let contextWindow: Int?
+    var speech: ChatResponseSpeechContext? = nil
     let onSend: (Bool, Bool) -> Void
     @GestureState private var pressed = false
     @State private var accessible = NativSystemPermissionController.hasAccessibilityAccess()
 
     private var input: ComputerChatVoice.Input {
-        .init(model: model, chat: chat, tools: supportsTools, vision: supportsVision, contextWindow: contextWindow, onSend: onSend)
+        .init(model: model, chat: chat, tools: supportsTools, vision: supportsVision, contextWindow: contextWindow,
+              speech: speech, onSend: onSend)
     }
 
     private var help: String {
@@ -344,6 +392,7 @@ struct ComputerChatVoiceControls: View {
                     Button("Start conversation") { voice.begin(.conversation, input: input) }
                     Text("Each spoken turn is sent to this chat after a pause.")
                 }
+                Toggle("Speak answers", isOn: Binding(get: { voice.speaks }, set: { voice.setSpeaks($0) }))
                 Divider()
                 Picker("Speech recognition on", selection: $voice.peer) {
                     Text("This Mac").tag("")
@@ -385,6 +434,9 @@ struct ComputerChatVoiceControls: View {
             } else {
                 voice.update(input)
             }
+        }
+        .onChange(of: speech?.speech.messageID) { _, reading in
+            if reading == nil { voice.spoken(input) }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             accessible = NativSystemPermissionController.hasAccessibilityAccess()

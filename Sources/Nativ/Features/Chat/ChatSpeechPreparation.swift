@@ -1,5 +1,6 @@
 import Foundation
 import NativServerKit
+import NaturalLanguage
 
 /// Resolves read-aloud for an explicit speech request.
 @MainActor
@@ -29,6 +30,29 @@ struct ChatSpeechPreparation {
         }
         let installed = installedModels.contains { $0.repoID == id && $0.capabilities.contains(.textToSpeech) }
         return Model(id: id, isInstalled: installed)
+    }
+
+    /// Amsi's own voice for an answer it speaks in a conversation: the small Phonon model of the answer's language.
+    static let conversationVoices: [NLLanguage: String] = [.dutch: "gradium/phonon-40m-nl", .english: "gradium/phonon-40m-en"]
+
+    /// The voice for a spoken answer: Phonon when the answer is in one of its languages and that model is
+    /// installed (its licence is accepted per account, so the app never downloads it), else the read-aloud voice.
+    static func conversationModel(for text: String, readAloud: Model, installedModels: [LocalModel]) -> Model {
+        guard let language = NLLanguageRecognizer.dominantLanguage(for: text), let voice = conversationVoices[language],
+              installedModels.contains(where: { $0.repoID == voice && $0.capabilities.contains(.textToSpeech) })
+        else { return readAloud }
+        return Model(id: voice, isInstalled: true)
+    }
+
+    /// This preparation, with Amsi's own voice for the text.
+    func speaking(_ text: String) -> Self {
+        var copy = self
+        copy.resolveModel = { settings in
+            let readAloud = try await resolveModel(settings)
+            let installed = (try? await LocalModelLibrary.availableModels(searchPaths: settings.localModelSearchPaths)) ?? []
+            return Self.conversationModel(for: text, readAloud: readAloud, installedModels: installed)
+        }
+        return copy
     }
 
     static func resolveModel(for settings: NativSettings) async throws -> Model {

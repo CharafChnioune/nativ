@@ -317,6 +317,7 @@ struct ChatComposer<ContextHeader: View>: View {
     @Environment(\.undoManager) private var undoManager
     @StateObject private var localLibrary = LocalModelLibrary()
     @State private var chatVoice = ComputerChatVoice()
+    @Environment(\.chatResponseSpeech) private var responseSpeech
     let unavailableReason: String?
     let canCompose: Bool
     let canSend: Bool
@@ -386,7 +387,7 @@ struct ChatComposer<ContextHeader: View>: View {
             VStack(spacing: 0) {
                 contextHeader.padding(.horizontal, 16)
                 VStack(alignment: .leading, spacing: 0) {
-                    if workspaceMode == .chat { ComputerChatVoiceStatus(voice: chatVoice) }
+                    if workspaceMode == .chat { ComputerChatVoiceStatus(voice: chatVoice, speech: responseSpeech?.speech) }
                     if !viewModel.pendingPastedTexts.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
@@ -494,7 +495,7 @@ struct ChatComposer<ContextHeader: View>: View {
                                 supportsTools: selectedLocalModel?.capabilities.contains(.tools) == true,
                                 supportsVision: selectedLocalModel?.capabilities.contains(.vision) == true,
                                 contextWindow: selectedLocalModel?.contextSize,
-                                onSend: onSend
+                                speech: responseSpeech, onSend: onSend
                             )
                         }
 

@@ -49,6 +49,17 @@ final class ComputerChatVoiceTests: XCTestCase {
         XCTAssertEqual(chat.pendingPastedTexts.count, 1)
     }
 
+    func testAmsiSpeaksItsAnswersUnlessSwitchedOff() {
+        let saved = UserDefaults.standard.object(forKey: ComputerChatVoice.speaksKey)
+        defer { UserDefaults.standard.set(saved, forKey: ComputerChatVoice.speaksKey) }
+        UserDefaults.standard.removeObject(forKey: ComputerChatVoice.speaksKey)
+        XCTAssertTrue(ComputerChatVoice().speaks)
+        let voice = ComputerChatVoice()
+        voice.setSpeaks(false)
+        XCTAssertFalse(voice.speaks)
+        XCTAssertFalse(ComputerChatVoice().speaks)
+    }
+
     func testSpeechModelPreferencesRemainIndependentForLocalAndPairedMacs() {
         XCTAssertEqual(ComputerChatVoice.preferenceKey(""), "amsi.command.recognizer")
         XCTAssertEqual(ComputerChatVoice.preferenceKey("air"), "amsi.command.recognizer.air")

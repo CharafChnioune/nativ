@@ -602,6 +602,28 @@ final class ChatResponseSpeechTests: XCTestCase {
         }
     }
 
+    func testAmsisVoiceIsPhononForDutchAndEnglishWhenInstalledElseTheReadAloudVoice() {
+        func voice(_ id: String) -> LocalModel {
+            LocalModel(
+                repoID: id, snapshotURL: nil, modifiedAt: nil, sizeBytes: nil,
+                parameterCount: nil, quantizationBits: nil, quantizationGroupSize: nil,
+                contextSize: nil, provider: nil, capabilities: [.textToSpeech], drafterKind: nil, hiddenSize: nil
+            )
+        }
+        let readAloud = ChatSpeechPreparation.Model(id: ChatSpeechPreparation.defaultModelID, isInstalled: true)
+        let dutch = "Morgen gaan we met de trein naar Amsterdam en daarna naar huis."
+        let english = "Tomorrow we take the train to Amsterdam and then go home."
+        let french = "Demain nous prenons le train pour Amsterdam et ensuite nous rentrons."
+        let both = [voice("gradium/phonon-40m-nl"), voice("gradium/phonon-40m-en"), voice(readAloud.id)]
+        XCTAssertEqual(ChatSpeechPreparation.conversationModel(for: dutch, readAloud: readAloud, installedModels: both),
+                       .init(id: "gradium/phonon-40m-nl", isInstalled: true))
+        XCTAssertEqual(ChatSpeechPreparation.conversationModel(for: english, readAloud: readAloud, installedModels: both),
+                       .init(id: "gradium/phonon-40m-en", isInstalled: true))
+        // No Phonon voice for the language, or the model is not on this Mac: the read-aloud voice speaks.
+        XCTAssertEqual(ChatSpeechPreparation.conversationModel(for: french, readAloud: readAloud, installedModels: both), readAloud)
+        XCTAssertEqual(ChatSpeechPreparation.conversationModel(for: dutch, readAloud: readAloud, installedModels: [voice(readAloud.id)]), readAloud)
+    }
+
     private func playResponse(
         _ speech: ChatResponseSpeech, playback: TestSpeechPlayback, id: UUID,
         text: String = "Response", settings: NativSettings? = nil,

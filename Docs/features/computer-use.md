@@ -39,6 +39,9 @@ Amsi's screen and app-directed input use parts of macOS that Apple does not docu
 
 * **Speak once** by holding the microphone in the chat composer or holding **⌥⌘R** while the chat has focus. Wait for the listening indicator, speak, then release to send. Send or clear an existing draft first.
 * **Start conversation** in the microphone menu to send each completed utterance after a pause. The microphone pauses while the model responds and while you review actions. Pause in the same menu or press Escape while listening. Leaving the chat or switching apps ends voice capture. A single utterance has a 30-second limit.
+* **Speak answers** in the same menu, on by default: in a conversation Amsi says its answer and opens the microphone again only when the sound has ended, so it never hears itself. Pause, or the answer's own read-aloud button, stops the voice. Push-to-talk turns are not spoken.
+
+Amsi's voice is Phonon by Gradium on `mlx-audio`: `gradium/phonon-40m-nl` for a Dutch answer and `gradium/phonon-40m-en` for an English one. Those models are gated on Hugging Face and licensed CC BY-NC 4.0 (non-commercial use), so the app never downloads them by itself: accept the terms on each model's page with your own account, then download the model in **Models**. For any other language, and on a Mac without the model, the read-aloud voice speaks (Chatterbox by default) and the status line says so. The read-aloud button in the chat keeps its own voice.
 
 ## Building software
 

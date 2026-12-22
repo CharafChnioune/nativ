@@ -5645,6 +5645,16 @@
         }
       }
     },
+    "Amsi is speaking. The microphone opens again after the answer." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi spreekt. De microfoon gaat weer open na het antwoord."
+          }
+        }
+      }
+    },
     "Amsi operates apps on its own screen while you keep working." : {
       "localizations" : {
         "nl" : {
@@ -28564,6 +28574,16 @@
         }
       }
     },
+    "Phonon is not installed for this language: the read-aloud voice speaks." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phonon is niet geïnstalleerd voor deze taal: de voorleesstem spreekt."
+          }
+        }
+      }
+    },
     "Pick Worktree for a project chat. Close it and the work stays; delete it and a snapshot is kept for recovery." : {
       "localizations" : {
         "nl" : {
@@ -36269,6 +36289,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spreek"
+          }
+        }
+      }
+    },
+    "Speak answers" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreek antwoorden uit"
           }
         }
       }

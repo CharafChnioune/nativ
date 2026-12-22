@@ -142,17 +142,11 @@ private enum ChatTranscriptLayout {
     static let scrollIndicatorClearance: CGFloat = 17
 }
 
-private struct ChatResponseSpeechContext {
-    let speech: ChatResponseSpeech
-    let settings: NativSettings
-    let preparation: ChatSpeechPreparation
-}
-
 private struct ChatResponseSpeechContextKey: EnvironmentKey {
     static let defaultValue: ChatResponseSpeechContext? = nil
 }
 
-private extension EnvironmentValues {
+extension EnvironmentValues {
     var chatResponseSpeech: ChatResponseSpeechContext? {
         get { self[ChatResponseSpeechContextKey.self] }
         set { self[ChatResponseSpeechContextKey.self] = newValue }

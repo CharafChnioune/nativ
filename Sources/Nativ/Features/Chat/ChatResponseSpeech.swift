@@ -11,6 +11,13 @@ protocol ChatSpeechPlayback: AnyObject {
     func stop()
 }
 
+/// What reading a response aloud needs: the chat's player, the settings and how a voice is made ready.
+struct ChatResponseSpeechContext {
+    let speech: ChatResponseSpeech
+    let settings: NativSettings
+    let preparation: ChatSpeechPreparation
+}
+
 /// Owns response playback and a short-lived, bounded audio cache for the visible transcript.
 @MainActor
 @Observable
