@@ -46,6 +46,9 @@ struct AmsiPhoneKey {
 struct AmsiPhoneHands {
     private var key: P256.Signing.PublicKey?
     private var seen: [String: Date] = [:]
+    /// The name of this pairing, which the phone signs along. A request signed for an earlier pairing, or for
+    /// another Mac, is worth nothing here, also when the phone kept its key.
+    let pairing = AmsiPhone.Pairing.random()
 
     init() {}
 
@@ -57,9 +60,9 @@ struct AmsiPhoneHands {
 
     var known: Bool { key != nil }
 
-    /// What the phone signs: the request with its body, a time and a number used once.
-    static func message(method: String, path: String, time: String, nonce: String, body: Data) -> Data {
-        Data("\(method)\n\(path)\n\(time)\n\(nonce)\n".utf8) + Data(SHA256.hash(data: body))
+    /// What the phone signs: the pairing, the request with its body, a time and a number used once.
+    static func message(pairing: String, method: String, path: String, time: String, nonce: String, body: Data) -> Data {
+        Data("\(pairing)\n\(method)\n\(path)\n\(time)\n\(nonce)\n".utf8) + Data(SHA256.hash(data: body))
     }
 
     /// True for a request this phone signed within the last two minutes, and only the first time it arrives.
@@ -69,7 +72,8 @@ struct AmsiPhoneHands {
               let nonce = request.headers["x-amsi-nonce"], (16...64).contains(nonce.count), seen[nonce] == nil,
               let raw = request.headers["x-amsi-sign"].flatMap({ Data(base64Encoded: $0) }),
               let signature = try? P256.Signing.ECDSASignature(rawRepresentation: raw),
-              key.isValidSignature(signature, for: Self.message(method: request.method, path: request.path, time: time, nonce: nonce, body: request.body))
+              key.isValidSignature(signature, for: Self.message(pairing: pairing, method: request.method, path: request.path, time: time,
+                                                                nonce: nonce, body: request.body))
         else { return false }
         seen = seen.filter { $0.value > now }
         seen[nonce] = now.addingTimeInterval(300)
@@ -197,7 +201,12 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-        connection.send(content: data, completion: .contentProcessed { error in if error != nil { dataTask.cancel() } })
+        // The server writes faster than a phone reads. One piece at a time, or a whole film waits in Amsi Lab's memory.
+        dataTask.suspend()
+        connection.send(content: data, completion: .contentProcessed { error in
+            if error != nil { dataTask.cancel() }
+            dataTask.resume()
+        })
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {

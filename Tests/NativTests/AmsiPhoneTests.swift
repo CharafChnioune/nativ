@@ -106,10 +106,12 @@ final class AmsiPhoneTests: XCTestCase {
 
     func testAmsiTakesOnlyWhatThePhoneSignedAndOnlyOnce() throws {
         let phone = P256.Signing.PrivateKey(), now = Date()
+        var pairing = ""
         func signed(_ method: String, _ path: String, body: String, by key: P256.Signing.PrivateKey = phone, at time: Date = now,
                     nonce: String = UUID().uuidString, sent: String? = nil) throws -> AmsiTaskServer.Request {
             let stamp = String(Int(time.timeIntervalSince1970))
-            let signature = try key.signature(for: AmsiPhoneHands.message(method: method, path: path, time: stamp, nonce: nonce, body: Data(body.utf8)))
+            let signature = try key.signature(for: AmsiPhoneHands.message(pairing: pairing, method: method, path: path, time: stamp, nonce: nonce,
+                                                                          body: Data(body.utf8)))
             let text = "\(method) \(path) HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\nX-Amsi-Time: \(stamp)\r\nX-Amsi-Nonce: \(nonce)\r\n"
                 + "X-Amsi-Sign: \(signature.rawRepresentation.base64EncodedString())\r\nContent-Length: \((sent ?? body).utf8.count)\r\n\r\n\(sent ?? body)"
             return AmsiTaskServer.Request.parse(Data(text.utf8))!.request
@@ -120,6 +122,7 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertNil(AmsiPhoneHands(Data("not a key".utf8)))
 
         var hands = try XCTUnwrap(AmsiPhoneHands(phone.publicKey.x963Representation))
+        pairing = hands.pairing
         let task = try signed("POST", "/task", body: #"{"text":"tidy up"}"#)
         XCTAssertTrue(hands.signed(task, now: now))
         XCTAssertFalse(hands.signed(task, now: now))   // the same request a second time
@@ -130,6 +133,9 @@ final class AmsiPhoneTests: XCTestCase {
         var moved = try signed("POST", "/photo", body: "")
         moved.path = "/stop"
         XCTAssertFalse(hands.signed(moved, now: now))
+        var asked = try signed("GET", "/state", body: "")
+        asked.method = "POST"
+        XCTAssertFalse(hands.signed(asked, now: now))
         XCTAssertFalse(hands.signed(try signed("POST", "/answer", body: #"{"ok":true}"#, by: P256.Signing.PrivateKey()), now: now))
 
         // An old request, and one from a clock that runs ahead.
@@ -137,6 +143,37 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertFalse(hands.signed(try signed("POST", "/stop", body: "", at: now.addingTimeInterval(121)), now: now))
         XCTAssertFalse(hands.signed(try signed("POST", "/stop", body: "", nonce: "short"), now: now))
         XCTAssertFalse(hands.signed(request("POST", "/stop"), now: now))   // no signature at all
+
+        // A number is remembered for longer than a request is fresh: it cannot come back inside its two minutes.
+        let late = try signed("POST", "/stop", body: "", at: now.addingTimeInterval(120))
+        XCTAssertTrue(hands.signed(late, now: now))
+        XCTAssertFalse(hands.signed(late, now: now.addingTimeInterval(240)))
+
+        // The phone pairs again with the key it kept: what it signed for the earlier pairing is worth nothing now,
+        // also a request that was held back and never arrived.
+        let held = try signed("POST", "/task", body: #"{"text":"held back"}"#)
+        var again = try XCTUnwrap(AmsiPhoneHands(phone.publicKey.x963Representation))
+        XCTAssertNotEqual(again.pairing, hands.pairing)
+        XCTAssertFalse(again.signed(held, now: now))
+        XCTAssertFalse(again.signed(task, now: now))
+        pairing = again.pairing
+        XCTAssertTrue(again.signed(try signed("POST", "/task", body: #"{"text":"tidy up"}"#), now: now))
+    }
+
+    func testThePhoneAppSignsEveryRouteOfAmsi() {
+        for (method, path) in [("GET", "/state"), ("POST", "/task"), ("POST", "/say"), ("POST", "/photo"), ("POST", "/answer"), ("POST", "/stop"),
+                               ("GET", "/frame/amsi"), ("GET", "/frame/mine"), ("GET", "/voice/0"), ("GET", "/anything-else"), ("POST", "/")] {
+            XCTAssertTrue(AmsiPhone.signs(request(method, path), known: true), path)
+            XCTAssertTrue(AmsiPhone.signs(request(method, path), known: false), path)   // refused: nothing is signed for
+        }
+        for (method, path) in [("GET", "/"), ("POST", "/pair"), ("GET", "/app"), ("POST", "/model"), ("POST", "/chat/v1/chat/completions"),
+                               ("POST", "/hear"), ("POST", "/speak"), ("GET", "/api/v1/models")] {
+            XCTAssertFalse(AmsiPhone.signs(request(method, path), known: true), path)
+        }
+        // Leaving stops a running task, so it is signed while Amsi knows the phone. After a restart of Amsi Lab
+        // there is no task of the phone's, and its key for the models is its own to give up.
+        XCTAssertTrue(AmsiPhone.signs(request("POST", "/unpair"), known: true))
+        XCTAssertFalse(AmsiPhone.signs(request("POST", "/unpair"), known: false))
     }
 
     func testThePhoneAppReachesTheModelsAndNotTheServersControls() throws {

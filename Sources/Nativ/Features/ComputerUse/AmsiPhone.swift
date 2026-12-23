@@ -88,6 +88,13 @@ final class AmsiPhone {
         ["/app", "/model", "/chat/v1/chat/completions", "/hear", "/speak"].contains(path) || path.hasPrefix("/api/")
     }
 
+    /// True for what the phone app must sign: all of Amsi's routes, and leaving for as long as Amsi knows the
+    /// phone (leaving stops a running task).
+    nonisolated static func signs(_ request: AmsiTaskServer.Request, known: Bool) -> Bool {
+        if (request.method, request.path) == ("GET", "/") || (request.method, request.path) == ("POST", "/pair") { return false }
+        return request.path == "/unpair" ? known : !forApp(request.path)
+    }
+
     /// The answer to a request that goes no further; nil lets it through.
     nonisolated static func refusal(_ request: AmsiTaskServer.Request, host: String, caller: Caller) -> (status: String, message: String)? {
         // Through Tailscale a request carries this Mac's own name. A web page that reaches the loopback port under another name does not.
@@ -140,6 +147,7 @@ final class AmsiPhone {
     @ObservationIgnored private var frame: (path: String, at: ContinuousClock.Instant, jpeg: Data)?
     /// Tailscale's forward: it lives while this process has its input open.
     @ObservationIgnored private var forward: Process?
+    @ObservationIgnored private var reopening: Task<Void, Never>?
     /// A test puts its own work here in place of Amsi's loop.
     @ObservationIgnored var work: (@MainActor (String, Data?, @MainActor (String) async -> Bool) async throws -> String)?
 
@@ -156,10 +164,21 @@ final class AmsiPhone {
 
     /// Tries until the door is open, for as long as a phone app is paired. Tailscale often starts after Amsi Lab.
     private func reopen() {
-        Task {
-            while appKey.kept, listener == nil {
-                if !opening { _ = await open() }
-                if listener == nil { try? await Task.sleep(for: .seconds(30)) }
+        guard reopening == nil else { return }
+        reopening = Task {
+            defer { reopening = nil }
+            // Each try can start Tailscale's forward and a visit of 90 seconds: the waits grow to ten minutes.
+            var wait = 30
+            while appKey.kept {
+                if opening {
+                    try? await Task.sleep(for: .seconds(1))
+                } else if listener != nil {
+                    return
+                } else if let failed = await open() {
+                    if window?.isVisible == true { problem = failed }
+                    try? await Task.sleep(for: .seconds(wait))
+                    wait = min(wait * 2, 600)
+                }
             }
         }
     }
@@ -177,12 +196,13 @@ final class AmsiPhone {
         }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
-        guard !opening else { return }
         problem = nil
         link = nil
         Task {
+            // The door may be opening by itself, for a phone app paired earlier: the code comes when that is done.
+            while opening { try? await Task.sleep(for: .milliseconds(200)) }
             problem = await open()
-            guard problem == nil else { return }
+            guard problem == nil, link == nil else { return }
             let fresh = "https://\(host)/#" + pairing.code()
             link = fresh
             Task {
@@ -250,9 +270,12 @@ final class AmsiPhone {
     }
 
     /// The phone leaves by itself. The door stays open for the other kind of caller, when there is one.
-    private func leave(_ caller: Caller) {
+    private func leave(_ caller: Caller, on connection: NWConnection) {
         running?.cancel()
         photo = nil
+        // What it had asked for ends with it: a stream of a film would go on for hours. Its goodbye is still answered.
+        for other in connections where other !== connection { other.cancel() }
+        connections = [connection]
         if caller == .app {
             appKey.forget()
             hands = AmsiPhoneHands()
@@ -262,15 +285,19 @@ final class AmsiPhone {
         }
         if !appKey.kept, !pairing.paired {
             window?.close()
+            connections = []
             shut()
         }
     }
 
-    /// Shuts the door. Closing the input of the forward's shell ends the forward.
+    /// Shuts the door, with what was being answered. Closing the input of the forward's shell ends the forward.
     private func shut() {
         host = ""
         listener?.cancel()
         listener = nil
+        // A phone's goodbye (`leave`) has taken its own connection out of this list, so it gets its answer.
+        for connection in connections { connection.cancel() }
+        connections = []
         try? (forward?.standardInput as? Pipe)?.fileHandleForWriting.close()
         forward = nil
     }
@@ -328,7 +355,10 @@ final class AmsiPhone {
         guard let binary else { return (nil, String(localized: "Install Tailscale on this Mac first.")) }
         let process = Process(), hold = Pipe(), output = Pipe()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", #""$0" serve --https="$1" "http://127.0.0.1:$2" & child=$!; read line; pkill -P $child; kill $child"#,
+        // The shell ends with the forward, so Amsi Lab hears it when Tailscale stops. The reader ends the forward when
+        // Amsi Lab closes the input or is gone; it reads a copy of the input, because a background job gets none.
+        process.arguments = ["-c", #"exec 3<&0; "$0" serve --https="$1" "http://127.0.0.1:$2" & child=$!; "#
+                                + #"(read line <&3; pkill -P $child; kill $child) & reader=$!; wait $child; kill $reader 2>/dev/null"#,
                              binary, "\(Self.port)", "\(port)"]
         process.environment = environment
         process.standardInput = hold
@@ -402,7 +432,7 @@ final class AmsiPhone {
             return send(["ok": false, "error": refusal.message], refusal.status, on: connection)
         }
         // Amsi takes the app's requests only with the phone's signature, and that key is known for this run only.
-        if caller == .app, !Self.forApp(request.path), request.path != "/unpair", !hands.signed(request) {
+        if caller == .app, Self.signs(request, known: hands.known), !hands.signed(request) {
             return send(["ok": false, "error": String(localized: "Scan the code on the Mac again."), "hands": hands.known], "403 Forbidden", on: connection)
         }
         switch (request.method, request.path) {
@@ -422,10 +452,14 @@ final class AmsiPhone {
                     return send(["ok": false, "error": String(localized: "Amsi Lab could not open the door for the phone.")], "500 Internal Server Error", on: connection)
                 }
                 hands = trusted
+                // One phone at a time: a page that was paired before is no second way in.
+                pairing.forget()
                 link = nil
                 // The same seal over the answer tells the phone that this Mac took its key, and not someone on the way.
-                let sealed = Data(HMAC<SHA256>.authenticationCode(for: Data("paired\n\(sign)\n\(key)".utf8), using: seal)).base64EncodedString()
-                return send(["ok": true, "key": key, "proof": sealed], on: connection)
+                // Under it too: the name of this pairing and this Mac's clock, which the phone signs its requests with.
+                let time = String(Int(Date().timeIntervalSince1970))
+                let sealed = Data(HMAC<SHA256>.authenticationCode(for: Data("paired\n\(sign)\n\(key)\n\(trusted.pairing)\n\(time)".utf8), using: seal))
+                return send(["ok": true, "key": key, "pairing": trusted.pairing, "time": time, "proof": sealed.base64EncodedString()], on: connection)
             }
             guard let key = pairing.redeem(Self.field("code", request) as? String ?? "") else {
                 return send(["ok": false, "error": refused], "403 Forbidden", on: connection)
@@ -434,7 +468,7 @@ final class AmsiPhone {
             send(["ok": true, "key": key], on: connection)
         case ("GET", "/app"):
             Task {
-                // The chat models as this Mac's own menu lists them. The Mac's clock goes along: the phone stamps what it signs with it.
+                // The chat models as this Mac's own menu lists them.
                 guard let settings = model?.settings.normalized() else {
                     return send(["ok": false, "error": String(localized: "Amsi Lab is not ready yet.")], "503 Service Unavailable", on: connection)
                 }
@@ -443,7 +477,7 @@ final class AmsiPhone {
                     ["id": $0.repoID, "name": $0.displayName, "vision": $0.capabilities.contains(.vision)] as [String: Any]
                 }
                 let pictures = installed.filter { $0.capabilities.contains(.imageGeneration) }.map { ["id": $0.repoID, "name": $0.displayName] }
-                send(["ok": true, "mac": Host.current().localizedName ?? "Mac", "time": Date().timeIntervalSince1970, "hands": hands.known,
+                send(["ok": true, "mac": Host.current().localizedName ?? "Mac", "hands": hands.known,
                       "model": settings.languageModelID ?? "", "models": models,
                       "picture": settings.imageGenerationModelID ?? "", "pictures": pictures,
                       "revision": Bundle.main.object(forInfoDictionaryKey: "NativForkRevision") as? String ?? ""], on: connection)
@@ -558,7 +592,7 @@ final class AmsiPhone {
             }
         case ("POST", "/unpair"):
             send(["ok": true], on: connection)
-            leave(caller)
+            leave(caller, on: connection)
         default:
             send(["ok": false, "error": "Not found."], "404 Not Found", on: connection)
         }
