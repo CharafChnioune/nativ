@@ -95,6 +95,21 @@ The phone's key is kept in memory only, on the Mac as a hash. So the phone stays
 
 Not built: a live camera stream, sound from the Mac on the phone, and a way in without Tailscale.
 
+### The phone app
+
+The Amsi Lab app for iPhone comes in through the same door and scans the same code. It holds two credentials, for two kinds of trust:
+
+| Credential | Opens | Where the Mac keeps it | How long |
+| --- | --- | --- | --- |
+| A key for the models | Chat with the chosen model, the model list and switch, speech to text and back, pictures, music, video | The hash, in `AmsiPhoneApp.key` in Amsi Lab's Application Support folder | Until you choose **Disconnect**, on the Mac or in the app |
+| The phone's own signing key (P-256, made on the phone) | Amsi: tasks, the screens, the brake, Stop | The public half, in memory | Until Amsi Lab quits. After that the app scans a new code |
+
+So with a paired app the door opens when Amsi Lab starts, and opens again when Tailscale restarts.
+
+The kept key opens only what every program on this Mac reaches already: the model server. Its control routes stay shut (`/v1/amsi/…`, `/v1/settings`, the routines): the door passes on a fixed list of routes and puts the server's own key in place of the phone's. A chat turn is asked the way the Mac asks its own, with the chosen model's settings; the app sends the messages.
+
+Amsi is different, which is why its key is not kept: every place Amsi Lab can write, another program of your account can write too. The app signs each request to Amsi with its body, a time and a number used once, and an answer to the brake names the words the phone showed. A program that takes over Tailscale's forward can therefore read what passes, but cannot give Amsi a task, change one, or turn a yes for one question into a yes for another. This closes, for the app, the gap described above for the page.
+
 ## Known limits
 
 * Finder carries out file actions (open, duplicate, move to the Trash, delete) only while it is the front app. On Amsi's own screen Finder stays in the background, so those keys do nothing there; browsing and Go to Folder work.

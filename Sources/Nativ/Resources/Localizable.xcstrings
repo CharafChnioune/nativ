@@ -20424,6 +20424,26 @@
         }
       }
     },
+    "It reaches your models until you disconnect it, and it can give Amsi tasks until Amsi Lab quits." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app bereikt je modellen tot je de verbinding verbreekt, en kan Amsi opdrachten geven tot Amsi Lab stopt."
+          }
+        }
+      }
+    },
+    "It reaches your models until you disconnect it. To give Amsi tasks from the app, scan a new code." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app bereikt je modellen tot je de verbinding verbreekt. Scan een nieuwe code om Amsi vanuit de app opdrachten te geven."
+          }
+        }
+      }
+    },
     "It stays connected until Amsi Lab quits. After that, scan a new code." : {
       "localizations" : {
         "nl" : {
@@ -34354,7 +34374,18 @@
         }
       }
     },
+    "Scan this code in the Amsi Lab app on your phone, or with the phone's camera. The phone must be on your Tailscale network." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan deze code in de Amsi Lab-app op je telefoon, of met de camera van je telefoon. De telefoon moet in je Tailscale-netwerk zitten."
+          }
+        }
+      }
+    },
     "Scan this code with your phone's camera. The phone must be on your Tailscale network." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -49679,6 +49710,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je telefoon is verbonden."
+          }
+        }
+      }
+    },
+    "Your phone's app is connected." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app op je telefoon is verbonden."
           }
         }
       }

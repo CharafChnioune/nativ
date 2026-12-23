@@ -17,7 +17,9 @@ final class AmsiTaskServer {
     static var file: URL { NativBuildIdentity.applicationSupportDirectory().appendingPathComponent("AmsiTask.json") }
 
     struct Request: Equatable {
-        var method = "", path = "", host = "", key = ""
+        var method = "", path = "", query = "", host = "", key = ""
+        /// Every header, by its name in lower case.
+        var headers: [String: String] = [:]
         var body = Data()
 
         /// Nil until the header is in. `complete`: the body it announces has arrived too.
@@ -25,12 +27,14 @@ final class AmsiTaskServer {
             guard let end = data.range(of: Data("\r\n\r\n".utf8)) else { return nil }
             let lines = String(decoding: data[..<end.lowerBound], as: UTF8.self).components(separatedBy: "\r\n")
             let first = (lines.first ?? "").split(separator: " ")
-            var request = Request(method: first.first.map(String.init) ?? "",
-                                  path: first.count > 1 ? String(first[1]).components(separatedBy: "?")[0] : "")
+            let target = (first.count > 1 ? String(first[1]) : "").split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+            var request = Request(method: first.first.map(String.init) ?? "", path: target.first.map(String.init) ?? "",
+                                  query: target.count > 1 ? String(target[1]) : "")
             var length = 0
             for line in lines.dropFirst() {
                 guard let colon = line.firstIndex(of: ":") else { continue }
                 let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+                request.headers[line[..<colon].lowercased()] = value
                 switch line[..<colon].lowercased() {
                 case "host": request.host = value
                 case "authorization": request.key = value.hasPrefix("Bearer ") ? String(value.dropFirst(7)) : ""

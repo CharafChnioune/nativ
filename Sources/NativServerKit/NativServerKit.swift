@@ -140,6 +140,7 @@ public enum NativError: Error, CustomStringConvertible {
     }
 }
 
+#if os(macOS)
 public enum Nativ {
     private static let modelCapabilityManifestFilename = "model-capabilities.json"
 
@@ -239,6 +240,7 @@ public enum Nativ {
         return output
     }
 }
+#endif
 
 public struct NativMetrics: Decodable {
     public let latest: NativLatestRequest?
@@ -652,6 +654,8 @@ public final class NativMetricsClient: @unchecked Sendable {
     }
 }
 
+// The iPhone app uses the clients in this module and never starts a server.
+#if os(macOS)
 public final class NativProcessController: @unchecked Sendable {
     public typealias OutputHandler = @Sendable (String) -> Void
     public typealias PrefillHandler = @Sendable ([NativPrefillEvent]) -> Void
@@ -814,6 +818,7 @@ private extension NSLock {
         return try body()
     }
 }
+#endif
 
 private extension KeyedDecodingContainer {
     func decodeIntIfPresent(forKey key: Key) -> Int {
@@ -829,4 +834,6 @@ private extension KeyedDecodingContainer {
     }
 }
 
+#if os(macOS)
 private final class BundleToken {}
+#endif

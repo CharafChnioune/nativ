@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
     func applicationDidFinishLaunching(_ notification: Notification) {
         ComputerActions.trackApplications()
         amsiTasks.start()
+        AmsiPhone.shared.resume(model)
         runtime.onUpdate = { [weak self] in
             self?.updateStatusItemButton()
         }
@@ -185,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
 
     func applicationWillTerminate(_ notification: Notification) {
         amsiTasks.stop()
-        AmsiPhone.shared.disconnect()
+        AmsiPhone.shared.quit()
         GenerationPlaybackCoordinator.shared.clear()
         statusMenuController.stop()
         extensionManager.shutdown()

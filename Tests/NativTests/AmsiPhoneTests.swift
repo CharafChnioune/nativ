@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import Nativ
 
@@ -55,22 +56,127 @@ final class AmsiPhoneTests: XCTestCase {
 
     func testOnlyThePairedPhoneUnderTheMacsOwnNameGetsIn() {
         let host = "mac.tail.ts.net:8443"
-        XCTAssertNil(AmsiPhone.refusal(request("GET", "/"), host: host, paired: false))
-        XCTAssertNil(AmsiPhone.refusal(request("POST", "/pair"), host: host, paired: false))
-        for (method, path) in [("GET", "/state"), ("GET", "/frame/mine"), ("POST", "/task"), ("POST", "/answer"), ("POST", "/stop"), ("GET", "/pair")] {
-            XCTAssertEqual(AmsiPhone.refusal(request(method, path), host: host, paired: false)?.status, "401 Unauthorized", path)
-            XCTAssertNil(AmsiPhone.refusal(request(method, path), host: host, paired: true), path)
+        XCTAssertNil(AmsiPhone.refusal(request("GET", "/"), host: host, caller: .nobody))
+        XCTAssertNil(AmsiPhone.refusal(request("POST", "/pair"), host: host, caller: .nobody))
+        for (method, path) in [("GET", "/state"), ("GET", "/frame/amsi"), ("POST", "/task"), ("POST", "/answer"), ("POST", "/stop"), ("GET", "/voice/0")] {
+            XCTAssertEqual(AmsiPhone.refusal(request(method, path), host: host, caller: .nobody)?.status, "401 Unauthorized", path)
+            XCTAssertNil(AmsiPhone.refusal(request(method, path), host: host, caller: .page), path)
         }
-        XCTAssertEqual(AmsiPhone.refusal(request("GET", "/state", host: "127.0.0.1:5000"), host: host, paired: true)?.status, "403 Forbidden")
-        XCTAssertEqual(AmsiPhone.refusal(request("GET", "/", host: ""), host: "", paired: true)?.status, "403 Forbidden")   // the door is shut
+        XCTAssertEqual(AmsiPhone.refusal(request("GET", "/state", host: "127.0.0.1:5000"), host: host, caller: .page)?.status, "403 Forbidden")
+        XCTAssertEqual(AmsiPhone.refusal(request("GET", "/", host: ""), host: "", caller: .page)?.status, "403 Forbidden")   // the door is shut
     }
 
-    func testOnlyThePairedPhoneMaySendARecordingOrAPhoto() {
-        XCTAssertEqual(AmsiPhone.limit(path: "/say", paired: false), 65_536)
-        XCTAssertEqual(AmsiPhone.limit(path: "/photo", paired: false), 65_536)
-        XCTAssertEqual(AmsiPhone.limit(path: "/say", paired: true), 8_388_608)
-        XCTAssertEqual(AmsiPhone.limit(path: "/photo", paired: true), 2_097_152)
-        XCTAssertEqual(AmsiPhone.limit(path: "/task", paired: true), 65_536)
+    func testTheModelsAreForThePhoneAppOnly() {
+        let host = "mac.tail.ts.net:8443"
+        for (method, path) in [("GET", "/app"), ("POST", "/model"), ("POST", "/chat/v1/chat/completions"), ("POST", "/hear"), ("POST", "/speak"),
+                               ("POST", "/api/v1/chat/completions"), ("GET", "/api/v1/models")] {
+            XCTAssertEqual(AmsiPhone.refusal(request(method, path), host: host, caller: .nobody)?.status, "401 Unauthorized", path)
+            XCTAssertEqual(AmsiPhone.refusal(request(method, path), host: host, caller: .page)?.status, "404 Not Found", path)
+            XCTAssertNil(AmsiPhone.refusal(request(method, path), host: host, caller: .app), path)
+            XCTAssertTrue(AmsiPhone.forApp(path), path)
+        }
+        // Amsi's routes are not among them: for those the app signs.
+        for path in ["/state", "/task", "/answer", "/stop", "/frame/mine", "/say", "/photo", "/voice/0", "/unpair", "/apiary"] {
+            XCTAssertFalse(AmsiPhone.forApp(path), path)
+        }
+    }
+
+    func testThePhoneAppKeepsItsKeyForTheModelsAcrossRuns() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiPhoneTests-\(UUID().uuidString).key")
+        defer { try? FileManager.default.removeItem(at: file) }
+        var kept = AmsiPhoneKey(file: file)
+        XCTAssertFalse(kept.kept)
+        XCTAssertFalse(kept.holds(""))
+
+        let key = try kept.renew()
+        XCTAssertTrue(kept.holds(key))
+        XCTAssertFalse(kept.holds(key + "x"))
+        XCTAssertFalse(try Data(contentsOf: file).elementsEqual(Data(key.utf8)))   // the file holds the hash, not the key
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int, 0o600)
+
+        var nextRun = AmsiPhoneKey(file: file)
+        XCTAssertTrue(nextRun.holds(key))
+        let second = try nextRun.renew()
+        XCTAssertFalse(nextRun.holds(key))   // one phone at a time
+        XCTAssertTrue(AmsiPhoneKey(file: file).holds(second))
+
+        nextRun.forget()
+        XCTAssertFalse(AmsiPhoneKey(file: file).kept)
+    }
+
+    func testAmsiTakesOnlyWhatThePhoneSignedAndOnlyOnce() throws {
+        let phone = P256.Signing.PrivateKey(), now = Date()
+        func signed(_ method: String, _ path: String, body: String, by key: P256.Signing.PrivateKey = phone, at time: Date = now,
+                    nonce: String = UUID().uuidString, sent: String? = nil) throws -> AmsiTaskServer.Request {
+            let stamp = String(Int(time.timeIntervalSince1970))
+            let signature = try key.signature(for: AmsiPhoneHands.message(method: method, path: path, time: stamp, nonce: nonce, body: Data(body.utf8)))
+            let text = "\(method) \(path) HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\nX-Amsi-Time: \(stamp)\r\nX-Amsi-Nonce: \(nonce)\r\n"
+                + "X-Amsi-Sign: \(signature.rawRepresentation.base64EncodedString())\r\nContent-Length: \((sent ?? body).utf8.count)\r\n\r\n\(sent ?? body)"
+            return AmsiTaskServer.Request.parse(Data(text.utf8))!.request
+        }
+        var unknown = AmsiPhoneHands()
+        XCTAssertFalse(unknown.known)
+        XCTAssertFalse(unknown.signed(try signed("POST", "/task", body: "{}"), now: now))   // no phone was paired in this run
+        XCTAssertNil(AmsiPhoneHands(Data("not a key".utf8)))
+
+        var hands = try XCTUnwrap(AmsiPhoneHands(phone.publicKey.x963Representation))
+        let task = try signed("POST", "/task", body: #"{"text":"tidy up"}"#)
+        XCTAssertTrue(hands.signed(task, now: now))
+        XCTAssertFalse(hands.signed(task, now: now))   // the same request a second time
+        XCTAssertTrue(hands.signed(try signed("GET", "/state", body: ""), now: now))
+
+        // Whoever carries the request cannot change the task, the route or the answer to the brake.
+        XCTAssertFalse(hands.signed(try signed("POST", "/task", body: #"{"text":"tidy up"}"#, sent: #"{"text":"wipe it"}"#), now: now))
+        var moved = try signed("POST", "/photo", body: "")
+        moved.path = "/stop"
+        XCTAssertFalse(hands.signed(moved, now: now))
+        XCTAssertFalse(hands.signed(try signed("POST", "/answer", body: #"{"ok":true}"#, by: P256.Signing.PrivateKey()), now: now))
+
+        // An old request, and one from a clock that runs ahead.
+        XCTAssertFalse(hands.signed(try signed("POST", "/stop", body: "", at: now.addingTimeInterval(-121)), now: now))
+        XCTAssertFalse(hands.signed(try signed("POST", "/stop", body: "", at: now.addingTimeInterval(121)), now: now))
+        XCTAssertFalse(hands.signed(try signed("POST", "/stop", body: "", nonce: "short"), now: now))
+        XCTAssertFalse(hands.signed(request("POST", "/stop"), now: now))   // no signature at all
+    }
+
+    func testThePhoneAppReachesTheModelsAndNotTheServersControls() throws {
+        for path in ["/api/health", "/api/v1/models", "/api/v1/models/load", "/api/v1/chat/completions", "/api/v1/responses/input_tokens",
+                     "/api/v1/audio/speech", "/api/v1/images/generations", "/api/v1/music/sessions/A1-b2_c3", "/api/v1/video/info", "/api/v1/embeddings"] {
+            XCTAssertEqual(AmsiPhoneRelay.path(path), String(path.dropFirst(4)), path)
+        }
+        for path in ["/api/v1/amsi/configure", "/api/v1/amsi/network", "/api/v1/settings", "/api/v1/routines/x/run", "/api/metrics", "/api/",
+                     "/api/v1/audio/../amsi/configure", "/api/v1/audio/%2e%2e/amsi/configure", "/api/v1/audio//x", "/api/v1/modelsx", "/v1/models", "/api/v1/chat/completionsx"] {
+            XCTAssertNil(AmsiPhoneRelay.path(path), path)
+        }
+
+        let sent = "POST /api/v1/music/jobs?wait=1&name=a%20b HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\nAuthorization: Bearer phone\r\n"
+            + "Content-Type: application/json\r\nX-Nativ-Store-ID: store\r\nX-Amsi-Control: made-up\r\nContent-Length: 2\r\n\r\n{}"
+        let forwarded = try XCTUnwrap(AmsiPhoneRelay.request(AmsiTaskServer.Request.parse(Data(sent.utf8))!.request,
+                                                             server: URL(string: "http://127.0.0.1:8181")!, key: "server"))
+        XCTAssertEqual(forwarded.url?.absoluteString, "http://127.0.0.1:8181/v1/music/jobs?wait=1&name=a%20b")
+        XCTAssertEqual(forwarded.httpMethod, "POST")
+        XCTAssertEqual(forwarded.httpBody, Data("{}".utf8))
+        XCTAssertEqual(forwarded.value(forHTTPHeaderField: "Authorization"), "Bearer server")   // the server's key, not the phone's
+        XCTAssertEqual(forwarded.value(forHTTPHeaderField: "Content-Type"), "application/json")
+        XCTAssertEqual(forwarded.value(forHTTPHeaderField: "X-Nativ-Store-ID"), "store")
+        XCTAssertNil(forwarded.value(forHTTPHeaderField: "X-Amsi-Control"))   // the server's own controls stay the Mac's
+
+        let odd = "GET /api/v1/models?a=<b> HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\n\r\n"
+        XCTAssertNil(AmsiPhoneRelay.request(AmsiTaskServer.Request.parse(Data(odd.utf8))!.request, server: URL(string: "http://127.0.0.1:8181")!, key: "server"))
+    }
+
+    func testARecordingAndAPictureAreTakenFromAPairedPhoneOnly() {
+        XCTAssertEqual(AmsiPhone.limit(path: "/say", caller: .nobody), 65_536)
+        XCTAssertEqual(AmsiPhone.limit(path: "/photo", caller: .nobody), 65_536)
+        XCTAssertEqual(AmsiPhone.limit(path: "/api/v1/audio/transcriptions", caller: .nobody), 65_536)
+        XCTAssertEqual(AmsiPhone.limit(path: "/api/v1/audio/transcriptions", caller: .page), 65_536)
+        XCTAssertEqual(AmsiPhone.limit(path: "/say", caller: .page), 8_388_608)
+        XCTAssertEqual(AmsiPhone.limit(path: "/photo", caller: .page), 2_097_152)
+        XCTAssertEqual(AmsiPhone.limit(path: "/task", caller: .page), 65_536)
+        XCTAssertEqual(AmsiPhone.limit(path: "/say", caller: .app), 8_388_608)
+        XCTAssertEqual(AmsiPhone.limit(path: "/api/v1/audio/transcriptions", caller: .app), 33_554_432)
+        XCTAssertEqual(AmsiPhone.limit(path: "/hear", caller: .app), 33_554_432)
+        XCTAssertEqual(AmsiPhone.limit(path: "/chat/v1/chat/completions", caller: .app), 33_554_432)   // a chat can hold photos
     }
 
     func testTheBrakeWithoutAnAnswerIsARefusal() async {
