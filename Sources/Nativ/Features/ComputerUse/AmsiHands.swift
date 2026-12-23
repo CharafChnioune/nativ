@@ -193,12 +193,14 @@ actor AmsiHands {
 
     /// The first page, in this app's windows on Amsi's screen from the front, that passes `fits` with what its text
     /// fields hold, in the order of the page, and what its address bar shows. `focus` raises that window, puts the
-    /// cursor in that field and selects what stands in it; `aimedHasKeys` then watches that field.
+    /// cursor in that field and selects what stands in it; `aimedHasKeys` then watches that field. `front`: only the
+    /// front window on that screen, which is the one `open` just made: an older window can hold the same text.
     func page(
-        _ pid: pid_t, in area: CGRect, focus: Int? = nil, where fits: @Sendable (_ fields: [String], _ bar: String) -> Bool
+        _ pid: pid_t, in area: CGRect, front: Bool = false, focus: Int? = nil,
+        where fits: @Sendable (_ fields: [String], _ bar: String) -> Bool
     ) -> (fields: [String], address: String)? {
         aimed = nil
-        for window in windows(pid) where inside(window, area) {
+        for window in windows(pid).filter({ inside($0, area) }).prefix(front ? 1 : .max) {
             var fields: [AXUIElement] = [], address = "", bar: AXUIElement?, left = 3_000
             func walk(_ element: AXUIElement, page: Bool) {
                 guard left > 0 else { return }

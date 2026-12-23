@@ -144,7 +144,7 @@ enum MeetingMailWeb {
                   let pid = running?.processIdentifier, let page = await hands.page(pid, in: area, where: holdsOld),
                   let field = page.fields.lastIndex(where: { MeetingConcepts.holds($0, old) }) else { return false }
             // shortcut: a signature Outlook added under the text goes with the old text, keep it when the trial shows one.
-            try await write(MeetingConcepts.strokes(replacingWith: body), field: field, pid: pid, area: area, in: holdsOld, on: onForm, stops: stops)
+            try await write(MeetingConcepts.strokes(replacingWith: body), field: field, pid: pid, area: area, front: false, in: holdsOld, on: onForm, stops: stops)
             let replaced: @Sendable ([String], String) -> Bool = { fields, bar in
                 onForm(bar) && fields.contains { MeetingConcepts.replaced($0, old: old, by: body) }
             }
@@ -167,38 +167,40 @@ enum MeetingMailWeb {
         }
         let pid = opened.pid
         AmsiScreen.shared.target = pid
-        // Outlook fills the message in from the address. Read the form back: it is placed when the text stands there.
+        // Outlook fills the message in from the address. Read the form back: it is placed when the text stands there,
+        // in the window that just opened. A window left from an earlier meeting can hold the same text (it counted
+        // as this mail in the trial of 2026-12-23).
         for _ in 0..<25 {
             try await Task.sleep(for: .seconds(1))
             try unstopped(stops)
-            if await hands.page(pid, in: area, where: holdsBody) != nil { return true }
+            if await hands.page(pid, in: area, front: true, where: holdsBody) != nil { return true }
         }
         // It came up empty. Type the fields one by one, in the form only: a sign-in page is on another host and has
         // fewer fields, and a window that holds another mail is not this one.
         let empty: @Sendable ([String], String) -> Bool = { fields, bar in
             onForm(bar) && fields.count >= 3 && !fields.contains { field in others.contains { MeetingConcepts.holds(field, $0) } }
         }
-        guard let page = await hands.page(pid, in: area, where: empty) else {
+        guard let page = await hands.page(pid, in: area, front: true, where: empty) else {
             tried.remove(key)
             throw Shut(message: String(localized: "Outlook did not open the new message. Sign in to Outlook in Chrome; the drafts stay here until then."))
         }
         // The form's first field is the receiver, its last the text, and the one before that the subject.
         if let to = mail.address {
-            try await write(MeetingConcepts.strokes(replacingWith: to, lines: false), field: 0, pid: pid, area: area, in: empty, on: onForm, stops: stops)
+            try await write(MeetingConcepts.strokes(replacingWith: to, lines: false), field: 0, pid: pid, area: area, front: true, in: empty, on: onForm, stops: stops)
         }
-        try await write(MeetingConcepts.strokes(replacingWith: mail.subject, lines: false), field: page.fields.count - 2, pid: pid, area: area, in: empty, on: onForm, stops: stops)
-        try await write(MeetingConcepts.strokes(replacingWith: body), field: page.fields.count - 1, pid: pid, area: area, in: empty, on: onForm, stops: stops)
-        return await hands.page(pid, in: area, where: holdsBody) != nil
+        try await write(MeetingConcepts.strokes(replacingWith: mail.subject, lines: false), field: page.fields.count - 2, pid: pid, area: area, front: true, in: empty, on: onForm, stops: stops)
+        try await write(MeetingConcepts.strokes(replacingWith: body), field: page.fields.count - 1, pid: pid, area: area, front: true, in: empty, on: onForm, stops: stops)
+        return await hands.page(pid, in: area, front: true, where: holdsBody) != nil
     }
 
     /// Types into one field of the page that passes `fits`. Every few keys go out only while the cursor is in that
     /// field and the window's address bar still passes `on`.
     private static func write(
-        _ strokes: [MeetingWorkbook.Stroke], field: Int, pid: pid_t, area: CGRect,
+        _ strokes: [MeetingWorkbook.Stroke], field: Int, pid: pid_t, area: CGRect, front: Bool,
         in fits: @escaping @Sendable ([String], String) -> Bool, on bar: @escaping @Sendable (String) -> Bool, stops: Int
     ) async throws {
         try unstopped(stops)
-        guard await hands.page(pid, in: area, focus: field, where: fits) != nil else {
+        guard await hands.page(pid, in: area, front: front, focus: field, where: fits) != nil else {
             throw DocumentProblem(String(localized: "The field in Outlook could not be reached. Nothing was typed there."))
         }
         try await Task.sleep(for: .milliseconds(300))
