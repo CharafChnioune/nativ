@@ -1,8 +1,9 @@
 #!/bin/sh
 # Signs the phone app with this Mac's Apple Development certificate and puts it on the iPhones and iPads that are
-# paired with this Mac. The owner runs it and types this Mac's password: a login over ssh cannot use the keychain
-# without it. scripts/package_phone_app.sh puts this file next to the app as sign.sh.
+# paired with this Mac. In Terminal use the current login session. Over SSH, unlock the keychain interactively.
+# A later install of the same signed build needs no keychain unlock. --check only lists eligible devices.
 set -eu
+case ${1:-} in ""|--check|--install-only) ;; *) echo "Usage: $0 [--check|--install-only]" >&2; exit 2 ;; esac
 
 here=$(cd "$(dirname "$0")" && pwd)
 app="$here/Amsi Lab.app"
@@ -65,21 +66,29 @@ done
 [ -s "$work/devices" ] || { echo "The profile holds no device that is paired with this Mac." >&2; exit 1; }
 echo "Profile until $best, for: $(cut -f2 "$work/devices" | paste -sd, - | sed 's/,/, /g')"
 
-echo "Type this Mac's password to unlock the keychain for signing."
-security unlock-keychain "$HOME/Library/Keychains/login.keychain-db"
+[ "${1:-}" != "--check" ] || exit 0
 
-xattr -cr "$app"
-cp "$work/embedded.mobileprovision" "$app/embedded.mobileprovision"
-for nested in "$app"/Frameworks/*; do
-  [ -e "$nested" ] && codesign --force --sign "$identity" "$nested"
-done
-codesign --force --sign "$identity" --entitlements "$work/app.entitlements" "$app"
-codesign --verify --strict "$app"
-echo "Signed for team $team."
+if [ "${1:-}" = "--install-only" ]; then
+  cmp "$work/embedded.mobileprovision" "$app/embedded.mobileprovision"
+  codesign --verify --deep --strict "$app"
+else
+  if [ -n "${SSH_CONNECTION:-}" ]; then
+    echo "Type this Mac's password to unlock the keychain for signing."
+    security unlock-keychain "$HOME/Library/Keychains/login.keychain-db"
+  fi
+  xattr -cr "$app"
+  cp "$work/embedded.mobileprovision" "$app/embedded.mobileprovision"
+  for nested in "$app"/Frameworks/*; do
+    [ -e "$nested" ] && codesign --force --sign "$identity" "$nested"
+  done
+  codesign --force --sign "$identity" --entitlements "$work/app.entitlements" "$app"
+  codesign --verify --deep --strict "$app"
+  echo "Signed for team $team."
+fi
 
 failed=0
 while IFS="$(printf '\t')" read -r udid name; do
-  if xcrun devicectl device install app --device "$udid" "$app" > "$work/install.log" 2>&1; then
+  if xcrun devicectl device install app --timeout 90 --device "$udid" "$app" > "$work/install.log" 2>&1; then
     echo "Installed on $name."
   else
     failed=1

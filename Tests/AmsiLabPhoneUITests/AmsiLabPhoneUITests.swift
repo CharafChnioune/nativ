@@ -21,7 +21,7 @@ final class AmsiLabPhoneUITests: XCTestCase {
         }
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-standalone", "NO"]
         app.launch()
 
         // The question about the camera, in the language of the device. A simulator has no camera: either answer will do.
@@ -35,11 +35,18 @@ final class AmsiLabPhoneUITests: XCTestCase {
         field.tap()
         field.typeText(link)
         app.buttons["Connect"].tap()
-        XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 60), "paired, with the four tabs")
+        XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 60), "paired, with its tabs")
         return app
     }
 
     /// Disconnect, from the Settings page. The Mac forgets the phone.
+    /// Settings stands in the More tab.
+    private func settings(_ app: XCUIApplication) {
+        app.tabBars.buttons["More"].tap()
+        XCTAssertTrue(app.buttons["Settings"].firstMatch.waitForExistence(timeout: 10), "the More tab lists Settings")
+        app.buttons["Settings"].firstMatch.tap()
+    }
+
     private func leave(_ app: XCUIApplication) throws {
         let row = app.buttons["Disconnect"].firstMatch.frame
         app.buttons["Disconnect"].firstMatch.tap()
@@ -72,6 +79,37 @@ final class AmsiLabPhoneUITests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 20), "the Mac deleted the chat")
     }
 
+    /// The phone is useful on its first launch, before a Mac or Tailscale is available.
+    func testPagesWithoutAMac() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launch()
+        if app.buttons["Use without a Mac"].waitForExistence(timeout: 5) {
+            shot("offline-start")
+            app.buttons["Use without a Mac"].tap()
+        }
+        try XCTSkipIf(app.tabBars.buttons["Amsi"].exists, "Use an unpaired simulator for the offline flow.")
+        XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Download a chat model to talk on this device."].waitForExistence(timeout: 5))
+        shot("offline-chat")
+        app.tabBars.buttons["Audio"].tap()
+        XCTAssertTrue(app.buttons["record"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["On the Mac"].exists)
+        shot("offline-audio")
+        app.tabBars.buttons["More"].tap()
+        XCTAssertFalse(app.buttons["Scheduled"].exists)
+        app.buttons["Translate"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Translate"].waitForExistence(timeout: 5))
+        shot("offline-translate")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Connect a Mac"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Models"].exists)
+        XCTAssertFalse(app.buttons["Disconnect"].exists)
+        shot("offline-settings")
+    }
+
     func testPairChatAmsiCreateAndLeave() throws {
         let app = try paired("AMSI_LINK_FILE")
 
@@ -99,8 +137,29 @@ final class AmsiLabPhoneUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Image"].waitForExistence(timeout: 10))
         shot("4-create")
 
+        // The Mac's recordings, and the recorder. Nothing is recorded here: the simulator would listen to the Mac's room.
+        app.tabBars.buttons["Audio"].tap()
+        XCTAssertTrue(app.buttons["record"].waitForExistence(timeout: 20), "the recorder")
+        XCTAssertTrue(app.staticTexts["On the Mac"].waitForExistence(timeout: 20), "the Mac's recordings")
+        shot("5-audio")
+
+        app.tabBars.buttons["More"].tap()
+        app.buttons["Translate"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Tap a microphone, speak, then pause or tap again."].waitForExistence(timeout: 10))
+        shot("5-translate")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // The Mac's own pages: each opens under its name. They only read here; nothing is started on the Mac.
+        for page in ["Scheduled", "Documents", "Teams", "Files", "Knowledge", "Mac"] {
+            XCTAssertTrue(app.buttons[page].firstMatch.waitForExistence(timeout: 10), "the More tab lists \(page)")
+            app.buttons[page].firstMatch.tap()
+            XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 10), "\(page) opens")
+            shot("5-" + page.lowercased())
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+
         // Settings: the Mac by its name, its models, and leaving.
-        app.tabBars.buttons["Settings"].tap()
+        settings(app)
         // A row of the form is one element: its name is the label, what it says is the value.
         let connected = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Connected' OR value CONTAINS 'Connected'")).firstMatch
         let found = connected.waitForExistence(timeout: 20)
@@ -127,7 +186,7 @@ final class AmsiLabPhoneUITests: XCTestCase {
         shot("11-tool")
         discard(app, mark: "4Q9Z")
 
-        app.tabBars.buttons["Settings"].tap()
+        settings(app)
         XCTAssertTrue(app.buttons["Disconnect"].firstMatch.waitForExistence(timeout: 20))
         try leave(app)
     }
@@ -159,7 +218,7 @@ final class AmsiLabPhoneUITests: XCTestCase {
         XCTAssertGreaterThan(asked, 0, "the brake reaches the phone")
         XCTAssertFalse(app.buttons["Stop"].exists, "the task has ended")
 
-        app.tabBars.buttons["Settings"].tap()
+        settings(app)
         XCTAssertTrue(app.buttons["Disconnect"].firstMatch.waitForExistence(timeout: 20))
         try leave(app)
     }

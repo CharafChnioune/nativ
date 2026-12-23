@@ -22,6 +22,8 @@ struct ChatList: View {
     @State private var chats: [Listed] = []
     @State private var projects: [ChatMessage.Named] = []
     @State private var loaded = false
+
+    private var useMac: Bool { mac.paired && mac.online != false }
     @State private var problem = ""
 
     var body: some View {
@@ -71,10 +73,15 @@ struct ChatList: View {
                     ContentUnavailableView {
                         Wordmark(size: 40)
                     } description: {
-                        Text("Ask the models on your own Mac.")
+                        if useMac { Text("Ask the models on your own Mac.") }
+                        else if !device.ready.contains(.chat) { Text("Download a chat model to talk on this device.") }
                     } actions: {
-                        Button("New chat") { create() }.buttonStyle(.borderedProminent)
-                        if device.ready.contains(.chat) { Button("New chat on this device") { path = [.local(UUID())] } }
+                        if useMac { Button("New chat") { create() }.buttonStyle(.borderedProminent) }
+                        if device.ready.contains(.chat) {
+                            Button("New chat on this device") { path = [.local(UUID())] }.buttonStyle(.bordered)
+                        } else if !useMac {
+                            NavigationLink("Models") { ModelsPage() }.buttonStyle(.borderedProminent)
+                        }
                     }
                 }
             }
@@ -84,7 +91,13 @@ struct ChatList: View {
             .toolbar {
                 ToolbarItem(placement: .principal) { Wordmark() }
                 ToolbarItem(placement: .topBarTrailing) {
-                    if device.ready.contains(.chat) {
+                    if !useMac {
+                        if device.ready.contains(.chat) {
+                            Button("New chat on this device", systemImage: "square.and.pencil") { path = [.local(UUID())] }
+                        } else {
+                            NavigationLink("Models") { ModelsPage() }
+                        }
+                    } else if device.ready.contains(.chat) {
                         // With a chat model on this device there are two places to talk.
                         Menu("New chat", systemImage: "square.and.pencil") {
                             Button("On the Mac", systemImage: "desktopcomputer") { create() }
@@ -108,6 +121,7 @@ struct ChatList: View {
 
     private func load() async {
         do {
+            guard mac.paired else { loaded = true; return }
             let answer = try await mac.json("GET", "/mac/chats")
             chats = (answer["chats"] as? [[String: Any]] ?? []).compactMap { row in
                 guard let id = row["id"] as? String else { return nil }
@@ -136,7 +150,7 @@ struct ChatList: View {
     private func delete(_ id: String) {
         Task {
             do {
-                try await mac.json("DELETE", "/mac/chats/\(id)", signed: true)
+                try await mac.json("DELETE", "/mac/chats/\(id.plain)", signed: true)
                 problem = ""
             } catch { problem = error.localizedDescription }
             await load()
@@ -186,7 +200,7 @@ private struct MacConversation: View {
                         text = text.isEmpty ? heard : text + " " + heard
                         problem = ""
                     } catch { problem = error.localizedDescription }
-                }, send: send, stop: { Task { _ = try? await mac.json("POST", "/mac/chats/\(id)/stop") } })
+                }, send: send, stop: { Task { _ = try? await mac.json("POST", "/mac/chats/\(id.plain)/stop") } })
             }
             .background(.bar)
         }
@@ -217,12 +231,12 @@ private struct MacConversation: View {
         let from = messages.lastIndex { $0.role == "user" } ?? 0
         func rows(_ answer: [String: Any]) -> [ChatMessage] { (answer["messages"] as? [[String: Any]] ?? []).compactMap(ChatMessage.init(row:)) }
         do {
-            var answer = try await mac.json("GET", "/mac/chats/\(id)?from=\(from)\(first ? "&open=1" : "")")
+            var answer = try await mac.json("GET", "/mac/chats/\(id.plain)?from=\(from)\(first ? "&open=1" : "")")
             first = false
             var next = Array(messages.prefix(from)) + rows(answer)
             // The Mac names the messages before `from`. Another name: the chat changed there, so all of it comes again.
             if from > 0, answer["before"] as? String != Mac.digest(messages.prefix(from).map(\.id.uuidString).joined(separator: ",")) {
-                answer = try await mac.json("GET", "/mac/chats/\(id)")
+                answer = try await mac.json("GET", "/mac/chats/\(id.plain)")
                 next = rows(answer)
             }
             if next != messages { messages = next }
@@ -244,7 +258,7 @@ private struct MacConversation: View {
             defer { sending = false }
             do {
                 // Signed when the Mac knows this phone's signature: only then the model gets the Mac's tools.
-                let answer = try await mac.json("POST", "/mac/chats/\(id)/send", body, signed: mac.hands)
+                let answer = try await mac.json("POST", "/mac/chats/\(id.plain)/send", body, signed: mac.hands)
                 (text, photo, files, problem) = ("", nil, [], "")
                 note = answer["tools"] as? Bool == true || mac.hands ? "" : String(localized: "Without tools: for tools, scan a new code on the Mac.")
                 await load()
@@ -257,7 +271,7 @@ private struct MacConversation: View {
             do {
                 var body: [String: Any] = ["message": message.id.uuidString, "ok": ok, "shown": message.question]
                 if let model { body["model"] = model }
-                try await mac.json("POST", "/mac/chats/\(id)/answer", body, signed: true)
+                try await mac.json("POST", "/mac/chats/\(id.plain)/answer", body, signed: true)
                 problem = ""
             } catch { problem = error.localizedDescription }
             await load()
@@ -266,11 +280,9 @@ private struct MacConversation: View {
 
     private func open(_ item: ChatMessage.Named) async {
         do {
-            let data = try await mac.data(mac.request("GET", "/mac/chats/\(id)/work/\(item.id)")).0
-            let name = URL(fileURLWithPath: item.name.isEmpty ? "document" : item.name).lastPathComponent
-            let place = FileManager.default.temporaryDirectory.appendingPathComponent(name.contains(".") ? name : name + (item.type == "website" ? ".html" : ".txt"))
-            try data.write(to: place, options: .completeFileProtection)
-            opened = place
+            let name = item.name.isEmpty ? "document" : item.name
+            opened = try await mac.download("/mac/chats/\(id.plain)/work/\(item.id.plain)",
+                                            named: name.contains(".") ? name : name + (item.type == "website" ? ".html" : ".txt"))
         } catch { problem = error.localizedDescription }
     }
 }
@@ -301,7 +313,6 @@ private struct Conversation: View {
     let id: UUID
     @Environment(ChatStore.self) private var chats
     @Environment(Local.self) private var local
-    @Environment(Mac.self) private var mac
     @State private var text = ""
     @State private var photo: Data?
     @State private var problem = ""
@@ -324,7 +335,7 @@ private struct Conversation: View {
                 if !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(.red).padding(.horizontal) }
                 Composer(text: $text, photo: $photo, placeholder: "Ask anything", busy: running, said: { wav in
                     do {
-                        let heard = try await local.hear(wav, or: mac)
+                        let heard = try await local.hear(wav, or: nil)
                         text = text.isEmpty ? heard : text + " " + heard
                         problem = ""
                     } catch { problem = error.localizedDescription }

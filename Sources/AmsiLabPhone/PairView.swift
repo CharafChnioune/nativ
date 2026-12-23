@@ -11,6 +11,7 @@ struct PairView: View {
     @State private var problem = ""
     /// Called after a pairing that worked.
     var done: () -> Void = {}
+    var skip: (() -> Void)?
 
     var body: some View {
         ScrollView {
@@ -34,6 +35,9 @@ struct PairView: View {
                     Button("Connect") { Task { await pair(link) } }
                         .buttonStyle(.borderedProminent)
                         .disabled(link.isEmpty || working)
+                }
+                if let skip {
+                    Button("Use without a Mac", action: skip).buttonStyle(.bordered).disabled(working)
                 }
                 if !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center) }
                 Text("Your phone and your Mac must be on the same Tailscale network. Nothing leaves your own devices.")

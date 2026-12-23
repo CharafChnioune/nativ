@@ -6,8 +6,8 @@ struct SettingsView: View {
     @State private var adding = false
 
     var body: some View {
-        NavigationStack {
-            Form {
+        Form {
+            if mac.paired {
                 Section("Mac") {
                     if mac.known.count > 1 {
                         Picker("In use", selection: Binding(get: { mac.host ?? "" }, set: { host in Task { await mac.use(host) } })) {
@@ -24,31 +24,35 @@ struct SettingsView: View {
                     Button("Check again") { Task { await mac.hello() } }
                     Button("Connect another Mac") { adding = true }
                 }
-                Section {
-                    NavigationLink("Models") { ModelsPage() }
-                } footer: {
-                    Text("The models run on your Mac. The choice here is the Mac's choice too.")
-                }
+            } else {
+                Button("Connect a Mac", systemImage: "qrcode.viewfinder") { adding = true }
+            }
+            Section {
+                NavigationLink("Models") { ModelsPage() }
+            } footer: {
+                Text("Download models for this device or choose the models on your Mac.")
+            }
+            if mac.paired {
                 Section {
                     Button("Disconnect", role: .destructive) { leaving = true }
                 } footer: {
                     Text("The Mac forgets this phone. The Mac's chats stay on the Mac.")
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { Wordmark() } }
-            .confirmationDialog("Disconnect this phone from the Mac?", isPresented: $leaving, titleVisibility: .visible) {
-                Button("Disconnect", role: .destructive) { Task { await mac.unpair() } }
-            }
-            .sheet(isPresented: $adding) { PairView(done: { adding = false }) }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Disconnect this phone from the Mac?", isPresented: $leaving, titleVisibility: .visible) {
+            Button("Disconnect", role: .destructive) { Task { await mac.unpair() } }
+        }
+        .sheet(isPresented: $adding) { PairView(done: { adding = false }) }
     }
 }
 
 /// The models on the Mac by what they are for: choose one for each, or have the Mac download another.
-private struct ModelsPage: View {
+struct ModelsPage: View {
     private struct Kind: Identifiable, Equatable {
         let id: String
         let name: String
@@ -74,7 +78,7 @@ private struct ModelsPage: View {
             if !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(.red) }
             if Local.possible {
                 Section {
-                    ForEach(Local.Kind.allCases) { kind in
+                    ForEach(Local.Kind.offered) { kind in
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(verbatim: kind.title)
@@ -89,7 +93,9 @@ private struct ModelsPage: View {
                             if local.ready.contains(kind) {
                                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("On this device")
                             } else if local.fetching[kind] == nil {
-                                Button("Fetch") { Task { await local.fetch(kind, from: mac) } }.buttonStyle(.bordered)
+                                Button("Fetch") { Task { await local.fetch(kind, from: mac) } }
+                                    .buttonStyle(.bordered)
+                                    .disabled(kind == .dutch && !mac.paired)
                             }
                         }
                         .swipeActions {
@@ -116,21 +122,23 @@ private struct ModelsPage: View {
                     }
                 }
             }
-            Section {
-                TextField("owner/name", text: $wanted).textInputAutocapitalization(.never).autocorrectionDisabled()
-                Button("Download on the Mac") { download() }.disabled(!wanted.contains("/") || !mac.hands)
-                ForEach(downloads) { download in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: download.id).font(.footnote)
-                        if let error = download.error { Text(error).font(.caption).foregroundStyle(.red) }
-                        else { ProgressView(value: download.progress ?? 0) }
+            if mac.paired {
+                Section {
+                    TextField("owner/name", text: $wanted).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button("Download on the Mac") { download() }.disabled(!wanted.contains("/") || !mac.hands)
+                    ForEach(downloads) { download in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(verbatim: download.id).font(.footnote)
+                            if let error = download.error { Text(error).font(.caption).foregroundStyle(.red) }
+                            else { ProgressView(value: download.progress ?? 0) }
+                        }
                     }
+                } header: {
+                    Text("Another model")
+                } footer: {
+                    Text(mac.hands ? "Give a model of Hugging Face by its name. The Mac downloads it into its own models folder."
+                         : "A download acts on the Mac: scan a new code there first.")
                 }
-            } header: {
-                Text("Another model")
-            } footer: {
-                Text(mac.hands ? "Give a model of Hugging Face by its name. The Mac downloads it into its own models folder."
-                     : "A download acts on the Mac: scan a new code there first.")
             }
         }
         .scrollContentBackground(.hidden)
@@ -139,7 +147,7 @@ private struct ModelsPage: View {
         .refreshable { await load() }
         // While the Mac downloads, the bars move.
         .task {
-            while !Task.isCancelled {
+            while mac.paired && !Task.isCancelled {
                 await load()
                 try? await Task.sleep(for: downloads.contains { $0.error == nil } ? .seconds(2) : .seconds(15))
             }
@@ -147,6 +155,7 @@ private struct ModelsPage: View {
     }
 
     private func load() async {
+        guard mac.paired else { return }
         do {
             let answer = try await mac.json("GET", "/mac/models")
             let sizes = ByteCountFormatter()

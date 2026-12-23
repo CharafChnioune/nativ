@@ -20,13 +20,29 @@ settings:
   base:
     SWIFT_VERSION: "6.3"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "5"
 targets:
   AmsiLabPhone:
     type: application
     platform: iOS
+    # A recording goes on with the screen off. The other keys of the Info file come from the settings below.
+    info:
+      path: Sources/AmsiLabPhone/Info.plist
+      properties:
+        UIBackgroundModes: [audio]
     sources:
       - path: Sources/AmsiLabPhone
+      - &translation
+        path: Sources/NativTranslationKit
+        includes:
+          - TranslationInterpreterPrompt.swift
+          - TranslationContentGuard.swift
+          - TranslationTypes.swift
+          - TranslationMetrics.swift
+          - TranslationSegmentBuffer.swift
+      - path: PythonDistribution/Overlay/nativ_speech_vad
+        type: folder
+        buildPhase: resources
       # The clients the Mac app uses for its own server. MCPClient starts programs, which a phone cannot.
       - path: Sources/NativServerKit
         excludes:
@@ -42,6 +58,8 @@ targets:
         product: MLXAudioSTT
       - package: MLXAudio
         product: MLXAudioTTS
+      - package: MLXAudio
+        product: MLXAudioVAD
     settings:
       base:
         PRODUCT_NAME: Amsi Lab
@@ -67,6 +85,8 @@ targets:
     platform: iOS
     sources:
       - path: Tests/AmsiLabPhoneUITests
+      - path: Sources/AmsiLabPhone/PhoneTranslation.swift
+      - *translation
     dependencies:
       - target: AmsiLabPhone
     settings:

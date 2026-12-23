@@ -102,15 +102,15 @@ final class ChatStore {
         keep(chat, write: true)
         running[id] = Task {
             do {
-                try await local.answer(history) { [weak self] piece, thinking in
-                    self?.change(answer.id, in: id) { if thinking { $0.thinking += piece } else { $0.text += piece } }
+                try await local.answer(history) { piece, thinking in
+                    self.change(answer.id, in: id) { if thinking { $0.thinking += piece } else { $0.text += piece } }
                 }
             } catch {
                 let stopped = error is CancellationError || (error as? URLError)?.code == .cancelled
                 if !stopped { change(answer.id, in: id) { $0.failed = error.localizedDescription } }
             }
             running[id] = nil
-            keep(self.chat(id), write: true)
+            if let saved = chats.first(where: { $0.id == id }) { keep(saved, write: true) }
         }
     }
 

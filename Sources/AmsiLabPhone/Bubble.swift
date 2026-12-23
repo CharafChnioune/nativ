@@ -51,7 +51,7 @@ struct Bubble: View {
                         let reading = player.reading == message.id.uuidString
                         Button(reading ? "Stop reading" : "Read aloud", systemImage: reading ? "stop.circle" : "speaker.wave.2") {
                             if reading { player.stop() } else {
-                                player.read(message.id.uuidString) { part in try await local.speak(message.text, part: part, or: mac) }
+                                player.read(message.id.uuidString) { part in try await local.speak(message.text, part: part, or: chat == nil ? nil : mac) }
                             }
                         }
                         Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }
@@ -67,7 +67,7 @@ struct Bubble: View {
 
     @ViewBuilder private var files: some View {
         if let chat, let files = message.files {
-            ForEach(files) { MacFile(file: $0, path: "/mac/chats/\(chat)/file/\(message.id.uuidString)/\($0.id)") }
+            ForEach(files) { MacFile(file: $0, path: "/mac/chats/\(chat.plain)/file/\(message.id.uuidString)/\($0.id.plain)") }
         }
     }
 
@@ -208,11 +208,7 @@ struct MacFile: View {
         loading = true
         defer { loading = false }
         do {
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(String(Mac.digest(path).prefix(16)))
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let place = folder.appendingPathComponent(URL(fileURLWithPath: file.name).lastPathComponent)
-            try await fetch().write(to: place, options: .completeFileProtection)
-            opened = place
+            opened = try await mac.download(path, named: file.name)
             problem = ""
         } catch { problem = error.localizedDescription }
     }

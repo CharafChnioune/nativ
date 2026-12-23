@@ -24,6 +24,7 @@ struct Composer: View {
     let send: () -> Void
     let stop: () -> Void
 
+    @Environment(Player.self) private var player
     @State private var recorder = Recorder()
     @State private var listening = false
     @State private var picking = false
@@ -95,6 +96,7 @@ struct Composer: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        .onDisappear { _ = recorder.stop() }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
         .onChange(of: picked) {
             guard let picked else { return }
@@ -114,7 +116,7 @@ struct Composer: View {
         .fileImporter(isPresented: $browsing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard let files, case .success(let urls) = result else { return }
             // One request to the Mac holds 32 MB, and base64 makes every file a third larger. The Mac takes eight files.
-            func fits(_ bytes: Int) -> Bool {
+            @MainActor func fits(_ bytes: Int) -> Bool {
                 files.wrappedValue.count + (photo == nil ? 0 : 1) < 8 && files.wrappedValue.reduce(bytes) { $0 + $1.data.count } <= 20_000_000
             }
             for url in urls {
@@ -144,8 +146,10 @@ struct Composer: View {
             listening = true
             await said(wav)
             listening = false
-        } else if !(await recorder.start()) {
-            denied = true
+        } else {
+            player.stop()
+            let started = closes ? await recorder.start() : await recorder.start(onEnd: { await talk() })
+            if !started { denied = true }
         }
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct AmsiLabPhoneApp: App {
     @State private var mac = Mac()
+    @AppStorage("standalone") private var standalone = false
     @State private var chats = ChatStore()
     @State private var player = Player()
     @State private var local = Local()
@@ -11,18 +12,25 @@ struct AmsiLabPhoneApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if mac.paired {
+                if mac.paired || standalone {
                     TabView {
                         Tab("Chat", systemImage: "bubble.left.and.bubble.right") { ChatList() }
-                        Tab("Amsi", systemImage: "macwindow.and.cursorarrow") { AmsiView() }
+                        if mac.paired { Tab("Amsi", systemImage: "macwindow.and.cursorarrow") { AmsiView() } }
                         Tab("Create", systemImage: "wand.and.stars") { CreateView() }
-                        Tab("Settings", systemImage: "gearshape") { SettingsView() }
+                        Tab("Audio", systemImage: "waveform") { AudioView() }
+                        Tab("More", systemImage: "ellipsis.circle") { MoreView() }
                     }
                     // On an iPad the pages stand in a sidebar, as on the Mac.
                     .tabViewStyle(.sidebarAdaptable)
+                    // A change of Mac dismisses the previous Mac's details and consent cards.
+                    .id(mac.host)
                 } else {
-                    PairView()
+                    PairView(skip: { standalone = true })
                 }
+            }
+            .onChange(of: mac.host) {
+                player.stop()
+                if mac.paired { standalone = false }
             }
             .environment(mac)
             .environment(chats)
@@ -36,6 +44,39 @@ struct AmsiLabPhoneApp: App {
             }
             // The Mac may have restarted, or chosen another model, while the app was away.
             .task(id: phase) { if phase == .active { await mac.hello() } }
+        }
+    }
+}
+
+/// The pages that have no tab of their own.
+struct MoreView: View {
+    @Environment(Mac.self) private var mac
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    NavigationLink { TranslateView() } label: { Label("Translate", systemImage: "character.bubble") }
+                }
+                // The Mac's own pages: each needs the Mac.
+                if mac.paired {
+                    Section("On the Mac") {
+                        NavigationLink { ScheduledView() } label: { Label("Scheduled", systemImage: "calendar.badge.clock") }
+                        NavigationLink { DocumentsView() } label: { Label("Documents", systemImage: "doc.richtext") }
+                        NavigationLink { TeamsView() } label: { Label("Teams", systemImage: "person.3") }
+                        NavigationLink { FilesView() } label: { Label("Files", systemImage: "folder") }
+                        NavigationLink { KnowledgeView() } label: { Label("Knowledge", systemImage: "books.vertical") }
+                        NavigationLink { MacStatusView() } label: { Label("Mac", systemImage: "desktopcomputer") }
+                    }
+                }
+                Section {
+                    NavigationLink { SettingsView() } label: { Label("Settings", systemImage: "gearshape") }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .principal) { Wordmark() } }
         }
     }
 }
