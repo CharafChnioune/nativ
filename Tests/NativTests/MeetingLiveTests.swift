@@ -115,6 +115,9 @@ final class MeetingLiveTests: XCTestCase {
         XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: invited, chosen: ["sam": "d@voorbeeld.example"]), "d@voorbeeld.example")
         XCTAssertEqual(MeetingConcepts.address(of: "Sam de Vries", in: invited, chosen: ["sam de vries": "a@voorbeeld.example"]), "a@voorbeeld.example")
         XCTAssertNil(MeetingConcepts.address(of: "Sam", in: invited, chosen: ["sam de vries": "a@voorbeeld.example"]))
+        // Filled in for another name, it is one more known person of that first name.
+        XCTAssertNil(MeetingConcepts.address(of: "Sam", in: ["sam jansen": "c@voorbeeld.example"], chosen: ["sam de vries": "a@voorbeeld.example"]))
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: [:], chosen: ["sam de vries": "a@voorbeeld.example"]), "a@voorbeeld.example")
         // What the list knows from an earlier meeting counts only while this meeting's invitation does not say
         // otherwise: "Sam" was one person then, and is another Sam's first name now.
         let known = ["sam": "a@voorbeeld.example", "noor de boer": "n@voorbeeld.example"]

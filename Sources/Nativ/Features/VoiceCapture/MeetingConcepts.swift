@@ -33,9 +33,9 @@ enum MeetingConcepts {
     }
 
     /// The address of a person, when it is certain. What the user filled in for exactly this name on a draft of this
-    /// meeting (`chosen`) wins. Else everyone known by the name, in this meeting's invitation (`addresses`) and from
-    /// earlier meetings of its list (`known`), must have one and the same address: the name itself, and for a first
-    /// name everyone with that first name. Never a guess: a mail to the wrong person is worse than one without an address.
+    /// meeting (`chosen`) wins. Else everyone known by the name, in this meeting's invitation (`addresses`), from
+    /// earlier meetings of its list (`known`) and filled in for another name, must have one and the same address:
+    /// the name itself, and for a first name everyone with that first name. Never a guess: a mail to the wrong person is worse than one without an address.
     static func address(
         of name: String, in addresses: [String: String], known: [String: String] = [:], chosen: [String: String] = [:]
     ) -> String? {
@@ -43,7 +43,7 @@ enum MeetingConcepts {
         if let own = chosen[name], plausible(own) { return own }
         let whole = name.contains(" ")
         // An empty address marks a name the invitation gave no single address for. What is kept is checked again here.
-        let matches = Set((Array(known) + Array(addresses)).filter { whole ? $0.key == name : first($0.key) == name }.map(\.value))
+        let matches = Set((Array(known) + Array(addresses) + Array(chosen)).filter { whole ? $0.key == name : first($0.key) == name }.map(\.value))
         return matches.count == 1 ? matches.first.flatMap { plausible($0) ? $0 : nil } : nil
     }
 
