@@ -72,18 +72,26 @@ enum MeetingCalendar {
         let store = EKEventStore()
         let events = store.events(matching: store.predicateForEvents(
             withStart: picked.start.addingTimeInterval(-1), end: picked.end.addingTimeInterval(1), calendars: nil))
-        var found: [String: Set<String>] = [:]
+        var invitees: [(name: String, address: String)] = []
         // The event that was picked and no other: a meeting before or after it has other people with the same first name.
         for event in events where event.startDate == picked.start && event.endDate == picked.end && !event.isAllDay && event.status != .canceled
             && String((event.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)) == picked.title {
             for participant in event.attendees ?? [] {
                 guard participant.participantType == .person || participant.participantType == .unknown,
                       let name = participant.name, !name.contains("@"), participant.url.scheme?.lowercased() == "mailto" else { continue }
-                let address = String(participant.url.absoluteString.dropFirst("mailto:".count)).removingPercentEncoding ?? ""
-                if address.contains("@") { found[MeetingConcepts.key(MeetingNameNormalizer.normalize(name)?.name ?? name), default: []].insert(address.lowercased()) }
+                invitees.append((name, String(participant.url.absoluteString.dropFirst("mailto:".count)).removingPercentEncoding ?? ""))
             }
         }
-        // Two invitees under one name with two addresses: neither is certain, so the user chooses.
-        return found.compactMapValues { $0.count == 1 ? $0.first : nil }
+        return addresses(from: invitees)
+    }
+
+    /// One address per name. A name that came with two addresses keeps an empty one: it is known to be more than
+    /// one person, so neither that name nor its first name gets an address by itself.
+    static func addresses(from invitees: [(name: String, address: String)]) -> [String: String] {
+        var found: [String: Set<String>] = [:]
+        for invitee in invitees where MeetingConcepts.plausible(invitee.address) {
+            found[MeetingConcepts.key(MeetingNameNormalizer.normalize(invitee.name)?.name ?? invitee.name), default: []].insert(invitee.address.lowercased())
+        }
+        return found.mapValues { $0.count == 1 ? $0.first ?? "" : "" }
     }
 }

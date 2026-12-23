@@ -94,6 +94,27 @@ final class MeetingLiveTests: XCTestCase {
         XCTAssertNil(MeetingConcepts.address(of: "Sam", in: ["sam": "a@voorbeeld.example", "sam de vries": "b@voorbeeld.example"]))
         XCTAssertEqual(MeetingConcepts.address(of: "Sam de Vries", in: ["sam": "a@voorbeeld.example", "sam de vries": "b@voorbeeld.example"]), "b@voorbeeld.example")
         XCTAssertNil(MeetingConcepts.address(of: "Sam Jansen", in: ["sam de vries": "b@voorbeeld.example"]))
+        // Two invitees with one full name and two addresses, and a third with the same first name: the name is
+        // known to be more than one person, so neither it nor its first name gets an address.
+        let invited = MeetingCalendar.addresses(from: [
+            ("Sam de Vries", "a@voorbeeld.example"), ("Sam de Vries", "b@voorbeeld.example"), ("Sam Jansen", "c@voorbeeld.example"),
+            ("Noor", "Noor@Voorbeeld.example"), ("Kim", "kim@voorbeeld.example?cc=x@elders.example"),
+        ])
+        XCTAssertEqual(invited, ["sam de vries": "", "sam jansen": "c@voorbeeld.example", "noor": "noor@voorbeeld.example"])
+        XCTAssertNil(MeetingConcepts.address(of: "Sam de Vries", in: invited))
+        XCTAssertNil(MeetingConcepts.address(of: "Sam", in: invited))
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam Jansen", in: invited), "c@voorbeeld.example")
+        XCTAssertNil(MeetingConcepts.address(of: "Sam", in: ["sam de vries": ""]))
+        // What the user filled in for exactly this name wins. For another name it is one more known person.
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: invited, chosen: ["sam": "d@voorbeeld.example"]), "d@voorbeeld.example")
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam de Vries", in: invited, chosen: ["sam de vries": "a@voorbeeld.example"]), "a@voorbeeld.example")
+        XCTAssertNil(MeetingConcepts.address(of: "Sam", in: ["sam jansen": "c@voorbeeld.example"], chosen: ["sam de vries": "a@voorbeeld.example"]))
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: [:], chosen: ["sam de vries": "a@voorbeeld.example"]), "a@voorbeeld.example")
+        // Only one plain address is an address.
+        for bad in ["sam", "sam@voorbeeld", "a@b.example, c@d.example", "a@b.example?cc=c@d.example", "a@b.example&body=x", "a b@c.example", "<a@b.example>"] {
+            XCTAssertFalse(MeetingConcepts.plausible(bad), bad)
+        }
+        XCTAssertTrue(MeetingConcepts.plausible("sam.de-vries+werk@voorbeeld.example"))
         // A meeting without a name of its own still gets a subject that reads well.
         let unnamed = MeetingConcepts.mails(from: proposals, items: [listed], title: "", date: date, owner: "Robin Visser")
         XCTAssertFalse(unnamed[0].subject.contains("  ") || unnamed[0].body.contains("“”"))
@@ -204,10 +225,12 @@ final class MeetingLiveTests: XCTestCase {
         XCTAssertEqual(store.proposals(for: "r").first { $0.id == mail.id }?.decision, .pending)
 
         // An address the user fills in stays with the list. What stands in Outlook stays with the recording.
-        store.setAddress(" sam@voorbeeld.example ", for: "Sam", recordID: "r")
+        store.setAddress(" Sam@voorbeeld.example ", for: "Sam", recordID: "r")
+        // More than one plain address is not kept: it would add a receiver or a field to the message.
+        store.setAddress("kim@voorbeeld.example?cc=x@elders.example", for: "Kim", recordID: "r")
         store.updateDrafts(of: "r") { $0.placed["to:sam"] = "tekst" }
         store = MeetingActionStore(storageURL: file)
-        XCTAssertEqual(store.addresses(for: "r"), ["sam": "sam@voorbeeld.example"])
+        XCTAssertEqual(store.chosen(for: "r"), ["sam": "sam@voorbeeld.example"])
         XCTAssertEqual(store.drafts["r"]?.placed, ["to:sam": "tekst"])
 
         // A draft the user removed does not come back when the meeting is checked again. Another day does.

@@ -20,8 +20,9 @@ enum MeetingMailWeb {
     /// The recordings for which the form did not open, as when the user is not signed in. Until the last round no
     /// further window opens for them.
     private static var shut: Set<String> = []
-    /// The recordings for which the user pressed Stop in Amsi's window while a mail was placed: no more keys for them.
-    private static var halted: Set<String> = []
+    /// How often Stop had been pressed in Amsi's window when the first mail work of a recording was asked for. One
+    /// press more, at any moment after that, and nothing further is opened or typed for that recording.
+    private static var since: [String: Int] = [:]
 
     /// Brings Outlook in line with the drafts of a recording, in turn with other work in Amsi's Chrome windows.
     /// `steady`: only the mails that are still as they are in this list. `closing`: the last time, after which Amsi's
@@ -32,6 +33,7 @@ enum MeetingMailWeb {
         dropping: Bool = false, store: MeetingActionStore = .shared
     ) -> Task<Void, Never>? {
         guard offered else { return nil }
+        if since[recordID] == nil { since[recordID] = AmsiScreen.shared.stops }
         // Read now: the record of a recording that is thrown away is gone when this gets its turn.
         let left = dropping ? store.drafts[recordID]?.placed ?? [:] : [:]
         return Task {
@@ -50,8 +52,9 @@ enum MeetingMailWeb {
         let mails = left != nil
             ? MeetingConcepts.mails(from: [], items: [], title: title, date: date, owner: owner, placed: Set(placed.keys))
             : store.mails(for: recordID, title: title, date: date, owner: owner).filter { steady?.contains($0) ?? true }
-        var problem: String? = halted.contains(recordID) ? Halted().message : nil
-        for mail in mails where placed[mail.id] != mail.body && !halted.contains(recordID) {
+        let stops = since[recordID] ?? AmsiScreen.shared.stops
+        var problem: String? = AmsiScreen.shared.stops == stops ? nil : Halted().message
+        for mail in mails where placed[mail.id] != mail.body && AmsiScreen.shared.stops == stops {
             // Once more for a mail that fell away and came back.
             let key = recordID + "|" + mail.id + (placed[mail.id] == nil ? "" : "|back")
             // A mail that fell away and comes back gets a new window: two dropped drafts hold the same line, so the
@@ -60,7 +63,7 @@ enum MeetingMailWeb {
             if old == nil, tried.contains(key) || (shut.contains(recordID) && !closing) { continue }
             do {
                 let others = placed.filter { $0.key != mail.id }.map(\.value)
-                guard try await put(mail, over: old, beside: others, key: key) else { continue }
+                guard try await put(mail, over: old, beside: others, key: key, stops: stops) else { continue }
                 placed[mail.id] = mail.body
                 if left == nil { store.updateDrafts(of: recordID) { $0.placed[mail.id] = mail.body } }
             } catch let error as Shut {
@@ -68,7 +71,6 @@ enum MeetingMailWeb {
                 problem = error.message
                 break
             } catch let error as Halted {
-                halted.insert(recordID)
                 problem = error.message
                 break
             } catch {
@@ -81,8 +83,9 @@ enum MeetingMailWeb {
         guard closing else { return }
         tried = tried.filter { !$0.hasPrefix(recordID + "|") }
         shut.remove(recordID)
-        halted.remove(recordID)
-        guard let area = AmsiDisplay.shared.bounds else { return }
+        since[recordID] = nil
+        // After a Stop the windows are left as they are, for the user to look at.
+        guard AmsiScreen.shared.stops == stops, let area = AmsiDisplay.shared.bounds else { return }
         // Outlook saves a draft a moment after the last key.
         try? await Task.sleep(for: .seconds(8))
         for chrome in NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.Chrome") {
@@ -93,14 +96,19 @@ enum MeetingMailWeb {
     /// The form did not open, so no draft was made: this mail may be tried once more in the last round.
     private struct Shut: Error { let message: String }
 
-    /// The user pressed Stop in Amsi's window during this work. It holds for the rest of the meeting.
+    /// The user pressed Stop in Amsi's window since the mail work of this meeting began. It holds for the rest of it.
     private struct Halted: Error {
         let message = String(localized: "Stopped. The drafts are here; open each one in Outlook yourself.")
     }
 
+    private static func unstopped(_ stops: Int) throws {
+        guard AmsiScreen.shared.stops == stops else { throw Halted() }
+    }
+
     /// One mail: a new window with the message filled in, or the new text in the window that holds the old one.
     /// `false`: Outlook does not hold this text, and what it holds was left as it is.
-    private static func put(_ mail: MeetingMail, over old: String?, beside others: [String], key: String) async throws -> Bool {
+    private static func put(_ mail: MeetingMail, over old: String?, beside others: [String], key: String, stops: Int) async throws -> Bool {
+        try unstopped(stops)
         guard NativSystemPermissionController.hasAccessibilityAccess() else {
             throw DocumentProblem(String(localized: "Amsi Lab needs the Accessibility permission to work in its own window. Allow it in System Settings > Privacy & Security > Accessibility."))
         }
@@ -128,13 +136,17 @@ enum MeetingMailWeb {
                   let pid = running?.processIdentifier, let page = await hands.page(pid, in: area, where: holdsOld),
                   let field = page.fields.lastIndex(where: { MeetingConcepts.holds($0, old) }) else { return false }
             // shortcut: a signature Outlook added under the text goes with the old text, keep it when the trial shows one.
-            try await write(MeetingConcepts.strokes(replacingWith: body), field: field, pid: pid, area: area, in: holdsOld, on: onForm)
+            try await write(MeetingConcepts.strokes(replacingWith: body), field: field, pid: pid, area: area, in: holdsOld, on: onForm, stops: stops)
             return await hands.page(pid, in: area, where: holdsBody) != nil
         }
+        try unstopped(stops)
         tried.insert(key)
         let opened: (pid: pid_t, result: String)
-        do { opened = try await hands.open(chrome, document: address, into: area, fresh: true) } catch {
+        do {
+            opened = try await hands.open(chrome, document: address, into: area, fresh: true) { await AmsiScreen.shared.stops != stops }
+        } catch {
             tried.remove(key)
+            try unstopped(stops)
             // What the hands say is written for a model; the user gets the app's own line.
             throw Shut(message: String(localized: "Chrome did not open a window on Amsi's screen."))
         }
@@ -147,6 +159,7 @@ enum MeetingMailWeb {
         // Outlook fills the message in from the address. Read the form back: it is placed when the text stands there.
         for _ in 0..<25 {
             try await Task.sleep(for: .seconds(1))
+            try unstopped(stops)
             if await hands.page(pid, in: area, where: holdsBody) != nil { return true }
         }
         // It came up empty. Type the fields one by one, in the form only: a sign-in page is on another host and has
@@ -160,10 +173,10 @@ enum MeetingMailWeb {
         }
         // The form's first field is the receiver, its last the text, and the one before that the subject.
         if let to = mail.address {
-            try await write(MeetingConcepts.strokes(replacingWith: to, lines: false), field: 0, pid: pid, area: area, in: empty, on: onForm)
+            try await write(MeetingConcepts.strokes(replacingWith: to, lines: false), field: 0, pid: pid, area: area, in: empty, on: onForm, stops: stops)
         }
-        try await write(MeetingConcepts.strokes(replacingWith: mail.subject, lines: false), field: page.fields.count - 2, pid: pid, area: area, in: empty, on: onForm)
-        try await write(MeetingConcepts.strokes(replacingWith: body), field: page.fields.count - 1, pid: pid, area: area, in: empty, on: onForm)
+        try await write(MeetingConcepts.strokes(replacingWith: mail.subject, lines: false), field: page.fields.count - 2, pid: pid, area: area, in: empty, on: onForm, stops: stops)
+        try await write(MeetingConcepts.strokes(replacingWith: body), field: page.fields.count - 1, pid: pid, area: area, in: empty, on: onForm, stops: stops)
         return await hands.page(pid, in: area, where: holdsBody) != nil
     }
 
@@ -171,10 +184,9 @@ enum MeetingMailWeb {
     /// field and the window's address bar still passes `on`.
     private static func write(
         _ strokes: [MeetingWorkbook.Stroke], field: Int, pid: pid_t, area: CGRect,
-        in fits: @escaping @Sendable ([String], String) -> Bool, on bar: @escaping @Sendable (String) -> Bool
+        in fits: @escaping @Sendable ([String], String) -> Bool, on bar: @escaping @Sendable (String) -> Bool, stops: Int
     ) async throws {
-        // A Stop that was pressed before this work began belongs to another run. One pressed from here on is for this.
-        let stops = AmsiScreen.shared.stops
+        try unstopped(stops)
         guard await hands.page(pid, in: area, focus: field, where: fits) != nil else {
             throw DocumentProblem(String(localized: "The field in Outlook could not be reached. Nothing was typed there."))
         }
@@ -187,7 +199,7 @@ enum MeetingMailWeb {
             }
             for piece in pieces {
                 while AmsiScreen.shared.paused, AmsiScreen.shared.stops == stops { try await Task.sleep(for: .milliseconds(300)) }
-                guard AmsiScreen.shared.stops == stops else { throw Halted() }
+                try unstopped(stops)
                 guard await hands.aimedHasKeys(pid, on: bar) else {
                     throw DocumentProblem(String(localized: "The keys did not go to the message. Nothing more was typed. Look at the draft in Outlook, and use the text here."))
                 }

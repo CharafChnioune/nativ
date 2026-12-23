@@ -32,14 +32,21 @@ enum MeetingConcepts {
         return !a.isEmpty && (a == b || first(a) == b || first(b) == a)
     }
 
-    /// The address of a person, when it is certain: the name as it is known, or a first name that only one known
-    /// person has. Never a guess: a mail to the wrong person is worse than a mail without an address.
-    static func address(of name: String, in addresses: [String: String]) -> String? {
+    /// The address of a person, when it is certain: what the user filled in for exactly this name (`chosen`), else
+    /// the name as the invitation has it (`addresses`), else a first name when everyone known by it has one and the
+    /// same address. Never a guess: a mail to the wrong person is worse than a mail without an address.
+    static func address(of name: String, in addresses: [String: String], chosen: [String: String] = [:]) -> String? {
         let name = key(name)
-        guard !name.contains(" ") else { return addresses[name] }
-        // A first name: only when everyone known by it has one and the same address.
-        let matches = Set(addresses.filter { first($0.key) == name }.values)
-        return matches.count == 1 ? matches.first : nil
+        if let own = chosen[name], !own.isEmpty { return own }
+        // An empty address marks a name the invitation gave more than one address for.
+        guard !name.contains(" ") else { return addresses[name].flatMap { $0.isEmpty ? nil : $0 } }
+        let matches = Set((Array(chosen) + Array(addresses)).filter { first($0.key) == name }.map(\.value))
+        return matches.count == 1 ? matches.first.flatMap { $0.isEmpty ? nil : $0 } : nil
+    }
+
+    /// One plain address, and nothing in it that could add a receiver or another field to a message.
+    static func plausible(_ address: String) -> Bool {
+        address.range(of: #"^[^\s,;:<>"?&=#/\\@]+@[^\s,;:<>"?&=#/\\@]+\.[^\s,;:<>"?&=#/\\@]+$"#, options: .regularExpression) != nil
     }
 
     private static func day(_ iso: String) -> String {
@@ -49,11 +56,12 @@ enum MeetingConcepts {
         return reader.date(from: iso)?.formatted(date: .long, time: .omitted) ?? iso
     }
 
-    /// The mails of a meeting. `items` are those of the meeting's list, `owner` is the user, `placed` the ids of the
-    /// mails that already stand in Outlook.
+    /// The mails of a meeting. `items` are those of the meeting's list, `owner` is the user, `addresses` are those of
+    /// the invitation, `chosen` what the user filled in for a name as a draft shows it (that one wins), `placed` the
+    /// ids of the mails that already stand in Outlook.
     static func mails(
         from proposals: [MeetingProposal], items: [MeetingItem], title: String, date: Date, owner: String,
-        addresses: [String: String] = [:], placed: Set<String> = []
+        addresses: [String: String] = [:], chosen: [String: String] = [:], placed: Set<String> = []
     ) -> [MeetingMail] {
         struct Line { let text: String; let due: String?; let quote: String }
         var people: [String] = [], names: [String: String] = [:], actions: [String: [Line]] = [:]
@@ -87,7 +95,7 @@ enum MeetingConcepts {
         func mail(_ id: String, _ kind: String, subject: String, lines: [String]) -> MeetingMail {
             let name = names[id] ?? id
             let body = [String(localized: "Hi \(first(name)),"), ""] + lines + ["", String(localized: "Regards,"), sender]
-            return MeetingMail(id: kind + ":" + id, to: name, address: address(of: name, in: addresses), subject: subject,
+            return MeetingMail(id: kind + ":" + id, to: name, address: address(of: name, in: addresses, chosen: chosen), subject: subject,
                                body: body.joined(separator: "\n"))
         }
         var mails: [MeetingMail] = []

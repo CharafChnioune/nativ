@@ -547,8 +547,12 @@ actor AmsiHands {
     }
 
     /// Start or reach an app without activating it. A new app opens on Amsi's screen; a running one stays where the user has it.
-    /// `fresh`: the address gets a window of its own on Amsi's screen, beside the ones that are there.
-    func open(_ url: URL, document: URL? = nil, into bounds: CGRect, fresh: Bool = false) async throws -> (pid: pid_t, result: String) {
+    /// `fresh`: the address gets a window of its own on Amsi's screen, beside the ones that are there. `halted`:
+    /// asked before the window opens and before each piece of the address; when it says yes, nothing more is done.
+    func open(
+        _ url: URL, document: URL? = nil, into bounds: CGRect, fresh: Bool = false, halted: (@Sendable () async -> Bool)? = nil
+    ) async throws -> (pid: pid_t, result: String) {
+        if let halted, await halted() { throw AmsiError("Stopped.") }
         let identifier = Bundle(url: url)?.bundleIdentifier ?? ""
         let front = await MainActor.run { NSWorkspace.shared.frontmostApplication }
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: identifier).first { !$0.isTerminated }
@@ -582,6 +586,7 @@ actor AmsiHands {
                     func holds() -> Bool { child(application(pid), kAXFocusedUIElementAttribute).map { CFEqual($0, field) } == true }
                     var rest = Substring(document.absoluteString)
                     while !rest.isEmpty {
+                        if let halted, await halted() { throw AmsiError("Stopped.") }
                         guard holds() else { throw AmsiError("The address field lost the keys. Nothing more was typed.") }
                         try type(String(rest.prefix(24)), pid: pid)
                         rest = rest.dropFirst(24)

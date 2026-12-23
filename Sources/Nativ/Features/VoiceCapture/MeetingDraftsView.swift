@@ -98,7 +98,7 @@ struct MeetingDraftsList: View {
                     .textFieldStyle(.roundedBorder).frame(maxWidth: 280)
                     .accessibilityLabel("E-mail address of \(mail.to)")
                 Button("Save") { store.setAddress(typed[mail.id] ?? "", for: mail.to, recordID: recordID) }
-                    .disabled(!(typed[mail.id] ?? "").contains("@"))
+                    .disabled(!MeetingConcepts.plausible((typed[mail.id] ?? "").trimmed))
                 Text("No address known: choose the receiver.").font(.caption).foregroundStyle(.secondary)
             }
         }
