@@ -9215,6 +9215,16 @@
         }
       }
     },
+    "Choose an image model that is installed on the Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een beeldmodel dat op de Mac is geïnstalleerd."
+          }
+        }
+      }
+    },
     "Choose an image or document from your Mac" : {
       "localizations" : {
         "nl" : {

@@ -442,8 +442,10 @@ final class AmsiPhone {
                 let models = installed.filter(\.isEligibleForLanguageModelPicker).map {
                     ["id": $0.repoID, "name": $0.displayName, "vision": $0.capabilities.contains(.vision)] as [String: Any]
                 }
+                let pictures = installed.filter { $0.capabilities.contains(.imageGeneration) }.map { ["id": $0.repoID, "name": $0.displayName] }
                 send(["ok": true, "mac": Host.current().localizedName ?? "Mac", "time": Date().timeIntervalSince1970, "hands": hands.known,
                       "model": settings.languageModelID ?? "", "models": models,
+                      "picture": settings.imageGenerationModelID ?? "", "pictures": pictures,
                       "revision": Bundle.main.object(forInfoDictionaryKey: "NativForkRevision") as? String ?? ""], on: connection)
             }
         case ("POST", "/model"):
@@ -459,6 +461,8 @@ final class AmsiPhone {
             }
         case ("POST", "/chat/v1/chat/completions"):
             converse(request, on: connection)
+        case ("POST", "/api/v1/images/generations"):
+            picture(request, on: connection)
         case (_, let path) where path.hasPrefix("/api/"):
             guard let route = AmsiPhoneRelay.route(request.method, path), AmsiPhoneRelay.inline(request.body) else {
                 return send(["ok": false, "error": "Not found."], "404 Not Found", on: connection)
@@ -591,6 +595,22 @@ final class AmsiPhone {
             forwarded.query = ""
             forwarded.body = (try? JSONEncoder().encode(turn)) ?? Data()
             relay(forwarded, to: "/v1/chat/completions", on: connection)
+        }
+    }
+
+    /// A picture for the phone app, from an image model that is installed on this Mac. The Mac writes the request:
+    /// the server would also take a model by its path and a folder to write in, and those never come from the phone.
+    private func picture(_ request: AmsiTaskServer.Request, on connection: NWConnection) {
+        Task {
+            guard let model, let asked = AmsiPhoneRelay.picture(request.body),
+                  let installed = try? await LocalModelLibrary.availableModels(searchPaths: model.settings.normalized().localModelSearchPaths),
+                  installed.contains(where: { $0.repoID == asked.model && $0.capabilities.contains(.imageGeneration) }) else {
+                return send(["ok": false, "error": String(localized: "Choose an image model that is installed on the Mac.")], "400 Bad Request", on: connection)
+            }
+            var forwarded = request
+            forwarded.query = ""
+            forwarded.body = (try? JSONEncoder().encode(asked)) ?? Data()
+            relay(forwarded, to: "/v1/images/generations", on: connection)
         }
     }
 

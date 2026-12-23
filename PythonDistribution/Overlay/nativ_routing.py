@@ -145,7 +145,11 @@ def allowed_media(value):
         return True
     for name, item in value.items():
         if name in {"adapter_path", "adapter", "trust_remote_code", "file_id", "file_path", "model_path",
-                    "draft_model", "ref_audio_path", "output_path", "prompt_cache_file", "tools_server"}:
+                    "draft_model", "ref_audio_path", "output_path", "output_dir", "prompt_expansion_model",
+                    "prompt_cache_file", "tools_server"}:
+            return False
+        # A picture comes back in the answer: "path" would write it on this Mac and tell where.
+        if name == "response_format" and item == "path":
             return False
         if name in {"url", "image_url", "audio_url", "video_url", "file_url", "image", "ref_audio", "audio", "video"}:
             if isinstance(item, str) and not item.startswith("data:"):

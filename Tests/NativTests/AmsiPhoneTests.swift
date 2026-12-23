@@ -140,8 +140,7 @@ final class AmsiPhoneTests: XCTestCase {
     }
 
     func testThePhoneAppReachesTheModelsAndNotTheServersControls() throws {
-        for (method, path) in [("GET", "/api/health"), ("GET", "/api/v1/models"), ("POST", "/api/v1/images/generations"), ("GET", "/api/v1/images/defaults"),
-                               ("GET", "/api/v1/music/info"), ("POST", "/api/v1/music/sessions"), ("POST", "/api/v1/video/generations"),
+        for (method, path) in [("GET", "/api/health"), ("GET", "/api/v1/models"), ("GET", "/api/v1/music/info"), ("POST", "/api/v1/music/sessions"), ("POST", "/api/v1/video/generations"),
                                ("GET", "/api/v1/video/generations/A1-b2_c3"), ("GET", "/api/v1/music/generations/job.1/events"),
                                ("POST", "/api/v1/music/generations/j/cancel"), ("GET", "/api/v1/video/assets/a/content"), ("GET", "/api/v1/video/assets/a/poster")] {
             XCTAssertEqual(AmsiPhoneRelay.route(method, path), String(path.dropFirst(4)), "\(method) \(path)")
@@ -153,8 +152,9 @@ final class AmsiPhoneTests: XCTestCase {
             // The media runtimes and their configuration.
             ("POST", "/api/v1/music/prepare-stop"), ("PUT", "/api/v1/video/configuration/p"), ("POST", "/api/v1/music/runtimes/r/install"),
             ("DELETE", "/api/v1/music/assets/a"), ("POST", "/api/v1/video/inputs"),
-            // The chat route is the Mac's to ask: the app sends its messages to /chat.
-            ("POST", "/api/v1/chat/completions"), ("POST", "/api/v1/responses"),
+            // A chat turn and a picture are the Mac's to ask: those routes take a model by its path.
+            ("POST", "/api/v1/chat/completions"), ("POST", "/api/v1/responses"), ("POST", "/api/v1/images/generations"),
+            ("POST", "/api/v1/images/edits"), ("GET", "/api/v1/images/defaults"),
             // The right route by another road.
             ("GET", "/api/v1/audio/../models"), ("GET", "/api/v1/video/assets/%2e%2e/content"), ("GET", "/api/v1/video/assets//content"),
             ("GET", "/api/v1/video/assets/../content"), ("GET", "/api/v1/video/assets/.hidden/content"), ("GET", "/api/v1/modelsx"),
@@ -164,7 +164,7 @@ final class AmsiPhoneTests: XCTestCase {
         }
 
         let sent = "POST /api/v1/music/generations?wait=1&name=a%20b HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\nAuthorization: Bearer phone\r\n"
-            + "Content-Type: text/plain\r\nX-Nativ-Store-ID: store\r\nX-Amsi-Control: made-up\r\nContent-Length: 2\r\n\r\n{}"
+            + "Content-Type: text/plain\r\nX-Nativ-Store-ID: store\r\nIdempotency-Key: once\r\nX-Amsi-Control: made-up\r\nContent-Length: 2\r\n\r\n{}"
         let forwarded = try XCTUnwrap(AmsiPhoneRelay.request(AmsiTaskServer.Request.parse(Data(sent.utf8))!.request, route: "/v1/music/generations",
                                                              server: URL(string: "http://127.0.0.1:8181")!, key: "server"))
         XCTAssertEqual(forwarded.url?.absoluteString, "http://127.0.0.1:8181/v1/music/generations?wait=1&name=a%20b")
@@ -173,6 +173,7 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertEqual(forwarded.value(forHTTPHeaderField: "Authorization"), "Bearer server")   // the server's key, not the phone's
         XCTAssertEqual(forwarded.value(forHTTPHeaderField: "Content-Type"), "application/json")
         XCTAssertEqual(forwarded.value(forHTTPHeaderField: "X-Nativ-Store-ID"), "store")
+        XCTAssertEqual(forwarded.value(forHTTPHeaderField: "Idempotency-Key"), "once")   // a job is made once, however often it is sent
         XCTAssertNil(forwarded.value(forHTTPHeaderField: "X-Amsi-Control"))   // the server's own controls stay the Mac's
 
         let odd = "GET /api/v1/models?a=<b> HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\n\r\n"
@@ -191,12 +192,32 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertFalse(inline(#"{"image":"/Users/me/secret.png"}"#))
         XCTAssertFalse(inline(#"{"input":{"audio":"https://example.com/a.wav"}}"#))
         for field in ["adapter_path", "adapter", "trust_remote_code", "file_id", "file_path", "model_path", "draft_model", "ref_audio_path", "output_path",
-                      "prompt_cache_file", "tools_server"] {
+                      "output_dir", "prompt_expansion_model", "prompt_cache_file", "tools_server"] {
             XCTAssertFalse(inline("{\"options\":[{\"\(field)\":\"x\"}]}"), field)
         }
+        XCTAssertFalse(inline(#"{"prompt":"a","response_format":"path"}"#))   // would write the picture on the Mac
+        XCTAssertTrue(inline(#"{"prompt":"a","response_format":"b64_json"}"#))
         // Only JSON passes: a form could name a file by a field this check cannot see.
         XCTAssertFalse(inline("--boundary\r\nContent-Disposition: form-data; name=\"ref_audio_path\"\r\n\r\n/Users/me/a.wav\r\n--boundary--"))
         XCTAssertFalse(inline("not json"))
+    }
+
+    func testThePictureRequestIsWrittenByTheMac() throws {
+        // What the server would take besides never goes on: a folder to write in, a way to get a path back, a second model.
+        let asked = #"{"prompt":"a red apple","model":"org/image-model","n":99,"width":64,"height":768,"steps":8,"seed":7,"guidance":3.5,"#
+            + #""output_dir":"/Users/me/Library/LaunchAgents","response_format":"path","prompt_expansion_model":"/tmp/other","adapter_path":"/tmp/a"}"#
+        let request = try XCTUnwrap(AmsiPhoneRelay.picture(Data(asked.utf8)))
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
+        XCTAssertEqual(Set(sent.keys).subtracting(["model", "prompt", "n", "width", "height", "steps", "seed", "guidance", "response_format", "output_format"]), [])
+        XCTAssertEqual(sent["response_format"] as? String, "b64_json")
+        XCTAssertEqual(sent["model"] as? String, "org/image-model")   // the door asks the library whether it is installed
+        XCTAssertEqual(sent["n"] as? Int, 4)
+        XCTAssertEqual(sent["width"] as? Int, 256)
+        XCTAssertEqual(sent["height"] as? Int, 768)
+        XCTAssertEqual(sent["seed"] as? Int, 7)
+        XCTAssertNil(AmsiPhoneRelay.picture(Data(#"{"model":"org/image-model"}"#.utf8)))   // no prompt
+        XCTAssertNil(AmsiPhoneRelay.picture(Data(#"{"prompt":"a"}"#.utf8)))   // no model
+        XCTAssertNil(AmsiPhoneRelay.picture(Data("prompt=a".utf8)))
     }
 
     func testThePhoneAppPairsWithoutSendingTheCode() throws {

@@ -256,6 +256,8 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
             for path in ["/v1/cluster/start", "/v1/amsi/configure", "/v1/amsi/unload-idle", "/v1/music/configuration", "/unload"]:
                 self.assertEqual((await c.post(path, json=body)).status_code, 403)
             for unsafe in [dict(body, model="/tmp/other"), dict(body, adapter_path="/tmp/adapter"),
+                           dict(body, output_dir="/tmp/out"), dict(body, response_format="path"),
+                           dict(body, prompt_expansion_model="/tmp/other"),
                            dict(body, input=[{"image_url": {"url": "file:///Users/other"}}])]:
                 self.assertGreaterEqual((await c.post("/v1/chat/completions", json=unsafe)).status_code, 400)
             result = await c.post("/v1/chat/completions", json=body)

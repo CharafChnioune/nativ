@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import NativServerKit
 import Network
 
 // What the phone app holds: two credentials for two kinds of trust.
@@ -81,10 +82,10 @@ struct AmsiPhoneHands {
 final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     /// What of the model server the phone app may ask, route by route. `*` stands for one name.
     /// Not among them: the server's controls and settings, loading a model by a path, and the media runtimes.
-    /// A request that comes through this door looks local to the server.
-    private static let routes: [(method: String, pattern: String)] = [
-        ("GET", "/health"), ("GET", "/v1/models"), ("POST", "/v1/images/generations"), ("GET", "/v1/images/defaults"),
-    ] + ["music", "video"].flatMap { kind in
+    /// A request that comes through this door looks local to the server. A chat turn and a picture are not here
+    /// either: those routes take a model by its path, so the Mac writes the request (`converse`, `picture`).
+    /// Music and video name a profile of the server's own list, and their inputs are files the server already holds.
+    private static let routes: [(method: String, pattern: String)] = [("GET", "/health"), ("GET", "/v1/models")] + ["music", "video"].flatMap { kind in
         [("GET", "info"), ("GET", "models"), ("GET", "sessions"), ("POST", "sessions"), ("GET", "generations"), ("POST", "generations"),
          ("GET", "generations/*"), ("GET", "generations/*/events"), ("POST", "generations/*/cancel"),
          ("GET", "assets/*"), ("GET", "assets/*/content"), ("GET", "assets/*/poster")].map { ($0.0, "/v1/\(kind)/\($0.1)") }
@@ -119,11 +120,23 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
         guard let object = value as? [String: Any] else { return true }
         return object.allSatisfy { name, item in
             if ["adapter_path", "adapter", "trust_remote_code", "file_id", "file_path", "model_path", "draft_model", "ref_audio_path",
-                "output_path", "prompt_cache_file", "tools_server"].contains(name) { return false }
+                "output_path", "output_dir", "prompt_expansion_model", "prompt_cache_file", "tools_server"].contains(name) { return false }
+            if name == "response_format", item as? String == "path" { return false }
             if ["url", "image_url", "audio_url", "video_url", "file_url", "image", "ref_audio", "audio", "video"].contains(name),
                let text = item as? String, !text.hasPrefix("data:") { return false }
             return inline(item)
         }
+    }
+
+    /// The picture the phone asks for, as the Mac's own image page would ask: the prompt, the model by its name
+    /// and the measures, within the server's bounds. The answer holds the picture; nothing is written on the Mac.
+    static func picture(_ body: Data) -> MLXImageGenerationRequest? {
+        guard let asked = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any],
+              let prompt = asked["prompt"] as? String, !prompt.isEmpty, let model = asked["model"] as? String else { return nil }
+        func whole(_ name: String, _ range: ClosedRange<Int>) -> Int? { (asked[name] as? Int).map { min(max($0, range.lowerBound), range.upperBound) } }
+        return MLXImageGenerationRequest(model: model, prompt: prompt, n: whole("n", 1...4) ?? 1, width: whole("width", 256...2048) ?? 1024,
+                                         height: whole("height", 256...2048) ?? 1024, steps: whole("steps", 1...100), seed: asked["seed"] as? Int,
+                                         guidance: (asked["guidance"] as? NSNumber)?.doubleValue)
     }
 
     /// The request for `route` of the server: the phone's own headers that the server reads, and the server's key in place of the phone's.
@@ -137,7 +150,7 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
             forwarded.httpBody = request.body
             forwarded.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        for name in ["accept", "x-nativ-store-id", "x-mlx-continuation", "x-apc-tenant", "last-event-id"] {
+        for name in ["accept", "x-nativ-store-id", "idempotency-key", "x-mlx-continuation", "x-apc-tenant", "last-event-id"] {
             if let value = request.headers[name] { forwarded.setValue(value, forHTTPHeaderField: name) }
         }
         forwarded.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
@@ -174,7 +187,7 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
                     completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void) {
         let http = response as? HTTPURLResponse
         var head = "HTTP/1.1 \(http?.statusCode ?? 502) Relayed\r\n"
-        for name in ["Content-Type", "Content-Length", "Content-Disposition", "X-MLX-Continuation"] {
+        for name in ["Content-Type", "Content-Length", "Content-Disposition", "X-MLX-Continuation", "X-Nativ-Store-ID"] {
             if let value = http?.value(forHTTPHeaderField: name) { head += "\(name): \(value)\r\n" }
         }
         head += "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"
