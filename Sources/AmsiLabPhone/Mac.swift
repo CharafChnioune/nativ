@@ -67,12 +67,6 @@ final class Mac {
     var paired: Bool { host != nil && key != nil }
     var chosen: ChatModel? { models.first { $0.id == model } }
 
-    /// The Mac's chat route: Amsi Lab asks the chosen model with its own settings.
-    var chat: NativChatClient? {
-        guard let host, let key, let url = URL(string: "https://\(host)/chat") else { return nil }
-        return NativChatClient(baseURL: url, apiKey: key)
-    }
-
     /// Pairs with the Mac whose image was scanned: `https://<name>:8443/#<code>`.
     /// The code is not sent. The phone seals its signing key with it, and takes the Mac's key only with the Mac's seal.
     func pair(_ link: String) async throws {

@@ -30,13 +30,6 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         var type = ""
     }
 
-    /// The message as the model reads it. An answer's thinking is not sent back.
-    var wire: MLXChatMessage? {
-        if let photo {
-            return MLXChatMessage(role: role, content: .parts([.init(text: text), .init(imageURL: "data:image/jpeg;base64," + photo.base64EncodedString())]))
-        }
-        return text.isEmpty ? nil : MLXChatMessage(role: role, content: text)
-    }
 }
 
 extension ChatMessage {
@@ -65,8 +58,8 @@ struct Chat: Codable, Identifiable, Equatable {
     var messages: [ChatMessage] = []
 }
 
-/// The phone's own conversations: one JSON file per chat, as on the Mac. The model's turns run here, so an answer
-/// keeps coming when the user looks at another page.
+/// The conversations with the chat model on this device: one JSON file per chat, as on the Mac. The turns run here,
+/// so an answer keeps coming when the user looks at another page.
 @MainActor
 @Observable
 final class ChatStore {
@@ -97,27 +90,21 @@ final class ChatStore {
 
     func stop(_ id: UUID) { running[id]?.cancel() }
 
-    /// Adds the user's message and asks the Mac's chosen model for the answer.
-    func send(_ text: String, photo: Data?, in id: UUID, to mac: Mac) {
+    /// Adds the user's message and asks the model on this device for the answer.
+    func send(_ text: String, photo: Data?, in id: UUID, with local: Local) {
         guard running[id] == nil else { return }
         var chat = chat(id)
         chat.messages.append(ChatMessage(role: "user", text: text, photo: photo))
         if chat.title.isEmpty { chat.title = String(text.prefix(60)) }
-        let history = chat.messages.compactMap(\.wire)
+        let history = chat.messages
         let answer = ChatMessage(role: "assistant", text: "")
         chat.messages.append(answer)
         keep(chat, write: true)
         running[id] = Task {
             do {
-                guard let client = mac.chat else { throw MacError(status: 401, message: String(localized: "Scan the code on the Mac again.")) }
-                // The Mac asks its chosen model with its own settings; of this request it reads the messages.
-                let request = MLXChatCompletionRequest(model: mac.model, messages: history, maxTokens: 0, temperature: 0, topK: 0, topP: 1, minP: 0, stream: true)
-                _ = try await client.streamChat(request, onEvent: { [weak self] delta in
-                    await self?.change(answer.id, in: id) {
-                        $0.text += delta.content ?? ""
-                        $0.thinking += delta.reasoningContent ?? ""
-                    }
-                })
+                try await local.answer(history) { [weak self] piece, thinking in
+                    self?.change(answer.id, in: id) { if thinking { $0.thinking += piece } else { $0.text += piece } }
+                }
             } catch {
                 let stopped = error is CancellationError || (error as? URLError)?.code == .cancelled
                 if !stopped { change(answer.id, in: id) { $0.failed = error.localizedDescription } }

@@ -4,6 +4,18 @@ options:
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
+# The Swift packages of Nativ's maker, for the models that run on the device itself. The SDK has no release
+# yet, so it is pinned to a commit.
+packages:
+  NativSDK:
+    url: https://github.com/Neywa-Labs/nativ-sdk-swift
+    revision: 5fe52afa21f5c12d3fcd5bcb7c930ebdf0a53a1f
+  MLXAudio:
+    url: https://github.com/Neywa-Labs/mlx-audio-swift
+    minorVersion: 0.2.2
+  MLX:
+    url: https://github.com/ml-explore/mlx-swift
+    minorVersion: 0.33.0
 settings:
   base:
     SWIFT_VERSION: "6.3"
@@ -19,6 +31,17 @@ targets:
       - path: Sources/NativServerKit
         excludes:
           - MCPClient.swift
+    dependencies:
+      - package: NativSDK
+        product: NativSDK
+      - package: MLX
+        product: MLX
+      - package: MLXAudio
+        product: MLXAudioCore
+      - package: MLXAudio
+        product: MLXAudioSTT
+      - package: MLXAudio
+        product: MLXAudioTTS
     settings:
       base:
         PRODUCT_NAME: Amsi Lab
@@ -33,7 +56,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSCameraUsageDescription: "Amsi Lab scans the code on your Mac and takes the photos you send to your models."
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Amsi Lab records what you say and sends it to your own Mac."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Amsi Lab records what you say, to write it down on this device or on your own Mac."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Amsi Lab saves the pictures and films you make to your library."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         # The texts for the string catalog: `python3 scripts/localize.py --phone sync` reads them after a build.

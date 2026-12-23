@@ -5,6 +5,7 @@ struct AmsiLabPhoneApp: App {
     @State private var mac = Mac()
     @State private var chats = ChatStore()
     @State private var player = Player()
+    @State private var local = Local()
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
@@ -26,6 +27,13 @@ struct AmsiLabPhoneApp: App {
             .environment(mac)
             .environment(chats)
             .environment(player)
+            .environment(local)
+            // The proof on a real device, started from a Mac: see `Local.selfTest`.
+            .task {
+                guard CommandLine.arguments.contains("-AmsiSelfTest") else { return }
+                await local.selfTest(mac: mac)
+                exit(0)
+            }
             // The Mac may have restarted, or chosen another model, while the app was away.
             .task(id: phase) { if phase == .active { await mac.hello() } }
         }

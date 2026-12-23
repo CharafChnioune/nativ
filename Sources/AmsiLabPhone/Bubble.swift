@@ -11,6 +11,7 @@ struct Bubble: View {
     var answer: (Bool, String?) -> Void = { _, _ in }
     @Environment(Mac.self) private var mac
     @Environment(Player.self) private var player
+    @Environment(Local.self) private var local
 
     var body: some View {
         if message.role == "user" {
@@ -50,7 +51,7 @@ struct Bubble: View {
                         let reading = player.reading == message.id.uuidString
                         Button(reading ? "Stop reading" : "Read aloud", systemImage: reading ? "stop.circle" : "speaker.wave.2") {
                             if reading { player.stop() } else {
-                                player.read(message.id.uuidString) { part in try await mac.speak(message.text, part: part) }
+                                player.read(message.id.uuidString) { part in try await local.speak(message.text, part: part, or: mac) }
                             }
                         }
                         Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }

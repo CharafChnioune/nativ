@@ -43,6 +43,8 @@ How to build, test, sign and release is in [Docs/development/fork-maintenance.md
 | Music: ACE Music V1 Flash | `mlx-audio` 0.6.12, its own runtime |
 | Video: LTX-2.3, Wan 2.2 | `mlx-video`, pinned source |
 | Video: MiniMax H3 | `mlx-vlm` |
+| iPhone and iPad app, on the device itself: dictation, voices | `mlx-audio-swift` 0.2.2: Phonon-2.5, Kokoro, and Phonon 40M (Dutch) copied from the owner's Mac |
+| iPhone and iPad app, on the device itself: chat | `nativ-sdk-swift`, pinned commit (it has no release yet), Qwen3.5 2B uncensored |
 
 Exceptions:
 

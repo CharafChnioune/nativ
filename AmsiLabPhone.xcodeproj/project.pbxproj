@@ -12,11 +12,14 @@
 		12D6E31B9E970C96C17F319B /* ChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE153C510161D8A4F0E31DC /* ChatStore.swift */; };
 		2397CEDA18C3BEB437390863 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CFB72BD18FA4635283C2FE8A /* Assets.xcassets */; };
 		24C05293A975AE519512A1A9 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A684D4C0700057ACB4A0C08D /* SettingsView.swift */; };
+		2BF0D1049A737AAB6B761499 /* MLXAudioSTT in Frameworks */ = {isa = PBXBuildFile; productRef = 44787D12900D0F8C9533A105 /* MLXAudioSTT */; };
 		2FEA524EE3E6D4DA8ADAF118 /* NativChatClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB0B77CA32845663385A5BA /* NativChatClient.swift */; };
+		3808D71C9B7EA375AAB65DAA /* MLXAudioTTS in Frameworks */ = {isa = PBXBuildFile; productRef = 774572B30D64FC91F841DA44 /* MLXAudioTTS */; };
 		3F54D3D1CAA2989CB9A3C097 /* MCPServerConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D730C5B77414518B11674F27 /* MCPServerConfig.swift */; };
 		4A16191FF6ADE249F85CB50C /* NativRuntimeSettingsClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250C06B00DFBC943ADFDEE9B /* NativRuntimeSettingsClient.swift */; };
 		4DC5EE3CEAA012980D05D669 /* Mac.swift in Sources */ = {isa = PBXBuildFile; fileRef = F83A5A6B964498E58815368E /* Mac.swift */; };
 		63F77A6379F6CCF759A563B5 /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F550406780E571BC0D6761C /* PairView.swift */; };
+		6855652202F9E4A587198151 /* MLX in Frameworks */ = {isa = PBXBuildFile; productRef = 62798D11D7370CC2D2BEE3FC /* MLX */; };
 		6B5AD187D50AC9E95A522685 /* AmsiPhoneWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE775E0E1F8646CC33D4C4CA /* AmsiPhoneWire.swift */; };
 		6BE8B792532F099BA0A00547 /* NativPrefillProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3E16F79BC7DF22727373AAE /* NativPrefillProgress.swift */; };
 		71018B9F8F6F8CCE79A171C7 /* AmsiLabPhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FF14908FE39593E044C32DC /* AmsiLabPhoneApp.swift */; };
@@ -31,12 +34,15 @@
 		B68AE0B74912B7F81311D466 /* NativModelTypeRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF92B515264433FE6EBC7C39 /* NativModelTypeRegistry.swift */; };
 		B87CD43D8B3A5A8C0AC69DB3 /* Vault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51885CF037CE8C498DCBEDB3 /* Vault.swift */; };
 		BEB7BD1060B84F0067A66938 /* AmsiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ED0DEF2F0657A7A7D9AFC7B /* AmsiView.swift */; };
+		CFDF76683454CD3BE1E37293 /* MLXAudioCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1AAAB35AD12A9DC7BC99BED1 /* MLXAudioCore */; };
 		D100BCF0D52178A321C0991C /* NativGenerationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB5D46F5A903EDC315A3B8E2 /* NativGenerationClient.swift */; };
 		D45EB3A3C9A99F1271DB4B72 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AB883D6250A52B68363E16A5 /* Localizable.xcstrings */; };
+		DC59C858CF04742E45E3D7B2 /* NativSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 1F533508B043E69D09DFF10A /* NativSDK */; };
 		E15E510DF197E8D2AA86B0AD /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55FE52A3BFAE01CE3CCD3598 /* Theme.swift */; };
 		F461D595C6AA90F653D5A302 /* ServerProcessEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D14C170E51EEF66CBEC7D89 /* ServerProcessEnvironment.swift */; };
 		F49DAAB6B18CC4D829C006C2 /* CreateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B98DC372BAFD85B4F58433CC /* CreateView.swift */; };
 		F8B3813FC4E77A79613DCC76 /* NativResponsesClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E90C158A083BCFA2DF30D0 /* NativResponsesClient.swift */; };
+		FA26B63A1D347AC16FB98612 /* Local.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F8EA1192027C2E8FA096C8 /* Local.swift */; };
 		FF16AEC79921AB351E250DE7 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AAD2A8E32DCAFB11720A368 /* ChatView.swift */; };
 /* End PBXBuildFile section */
 
@@ -82,9 +88,25 @@
 		E9E90C158A083BCFA2DF30D0 /* NativResponsesClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativResponsesClient.swift; sourceTree = "<group>"; };
 		F3E16F79BC7DF22727373AAE /* NativPrefillProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativPrefillProgress.swift; sourceTree = "<group>"; };
 		F83A5A6B964498E58815368E /* Mac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mac.swift; sourceTree = "<group>"; };
+		F9F8EA1192027C2E8FA096C8 /* Local.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Local.swift; sourceTree = "<group>"; };
 		FE775E0E1F8646CC33D4C4CA /* AmsiPhoneWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiPhoneWire.swift; sourceTree = "<group>"; };
 		FF329771F5BEEEE6444BE27D /* AmsiLabPhoneUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AmsiLabPhoneUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9444390CD3475E39AAF4CA5D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DC59C858CF04742E45E3D7B2 /* NativSDK in Frameworks */,
+				6855652202F9E4A587198151 /* MLX in Frameworks */,
+				CFDF76683454CD3BE1E37293 /* MLXAudioCore in Frameworks */,
+				2BF0D1049A737AAB6B761499 /* MLXAudioSTT in Frameworks */,
+				3808D71C9B7EA375AAB65DAA /* MLXAudioTTS in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		216840F0963230FF25D2B800 /* Sources */ = {
@@ -129,6 +151,7 @@
 				743BC35A97A44312F79FA176 /* Composer.swift */,
 				B98DC372BAFD85B4F58433CC /* CreateView.swift */,
 				BE4DC5FBE3EBD9414297C372 /* InfoPlist.xcstrings */,
+				F9F8EA1192027C2E8FA096C8 /* Local.swift */,
 				AB883D6250A52B68363E16A5 /* Localizable.xcstrings */,
 				F83A5A6B964498E58815368E /* Mac.swift */,
 				5F550406780E571BC0D6761C /* PairView.swift */,
@@ -201,6 +224,7 @@
 			buildPhases = (
 				CFC684E2D8A0AC5DC397FBCC /* Sources */,
 				310A7BF0C21E211270338312 /* Resources */,
+				9444390CD3475E39AAF4CA5D /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -208,6 +232,11 @@
 			);
 			name = AmsiLabPhone;
 			packageProductDependencies = (
+				1F533508B043E69D09DFF10A /* NativSDK */,
+				62798D11D7370CC2D2BEE3FC /* MLX */,
+				1AAAB35AD12A9DC7BC99BED1 /* MLXAudioCore */,
+				44787D12900D0F8C9533A105 /* MLXAudioSTT */,
+				774572B30D64FC91F841DA44 /* MLXAudioTTS */,
 			);
 			productName = AmsiLabPhone;
 			productReference = 712BB1F01D7EEB8C4DB5C9D0 /* AmsiLabPhone.app */;
@@ -237,6 +266,11 @@
 			);
 			mainGroup = 4CAB92470D2FCB9EFE11A131;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				D179B47347388B534FBB6905 /* XCRemoteSwiftPackageReference "mlx-swift" */,
+				CE44B257323C9FA098A8F346 /* XCRemoteSwiftPackageReference "mlx-audio-swift" */,
+				9EF72B3CFB126A05CCFE709D /* XCRemoteSwiftPackageReference "nativ-sdk-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 95889181075F7ECC2EDB51D6 /* Products */;
 			projectDirPath = "";
@@ -282,6 +316,7 @@
 				FF16AEC79921AB351E250DE7 /* ChatView.swift in Sources */,
 				77DB0CCB7588656C326CED31 /* Composer.swift in Sources */,
 				F49DAAB6B18CC4D829C006C2 /* CreateView.swift in Sources */,
+				FA26B63A1D347AC16FB98612 /* Local.swift in Sources */,
 				3F54D3D1CAA2989CB9A3C097 /* MCPServerConfig.swift in Sources */,
 				4DC5EE3CEAA012980D05D669 /* Mac.swift in Sources */,
 				81129FEECD291586F13EE521 /* NativAudioClient.swift in Sources */,
@@ -389,7 +424,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Amsi Lab";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Amsi Lab scans the code on your Mac and takes the photos you send to your models.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Amsi Lab records what you say and sends it to your own Mac.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Amsi Lab records what you say, to write it down on this device or on your own Mac.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Amsi Lab saves the pictures and films you make to your library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -417,7 +452,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Amsi Lab";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Amsi Lab scans the code on your Mac and takes the photos you send to your models.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Amsi Lab records what you say and sends it to your own Mac.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Amsi Lab records what you say, to write it down on this device or on your own Mac.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Amsi Lab saves the pictures and films you make to your library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -559,6 +594,61 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		9EF72B3CFB126A05CCFE709D /* XCRemoteSwiftPackageReference "nativ-sdk-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Neywa-Labs/nativ-sdk-swift";
+			requirement = {
+				kind = revision;
+				revision = 5fe52afa21f5c12d3fcd5bcb7c930ebdf0a53a1f;
+			};
+		};
+		CE44B257323C9FA098A8F346 /* XCRemoteSwiftPackageReference "mlx-audio-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Neywa-Labs/mlx-audio-swift";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.2.2;
+			};
+		};
+		D179B47347388B534FBB6905 /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.33.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1AAAB35AD12A9DC7BC99BED1 /* MLXAudioCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CE44B257323C9FA098A8F346 /* XCRemoteSwiftPackageReference "mlx-audio-swift" */;
+			productName = MLXAudioCore;
+		};
+		1F533508B043E69D09DFF10A /* NativSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9EF72B3CFB126A05CCFE709D /* XCRemoteSwiftPackageReference "nativ-sdk-swift" */;
+			productName = NativSDK;
+		};
+		44787D12900D0F8C9533A105 /* MLXAudioSTT */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CE44B257323C9FA098A8F346 /* XCRemoteSwiftPackageReference "mlx-audio-swift" */;
+			productName = MLXAudioSTT;
+		};
+		62798D11D7370CC2D2BEE3FC /* MLX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D179B47347388B534FBB6905 /* XCRemoteSwiftPackageReference "mlx-swift" */;
+			productName = MLX;
+		};
+		774572B30D64FC91F841DA44 /* MLXAudioTTS */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CE44B257323C9FA098A8F346 /* XCRemoteSwiftPackageReference "mlx-audio-swift" */;
+			productName = MLXAudioTTS;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 1B54124B35012ED66F8B0BD1 /* Project object */;
 }

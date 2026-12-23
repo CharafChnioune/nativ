@@ -16,6 +16,7 @@ struct ChatList: View {
     }
 
     @Environment(ChatStore.self) private var local
+    @Environment(Local.self) private var device
     @Environment(Mac.self) private var mac
     @State private var path: [Route] = []
     @State private var chats: [Listed] = []
@@ -73,6 +74,7 @@ struct ChatList: View {
                         Text("Ask the models on your own Mac.")
                     } actions: {
                         Button("New chat") { create() }.buttonStyle(.borderedProminent)
+                        if device.ready.contains(.chat) { Button("New chat on this device") { path = [.local(UUID())] } }
                     }
                 }
             }
@@ -81,7 +83,17 @@ struct ChatList: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) { Wordmark() }
-                ToolbarItem(placement: .topBarTrailing) { Button("New chat", systemImage: "square.and.pencil") { create() } }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if device.ready.contains(.chat) {
+                        // With a chat model on this device there are two places to talk.
+                        Menu("New chat", systemImage: "square.and.pencil") {
+                            Button("On the Mac", systemImage: "desktopcomputer") { create() }
+                            Button("On this device", systemImage: "iphone") { path = [.local(UUID())] }
+                        }
+                    } else {
+                        Button("New chat", systemImage: "square.and.pencil") { create() }
+                    }
+                }
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -136,6 +148,7 @@ struct ChatList: View {
 private struct MacConversation: View {
     let id: String
     @Environment(Mac.self) private var mac
+    @Environment(Local.self) private var local
     @State private var messages: [ChatMessage] = []
     @State private var work: [ChatMessage.Named] = []
     @State private var busy = false
@@ -169,7 +182,7 @@ private struct MacConversation: View {
                 if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).padding(.horizontal) }
                 Composer(text: $text, photo: $photo, files: $files, placeholder: "Ask anything", busy: busy || sending, said: { wav in
                     do {
-                        let heard = try await mac.hear(wav)
+                        let heard = try await local.hear(wav, or: mac)
                         text = text.isEmpty ? heard : text + " " + heard
                         problem = ""
                     } catch { problem = error.localizedDescription }
@@ -283,9 +296,11 @@ private struct ModelMenu: View {
     }
 }
 
+/// A chat with the model on this device. It needs no Mac.
 private struct Conversation: View {
     let id: UUID
     @Environment(ChatStore.self) private var chats
+    @Environment(Local.self) private var local
     @Environment(Mac.self) private var mac
     @State private var text = ""
     @State private var photo: Data?
@@ -306,11 +321,10 @@ private struct Conversation: View {
         .background(Theme.background)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                Offline()
                 if !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(.red).padding(.horizontal) }
                 Composer(text: $text, photo: $photo, placeholder: "Ask anything", busy: running, said: { wav in
                     do {
-                        let heard = try await mac.hear(wav)
+                        let heard = try await local.hear(wav, or: mac)
                         text = text.isEmpty ? heard : text + " " + heard
                         problem = ""
                     } catch { problem = error.localizedDescription }
@@ -320,17 +334,19 @@ private struct Conversation: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) { ModelMenu() }
+            ToolbarItem(placement: .principal) {
+                Label("On this device", systemImage: "iphone").labelStyle(.titleAndIcon).font(.subheadline.weight(.semibold))
+            }
         }
     }
 
     private func send() {
-        if photo != nil, mac.chosen?.vision == false {
-            problem = String(localized: "This model cannot see pictures. Choose a model with vision, or remove the photo.")
+        guard local.ready.contains(.chat) else {
+            problem = String(localized: "The chat model is no longer on this device. Fetch it again in Settings, under Models.")
             return
         }
         problem = ""
-        chats.send(text.trimmingCharacters(in: .whitespacesAndNewlines), photo: photo, in: id, to: mac)
+        chats.send(text.trimmingCharacters(in: .whitespacesAndNewlines), photo: photo, in: id, with: local)
         (text, photo) = ("", nil)
     }
 }

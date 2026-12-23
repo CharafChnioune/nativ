@@ -1,7 +1,7 @@
 # The iPhone app
 
-Amsi Lab for iPhone and iPad is a remote for your own Macs. It runs no model. It talks to Amsi Lab on a Mac through
-the phone door, over your Tailscale network. The door and its security rules are in
+Amsi Lab for iPhone and iPad is a remote for your own Macs: it talks to Amsi Lab on a Mac through the phone door,
+over your Tailscale network. A few small models run on the device itself, for when that is faster or no Mac is near. The door and its security rules are in
 [computer-use.md](../features/computer-use.md#the-phone-app).
 
 | Page | What it does | Route on the Mac |
@@ -13,6 +13,35 @@ the phone door, over your Tailscale network. The door and its security rules are
 
 The chats are the Mac's: the phone keeps none of them. After Amsi Lab restarts the phone still reads them and can
 ask without tools; tools come back with a fresh code. On an iPad the pages stand in a sidebar.
+
+## On the device itself
+
+`Local.swift` runs four models on the iPhone or iPad with the Swift packages of Nativ's maker, `mlx-audio-swift`
+(0.2.2) and `nativ-sdk-swift` (pinned to a commit: it has no release yet). You fetch each one in **Settings → Models**;
+it is loaded once there, which proves it runs on that device.
+
+| What | Model | On disk | In memory |
+| --- | --- | --- | --- |
+| Dictation, also Dutch | `FermionResearch/Phonon-2.5` | 0.5 GB | 0.8 GB |
+| Dutch voice | `gradium/phonon-40m-nl`, copied from your own Mac | 0.1 GB | 0.5 GB |
+| English voice | `mlx-community/Kokoro-82M-bf16` | 0.4 GB | 1.1 GB |
+| Chat without the Mac, with photos | `hletrd/Qwen3.5-2B-Uncensored-MLX-4bit` | 1.7 GB | 2.3 GB |
+
+The memory figures are from a Mac with the same packages. Before a model loads, the app asks iOS how much it may
+still take (`os_proc_available_memory`): with too little, the other models make room first, and when that is not
+enough the Mac does the work. A model that fails once is left to the Mac until the app starts again. Dictation and
+read aloud use the device when the model is there and fall back to the Mac; read aloud picks the voice by the
+text's language. A chat **on this device** is kept on the device and never reaches a Mac.
+
+The Dutch voice is behind a licence on Hugging Face. The app does not fetch it there: it copies the files from the
+Mac where you accepted the licence (`GET /mac/voice/phonon-40m-nl`), for your own use on your own device.
+
+The models do not run in the simulator. `-AmsiSelfTest` as a launch argument runs every model once on a real
+device and prints times and free memory:
+
+```sh
+xcrun devicectl device process launch --console --device <id> io.github.charafchnioune.amsilab -AmsiSelfTest
+```
 
 ## Where the code is
 
@@ -85,7 +114,8 @@ The devices must be unlocked and on that Mac's network. Run step 2 again for a d
 
 ## Not in this version
 
-* Models on the device itself, recordings and meetings, Translate, Knowledge, scheduled tasks, documents and teams.
+* Recordings and meetings, Translate, Knowledge, scheduled tasks, documents and teams.
+* On the device itself: tools for the small chat model, pictures, and a transcript of a recording.
 * Choosing a chat's tools, its access mode and its project from the phone: those are set on the Mac.
 * A film from a picture, and the settings of a picture or a song beyond the prompt.
 * Work that goes on while the app is closed. A picture needs the app open; music and video go on at the Mac.

@@ -191,6 +191,16 @@
         }
       }
     },
+    "Chat without the Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat zonder de Mac"
+          }
+        }
+      }
+    },
     "Check again" : {
       "localizations" : {
         "nl" : {
@@ -331,6 +341,16 @@
         }
       }
     },
+    "Dictation" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicteren"
+          }
+        }
+      }
+    },
     "Disconnect" : {
       "localizations" : {
         "nl" : {
@@ -371,6 +391,36 @@
         }
       }
     },
+    "Dutch voice" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nederlandse stem"
+          }
+        }
+      }
+    },
+    "English voice" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engelse stem"
+          }
+        }
+      }
+    },
+    "Fetch" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haal op"
+          }
+        }
+      }
+    },
     "Give a model of Hugging Face by its name. The Mac downloads it into its own models folder." : {
       "localizations" : {
         "nl" : {
@@ -407,6 +457,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In gebruik"
+          }
+        }
+      }
+    },
+    "Install the Dutch voice (gradium/phonon-40m-nl) in Amsi Lab on the Mac first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer eerst de Nederlandse stem (gradium/phonon-40m-nl) in Amsi Lab op de Mac."
           }
         }
       }
@@ -561,6 +621,16 @@
         }
       }
     },
+    "New chat on this device" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe chat op dit toestel"
+          }
+        }
+      }
+    },
     "No image model is installed on the Mac. Install one in Amsi Lab on the Mac, under Models." : {
       "localizations" : {
         "nl" : {
@@ -621,6 +691,16 @@
         }
       }
     },
+    "On the Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op de Mac"
+          }
+        }
+      }
+    },
     "On this device" : {
       "localizations" : {
         "nl" : {
@@ -677,6 +757,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weiger"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder"
           }
         }
       }
@@ -971,12 +1061,32 @@
         }
       }
     },
+    "The chat model is no longer on this device. Fetch it again in Settings, under Models." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het chatmodel staat niet meer op dit toestel. Haal het opnieuw op in Instellingen, onder Modellen."
+          }
+        }
+      }
+    },
     "The models run on your Mac. The choice here is the Mac's choice too." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "De modellen draaien op je Mac. Wat je hier kiest, geldt ook op de Mac."
+          }
+        }
+      }
+    },
+    "These run on this device itself, also without the Mac. The Dutch voice comes from your own Mac, where you accepted its licence. Swipe a model to remove it." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze draaien op dit toestel zelf, ook zonder de Mac. De Nederlandse stem komt van je eigen Mac, waar je de licentie hebt geaccepteerd. Veeg over een model om het te verwijderen."
           }
         }
       }
@@ -1001,6 +1111,16 @@
         }
       }
     },
+    "This device has too little free memory for this model now." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit toestel heeft nu te weinig vrij geheugen voor dit model."
+          }
+        }
+      }
+    },
     "This is not a code of Amsi Lab." : {
       "localizations" : {
         "nl" : {
@@ -1011,12 +1131,12 @@
         }
       }
     },
-    "This model cannot see pictures. Choose a model with vision, or remove the photo." : {
+    "This model is not on this device." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dit model kan geen foto's zien. Kies een model met beeld, of haal de foto weg."
+            "value" : "Dit model staat niet op dit toestel."
           }
         }
       }

@@ -63,6 +63,7 @@ private struct ModelsPage: View {
     }
 
     @Environment(Mac.self) private var mac
+    @Environment(Local.self) private var local
     @State private var kinds: [Kind] = []
     @State private var downloads: [Download] = []
     @State private var wanted = ""
@@ -71,6 +72,36 @@ private struct ModelsPage: View {
     var body: some View {
         Form {
             if !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(.red) }
+            if Local.possible {
+                Section {
+                    ForEach(Local.Kind.allCases) { kind in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(verbatim: kind.title)
+                                Text(verbatim: "\(kind.repo) · \(ByteCountFormatter.string(fromByteCount: Int64(kind.size.disk) * 1_000_000, countStyle: .file))")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                if let problem = local.problems[kind] { Text(problem).font(.caption).foregroundStyle(.red) }
+                                if let done = local.fetching[kind] {
+                                    if done < 0 { ProgressView().controlSize(.small) } else { ProgressView(value: done) }
+                                }
+                            }
+                            Spacer()
+                            if local.ready.contains(kind) {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("On this device")
+                            } else if local.fetching[kind] == nil {
+                                Button("Fetch") { Task { await local.fetch(kind, from: mac) } }.buttonStyle(.bordered)
+                            }
+                        }
+                        .swipeActions {
+                            if local.ready.contains(kind) { Button("Remove", role: .destructive) { Task { await local.remove(kind) } } }
+                        }
+                    }
+                } header: {
+                    Text("On this device")
+                } footer: {
+                    Text("These run on this device itself, also without the Mac. The Dutch voice comes from your own Mac, where you accepted its licence. Swipe a model to remove it.")
+                }
+            }
             ForEach(kinds) { kind in
                 Section {
                     if kind.models.isEmpty {
