@@ -434,7 +434,8 @@ def install(base):
                     self._nativ_pressure_guard=host.models.guard()
                 host.models.reserve_row(self,request)
             except GenerationError as error:
-                waiting.defer(request,deadline,error)
+                stopped=[*getattr(self,'_nativ_paused_rows',()),*getattr(self,'_nativ_diffusion_sessions',{}).values()]
+                waiting.defer(request,deadline,error,paused=[session for session in stopped if session.paused])
                 continue
             if request.session is not None and not getattr(self,'_nativ_batch_scheduler',False):
                 sessions=getattr(self,'_nativ_diffusion_sessions',{})
@@ -448,6 +449,7 @@ def install(base):
         suspended=args[1] if len(args)>1 else kwargs.get('suspended',{})
         groups=args[0] if args else kwargs.get('groups',{})
         self._nativ_batch_scheduler=True
+        self._nativ_paused_rows=suspended
         def finish():
             self._nativ_suspended=bool(suspended)
             live={id(info['rqueue']) for _,active in groups.values() for info in active.values()}

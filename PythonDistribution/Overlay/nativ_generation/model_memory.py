@@ -65,7 +65,12 @@ class PendingRows:
         self.items = kept
         return attempts
 
-    def defer(self, request, deadline, error):
+    def defer(self, request, deadline, error, paused=()):
+        # A stopped answer is kept two minutes so it can go on, with the memory for all it could still write.
+        # A request that waits for memory gets it: the stopped answer must then be asked again.
+        if getattr(error, "can_wait", False):
+            for session in paused:
+                session.dispose("The stopped answer was let go to make room for a new request. Regenerate the response.")
         now = self.clock()
         deadline = deadline if deadline is not None else now + ADMISSION_WAIT_SECONDS
         with self.models.lock:

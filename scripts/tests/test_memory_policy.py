@@ -646,3 +646,20 @@ class ModelLifecycleTests(unittest.TestCase):
         self.assertEqual(waiting.take([]),[])
         self.assertEqual(self.policy.waiting,0)
         self.assertEqual(requests[1].rqueue.get(timeout=1).status_code,409)
+
+    def test_a_stopped_answer_gives_its_memory_to_a_request_that_waits_for_it(self):
+        waiting = PendingRows(self.policy,clock=lambda:self.now[0])
+        short = GenerationError("insufficient_memory","Waiting for memory",status=409)
+        short.can_wait = True
+        stopped = Mock()
+        waiting.defer(SimpleNamespace(session=None,rqueue=queue.Queue()),None,short,paused=[stopped])
+        stopped.dispose.assert_called_once()
+        self.assertEqual(self.policy.waiting,1)
+        # A request that no wait can help is refused, and costs the stopped answer nothing.
+        kept, refused = Mock(), SimpleNamespace(session=None,rqueue=Mock())
+        with patch.object(PendingRows,"reject") as reject:
+            waiting.defer(refused,None,GenerationError("memory_estimate_unknown","Too large",status=409),paused=[kept])
+            reject.assert_called_once()
+            waiting.close()
+        kept.dispose.assert_not_called()
+        self.assertEqual(self.policy.waiting,0)
