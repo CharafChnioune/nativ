@@ -42,6 +42,39 @@ class UpstreamSyncTests(unittest.TestCase):
         out = self.root / ("out-" + str(len(list(self.root.glob("out-*")))))
         return self.module.prepare_candidate(self.repo, self.git("rev-parse", "main"), upstream, "v1.0.1", out, **options)
 
+    def test_upstream_history_keeps_trees_people_and_real_baseline(self):
+        self.git("checkout", "-b", "upstream")
+        self.commit("Sources/upstream.swift", "new")
+        self.git("commit", "--amend", "-m", "New feature", "-m",
+                 "Co-authored-by: Human <person@example.invalid>\n"
+                 "Co-Authored-By: Claude Opus <noreply@anthropic.com>\n"
+                 "Claude-Session: https://claude.ai/code/session_test")
+        original = self.git("rev-parse", "HEAD")
+        self.git("checkout", "main")
+        fork = self.commit("Sources/fork.swift", "fork")
+        report = self.candidate(original)
+        self.assertEqual(report["status"], "ready")
+        self.git("fetch", str(self.root / "out-0/candidate.bundle"), report["branch"])
+        head = self.git("rev-parse", "FETCH_HEAD")
+        parent = self.git("rev-parse", head + "^2")
+        self.assertNotEqual(parent, original)
+        self.assertEqual(self.git("rev-parse", parent + "^{tree}"), self.git("rev-parse", original + "^{tree}"))
+        self.assertEqual(self.git("show", "-s", "--format=%an %ae %B", parent),
+                         "Fixture fixture@example.invalid New feature\n\nCo-authored-by: Human <person@example.invalid>")
+        self.assertEqual(self.module.read_baseline(self.repo, head)["integrated_sha"], original)
+        self.module.validate_candidate_merge(self.repo, head, fork, original, report["label"])
+        self.git("merge", "--ff-only", head)
+        self.assertEqual(self.candidate(original)["status"], "noop")
+        self.git("checkout", "upstream")
+        self.git("commit", "--allow-empty", "--author=Claude <noreply@anthropic.com>", "-m", "Follow-up")
+        next_tip = self.git("rev-parse", "HEAD")
+        self.git("checkout", "main")
+        projected = self.module.upstream_parent(self.repo, next_tip, fork_base=head)
+        self.assertEqual(self.git("rev-parse", projected + "^"), parent)
+        self.assertEqual(self.git("show", "-s", "--format=%an", projected), "Automated contribution")
+        with self.assertRaises(ValueError):
+            self.module.upstream_parent(self.repo, self.base, fork_base=head)
+
     def test_noop_does_not_create_refs_or_change_worktree(self):
         before = self.git("show-ref")
         result = self.candidate(self.base)

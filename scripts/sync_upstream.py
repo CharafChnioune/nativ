@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -30,7 +31,7 @@ PROTECTED_PREFIXES = (".github/", "scripts/", "PythonDistribution/", "Configurat
                       "Sources/Nativ/Features/LiveTranslation/", "Sources/Nativ/Features/VoiceCapture/")
 
 
-def git(repo, *args, check=True, env=None):
+def git(repo, *args, check=True, env=None, data=None):
     clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     clean.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
                   "GIT_TERMINAL_PROMPT": "0", "GIT_AUTHOR_NAME": "Nativ upstream sync",
@@ -42,7 +43,56 @@ def git(repo, *args, check=True, env=None):
     return subprocess.run(["git", "-c", "core.hooksPath=" + os.devnull,
                            "-c", "core.fsmonitor=false", "-c", "commit.gpgSign=false",
                            "-c", "protocol.file.allow=always", "-C", str(repo), *args],
-                          check=check, capture_output=True, text=True, env=clean)
+                          check=check, capture_output=True, text=data is None, input=data, env=clean)
+
+
+# Reproduce the fork's author metadata without changing upstream trees or human credits.
+BOT_EMAIL = br"<(?:noreply@anthropic\.com|(?:\d+\+)?claude(?:\[bot\])?@users\.noreply\.github\.com)>"
+BOT_ID = re.compile(br"(?im)^(author|committer) Claude[^<\n]*" + BOT_EMAIL + br" ")
+BOT_CREDIT = re.compile(
+    br"(?i)(?:co-authored-by:\s*Claude[^<>]*" + BOT_EMAIL +
+    br"|Claude-Session:\s*https://claude\.ai/code/session[_/-]\S+"
+    br"|(?:\xf0\x9f\xa4\x96\s*)?Generated with (?:\[Claude Code\]\(https://claude\.(?:com/claude-code|ai/code)\)|Claude Code))\s*"
+)
+
+
+def upstream_parent(repo, upstream, *, fork_base=None):
+    """Return a reproducible merge parent. The recorded upstream SHA stays authoritative."""
+    if not SHA.fullmatch(upstream):
+        raise ValueError("Invalid upstream commit")
+    order = git(repo, "rev-list", "--topo-order", "--reverse", upstream).stdout.encode()
+    stream = io.BytesIO(git(repo, "cat-file", "--batch", data=order).stdout)
+    mapped = {}
+    for oid in order.splitlines():
+        name, kind, size = stream.readline().split()
+        if (name, kind) != (oid, b"commit"):
+            raise ValueError("Unexpected upstream object")
+        raw = stream.read(int(size))
+        if stream.read(1) != b"\n":
+            raise ValueError("Incomplete upstream commit")
+        headers, _, message = raw.partition(b"\n\n")
+        headers = re.sub(br"(?m)^parent (\w+)$", lambda m: b"parent " + mapped[m[1]], headers)
+        headers = BOT_ID.sub(br"\1 Automated contribution <automation@contributors.invalid> ", headers)
+        body = b"".join(line for line in message.splitlines(keepends=True) if not BOT_CREDIT.fullmatch(line))
+        body = re.sub(br"(?m)^(Merge pull request #\d+ from [\w.-]+)/claude/\S+$", br"\1", body)
+        if body != message:
+            body = body.rstrip(b"\r\n") + (b"\n" if message.endswith(b"\n") else b"")
+        if headers + b"\n\n" + body == raw:
+            mapped[oid] = oid
+            continue
+        # A signature over different parents or trailers cannot be carried forward.
+        headers = re.sub(br"(?m)^(?:gpgsig(?:-sha256)?|mergetag) [^\n]*(?:\n [^\n]*)*(?:\n|$)", b"", headers)
+        commit = headers.rstrip(b"\n") + b"\n\n" + body
+        mapped[oid] = git(repo, "hash-object", "-t", "commit", "-w", "--stdin", data=commit).stdout.strip()
+    if fork_base is not None:
+        previous = read_baseline(repo, fork_base)["integrated_sha"].encode()
+        if previous not in mapped:
+            raise ValueError("Upstream has diverged from the recorded baseline")
+        git(repo, "merge-base", "--is-ancestor", mapped[previous].decode(), fork_base)
+    parent = mapped[upstream.encode()].decode()
+    if git(repo, "rev-parse", parent + "^{tree}").stdout != git(repo, "rev-parse", upstream + "^{tree}").stdout:
+        raise ValueError("Upstream tree mismatch")
+    return parent
 
 
 def needs_workflow_review(path):
@@ -104,9 +154,10 @@ def candidate_metadata(repo, base, upstream, label, source_kind="release"):
 
 def validate_candidate_merge(repo, head, base, upstream, label, source_kind="release"):
     """Recompute the merge as Git objects; never check out or execute candidate files."""
-    if git(repo, "show", "-s", "--format=%P", head).stdout.split() != [base, upstream]:
+    parent = upstream_parent(repo, upstream)
+    if git(repo, "show", "-s", "--format=%P", head).stdout.split() != [base, parent]:
         raise ValueError("Candidate must retain the exact fork/upstream merge parents")
-    merged = git(repo, "merge-tree", "--write-tree", base, upstream)
+    merged = git(repo, "merge-tree", "--write-tree", base, parent)
     tree = merged.stdout.splitlines()[0]
     if not SHA.fullmatch(tree):
         raise ValueError("Cannot verify the candidate merge tree")
@@ -118,6 +169,7 @@ def validate_candidate_merge(repo, head, base, upstream, label, source_kind="rel
         raise ValueError("Candidate baseline metadata must be a regular file")
     if read_baseline(repo, head) != candidate_metadata(repo, base, upstream, label, source_kind):
         raise ValueError("Candidate tree has unexpected integration metadata")
+    return parent
 
 
 def prepare_candidate(source, base_sha, upstream_sha, label, output, reviewed_patch_sha256="", source_kind="release"):
@@ -135,16 +187,17 @@ def prepare_candidate(source, base_sha, upstream_sha, label, output, reviewed_pa
         git(Path(temporary), "clone", "--no-checkout", "--no-hardlinks", str(source), str(work))
         # SHA fetch also brings commits not reachable through the source's local branches.
         git(work, "fetch", "--no-tags", str(source), base_sha, upstream_sha)
-        if git(work, "merge-base", "--is-ancestor", upstream_sha, base_sha, check=False).returncode == 0:
+        parent = upstream_parent(work, upstream_sha)
+        if git(work, "merge-base", "--is-ancestor", parent, base_sha, check=False).returncode == 0:
             report["status"] = "noop"
         else:
             safe_label = re.sub(r"[^A-Za-z0-9._-]", "-", label)[:48]
             branch = f"sync/upstream-{safe_label}-{upstream_sha[:12]}-{base_sha[:12]}"
             report["branch"] = branch
-            patch = git(work, "diff", "--binary", "--no-ext-diff", "--no-textconv", base_sha + "..." + upstream_sha).stdout
+            patch = git(work, "diff", "--binary", "--no-ext-diff", "--no-textconv", base_sha + "..." + parent).stdout
             (output / "candidate.patch").write_text(patch)
             report["patch_sha256"] = hashlib.sha256(patch.encode()).hexdigest()
-            paths = git(work, "diff", "--no-renames", "--name-only", "-z", base_sha + "..." + upstream_sha).stdout.rstrip("\0").split("\0")
+            paths = git(work, "diff", "--no-renames", "--name-only", "-z", base_sha + "..." + parent).stdout.rstrip("\0").split("\0")
             report["changed_paths"] = paths
             report["workflow_review_paths"] = [p for p in paths if needs_workflow_review(p)]
             report["protected_paths"] = [p for p in paths if p.startswith(PROTECTED_PREFIXES)]
@@ -152,7 +205,7 @@ def prepare_candidate(source, base_sha, upstream_sha, label, output, reviewed_pa
                 report["status"] = "workflow-review-required"
             else:
                 git(work, "checkout", "-b", branch, base_sha)
-                merged = git(work, "merge", "--no-ff", "--no-commit", upstream_sha, check=False)
+                merged = git(work, "merge", "--no-ff", "--no-commit", parent, check=False)
                 if merged.returncode != 0:
                     report["status"] = "conflict"
                     report["conflicts"] = [p for p in git(work, "diff", "--name-only", "-z", "--diff-filter=U").stdout.split("\0") if p]
@@ -264,10 +317,12 @@ def publish(args, api):
         git(work, "fetch", "--no-tags", str((directory / "candidate.bundle").resolve()), branch)
         if git(work, "rev-parse", "FETCH_HEAD").stdout.strip() != head:
             raise ValueError("Candidate bundle identity mismatch")
-        validate_candidate_merge(work, head, base, upstream, report["label"], source_kind)
-        patch = git(work, "diff", "--binary", "--no-ext-diff", "--no-textconv", base + "..." + upstream).stdout
+        # Fetch the reviewed source independently. The bundle contains only the fork's ancestry.
+        git(work, "fetch", "--no-tags", f"https://github.com/{UPSTREAM}.git", upstream)
+        parent = validate_candidate_merge(work, head, base, upstream, report["label"], source_kind)
+        patch = git(work, "diff", "--binary", "--no-ext-diff", "--no-textconv", base + "..." + parent).stdout
         digest = hashlib.sha256(patch.encode()).hexdigest()
-        paths = git(work, "diff", "--no-renames", "--name-only", "-z", base + "..." + upstream).stdout.rstrip("\0").split("\0")
+        paths = git(work, "diff", "--no-renames", "--name-only", "-z", base + "..." + parent).stdout.rstrip("\0").split("\0")
         if digest != report["patch_sha256"]:
             raise ValueError("Imported patch changed after review")
         if any(needs_workflow_review(p) for p in paths) and digest != args.reviewed_patch_sha256:
@@ -278,7 +333,7 @@ def publish(args, api):
             # Repeated preparation produces a different commit timestamp. Preserve the
             # first immutable branch if it has the exact parents and resulting tree.
             git(work, "fetch", "--no-tags", remote, existing[0])
-            head = validate_existing_candidate(work, existing[0], head, base, upstream)
+            head = validate_existing_candidate(work, existing[0], head, base, parent)
         if not existing:
             credential = base64.b64encode(("x-access-token:" + api.token).encode()).decode()
             push_candidate(work, remote, head, branch, {
@@ -288,7 +343,7 @@ def publish(args, api):
     if not prs:
         body = (f"Upstream: `{UPSTREAM}` / `{report['label']}` / `{upstream}`\n\n"
                 f"Fork base: `{base}`\n\nCombined merge: `{head}`\n\n"
-                "Normal merge preserves both histories. Review the protected integration paths and all required checks. "
+                "The merge retains upstream trees with the fork's attribution policy. Review protected paths and all required checks. "
                 "Use a merge commit only; no squash/rebase or automatic merge. If main changes, create a new candidate.\n\n"
                 "Changed integration paths:\n" + "\n".join("- `" + p + "`" for p in report["changed_paths"]) +
                 "\n\nGITHUB_TOKEN mode: approve the PR workflow runs in the merge box. Push-triggered workflows do not run recursively. "
@@ -301,6 +356,9 @@ def publish(args, api):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    parent = sub.add_parser("parent")
+    parent.add_argument("--base", required=True)
+    parent.add_argument("--upstream-sha", required=True)
     discovery = sub.add_parser("discover")
     discovery.add_argument("--upstream-sha", default="")
     discovery.add_argument("--output", type=Path, required=True)
@@ -314,6 +372,9 @@ def main():
     gate.add_argument("--base", required=True)
     gate.add_argument("--pr", default="")
     args = parser.parse_args()
+    if args.command == "parent":
+        print(upstream_parent(Path.cwd(), args.upstream_sha, fork_base=args.base))
+        return
     api = GitHub(os.environ.get("GH_TOKEN", ""))
     if args.command == "gate":
         current_head, current_base = args.head, api.commit(FORK, "main")

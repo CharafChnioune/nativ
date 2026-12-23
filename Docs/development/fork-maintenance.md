@@ -23,9 +23,13 @@ that a live candidate publication or merge has been exercised.
 below holds; otherwise main stays untouched and the run fails, so GitHub emails
 the owner.
 
-1. **Merge:** a normal merge commit with parents fork main and upstream main;
-   main is never reset, rebased or force-pushed. `Configuration/UpstreamBaseline.json`
-   records the integrated upstream SHA inside that commit.
+1. **Merge** uses fork main and a copy of upstream history that follows the
+   [contribution policy](../../NO-ANTHROPIC.md). The sync preserves each tree,
+   human credit, timestamp and parent order. Rewritten commits lose their
+   signatures. `Configuration/UpstreamBaseline.json` records the original
+   upstream SHA. The daily job checks that SHA against upstream and its
+   corresponding commit against fork main. Both sync paths merge the cleaned
+   history so old credits stay out of the fork.
 2. **Stops on:** a merge conflict (the summary lists the files), a merge that
    would delete a file the fork added, or upstream workflow changes (GITHUB_TOKEN
    cannot push those; merge such an update by hand).
