@@ -1,9 +1,7 @@
 import importlib
-import io
 import json
 from pathlib import Path
 import sys
-import tarfile
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -14,79 +12,6 @@ sys.path.insert(0, str(SCRIPTS))
 builder = importlib.import_module("build_mlx_vlm_server")
 resource = importlib.import_module("build_xcode_framework_resource")
 sys.path.pop(0)
-nemo = builder.install_nemochonk
-
-
-class NemoChonkPackagingTests(unittest.TestCase):
-    def test_founder_pin_and_installer_are_in_the_build_signature(self):
-        pin = nemo.manifest()
-        source = pin["source"]
-        self.assertRegex(source["commit"], r"^[0-9a-f]{40}$")
-        self.assertRegex(source["sha256"], r"^[0-9a-f]{64}$")
-        self.assertEqual(source["url"], "https://codeload.github.com/Neywa-Labs/mlx-vlm/tar.gz/" + source["commit"])
-        self.assertIn(f"mlx-vlm=={pin['version']}", builder.DEFAULT_REQUIREMENTS.read_text().splitlines())
-        self.assertEqual(set(pin["base_sha256"]), set(nemo.SPLICES))
-        additions = set(pin["installed_sha256"]) - set(nemo.SPLICES)
-        self.assertIn("models/mistral5/processing_mistral5.py", additions)
-        self.assertIn("speculative/drafters/mistral5_mtp.py", additions)
-        self.assertTrue(all(name.startswith("models/mistral5/") or name == "speculative/drafters/mistral5_mtp.py"
-                            for name in additions))
-        signature = builder.build_signature(
-            asset=SimpleNamespace(name="fixture"), python_version="3.12.13", pbs_release="fixture",
-            target="arm64", requirements=None, mlx_vlm_source=None, mlx_audio_source=None, skip_install=False,
-        )
-        self.assertEqual(signature["runtime_resources"]["Patches"]["nemochonk.json"],
-                         builder.file_sha256(nemo.MANIFEST))
-        self.assertEqual(signature["nemochonk_installer_sha256"], builder.file_sha256(Path(nemo.__file__)))
-
-    def test_explicit_overlay_rejects_drift_before_writing_and_verifies_reuse(self):
-        with tempfile.TemporaryDirectory() as directory:
-            site = Path(directory)
-            package = site / "mlx_vlm"
-            package.mkdir()
-            archive = site / "source.tar.gz"
-            existing = package / "prompt_utils.py"
-            model = "models/mistral5/__init__.py"
-            original = b"# unchanged\n" * 72 + b"# release tail\n"
-            new_line = b"# selected\n"
-            with tarfile.open(archive, "w:gz") as tar:
-                for name, data in [
-                    ("prompt_utils.py", b"# unwanted\n" * 72 + new_line + b"# unwanted\n"),
-                    (model, b"# native\n"),
-                    ("server/openai.py", b"# unrelated\n"),
-                ]:
-                    info = tarfile.TarInfo(f"mlx-vlm-fixture/mlx_vlm/{name}")
-                    info.size = len(data)
-                    tar.addfile(info, io.BytesIO(data))
-            expected = b"# unchanged\n" * 72 + new_line + b"# release tail\n"
-            pin = {
-                "version": "0.8.4",
-                "source": {"commit": "fixture", "sha256": nemo.digest(archive.read_bytes())},
-                "base_sha256": {existing.name: nemo.digest(original)},
-                "installed_sha256": {model: nemo.digest(b"# native\n"), existing.name: nemo.digest(expected)},
-            }
-            with patch.object(nemo, "manifest", return_value=pin):
-                existing.write_bytes(b"other release")
-                with self.assertRaisesRegex(ValueError, "Unrecognized"):
-                    nemo.install(site, archive)
-                self.assertFalse((package / model).exists())
-                existing.write_bytes(original)
-                with patch.dict(pin["installed_sha256"], {existing.name: "0" * 64}):
-                    with self.assertRaisesRegex(ValueError, "overlay output"):
-                        nemo.install(site, archive)
-                self.assertEqual(existing.read_bytes(), original)
-                self.assertFalse((package / model).exists())
-                nemo.install(site, archive)
-                nemo.install(site, archive)
-                self.assertEqual(existing.read_bytes(), expected)
-                self.assertFalse((package / "server").exists())
-                archive.write_bytes(b"corrupt")
-                with self.assertRaisesRegex(ValueError, "checksum"):
-                    nemo.install(site, archive)
-                nemo.verify(site)
-                (package / model).unlink()
-                with self.assertRaisesRegex(ValueError, "Missing or changed"):
-                    nemo.verify(site)
 
 
 class OverlayPackagingTests(unittest.TestCase):

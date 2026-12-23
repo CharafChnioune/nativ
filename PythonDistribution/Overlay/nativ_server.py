@@ -1664,36 +1664,8 @@ def install_nano_discovery() -> None:
     model_discovery.is_model_directory = is_model_directory
 
 
-def install_parallel_mistral_tool_calls(parser) -> None:
-    """mlx-vlm 0.8.4 reads "a[ARGS]{..}[TOOL_CALLS]b[ARGS]{..}" as one call, so every parallel call of Mistral 5 failed."""
-    if getattr(parser, "_nativ_parallel_calls_installed", False):
-        return
-    original = parser.parse_tool_call
-
-    def parse_tool_call(text, tools=None):
-        try:
-            return original(text, tools)
-        except ValueError:
-            parts = [part for part in text.split(parser.tool_call_start) if part.strip()]
-            if len(parts) < 2:
-                raise
-            calls = []
-            for part in parts:
-                parsed = original(part, tools)
-                calls.extend(parsed if isinstance(parsed, list) else [parsed])
-            return calls
-
-    parser.parse_tool_call = parse_tool_call
-    parser._nativ_parallel_calls_installed = True
-
-
-def install_mistral_tool_calls() -> None:
-    import importlib
-    install_parallel_mistral_tool_calls(importlib.import_module("mlx_vlm.tools.parsers.mistral"))
-
-
 def install_multiline_tool_arguments(parser) -> None:
-    """Qwen writes real line breaks inside JSON (a diagram's source), and mlx-vlm 0.8.5 then fails the whole answer."""
+    """Qwen writes real line breaks inside JSON (a diagram's source), and mlx-vlm (0.8.6 too) then fails the whole answer."""
     parser.json = SimpleNamespace(loads=lambda text: json.loads(text, strict=False), JSONDecodeError=json.JSONDecodeError)
 
 
@@ -1703,7 +1675,7 @@ def install_qwen_tool_arguments() -> None:
 
 
 def install_offloaded_route_weights(moe_offload, switch_layers) -> None:
-    """mlx-vlm 0.8.5 calls an expert layer that reads from disk as layer(x, indices), its activation as (up, gate).
+    """mlx-vlm (0.8.6 too) calls an expert layer that reads from disk as layer(x, indices), its activation as (up, gate).
 
     DeepSeek V4.1 calls layer(x, indices, weights) and activation(up, gate, weights), so an expert-offload
     folder of that model failed on its first token. This hands every route its weight.
@@ -1746,7 +1718,7 @@ def install_offloaded_route_weights(moe_offload, switch_layers) -> None:
 
 
 def install_deepseek_v41_tool_parser(registry, v4) -> None:
-    """mlx-vlm 0.8.5 parses DeepSeek V4's `<｜DSML｜tool_calls>`. V4.1 writes `<｜DSML｜ calls>`, so its calls came back as text."""
+    """mlx-vlm (0.8.6 too) parses DeepSeek V4's `<｜DSML｜tool_calls>`. V4.1 writes `<｜DSML｜ calls>`, so its calls came back as text."""
     if "deepseek_v41" in registry._BY_NAME:
         return
     import re
@@ -1849,7 +1821,6 @@ install_model_load_progress()
 install_fork_feature("embedding-positions", install_embedding_positions)
 install_fork_feature("folder-image-defaults", install_image_defaults)
 install_fork_feature("nano-discovery", install_nano_discovery)
-install_fork_feature("parallel-mistral-tool-calls", install_mistral_tool_calls)
 install_fork_feature("qwen-multiline-tool-arguments", install_qwen_tool_arguments)
 install_fork_feature("offloaded-route-weights", install_route_weights)
 install_fork_feature("deepseek-v41-tool-calls", install_deepseek_v41_tool_calls)

@@ -37,7 +37,7 @@ The app remembers approved Tailscale device IDs and names. Each embedded server 
 
 ## Model support
 
-The pinned `mlx-vlm` 0.8.5 supplies pipeline implementations for DeepSeek V2, V3, V3.2 and V4, GLM4-MoE and GLM4-MoE-Lite (including GLM-4.7-Flash), GLM-MoE-DSA, Kimi K2.5, Ministral 3 text, Muse Spark and Xing4. Actual placement also requires a complete pinned tensor layout, compatible forward arguments, enough memory on every rank and enough disk for the missing files. Each model and quantization needs its own hardware qualification.
+The pinned `mlx-vlm` 0.8.6 supplies pipeline implementations for DeepSeek V2, V3, V3.2 and V4, GLM4-MoE and GLM4-MoE-Lite (including GLM-4.7-Flash), GLM-MoE-DSA, Kimi K2.5, Ministral 3 text, Muse Spark and Xing4. Actual placement also requires a complete pinned tensor layout, compatible forward arguments, enough memory on every rank and enough disk for the missing files. Each model and quantization needs its own hardware qualification.
 
 Qwen, Gemma, Llama and Mistral 3 vision have no qualified pipeline in this version. They can still use a single Mac that supports and fits the model. Arbitrary local model directories can likewise be used on one Mac; a split needs a verifiable Hub-style repository and commit. Distributed chat currently targets text prompts. Vision, audio and other large inputs have separate inference and memory requirements.
 

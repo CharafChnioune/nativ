@@ -20,7 +20,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
-import install_nemochonk
 from generate_model_capabilities_manifest import MANIFEST_FILENAME
 from generate_model_capabilities_manifest import (
     generate_model_capabilities_manifest,
@@ -332,7 +331,6 @@ def build_signature(
         "overlay_speech_sha256": file_sha256(OVERLAY_SPEECH),
         "overlay_packages": {path.name: tree_fingerprint(path) for path in OVERLAY_PACKAGES},
         "runtime_resources": {path.name: tree_fingerprint(path) for path in RUNTIME_RESOURCES},
-        "nemochonk_installer_sha256": file_sha256(Path(install_nemochonk.__file__)),
         "codec_managed": tree_fingerprint(CODEC_MANAGED_OUTPUT) if CODEC_MANAGED_OUTPUT.is_dir() else None,
         "model_capabilities_manifest_generator_sha256": file_sha256(
             MODEL_CAPABILITIES_MANIFEST_GENERATOR
@@ -699,7 +697,7 @@ def replace_packaged_tree(source: Path, destination: Path) -> None:
     shutil.copytree(source, destination, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
 
 
-def install_overlay(output: Path, *, cache_dir: Path = DEFAULT_CACHE) -> None:
+def install_overlay(output: Path) -> None:
     site = site_packages_dir(output)
     for source in (OVERLAY_SERVER, OVERLAY_CLUSTER, OVERLAY_SPEECH, *OVERLAY_DISTRIBUTED):
         destination = site / source.name
@@ -712,11 +710,6 @@ def install_overlay(output: Path, *, cache_dir: Path = DEFAULT_CACHE) -> None:
     image_source = site / "mlx_vlm" / "server" / "openai.py"
     if image_source.is_file():
         image_execution_patch().apply(site)
-    if (site / "mlx_vlm").is_dir():
-        pin = install_nemochonk.manifest()["source"]
-        archive = cache_dir / f"mlx-vlm-{pin['commit']}.tar.gz"
-        download(pin["url"], archive)
-        install_nemochonk.install(site, archive)
     if CODEC_MANAGED_OUTPUT.is_dir():
         # Sources/manifests remain beside a separately built, hash-receipted codec.
         replace_packaged_tree(CODEC_MANAGED_OUTPUT, output / "CodecRuntime" / "managed")
@@ -776,10 +769,6 @@ def verify_distribution(output: Path, *, expect_mlx_vlm: bool) -> None:
 
     run([str(python), "-c", "import sys; print(sys.version)"])
     if expect_mlx_vlm:
-        try:
-            install_nemochonk.verify(site_packages_dir(output))
-        except (OSError, ValueError) as error:
-            raise SystemExit(f"Packaged NemoChonk overlay verification failed: {error}") from error
         run(
             [
                 str(python),
@@ -819,8 +808,7 @@ def verify_distribution(output: Path, *, expect_mlx_vlm: bool) -> None:
             manifest = json.loads(manifest_path.read_text())
             validate_manifest(manifest)
             capabilities = manifest["capabilities"]
-            if (manifest["package_versions"]["mlx-vlm"] != install_nemochonk.manifest()["version"]
-                    or "mistral5" not in capabilities["language"]["generation_model_types"]
+            if ("mistral5" not in capabilities["language"]["generation_model_types"]
                     or capabilities["speculative_drafters"]["kinds"].get("mistral5_mtp") != "mtp"):
                 raise RuntimeError("Missing or incompatible native Mistral 5 runtime")
         except (OSError, json.JSONDecodeError, RuntimeError) as error:
@@ -1026,7 +1014,7 @@ def main() -> None:
                 extra_pip_args=args.pip_arg,
             )
         install_studio(python, extra_pip_args=args.pip_arg)
-        install_overlay(output, cache_dir=args.cache_dir.resolve())
+        install_overlay(output)
         install_model_capabilities_manifest(output)
 
     launcher = write_or_build_launcher(output)

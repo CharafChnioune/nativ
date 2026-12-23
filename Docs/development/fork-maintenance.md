@@ -525,11 +525,11 @@ line can stay as upstream has it.
 
 ## Mistral 5 Nano on MLX
 
-The app's Python runtime adds the Mistral 5 loader from [Prince Canuma's PR
-#3013](https://github.com/Neywa-Labs/mlx-vlm/pull/3013) to the pinned mlx-vlm release.
-`PythonDistribution/Patches/nemochonk.json` pins the archive, unmodified inputs and
-installed source files. Review the loader changes and hashes on any mlx-vlm upgrade.
-Once a release includes the loader, retire the source overlay after repeating the checks below.
+mlx-vlm holds the Mistral 5 loader since 0.8.6 ([Prince Canuma's PR
+#3013](https://github.com/Neywa-Labs/mlx-vlm/pull/3013)). Until 23 December 2026 the fork
+spliced that pull request into 0.8.5 from a pinned archive; that overlay is gone. No Nano
+model was on the owner's Mac that day, so the check below was not repeated on 0.8.6: run it
+after the next Nano download.
 
 Discover recognizes two Nano layouts. Both use four-bit MXFP4 routed experts and Tekken.
 
@@ -569,10 +569,10 @@ python="/Applications/Amsi Lab.app/Contents/Frameworks/NativServerKit.framework/
 
 DeepSeek V4.1 Flash is 410 GB at four bits, more than a 128 GB Mac holds. `mlx_vlm.moe_offload` keeps its
 routed experts on disk behind a cache and reads the rows of the two Engram tables from their file. mlx-vlm
-0.8.5 can load such a folder (one with `offload_index.json`) but not yet run this model from it. The fork
+0.8.6 can load such a folder (one with `offload_index.json`) but not yet run this model from it. The fork
 adds what is missing, in `PythonDistribution/Overlay`:
 
-| Gap in mlx-vlm 0.8.5 | Fork addition | Test |
+| Gap in mlx-vlm 0.8.6 | Fork addition | Test |
 | --- | --- | --- |
 | The offloaded expert layer takes `(x, indices)`; V4.1 also passes the route weights | `install_offloaded_route_weights` in `nativ_server.py` | `scripts/tests/test_offloaded_route_weights.py` |
 | The tool parser knows V4's `<｜DSML｜tool_calls>`, V4.1 writes `<｜DSML｜ calls>` | `install_deepseek_v41_tool_parser` in `nativ_server.py` | `scripts/tests/test_deepseek_v41_tool_calls.py` |

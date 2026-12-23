@@ -30,9 +30,9 @@ llguidance==1.7.5
 markdown-it-py==4.2.0
 mdurl==0.1.2
 miniaudio==1.71
-mlx-audio==0.6.10
+mlx-audio==0.6.13
 mlx-metal==0.32.5
-mlx-vlm==0.8.5
+mlx-vlm==0.8.6
 mlx==0.32.5
 multidict==6.7.1
 multiprocess==0.70.19

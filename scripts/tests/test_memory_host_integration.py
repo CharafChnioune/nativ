@@ -45,7 +45,7 @@ def automatic_output_smoke():
     generator.config = SimpleNamespace(text_config={"max_position_embeddings": 256})
     generator.wait_until_ready = lambda: None
     generator.draft_model = None
-    # mlx-vlm 0.8.5 checks these before it queues a request.
+    # mlx-vlm 0.8.6 checks these before it queues a request.
     generator._stop, generator._admission_lock = False, threading.Lock()
     generator._cancel = lambda uid: None
     generator._preprocess_request = lambda text, *_: {"input_ids": mx.array(list(range(len(text))))}
@@ -126,7 +126,7 @@ def smoke(root):
                                                         cache_key=key,model_path=path,model_kind="embedding"))
         return result
 
-    base = SimpleNamespace(app=FastAPI(),__version__="0.8.5")
+    base = SimpleNamespace(app=FastAPI(),__version__="0.8.6")
     install_routes(base.app,lambda: None)
     with patch.object(host,"memory_budget",return_value=budget),patch.object(host,"_synchronize"), \
             patch.object(host,"set_allocator_limits"),patch.object(host,"mlx_usage",return_value=usage), \
@@ -164,8 +164,8 @@ def smoke(root):
 class PinnedHostIntegrationTests(unittest.TestCase):
     def test_pinned_server_load_and_authenticated_status_and_offload(self):
         try:
-            if version("mlx-vlm") != "0.8.5":
-                self.skipTest("Requires pinned mlx-vlm 0.8.5")
+            if version("mlx-vlm") != "0.8.6":
+                self.skipTest("Requires pinned mlx-vlm 0.8.6")
         except PackageNotFoundError:
             self.skipTest("Requires the packaged MLX runtime")
         # Installing monkey patches in a fresh interpreter preserves other tests' global state.

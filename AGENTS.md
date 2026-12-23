@@ -32,11 +32,11 @@ How to build, test, sign and release is in [Docs/development/fork-maintenance.md
 
 | Part | Runs on |
 | --- | --- |
-| Chat, vision, tools, images, embeddings, Translate | `mlx-vlm` 0.8.5 (the app's own Python), with native Mistral 5 (NemoChonk) from founder PR #3013 pinned in `PythonDistribution/Patches/nemochonk.json`. DeepSeek V4.1 runs from an `mlx_vlm.moe_offload` folder, with the additions in `Docs/development/fork-maintenance.md` |
-| Speech to text: dictation, recordings, meetings | `mlx-audio` 0.6.10, Parakeet TDT v3 by default, through the app's server |
-| Text to speech: read aloud | `mlx-audio` 0.6.10, Chatterbox by default |
-| Text to speech: Amsi's spoken answers | `mlx-audio` 0.6.10, Phonon (`gradium/phonon-40m-nl`, `-en`) when the owner has installed it, else the read-aloud voice |
-| Translate: does a turn hold speech? | `mlx-audio` 0.6.10, Silero VAD, shipped with the app (2 MB) |
+| Chat, vision, tools, images, embeddings, Translate | `mlx-vlm` 0.8.6 (the app's own Python), which holds native Mistral 5 (NemoChonk). DeepSeek V4.1 runs from an `mlx_vlm.moe_offload` folder, with the additions in `Docs/development/fork-maintenance.md` |
+| Speech to text: dictation, recordings, meetings | `mlx-audio` 0.6.13, Parakeet TDT v3 by default, through the app's server |
+| Text to speech: read aloud | `mlx-audio` 0.6.13, Chatterbox by default |
+| Text to speech: Amsi's spoken answers | `mlx-audio` 0.6.13, Phonon (`gradium/phonon-40m-nl`, `-en`) when the owner has installed it, else the read-aloud voice |
+| Translate: does a turn hold speech? | `mlx-audio` 0.6.13, Silero VAD, shipped with the app (2 MB) |
 | Music: MiniMax-Music3 | `mlx-audio` 0.6.4, its own runtime |
 | Music: Stable Audio 3 Small and Medium | `mlx-audio` 0.6.10, its own runtime |
 | Music: ACE-Step 1.5 XL Turbo | `mlx-audio`, branch `pc/add-ace`, pinned source |

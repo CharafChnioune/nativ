@@ -163,7 +163,6 @@ def validate_bundle_resources(app, *, verify_imports=False):
         for path in (site, runtime):
             if not path.resolve().is_relative_to(app):
                 raise ValueError("Generation package directory escapes app")
-        builder.install_nemochonk.verify(site)
         studio = runtime / "python/studio"
         inside(studio / "crewai/__init__.py")
         for line in builder.STUDIO_REQUIREMENTS.read_text().splitlines():

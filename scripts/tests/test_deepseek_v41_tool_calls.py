@@ -19,7 +19,7 @@ class ParserSpec:
 
 
 def decode(value, is_string):
-    # The rule of mlx_vlm/tools/parsers/deepseek_v4.py (0.8.5).
+    # The rule of mlx_vlm/tools/parsers/deepseek_v4.py (0.8.5 and 0.8.6).
     if is_string == "true":
         return value
     try:
