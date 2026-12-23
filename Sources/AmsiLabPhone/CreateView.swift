@@ -5,33 +5,30 @@ import SwiftUI
 
 /// Pictures, music and video on the Mac, and pictures on the iPad itself.
 struct CreateView: View {
-    private enum Kind { case image, music, video }
-    @State private var kind = Kind.image
+    @Environment(Workspace.self) private var workspace
     @State private var onDevice = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Picker("Kind", selection: $kind) {
-                        Text("Image").tag(Kind.image)
-                        Text("Music").tag(Kind.music)
-                        Text("Video").tag(Kind.video)
-                    }
-                    .pickerStyle(.segmented)
-                    switch kind {
-                    case .image: ImageMaker(onDevice: $onDevice)
+                    WorkspaceModes().frame(maxWidth: .infinity)
+                    switch workspace.media {
+                    case .chat, .image: ImageMaker(onDevice: $onDevice)
                     case .music: MediaMaker(modality: .music).id(GenerationModality.music)
                     case .video: MediaMaker(modality: .video).id(GenerationModality.video)
                     }
                 }
                 .padding()
+                .frame(maxWidth: 870)
+                .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.background)
-            .safeAreaInset(edge: .bottom) { if kind != .image || !onDevice { Offline() } }
+            .safeAreaInset(edge: .bottom) { if workspace.media != .image || !onDevice { Offline() } }
+            .navigationTitle("Create")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { Wordmark() } }
+            .workspaceToolbar()
         }
     }
 }
@@ -111,7 +108,7 @@ private struct ImageMaker: View {
                 .onChange(of: onDevice) { problem = "" }
             }
             if !canDrawHere && Local.possible && Local.Kind.offered.contains(.picture) {
-                Text("Get Bonsai in More → Settings → Models to make pictures on this iPad.").font(.footnote).foregroundStyle(.secondary)
+                Text("Get Bonsai in Models to make pictures on this iPad.").font(.footnote).foregroundStyle(.secondary)
             }
             if onDevice {
                 Text("Bonsai trial · 512 × 512 · 4 steps").foregroundStyle(.secondary)

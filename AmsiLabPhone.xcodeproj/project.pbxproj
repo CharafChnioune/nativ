@@ -22,11 +22,14 @@
 		2D82A0B06400B0083C2CEA0F /* DictationEnd.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DDBC33FF5834F586BE89DF3 /* DictationEnd.swift */; };
 		2FEA524EE3E6D4DA8ADAF118 /* NativChatClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB0B77CA32845663385A5BA /* NativChatClient.swift */; };
 		304B6BB29ACBFC67F73E9D63 /* ScheduledView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DE4E74B4CF54A57F94C5E19 /* ScheduledView.swift */; };
+		3549D0FA9A1D76702A62C8C7 /* PhoneAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9144B52802D8AF8E096FB675 /* PhoneAnswer.swift */; };
 		35E17720D29050F2FE359EFD /* MacStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DD3B057CFF6A7890155196E /* MacStatusView.swift */; };
 		3808D71C9B7EA375AAB65DAA /* MLXAudioTTS in Frameworks */ = {isa = PBXBuildFile; productRef = 774572B30D64FC91F841DA44 /* MLXAudioTTS */; };
 		3C00D769553FB7DA87A01EF7 /* MLXAudioVAD in Frameworks */ = {isa = PBXBuildFile; productRef = CFCFF42D5463CA2F89A66D71 /* MLXAudioVAD */; };
+		3E48A314E28349EAE0BF8FED /* PhoneAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9144B52802D8AF8E096FB675 /* PhoneAnswer.swift */; };
 		3F54D3D1CAA2989CB9A3C097 /* MCPServerConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D730C5B77414518B11674F27 /* MCPServerConfig.swift */; };
 		3FD968E6E38880473B17AA5D /* TranslationMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04F0057A27F1998673530FCB /* TranslationMetrics.swift */; };
+		45756ED4D81457081D727FDA /* WorkspaceSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBCF75511662EE8878609DEB /* WorkspaceSidebar.swift */; };
 		4906D7B1449A8C17E9491161 /* KnowledgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0B358F2FCC784CDA4A18A5 /* KnowledgeView.swift */; };
 		4A16191FF6ADE249F85CB50C /* NativRuntimeSettingsClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250C06B00DFBC943ADFDEE9B /* NativRuntimeSettingsClient.swift */; };
 		4DC5EE3CEAA012980D05D669 /* Mac.swift in Sources */ = {isa = PBXBuildFile; fileRef = F83A5A6B964498E58815368E /* Mac.swift */; };
@@ -51,15 +54,19 @@
 		A400F746D24832C1B798AA46 /* NativEmbeddingsClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D96285DEB31B8EDCA2E2536 /* NativEmbeddingsClient.swift */; };
 		AD1F2E705D39AB204F71B1E2 /* NativImageClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1168F6561A4A52DA7BC5638 /* NativImageClient.swift */; };
 		AF337B20292CCC0E1FBDDCC6 /* nativ_speech_vad in Resources */ = {isa = PBXBuildFile; fileRef = FE39D51E71A29264C395FE50 /* nativ_speech_vad */; };
+		B00EB9F9493F90AB0D10C622 /* Front.png in Resources */ = {isa = PBXBuildFile; fileRef = E434F95CB5A883EF67F2EBB3 /* Front.png */; };
 		B0533070B72F41FA8925A1DA /* TranslationSegmentBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 332CF3470077A2F885CC813C /* TranslationSegmentBuffer.swift */; };
+		B26BABE966754AF56C7744AE /* Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2655E5C36F427D5C5A78258B /* Workspace.swift */; };
 		B68AE0B74912B7F81311D466 /* NativModelTypeRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF92B515264433FE6EBC7C39 /* NativModelTypeRegistry.swift */; };
 		B87CD43D8B3A5A8C0AC69DB3 /* Vault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51885CF037CE8C498DCBEDB3 /* Vault.swift */; };
 		BEA755A790D81D1CA7FC82CB /* TranslationInterpreterPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F18378E5C4B87CAFF5297013 /* TranslationInterpreterPrompt.swift */; };
 		BEB7BD1060B84F0067A66938 /* AmsiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ED0DEF2F0657A7A7D9AFC7B /* AmsiView.swift */; };
 		BECAD861282B58C0A57AA3FD /* TranslationSegmentBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 332CF3470077A2F885CC813C /* TranslationSegmentBuffer.swift */; };
 		CBED997D31561C3D1529DB75 /* TranslateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0870EC9F983BC302F9005D1 /* TranslateView.swift */; };
+		CEB8A875A1DDD6852CD306DE /* PhoneAnswerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62985BCD74B0FE7BDE02E4F8 /* PhoneAnswerTests.swift */; };
 		CFDF76683454CD3BE1E37293 /* MLXAudioCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1AAAB35AD12A9DC7BC99BED1 /* MLXAudioCore */; };
 		D100BCF0D52178A321C0991C /* NativGenerationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB5D46F5A903EDC315A3B8E2 /* NativGenerationClient.swift */; };
+		D16D069FB1523607D6BF19E1 /* NativMark-512.png in Resources */ = {isa = PBXBuildFile; fileRef = 964D11F5A2810BB28A11D859 /* NativMark-512.png */; };
 		D45EB3A3C9A99F1271DB4B72 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AB883D6250A52B68363E16A5 /* Localizable.xcstrings */; };
 		D946BE088629084B819BA54B /* TranslationTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A6CFA4794ECE38C753C3AEB /* TranslationTypes.swift */; };
 		DC59C858CF04742E45E3D7B2 /* NativSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 1F533508B043E69D09DFF10A /* NativSDK */; };
@@ -89,6 +96,7 @@
 		229900DEFB0A8F1BA122CBB2 /* Bubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bubble.swift; sourceTree = "<group>"; };
 		250C06B00DFBC943ADFDEE9B /* NativRuntimeSettingsClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativRuntimeSettingsClient.swift; sourceTree = "<group>"; };
 		25F0C73A248E7638F4821E9C /* TranslationContentGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationContentGuard.swift; sourceTree = "<group>"; };
+		2655E5C36F427D5C5A78258B /* Workspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workspace.swift; sourceTree = "<group>"; };
 		26AB469BFB074A75A7DB5A1C /* LocalPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalPicture.swift; sourceTree = "<group>"; };
 		332CF3470077A2F885CC813C /* TranslationSegmentBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationSegmentBuffer.swift; sourceTree = "<group>"; };
 		3AAD2A8E32DCAFB11720A368 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
@@ -102,6 +110,7 @@
 		5A6CFA4794ECE38C753C3AEB /* TranslationTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationTypes.swift; sourceTree = "<group>"; };
 		5DD446B337BB3B2C02231260 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		5F550406780E571BC0D6761C /* PairView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairView.swift; sourceTree = "<group>"; };
+		62985BCD74B0FE7BDE02E4F8 /* PhoneAnswerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAnswerTests.swift; sourceTree = "<group>"; };
 		66B6B9C0897BA306A2003C44 /* FilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesView.swift; sourceTree = "<group>"; };
 		6AEDC5CAE9C2B92C6513809B /* LocalRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalRecording.swift; sourceTree = "<group>"; };
 		712BB1F01D7EEB8C4DB5C9D0 /* AmsiLabPhone.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AmsiLabPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -111,6 +120,8 @@
 		885EAB60D6CF713AA43DE123 /* NativGenerationTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativGenerationTypes.swift; sourceTree = "<group>"; };
 		8ABE7B66C3E364B890F39891 /* PhoneTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneTranslation.swift; sourceTree = "<group>"; };
 		8ED0DEF2F0657A7A7D9AFC7B /* AmsiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiView.swift; sourceTree = "<group>"; };
+		9144B52802D8AF8E096FB675 /* PhoneAnswer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAnswer.swift; sourceTree = "<group>"; };
+		964D11F5A2810BB28A11D859 /* NativMark-512.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "NativMark-512.png"; sourceTree = "<group>"; };
 		99687B33863AD94F7D074A80 /* NativServerKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativServerKit.swift; sourceTree = "<group>"; };
 		9DD3B057CFF6A7890155196E /* MacStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacStatusView.swift; sourceTree = "<group>"; };
 		A1168F6561A4A52DA7BC5638 /* NativImageClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativImageClient.swift; sourceTree = "<group>"; };
@@ -128,12 +139,14 @@
 		CFB72BD18FA4635283C2FE8A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D0870EC9F983BC302F9005D1 /* TranslateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslateView.swift; sourceTree = "<group>"; };
 		D730C5B77414518B11674F27 /* MCPServerConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServerConfig.swift; sourceTree = "<group>"; };
+		E434F95CB5A883EF67F2EBB3 /* Front.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Front.png; sourceTree = "<group>"; };
 		E9E90C158A083BCFA2DF30D0 /* NativResponsesClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativResponsesClient.swift; sourceTree = "<group>"; };
 		F18378E5C4B87CAFF5297013 /* TranslationInterpreterPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationInterpreterPrompt.swift; sourceTree = "<group>"; };
 		F3E16F79BC7DF22727373AAE /* NativPrefillProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativPrefillProgress.swift; sourceTree = "<group>"; };
 		F7E34A55A726B8F0EBA73C26 /* AudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioView.swift; sourceTree = "<group>"; };
 		F83A5A6B964498E58815368E /* Mac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mac.swift; sourceTree = "<group>"; };
 		F9F8EA1192027C2E8FA096C8 /* Local.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Local.swift; sourceTree = "<group>"; };
+		FBCF75511662EE8878609DEB /* WorkspaceSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceSidebar.swift; sourceTree = "<group>"; };
 		FE39D51E71A29264C395FE50 /* nativ_speech_vad */ = {isa = PBXFileReference; lastKnownFileType = folder; name = nativ_speech_vad; path = PythonDistribution/Overlay/nativ_speech_vad; sourceTree = SOURCE_ROOT; };
 		FE775E0E1F8646CC33D4C4CA /* AmsiPhoneWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiPhoneWire.swift; sourceTree = "<group>"; };
 		FF329771F5BEEEE6444BE27D /* AmsiLabPhoneUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AmsiLabPhoneUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -156,14 +169,32 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		195816B1695B2F144AA90D5D /* AppIcon.icon */ = {
+			isa = PBXGroup;
+			children = (
+				80F6A46E4C0BD989BBC5430D /* Assets */,
+			);
+			path = AppIcon.icon;
+			sourceTree = "<group>";
+		};
 		216840F0963230FF25D2B800 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
 				4AE241644802DA6383C461B5 /* AmsiLabPhone */,
+				2572BE9A013475B2CDFBF8B2 /* Nativ */,
 				494420126CC35EFC78BC0232 /* NativServerKit */,
 				3ABE9A29FE599A414B1777F6 /* NativTranslationKit */,
 			);
 			path = Sources;
+			sourceTree = "<group>";
+		};
+		2572BE9A013475B2CDFBF8B2 /* Nativ */ = {
+			isa = PBXGroup;
+			children = (
+				195816B1695B2F144AA90D5D /* AppIcon.icon */,
+				B679FC1AA87BBD20CDF87104 /* Assets.xcassets */,
+			);
+			path = Nativ;
 			sourceTree = "<group>";
 		};
 		3ABE9A29FE599A414B1777F6 /* NativTranslationKit */ = {
@@ -224,6 +255,7 @@
 				F83A5A6B964498E58815368E /* Mac.swift */,
 				9DD3B057CFF6A7890155196E /* MacStatusView.swift */,
 				5F550406780E571BC0D6761C /* PairView.swift */,
+				9144B52802D8AF8E096FB675 /* PhoneAnswer.swift */,
 				8ABE7B66C3E364B890F39891 /* PhoneTranslation.swift */,
 				0DE4E74B4CF54A57F94C5E19 /* ScheduledView.swift */,
 				A684D4C0700057ACB4A0C08D /* SettingsView.swift */,
@@ -232,6 +264,8 @@
 				55FE52A3BFAE01CE3CCD3598 /* Theme.swift */,
 				D0870EC9F983BC302F9005D1 /* TranslateView.swift */,
 				51885CF037CE8C498DCBEDB3 /* Vault.swift */,
+				2655E5C36F427D5C5A78258B /* Workspace.swift */,
+				FBCF75511662EE8878609DEB /* WorkspaceSidebar.swift */,
 			);
 			path = AmsiLabPhone;
 			sourceTree = "<group>";
@@ -254,6 +288,14 @@
 			path = Tests;
 			sourceTree = "<group>";
 		};
+		80F6A46E4C0BD989BBC5430D /* Assets */ = {
+			isa = PBXGroup;
+			children = (
+				E434F95CB5A883EF67F2EBB3 /* Front.png */,
+			);
+			path = Assets;
+			sourceTree = "<group>";
+		};
 		95889181075F7ECC2EDB51D6 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -271,6 +313,14 @@
 			path = PythonDistribution;
 			sourceTree = "<group>";
 		};
+		B679FC1AA87BBD20CDF87104 /* Assets.xcassets */ = {
+			isa = PBXGroup;
+			children = (
+				CA4F9FBE20252E96EA2F38E8 /* NativMark.imageset */,
+			);
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
 		C4AA4B39DCA5FA23F6BFD773 /* Overlay */ = {
 			isa = PBXGroup;
 			children = (
@@ -279,10 +329,19 @@
 			path = Overlay;
 			sourceTree = "<group>";
 		};
+		CA4F9FBE20252E96EA2F38E8 /* NativMark.imageset */ = {
+			isa = PBXGroup;
+			children = (
+				964D11F5A2810BB28A11D859 /* NativMark-512.png */,
+			);
+			path = NativMark.imageset;
+			sourceTree = "<group>";
+		};
 		E3073FF486BA3D800CC54C47 /* AmsiLabPhoneUITests */ = {
 			isa = PBXGroup;
 			children = (
 				0EA4A8AD40AD8D370B893DD3 /* AmsiLabPhoneUITests.swift */,
+				62985BCD74B0FE7BDE02E4F8 /* PhoneAnswerTests.swift */,
 				A5439C758F3EC7FE86508AF5 /* PhoneTranslationTests.swift */,
 			);
 			path = AmsiLabPhoneUITests;
@@ -380,8 +439,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				2397CEDA18C3BEB437390863 /* Assets.xcassets in Resources */,
+				B00EB9F9493F90AB0D10C622 /* Front.png in Resources */,
 				72012453F873CB55FEF9DAF7 /* InfoPlist.xcstrings in Resources */,
 				D45EB3A3C9A99F1271DB4B72 /* Localizable.xcstrings in Resources */,
+				D16D069FB1523607D6BF19E1 /* NativMark-512.png in Resources */,
 				AF337B20292CCC0E1FBDDCC6 /* nativ_speech_vad in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -394,6 +455,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				914814948DD8A6CA160E5442 /* AmsiLabPhoneUITests.swift in Sources */,
+				3E48A314E28349EAE0BF8FED /* PhoneAnswer.swift in Sources */,
+				CEB8A875A1DDD6852CD306DE /* PhoneAnswerTests.swift in Sources */,
 				15837A879374E7A5C31883B1 /* PhoneTranslation.swift in Sources */,
 				62A6A38893C8BBEB05E8CD06 /* PhoneTranslationTests.swift in Sources */,
 				896B253F94E6EA6A8103B017 /* TranslationContentGuard.swift in Sources */,
@@ -439,6 +502,7 @@
 				4A16191FF6ADE249F85CB50C /* NativRuntimeSettingsClient.swift in Sources */,
 				79E5E8E1F0D621D7285B5B63 /* NativServerKit.swift in Sources */,
 				63F77A6379F6CCF759A563B5 /* PairView.swift in Sources */,
+				3549D0FA9A1D76702A62C8C7 /* PhoneAnswer.swift in Sources */,
 				E279CA33DF629042217C1CF4 /* PhoneTranslation.swift in Sources */,
 				304B6BB29ACBFC67F73E9D63 /* ScheduledView.swift in Sources */,
 				F461D595C6AA90F653D5A302 /* ServerProcessEnvironment.swift in Sources */,
@@ -453,6 +517,8 @@
 				B0533070B72F41FA8925A1DA /* TranslationSegmentBuffer.swift in Sources */,
 				08368859B11A13F8097CD695 /* TranslationTypes.swift in Sources */,
 				B87CD43D8B3A5A8C0AC69DB3 /* Vault.swift in Sources */,
+				B26BABE966754AF56C7744AE /* Workspace.swift in Sources */,
+				45756ED4D81457081D727FDA /* WorkspaceSidebar.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -501,7 +567,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -641,7 +707,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

@@ -27,6 +27,8 @@ struct AmsiView: View {
                     if mac.hands { work } else { fresh }
                 }
                 .padding()
+                .frame(maxWidth: 870)
+                .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.background)
@@ -40,9 +42,10 @@ struct AmsiView: View {
                         })
                     }
                 }
-                .background(.bar)
+                .background(Theme.background)
             }
             .navigationTitle("Amsi")
+            .workspaceToolbar()
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $scanning) { PairView(done: { scanning = false }) }
             // Both stop when the page is left or Amsi asks for a fresh code.

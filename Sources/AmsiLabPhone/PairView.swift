@@ -16,7 +16,7 @@ struct PairView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                Wordmark(size: 44).padding(.top, 28)
+                Brand(size: 44).padding(.top, 28)
                 Text("On your Mac, open the Amsi Lab menu in the menu bar and choose Connect Phone. Scan the code it shows.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
@@ -46,6 +46,8 @@ struct PairView: View {
                     .multilineTextAlignment(.center)
             }
             .padding(24)
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
         }
         .background(Theme.background)
         .task {

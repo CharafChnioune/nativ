@@ -1,41 +1,46 @@
 # Amsi Lab for iPhone and iPad
 
 Amsi Lab runs on iPhone and iPad. Choose **Use without a Mac** to get started with just the device.
-Open **More → Settings → Models** to download the local models. The downloads need internet access.
+Open **Models** in the sidebar to download the local models. The downloads need internet access.
 Afterwards you can chat, dictate and transcribe recordings offline.
 
 To use the models, tools and libraries on a Mac, sign in to the same Tailscale network on both devices.
-Choose **Connect Phone…** in the Mac menu and scan the code. You can add another Mac in **More → Settings**.
+Choose **Connect Phone…** in the Mac menu and scan the code. You can add another Mac in **Settings**.
 Each device keeps a separate key for each Mac in Keychain. The Mac can remember several devices.
 See [the pairing and authorization rules](../features/computer-use.md#the-phone-app).
 
-With a Mac connected the app has five tabs. On iPad you can show them in a sidebar.
+## The workspace
 
-| Tab | What it does | Route on the Mac |
+The sidebar uses the app icon, lettering and layout of Amsi Lab on the Mac. Use the top left button
+to open it on a phone or in a narrow window. In a wide iPad window it stays visible until you collapse it.
+Search sessions by title or project. Press and hold a session for its actions.
+
+Choose **New chat** and pick the Mac or the device when both are ready. The Mac creates a session on the
+first send. The strip above the message shows the project. Tap the model in the composer to switch Mac models.
+The four modes in the composer open Chat, Images, Music and Video. Returning to Chat from the mode selector
+keeps the unfinished message. Only supported modes appear when the device is unpaired.
+
+| Page | What it does | Route on the Mac |
 | --- | --- | --- |
 | Chat | The Mac's own chats and projects. A turn runs on the Mac, with the Mac's tools; the phone reads along, shows each tool's step and answers what a tool asks. Photos and files go along, what a tool made comes back. | `/mac/chats…` (a turn with tools, a yes to a tool, rename and delete are signed), `/model`, `/hear`, `/speak` |
 | Amsi | A task by text or voice, a photo with it, Amsi's screen or your own, the brake, Stop, the answer in Amsi's voice. | `/task`, `/say`, `/photo`, `/frame/…`, `/answer`, `/stop`, `/voice/…`, each signed by the phone |
 | Create | An experimental picture generator on iPad. On a Mac choose the shape, size and steps, or edit a photo with a compatible model. Music, with lyrics and a length. A film from a description, and with a model that takes one, from a photo as its first frame. | `/api/v1/images/generations`, `/api/v1/images/edits`, `/api/v1/music/…`, `/api/v1/video/…`. Signed: `POST /mac/video/input`, which puts the photo for a film in the Mac's video library |
 | Audio | Records a meeting or a note even with the screen off. Process it locally or send it to the Mac. Lists the Mac's recordings and shows what the Mac made of one: the transcript, the summary, the changes to the action list with **Accept** and **Reject**, the draft mails, the next meeting and the report. More in [A recording, from the phone to the Mac](#a-recording-from-the-phone-to-the-mac). | `GET /mac/recordings`, `GET /mac/recordings/<id>`, `GET /mac/documents/<id>/file` for the report. Signed: the upload, `POST …/<id>/changes/<change>`, `POST …/<id>/rename`, `DELETE …/<id>` |
-| More | The pages below. | |
-
-The pages under **More**:
-
-| Page | What it does | Route on the Mac |
-| --- | --- | --- |
 | Translate | Speak one turn at a time. Choose **On this device** for local dictation, translation and optional speech. In automatic mode the Mac translates when available and the local model can take over. | `/chat/v1/chat/completions`, `/hear`, `/speak` |
 | Scheduled | The Mac's scheduled tasks: which are on, when each one ran and what it answered. **Run now**, on or off, a new task (a name, what to do, a time and the days), and **Delete**: the run history goes, the answers stay as chats on the Mac. | `GET /mac/routines`, `GET /mac/routines/<id>`. Signed: `POST /mac/routines`, `POST …/<id>/run`, `POST …/<id>/enabled`, `DELETE …/<id>` |
 | Documents | Choose a template, type or say what must be in the document, and the agents on the Mac fill it in. The page follows the work, shows the Writer's answer and its open questions, takes more words, and opens the file. A document can be deleted. | `GET /mac/documents`, `GET /mac/documents/<id>`, `GET …/<id>/file`. Signed: `POST /mac/documents`, `POST …/<id>`, `DELETE …/<id>` |
-| Teams | Give one of the Mac's agent teams a task, follow its steps, answer the step that asks first (**Allow**, **Refuse**), stop the run, read the result. | `GET /mac/teams`, `GET /mac/teams/runs/<id>`. Signed: `POST /mac/teams/<id>/start`, `POST /mac/teams/runs/<id>/answer`, `POST /mac/teams/runs/<id>/stop` |
-| Files | Everything Amsi Lab made or was given on the Mac: pictures, music, video and documents, by kind, the 300 newest. A file opens in the system's viewer, where it can be shared. Reading only. | `GET /mac/files`, `GET /mac/files/<id>` |
+| Agent Studio (Teams) | Give one of the Mac's agent teams a task, follow its steps, answer the step that asks first (**Allow**, **Refuse**), stop the run, read the result. | `GET /mac/teams`, `GET /mac/teams/runs/<id>`. Signed: `POST /mac/teams/<id>/start`, `POST /mac/teams/runs/<id>/answer`, `POST /mac/teams/runs/<id>/stop` |
+| Artifacts (Files) | Everything Amsi Lab made or was given on the Mac: pictures, music, video and documents, by kind, the 300 newest. A file opens in the system's viewer, where it can be shared. Reading only. | `GET /mac/files`, `GET /mac/files/<id>` |
 | Knowledge | The Mac's libraries and the files in them. A new library, a file or a photo from the phone (20 MB at most), and which libraries the chat that the phone opened last searches. A library of your own can be deleted: the files the phone put in it go with it, files that were linked on the Mac stay where they are. | `GET /mac/knowledge`, `GET /mac/knowledge/<id>`. Signed: `POST /mac/knowledge`, `POST …/<id>/add`, `POST /mac/knowledge/choose`, `DELETE …/<id>` |
-| Mac | The model server and the chat model, the memory figures of the Developer page, what the Mac is busy with, the version, and the music and video runtimes, each with **Repair** when it needs one. | `GET /mac/status`. Signed: `POST /mac/status/repair` |
-| Settings | The Macs this device is paired with and the one in use, the Mac's models by kind (choose, or download another on the Mac), the models on the device, Disconnect. | `/app`, `/mac/models…` (a download is signed), `/unpair` |
+| System (Mac) | The model server and the chat model, the memory figures of the Developer page, what the Mac is busy with, the version, and the music and video runtimes, each with **Repair** when it needs one. | `GET /mac/status`. Signed: `POST /mac/status/repair` |
+| Models | Choose or download models on this device or on the Mac. | `/mac/models…` (a Mac download is signed) |
+| Settings | Check the connection, add a Mac, switch Macs or disconnect. | `/app`, `/unpair` |
 
 Mac chats, projects, tasks and libraries stay on their Mac. The app downloads selected files for preview and
 sharing. A route without a signature still requires the device key. After Amsi Lab restarts on a Mac, you can
 read its pages and use chat without tools. Scan a new code to enable signed actions again. Each device does
-this separately.
+this separately. A trusted device that explicitly disconnects stops the shared Amsi task and phone chat.
+Leaving the app or closing the sidebar keeps the device paired.
 
 ## A recording, from the phone to the Mac
 
@@ -106,12 +111,12 @@ measured peak usage.
   before summarizing in sections of up to 3,000 characters. For a note up to 200 characters it shows just
   the transcript. Check the summaries against the transcript before relying on them.
 * Bonsai uses seven files pinned in `LocalPicture.swift`. The app releases the text encoder before loading
-  the transformer and decoder. On a 13-inch M4 iPad Pro with 8 GB, build 5 made a 512 × 512 PNG in
-  13.8 seconds with at least 1,382 MB still available to the process during the sampled steps. If memory is
+  the transformer and decoder. On a 13-inch M4 iPad Pro with 8 GB, build 6 made a 512 × 512 PNG in
+  14.0 seconds with at least 1,377 MB still available to the process during the sampled steps. If memory is
   low, close other apps or select a Mac. A local prompt stays local until you choose otherwise.
 
 MLX inference needs physical hardware. The following self-test downloads missing public models, runs the
-models and prints timings and memory figures. It uses synthetic speech. It also checks the Dutch voice when
+models and prints timings and memory figures. It uses synthetic speech and a solid red test image. It also checks the Dutch voice when
 paired to a Mac with the voice installed, or when the owner has copied its files directly into the app's
 `Library/Application Support/Models/phonon-40m-nl` directory with `devicectl`. A directly copied voice is
 registered only after successful speech generation. The app exits when the test ends.
@@ -119,6 +124,10 @@ registered only after successful speech generation. The app exits when the test 
 ```sh
 xcrun devicectl device process launch --console --device <id> io.github.charafchnioune.amsilab -- -standalone YES -AmsiSelfTest
 ```
+
+On an iPhone 16 Pro and a 13-inch M4 iPad Pro, build 6 read the Dutch test sentence back correctly,
+recognized the red image and translated “half vier in de middag” to 3:30 PM. The same small model on both devices
+gave incorrect explanations of why the sky is blue. A completed inference does not establish accuracy.
 
 ## Where the code is
 
@@ -141,9 +150,12 @@ xcodebuild -project AmsiLabPhone.xcodeproj -scheme AmsiLabPhone -destination 'pl
 ```
 
 The simulator tests cover first launch without a Mac and the Dutch clock translation checks. A separate
-screen test pairs with a real Mac, creates and deletes its own chat, asks Amsi a question, opens Create,
+screen test pairs with a real Mac, creates, finds and deletes its own chat, asks Amsi a question, opens the three media modes,
 Audio, Translate, each Mac page and Models, then disconnects. It leaves the microphone off.
-Tests that need a pairing link are skipped unless you supply one.
+The Dutch workspace test takes its own link in TEST_RUNNER_AMSI_WORKSPACE_LINK_FILE. Run it on both
+iPhone and iPad. It checks the sidebar and keeps an unsent draft while switching media modes.
+Tests that need a pairing link are skipped unless you supply one. Run paired tests one at a time across
+all simulators using the same Mac. Each signs out at the end and can interrupt another client’s task.
 
 1. On the Mac, choose **Connect Phone…** in the Amsi Lab menu.
 2. Put the link of that window in a file that only you can read. The link holds a code that works once, for two minutes.
@@ -166,7 +178,7 @@ A simulator reaches the door through the Mac's own Tailscale. It has no camera, 
 in place of the scanner.
 
 Create lists the models that are ready on the Mac. After an update of Amsi Lab a music or video runtime can ask for
-**Repair** before it shows there: on the Mac (Providers and runtimes), or on the phone under **More → Mac**.
+**Repair** before it shows there: on the Mac (Providers and runtimes), or on the phone under **System**.
 
 ## Install on your iPhone or iPad
 
@@ -215,4 +227,4 @@ Xcode (Developer Mode on, connected once by cable).
 * Choosing a chat's tools, its access mode and its project from the phone: those are set on the Mac.
 * In Create: a seed, guidance, more than one picture at a time, and a film's length and format. Those keep the
   model's own values.
-* Code blocks and tables in an answer are shown as plain text.
+* Tables over 20 columns or 200 rows and replies of 150 kB or more use inline formatting.

@@ -1,56 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "The translation may have changed what you said. Please repeat it or choose another model." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De vertaling wijkt misschien af van wat je zei. Herhaal het of kies een ander model."
-          }
-        }
-      }
-    },
-    "“%@” could not be read." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” kon niet worden gelezen."
-          }
-        }
-      }
-    },
-    "“%@” does not fit. A file for a library holds 20 MB at most." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” past niet. Een bestand voor een bibliotheek is hooguit 20 MB."
-          }
-        }
-      }
-    },
-    "“%@” does not fit. A message takes eight files, 20 MB together." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘%@’ past er niet bij. Een bericht neemt acht bestanden mee, samen 20 MB."
-          }
-        }
-      }
-    },
-    "“%@” is the chat of the Mac that a phone opened last. It looks in these libraries with every message. A library of its project is always on." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” is de chat van de Mac die een telefoon het laatst heeft geopend. Die zoekt bij elk bericht in deze bibliotheken. Een bibliotheek van het project staat altijd aan."
-          }
-        }
-      }
-    },
     "%lld of %lld files ready" : {
       "localizations" : {
         "en" : {
@@ -167,6 +117,16 @@
         }
       }
     },
+    "Agent Studio" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent Studio"
+          }
+        }
+      }
+    },
     "All" : {
       "localizations" : {
         "nl" : {
@@ -217,36 +177,6 @@
         }
       }
     },
-    "Amsi and tools" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amsi en tools"
-          }
-        }
-      }
-    },
-    "Amsi asks before it goes on" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amsi vraagt het voor het verdergaat"
-          }
-        }
-      }
-    },
-    "Amsi is working on a task" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amsi werkt aan een taak"
-          }
-        }
-      }
-    },
     "Amsi Lab has restarted since this phone was paired. Scan a new code on the Mac to answer." : {
       "localizations" : {
         "nl" : {
@@ -293,6 +223,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amsi Lab verstuurt niets. Open een concept in je eigen mail, lees het na en verstuur het zelf."
+          }
+        }
+      }
+    },
+    "Amsi and tools" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi en tools"
+          }
+        }
+      }
+    },
+    "Amsi asks before it goes on" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi vraagt het voor het verdergaat"
+          }
+        }
+      }
+    },
+    "Amsi is working on a task" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi werkt aan een taak"
           }
         }
       }
@@ -357,7 +317,18 @@
         }
       }
     },
+    "Artifacts" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefacten"
+          }
+        }
+      }
+    },
     "Ask anything" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -368,6 +339,7 @@
       }
     },
     "Ask the models on your own Mac." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -497,16 +469,6 @@
         }
       }
     },
-    "Choose an image model" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kies een beeldmodel"
-          }
-        }
-      }
-    },
     "Choose File" : {
       "localizations" : {
         "nl" : {
@@ -523,6 +485,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies foto"
+          }
+        }
+      }
+    },
+    "Choose an image model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een beeldmodel"
           }
         }
       }
@@ -627,6 +599,16 @@
         }
       }
     },
+    "Copy code" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer code"
+          }
+        }
+      }
+    },
     "Create" : {
       "localizations" : {
         "nl" : {
@@ -647,16 +629,6 @@
         }
       }
     },
-    "Delete “%@” on the Mac?" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” op de Mac verwijderen?"
-          }
-        }
-      }
-    },
     "Delete on the Mac" : {
       "localizations" : {
         "nl" : {
@@ -673,6 +645,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze opname op de Mac verwijderen?"
+          }
+        }
+      }
+    },
+    "Delete “%@” on the Mac?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” op de Mac verwijderen?"
           }
         }
       }
@@ -888,7 +870,18 @@
         }
       }
     },
+    "Get Bonsai in Models to make pictures on this iPad." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download Bonsai bij Modellen om op deze iPad afbeeldingen te maken."
+          }
+        }
+      }
+    },
     "Get Bonsai in More → Settings → Models to make pictures on this iPad." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -1109,6 +1102,16 @@
         }
       }
     },
+    "MLX limit" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MLX-limiet"
+          }
+        }
+      }
+    },
     "Mac" : {
       "localizations" : {
         "nl" : {
@@ -1209,12 +1212,22 @@
         }
       }
     },
-    "MLX limit" : {
+    "Message" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MLX-limiet"
+            "value" : "Bericht"
+          }
+        }
+      }
+    },
+    "Mode" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modus"
           }
         }
       }
@@ -1250,6 +1263,7 @@
       }
     },
     "More" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -1360,6 +1374,7 @@
       }
     },
     "New chat on this device" : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -1439,6 +1454,16 @@
         }
       }
     },
+    "No conversations found" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen gesprekken gevonden"
+          }
+        }
+      }
+    },
     "No day chosen: every day. The time is the Mac's own." : {
       "localizations" : {
         "nl" : {
@@ -1489,6 +1514,16 @@
         }
       }
     },
+    "No messages" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen berichten"
+          }
+        }
+      }
+    },
     "No music model is ready on the Mac. Set one up in Amsi Lab on the Mac, under Music." : {
       "localizations" : {
         "nl" : {
@@ -1505,6 +1540,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Op de Mac is geen muziek- of videomodel ingesteld."
+          }
+        }
+      }
+    },
+    "No project" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen project"
           }
         }
       }
@@ -1649,22 +1694,22 @@
         }
       }
     },
-    "On the list" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Op de lijst"
-          }
-        }
-      }
-    },
     "On the Mac" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Op de Mac"
+          }
+        }
+      }
+    },
+    "On the list" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op de lijst"
           }
         }
       }
@@ -1739,16 +1784,6 @@
         }
       }
     },
-    "owner/name" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "eigenaar/naam"
-          }
-        }
-      }
-    },
     "Photo" : {
       "localizations" : {
         "nl" : {
@@ -1775,6 +1810,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Staand"
+          }
+        }
+      }
+    },
+    "Projects" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projecten"
           }
         }
       }
@@ -2150,6 +2195,26 @@
         }
       }
     },
+    "Search" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoek"
+          }
+        }
+      }
+    },
+    "Search conversations" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoek in gesprekken"
+          }
+        }
+      }
+    },
     "Search from the chat" : {
       "localizations" : {
         "nl" : {
@@ -2190,6 +2255,16 @@
         }
       }
     },
+    "Sessions" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessies"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "nl" : {
@@ -2216,6 +2291,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toon het transcript"
+          }
+        }
+      }
+    },
+    "Sidebar" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zijbalk"
           }
         }
       }
@@ -2430,6 +2515,16 @@
         }
       }
     },
+    "System" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systeem"
+          }
+        }
+      }
+    },
     "Take Photo" : {
       "localizations" : {
         "nl" : {
@@ -2486,26 +2581,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sjabloon"
-          }
-        }
-      }
-    },
-    "The chat model is no longer on this device. Fetch it again in Settings, under Models." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het chatmodel staat niet meer op dit toestel. Haal het opnieuw op in Instellingen, onder Modellen."
-          }
-        }
-      }
-    },
-    "The file holds what is filled in so far." : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het bestand bevat wat tot nu toe is ingevuld."
           }
         }
       }
@@ -2671,6 +2746,26 @@
         }
       }
     },
+    "The chat model is no longer on this device. Fetch it again in Settings, under Models." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het chatmodel staat niet meer op dit toestel. Haal het opnieuw op in Instellingen, onder Modellen."
+          }
+        }
+      }
+    },
+    "The file holds what is filled in so far." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bestand bevat wat tot nu toe is ingevuld."
+          }
+        }
+      }
+    },
     "The model on this device can make mistakes. Check the summary against the transcript." : {
       "localizations" : {
         "nl" : {
@@ -2785,6 +2880,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De tijd is die van de Mac."
+          }
+        }
+      }
+    },
+    "The translation may have changed what you said. Please repeat it or choose another model." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De vertaling wijkt misschien af van wat je zei. Herhaal het of kies een ander model."
           }
         }
       }
@@ -3096,6 +3201,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je telefoon en je Mac moeten op hetzelfde Tailscale-netwerk zitten. Niets verlaat je eigen apparaten."
+          }
+        }
+      }
+    },
+    "owner/name" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eigenaar/naam"
+          }
+        }
+      }
+    },
+    "“%@” could not be read." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” kon niet worden gelezen."
+          }
+        }
+      }
+    },
+    "“%@” does not fit. A file for a library holds 20 MB at most." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” past niet. Een bestand voor een bibliotheek is hooguit 20 MB."
+          }
+        }
+      }
+    },
+    "“%@” does not fit. A message takes eight files, 20 MB together." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ past er niet bij. Een bericht neemt acht bestanden mee, samen 20 MB."
+          }
+        }
+      }
+    },
+    "“%@” is the chat of the Mac that a phone opened last. It looks in these libraries with every message. A library of its project is always on." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is de chat van de Mac die een telefoon het laatst heeft geopend. Die zoekt bij elk bericht in deze bibliotheken. Een bibliotheek van het project staat altijd aan."
           }
         }
       }

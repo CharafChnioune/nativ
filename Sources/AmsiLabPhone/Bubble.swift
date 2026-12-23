@@ -40,7 +40,11 @@ struct Bubble: View {
                     .foregroundStyle(.secondary)
                 }
                 if !message.text.isEmpty {
-                    Text(Self.rich(message.text)).textSelection(.enabled).foregroundStyle(message.role == "error" ? .red : .primary)
+                    if waiting || message.role == "error" {
+                        Text(Self.rich(message.text)).textSelection(.enabled).foregroundStyle(message.role == "error" ? .red : .primary)
+                    } else {
+                        AnswerText(source: message.text)
+                    }
                 } else if waiting, message.thinking.isEmpty {
                     ProgressView()
                 }
@@ -74,6 +78,58 @@ struct Bubble: View {
     /// Bold, italics, code and links inside the lines; the lines stay as the model wrote them.
     private static func rich(_ text: String) -> AttributedString {
         (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
+    }
+}
+
+/// Code and tables scroll independently of the conversation, even in a narrow split-screen window.
+private struct AnswerText: View {
+    let source: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(PhoneAnswer.blocks(source).enumerated()), id: \.offset) { _, block in
+                switch block {
+                case .text(let value):
+                    Text(value)
+                case .heading(let level, let value):
+                    Text(value).font(level <= 2 ? .title3.bold() : .headline).accessibilityAddTraits(.isHeader)
+                case .code(let language, let code):
+                    VStack(spacing: 0) {
+                        HStack {
+                            Text(verbatim: language).font(.caption.monospaced()).lineLimit(1)
+                            Spacer()
+                            Button("Copy code", systemImage: "doc.on.doc") { UIPasteboard.general.string = code }
+                                .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                        }
+                        .padding(.leading, 14)
+                        .foregroundStyle(.secondary)
+                        Divider()
+                        ScrollView(.horizontal) {
+                            Text(verbatim: code).font(.callout.monospaced()).fixedSize().padding(14)
+                        }
+                    }
+                    .panel()
+                case .table(let rows):
+                    ScrollView(.horizontal) {
+                        Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+                            ForEach(rows.indices, id: \.self) { i in
+                                GridRow {
+                                    ForEach(rows[i].indices, id: \.self) { j in
+                                        Text(rows[i][j]).fontWeight(i == 0 ? .semibold : .regular)
+                                            .frame(maxWidth: 250, alignment: .leading).padding(10)
+                                    }
+                                }
+                                .background(Color.primary.opacity(i == 0 ? 0.08 : 0))
+                                if i < rows.count - 1 { Divider().gridCellUnsizedAxes(.horizontal) }
+                            }
+                        }
+                        .font(.subheadline)
+                        .panel()
+                    }
+                }
+            }
+        }
+        .textSelection(.enabled)
     }
 }
 

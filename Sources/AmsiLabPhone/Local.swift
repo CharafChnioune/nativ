@@ -7,6 +7,7 @@ import MLXAudioVAD
 import NativSDK
 import NaturalLanguage
 import Observation
+import UIKit
 import os
 
 /// What runs on this device itself, with the Swift packages of Nativ's maker (nativ-sdk-swift and mlx-audio-swift):
@@ -361,6 +362,20 @@ final class Local {
                 }
                 print(String(format: "  %d characters, %.0f per second: %@", answer.count, Double(answer.count) / max(Date().timeIntervalSince(start), 0.01), answer))
             }
+            // A controlled image proves the vision path without opening any of the owner's photos.
+            let format = UIGraphicsImageRendererFormat.default()
+            format.scale = 1
+            let sample = UIGraphicsImageRenderer(size: CGSize(width: 336, height: 336), format: format).jpegData(withCompressionQuality: 0.9) { context in
+                UIColor.red.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 336, height: 336))
+            }
+            nonisolated(unsafe) var color = ""
+            _ = await timed("vision") {
+                try await engine.answer([.init(user: true, text: "What color fills this image? Reply with one English word.", photo: sample)]) { text, thinking in
+                    if !thinking { color += text }
+                }
+            }
+            print("  vision, expected red: \(color.prefix(80))")
         }
         if ready.contains(.picture), let result = await timed("Bonsai 512×512", { try await picture("A red bicycle by a lighthouse on the coast") }) {
             print("  \(result.png.count) PNG bytes, least free \(result.least / 1_000_000) MB")
@@ -496,9 +511,9 @@ private actor Engine {
         defer { try? FileManager.default.removeItem(at: folder) }
         var options = ModelGenerationOptions()
         options.output.maxTokens = mode == .notes ? 384 : 2_048
-        if mode != .chat { options.sampling.temperature = 0 }
+        options.sampling.temperature = mode == .chat ? 0.35 : 0
         let instructions = switch mode {
-        case .chat: "You are Amsi, an assistant that runs on this device, without the internet. Answer in the language of the user."
+        case .chat: "You are Amsi, an assistant that runs on this device, without the internet. Answer clearly in the language of the user. For factual questions, use established facts and say when you are unsure. Never invent details."
         case .notes: LocalReading.instructions(for: turns.last?.text ?? "")
         case .translation: "Return only the translation in the requested language. Preserve all names, numbers, times and dates."
         }

@@ -19,11 +19,16 @@ struct Composer: View {
     let busy: Bool
     /// The keyboard goes away after a send: for a task, where the screen is what the user watches next.
     var closes = false
+    var deviceOnly = false
     /// What the microphone recorded, as WAV. The page decides what the Mac does with it.
     let said: (Data) async -> Void
     let send: () -> Void
     let stop: () -> Void
 
+    @Environment(Workspace.self) private var workspace
+    @Environment(Mac.self) private var mac
+    @Environment(\.composerWidth) private var width
+    private var wide: Bool { width >= 800 }
     @Environment(Player.self) private var player
     @State private var recorder = Recorder()
     @State private var listening = false
@@ -38,64 +43,36 @@ struct Composer: View {
     private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && photo == nil && files?.wrappedValue.isEmpty != false }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let photo, let image = UIImage(data: photo) {
-                Image(uiImage: image).resizable().scaledToFill().frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(alignment: .topTrailing) {
-                        Button { self.photo = nil } label: { Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6)) }
-                            .accessibilityLabel("Remove photo")
-                            .offset(x: 6, y: -6)
+        VStack(spacing: -6) {
+            if !closes {
+                HStack(spacing: 8) {
+                    if deviceOnly {
+                        Label("On this device", systemImage: "cpu")
+                        Spacer(minLength: 4)
+                        Text(verbatim: "Qwen3.5 2B")
+                    } else {
+                        Label(workspace.project.isEmpty ? String(localized: "No project") : workspace.project, systemImage: "folder")
+                            .frame(maxWidth: 180, alignment: .leading)
+                        Spacer(minLength: 4)
+                        if !wide { ModelMenu() }
                     }
+                }
+                .font(.footnote.weight(.medium))
+                .lineLimit(1)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 40)
+                .padding(.bottom, 6)
+                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+                .frame(maxWidth: 648)
+                .padding(.horizontal, 12)
             }
-            if let files, !files.wrappedValue.isEmpty {
-                ForEach(files.wrappedValue) { file in
-                    HStack(spacing: 6) {
-                        Image(systemName: "doc").accessibilityHidden(true)
-                        Text(verbatim: file.name).lineLimit(1)
-                        Button { files.wrappedValue.removeAll { $0.id == file.id } } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                            .accessibilityLabel("Remove \(file.name)")
-                    }
-                    .font(.footnote)
-                }
-            }
-            HStack(alignment: .bottom, spacing: 6) {
-                Menu {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button("Take Photo", systemImage: "camera") { camera = true }
-                    }
-                    Button("Choose Photo", systemImage: "photo.on.rectangle") { picking = true }
-                    if files != nil { Button("Choose File", systemImage: "folder") { browsing = true } }
-                } label: {
-                    Image(systemName: "plus").font(.system(size: 17, weight: .medium)).frame(width: 32, height: 32)
-                }
-                .accessibilityLabel(files == nil ? "Add a photo" : "Add a photo or a file")
-                TextField(placeholder, text: $text, axis: .vertical).lineLimit(1...6).padding(.vertical, 6).focused($typing)
-                Button {
-                    Task { await talk() }
-                } label: {
-                    Image(systemName: recorder.recording ? "stop.circle.fill" : "mic").font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(recorder.recording ? Color.red : Color.accentColor).frame(width: 32, height: 32)
-                }
-                .disabled(listening)
-                .accessibilityLabel(recorder.recording ? "Stop recording" : "Speak")
-                if listening { ProgressView().frame(width: 32, height: 32) }
-                Button {
-                    if busy { stop() } else { send() }
-                    if closes { typing = false }
-                } label: {
-                    Image(systemName: busy ? "stop.fill" : "arrow.up").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                        .frame(width: 32, height: 32).background(busy || !empty ? Color.accentColor : Color.gray.opacity(0.5), in: Circle())
-                }
-                .disabled(!busy && empty)
-                .accessibilityLabel(busy ? "Stop" : "Send")
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.line, lineWidth: 0.75))
+            field
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .frame(maxWidth: 894)
+        .frame(maxWidth: .infinity)
         .onDisappear { _ = recorder.stop() }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
         .onChange(of: picked) {
@@ -138,6 +115,86 @@ struct Composer: View {
         .alert("“\(refused)” does not fit. A message takes eight files, 20 MB together.", isPresented: Binding(get: { !refused.isEmpty }, set: { if !$0 { refused = "" } })) {
             Button("OK") {}
         }
+    }
+
+    private var field: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let photo, let image = UIImage(data: photo) {
+                Image(uiImage: image).resizable().scaledToFill().frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay(alignment: .topTrailing) {
+                        Button { self.photo = nil } label: { Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6)) }
+                            .accessibilityLabel("Remove photo")
+                            .offset(x: 6, y: -6)
+                    }
+            }
+            if let files, !files.wrappedValue.isEmpty {
+                ForEach(files.wrappedValue) { file in
+                    HStack(spacing: 6) {
+                        Image(systemName: "doc").accessibilityHidden(true)
+                        Text(verbatim: file.name).lineLimit(1)
+                        Button { files.wrappedValue.removeAll { $0.id == file.id } } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                            .accessibilityLabel("Remove \(file.name)")
+                    }
+                    .font(.footnote)
+                }
+            }
+            TextField(placeholder, text: $text, axis: .vertical)
+                .lineLimit(1...6)
+                .focused($typing)
+                .padding(.horizontal, 10)
+                .padding(.top, 8)
+                .accessibilityIdentifier("message")
+            HStack(spacing: 0) {
+                Menu {
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button("Take Photo", systemImage: "camera") { camera = true }
+                    }
+                    Button("Choose Photo", systemImage: "photo.on.rectangle") { picking = true }
+                    if files != nil { Button("Choose File", systemImage: "folder") { browsing = true } }
+                } label: {
+                    Image(systemName: "plus").font(.system(size: 17, weight: .medium)).frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel(files == nil ? "Add a photo" : "Add a photo or a file")
+                .foregroundStyle(.primary)
+                Button {
+                    Task { await talk() }
+                } label: {
+                    Image(systemName: recorder.recording ? "stop.circle.fill" : "mic").font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(recorder.recording ? Color.red : Color.primary).frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .disabled(listening)
+                .accessibilityLabel(recorder.recording ? "Stop recording" : "Speak")
+                if listening {
+                    ProgressView().padding(.horizontal, 8)
+                } else if !closes && (mac.paired || Local.Kind.offered.contains(.picture)) {
+                    WorkspaceModes(compact: true)
+                    if wide && mac.paired {
+                        Button { workspace.select(.amsi) } label: {
+                            Image(systemName: "hand.raised").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Amsi")
+                    }
+                }
+                Spacer(minLength: 4)
+                if wide && !deviceOnly && !closes {
+                    ModelMenu().font(.footnote.weight(.medium)).frame(maxWidth: 240, alignment: .trailing)
+                }
+                Button {
+                    if busy { stop() } else { send() }
+                    if closes { typing = false }
+                } label: {
+                    Image(systemName: busy ? "stop.fill" : "arrow.up").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                        .frame(width: 32, height: 32).background(busy || !empty ? Color.accentColor : Color.gray.opacity(0.4), in: Circle())
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .disabled(!busy && empty)
+                .accessibilityLabel(busy ? "Stop" : "Send")
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(6)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.line, lineWidth: 0.75))
     }
 
     private func talk() async {

@@ -144,7 +144,8 @@ struct AudioView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.background)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { Wordmark() } }
+            .navigationTitle("Audio")
+            .workspaceToolbar()
             .safeAreaInset(edge: .top) { Offline() }
             .navigationDestination(for: Recording.self) { RecordingPage(row: $0, host: listedHost) }
             .refreshable { await load() }

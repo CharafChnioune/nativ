@@ -26,7 +26,7 @@ final class AmsiLabPhoneUITests: XCTestCase {
 
         // The question about the camera, in the language of the device. A simulator has no camera: either answer will do.
         let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        if question.waitForExistence(timeout: 8) { question.buttons.element(boundBy: 0).tap() }
+        if question.waitForExistence(timeout: 2) { question.buttons.element(boundBy: 0).tap() }
 
         // Pair: with no camera to scan with, the link goes in by hand.
         let field = app.textFields["Link from the Mac"].firstMatch.exists ? app.textFields["Link from the Mac"].firstMatch : app.textViews.firstMatch
@@ -35,18 +35,31 @@ final class AmsiLabPhoneUITests: XCTestCase {
         field.tap()
         field.typeText(link)
         app.buttons["Connect"].tap()
-        XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 60), "paired, with its tabs")
+        XCTAssertTrue(app.buttons["sidebar"].waitForExistence(timeout: 60), "paired, with its workspace")
         return app
     }
 
-    /// Disconnect, from the Settings page. The Mac forgets the phone.
-    /// Settings stands in the More tab.
-    private func settings(_ app: XCUIApplication) {
-        app.tabBars.buttons["More"].tap()
-        XCTAssertTrue(app.buttons["Settings"].firstMatch.waitForExistence(timeout: 10), "the More tab lists Settings")
-        app.buttons["Settings"].firstMatch.tap()
+    private func sidebar(_ app: XCUIApplication) {
+        if !app.buttons["page-settings"].exists {
+            XCTAssertTrue(app.buttons["sidebar"].waitForExistence(timeout: 5))
+            app.buttons["sidebar"].tap()
+        }
+        if !app.buttons["page-settings"].exists { XCTAssertTrue(app.buttons["page-settings"].waitForExistence(timeout: 5)) }
     }
 
+    private func page(_ app: XCUIApplication, _ name: String) {
+        sidebar(app)
+        let button = app.buttons["page-" + name]
+        if !button.exists { XCTAssertTrue(button.waitForExistence(timeout: 8), "sidebar lists \(name)") }
+        button.tap()
+    }
+
+    private func settings(_ app: XCUIApplication) {
+        page(app, "settings")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8))
+    }
+
+    /// Disconnect this test client alone.
     private func leave(_ app: XCUIApplication) throws {
         let row = app.buttons["Disconnect"].firstMatch.frame
         app.buttons["Disconnect"].firstMatch.tap()
@@ -61,8 +74,8 @@ final class AmsiLabPhoneUITests: XCTestCase {
 
     /// A new chat on the Mac with one question in it. The question starts with `mark`, which names the chat in the list.
     private func ask(_ app: XCUIApplication, _ question: String) {
-        app.buttons["New chat"].firstMatch.tap()
-        let ask = app.textFields["Ask anything"].firstMatch.exists ? app.textFields["Ask anything"].firstMatch : app.textViews.firstMatch
+        app.buttons["new-chat"].firstMatch.tap()
+        let ask = app.descendants(matching: .any)["message"].firstMatch
         XCTAssertTrue(ask.waitForExistence(timeout: 30), "a new chat on the Mac")
         ask.tap()
         ask.typeText(question)
@@ -71,12 +84,20 @@ final class AmsiLabPhoneUITests: XCTestCase {
 
     /// Back to the list and the test's own chat goes from the Mac. Only a chat that carries `mark` in its name is touched.
     private func discard(_ app: XCUIApplication, mark: String) {
-        app.navigationBars.buttons.firstMatch.tap()   // back to the list: the keyboard covers the tabs
+        sidebar(app)
+        app.buttons["search-sessions"].tap()
+        let field = app.textFields["Search conversations"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(mark)
         let row = app.cells.containing(NSPredicate(format: "label CONTAINS %@", mark)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 20), "the chat is in the Mac's list under its own words")
-        row.swipeLeft()
+        shot("2-search")
+        row.press(forDuration: 1.0)
+        shot("2-context")
         app.buttons["Delete"].firstMatch.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 20), "the Mac deleted the chat")
+        app.buttons["search-sessions"].tap()
     }
 
     /// The phone is useful on its first launch, before a Mac or Tailscale is available.
@@ -89,30 +110,79 @@ final class AmsiLabPhoneUITests: XCTestCase {
             shot("offline-start")
             app.buttons["Use without a Mac"].tap()
         }
-        try XCTSkipIf(app.tabBars.buttons["Amsi"].exists, "Use an unpaired simulator for the offline flow.")
-        XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 10))
+        sidebar(app)
+        try XCTSkipIf(app.buttons["page-amsi"].exists, "Use an unpaired simulator for the offline flow.")
+        shot("offline-sidebar")
+        page(app, "chat")
+        XCTAssertTrue(app.buttons["sidebar"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Download a chat model to talk on this device."].waitForExistence(timeout: 5))
         shot("offline-chat")
-        app.tabBars.buttons["Audio"].tap()
+        page(app, "audio")
         XCTAssertTrue(app.buttons["record"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["On the Mac"].exists)
         shot("offline-audio")
-        app.tabBars.buttons["More"].tap()
-        XCTAssertFalse(app.buttons["Scheduled"].exists)
-        app.buttons["Translate"].firstMatch.tap()
+        sidebar(app)
+        XCTAssertFalse(app.buttons["page-scheduled"].exists)
+        page(app, "translate")
         XCTAssertTrue(app.navigationBars["Translate"].waitForExistence(timeout: 5))
         shot("offline-translate")
-        app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["Settings"].firstMatch.tap()
+        settings(app)
         XCTAssertTrue(app.buttons["Connect a Mac"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Models"].exists)
         XCTAssertFalse(app.buttons["Disconnect"].exists)
         shot("offline-settings")
     }
 
+    /// The same Dutch workspace fits a phone drawer and a pinned iPad sidebar.
+    func testDutchWorkspaceAndDraft() throws {
+        let app = try paired("AMSI_WORKSPACE_LINK_FILE")
+        let tablet = UIDevice.current.userInterfaceIdiom == .pad
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(nl)", "-standalone", "NO"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Geen berichten"].waitForExistence(timeout: 15))
+        XCTAssertEqual(app.buttons["page-settings"].exists, tablet)
+        shot("workspace-nl")
+        if tablet {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            XCTAssertTrue(app.buttons["page-settings"].waitForExistence(timeout: 5))
+            shot("workspace-wide")
+            app.buttons["sidebar"].tap()
+            XCTAssertTrue(app.buttons["page-settings"].waitForNonExistence(timeout: 5))
+            shot("workspace-folded")
+            app.buttons["sidebar"].tap()
+        }
+        sidebar(app)
+        XCTAssertTrue(app.buttons["page-models"].exists)
+        shot("workspace-sidebar")
+        page(app, "chat")
+        let draft = app.descendants(matching: .any)["message"].firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        draft.tap()
+        draft.typeText("Concept 8N4")
+        app.buttons["Muziek"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Maken"].waitForExistence(timeout: 6))
+        shot("workspace-music")
+        app.buttons["Video"].firstMatch.tap()
+        shot("workspace-video")
+        app.buttons["Chat"].firstMatch.tap()
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        XCTAssertEqual(draft.value as? String, "Concept 8N4")
+        shot("workspace-draft")
+        app.terminate()
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-AppleLanguages", "(en)", "-standalone", "NO"]
+        app.launch()
+        settings(app)
+        try leave(app)
+    }
+
     func testPairChatAmsiCreateAndLeave() throws {
         let app = try paired("AMSI_LINK_FILE")
 
+        XCTAssertTrue(app.staticTexts["No messages"].waitForExistence(timeout: 10))
+        shot("2-empty")
         // Chat: a new chat of the Mac, one question to its chosen model, the answer as it comes.
         ask(app, "Test 7F3K. What is 12 times 12? Answer with the number only.")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '144'")).firstMatch.waitForExistence(timeout: 300), "the model's answer")
@@ -122,9 +192,8 @@ final class AmsiLabPhoneUITests: XCTestCase {
         shot("2-list")
 
         // Amsi: this phone signed in with a fresh code, so Amsi takes a task from it.
-        XCTAssertTrue(app.tabBars.buttons["Amsi"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Amsi"].tap()
-        let task = app.textFields["A task for Amsi"].firstMatch.exists ? app.textFields["A task for Amsi"].firstMatch : app.textViews.firstMatch
+        page(app, "amsi")
+        let task = app.descendants(matching: .any)["message"].firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 20), "Amsi knows this phone")
         task.tap()
         task.typeText("Do not use the computer. What is 12 times 12? Answer with the number only.")
@@ -133,29 +202,29 @@ final class AmsiLabPhoneUITests: XCTestCase {
         shot("3-amsi")
 
         // Create: the page lists what the Mac has, or says what is missing.
-        app.tabBars.buttons["Create"].tap()
-        XCTAssertTrue(app.buttons["Image"].waitForExistence(timeout: 10))
+        page(app, "create")
+        XCTAssertTrue(app.buttons["Images"].waitForExistence(timeout: 10))
         shot("4-create")
+        app.buttons["Music"].firstMatch.tap()
+        shot("4-music")
+        app.buttons["Video"].firstMatch.tap()
+        shot("4-video")
 
         // The Mac's recordings, and the recorder. Nothing is recorded here: the simulator would listen to the Mac's room.
-        app.tabBars.buttons["Audio"].tap()
+        page(app, "audio")
         XCTAssertTrue(app.buttons["record"].waitForExistence(timeout: 20), "the recorder")
         XCTAssertTrue(app.staticTexts["On the Mac"].waitForExistence(timeout: 20), "the Mac's recordings")
         shot("5-audio")
 
-        app.tabBars.buttons["More"].tap()
-        app.buttons["Translate"].firstMatch.tap()
+        page(app, "translate")
         XCTAssertTrue(app.staticTexts["Tap a microphone, speak, then pause or tap again."].waitForExistence(timeout: 10))
         shot("5-translate")
-        app.navigationBars.buttons.firstMatch.tap()
 
-        // The Mac's own pages: each opens under its name. They only read here; nothing is started on the Mac.
-        for page in ["Scheduled", "Documents", "Teams", "Files", "Knowledge", "Mac"] {
-            XCTAssertTrue(app.buttons[page].firstMatch.waitForExistence(timeout: 10), "the More tab lists \(page)")
-            app.buttons[page].firstMatch.tap()
-            XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 10), "\(page) opens")
-            shot("5-" + page.lowercased())
-            app.navigationBars.buttons.firstMatch.tap()
+        // The Mac's own pages only read here.
+        for title in ["Scheduled", "Documents", "Teams", "Files", "Knowledge", "Mac", "Models"] {
+            page(app, title.lowercased())
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10), "\(title) opens")
+            shot("5-" + title.lowercased())
         }
 
         // Settings: the Mac by its name, its models, and leaving.
@@ -195,8 +264,8 @@ final class AmsiLabPhoneUITests: XCTestCase {
     /// The Mac's own language decides the button's name, so the task names it in Dutch too.
     func testAmsiAsksThePhoneBeforeARiskyStep() throws {
         let app = try paired("AMSI_BRAKE_LINK_FILE")
-        app.tabBars.buttons["Amsi"].tap()
-        let task = app.textFields["A task for Amsi"].firstMatch.exists ? app.textFields["A task for Amsi"].firstMatch : app.textViews.firstMatch
+        page(app, "amsi")
+        let task = app.descendants(matching: .any)["message"].firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 20), "Amsi knows this phone")
         task.tap()
         task.typeText("Work on your own screen. Open the app TextEdit, make a new document and type the word hello. Then close the window with Command-W and click the Delete button (Verwijder) in the window that asks to save. Then say only: done.")

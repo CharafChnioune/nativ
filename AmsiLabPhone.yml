@@ -20,7 +20,7 @@ settings:
   base:
     SWIFT_VERSION: "6.3"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "5"
+    CURRENT_PROJECT_VERSION: "6"
 targets:
   AmsiLabPhone:
     type: application
@@ -32,6 +32,10 @@ targets:
         UIBackgroundModes: [audio]
     sources:
       - path: Sources/AmsiLabPhone
+      - path: Sources/Nativ/AppIcon.icon/Assets/Front.png
+        buildPhase: resources
+      - path: Sources/Nativ/Assets.xcassets/NativMark.imageset/NativMark-512.png
+        buildPhase: resources
       - &translation
         path: Sources/NativTranslationKit
         includes:
@@ -86,6 +90,7 @@ targets:
     sources:
       - path: Tests/AmsiLabPhoneUITests
       - path: Sources/AmsiLabPhone/PhoneTranslation.swift
+      - path: Sources/AmsiLabPhone/PhoneAnswer.swift
       - *translation
     dependencies:
       - target: AmsiLabPhone
