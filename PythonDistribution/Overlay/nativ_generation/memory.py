@@ -263,14 +263,17 @@ def expert_offload(folder, physical=None):
     return resident, min(experts, physical // 2)
 
 
-def fit_expert_cache(estimate, capacity, room=8 * GIB):
+# shortcut: 8 GiB is a conversation of about 100,000 tokens with DeepSeek V4.1, make it follow the context limit
+# when an offload model needs more.
+EXPERT_REQUEST_ROOM = 8 * GIB
+
+
+def fit_expert_cache(estimate, capacity, room=EXPERT_REQUEST_ROOM):
     """Shrinks the expert cache of an offload model, by half at most, until a request has `room` beside it.
 
     A cache can be smaller; nothing else in the estimate can. With other apps open, half of the Mac's memory for the
     cache let the model load and then refused every request (2026-12-23, 128 GB: 82.5 GB wanted, 83.6 GB free).
     """
-    # shortcut: 8 GiB is a conversation of about 100,000 tokens with DeepSeek V4.1, make it follow the context
-    # limit when an offload model needs more.
     cut = max(0, min(estimate["estimated_bytes"] + room - capacity, (estimate.get("expert_cache_bytes") or 0) // 2))
     if cut:
         for name in ("expert_cache_bytes", "weights_bytes", "estimated_bytes"):

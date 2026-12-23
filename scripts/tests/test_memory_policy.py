@@ -235,7 +235,7 @@ class MemoryPolicyTests(unittest.TestCase):
         self.assertEqual(fit_expert_cache(estimate(), 100 * GIB), estimate())   # room enough
         self.assertEqual(fit_expert_cache(estimate(), 84 * GIB),
                          dict(estimated_bytes=76 * GIB, weights_bytes=74 * GIB, expert_cache_bytes=58 * GIB))
-        # Never below half: the load is then refused as before.
+        # Never below half. The model then loads with less room for a request, or not at all.
         self.assertEqual(fit_expert_cache(estimate(), 10 * GIB)["expert_cache_bytes"], 32 * GIB)
         plain = dict(estimated_bytes=GIB, weights_bytes=GIB)
         self.assertEqual(fit_expert_cache(dict(plain), 0), plain)
@@ -428,6 +428,35 @@ class ModelLifecycleTests(unittest.TestCase):
             self.addCleanup(self.policy.rows[id(request.rqueue)][1].close)
             self.assertEqual(entry["lease"].record["resident_bytes"], expected)
             held[0] = 2 * GIB
+
+    def test_idle_models_go_before_the_expert_cache_shrinks(self):
+        try:
+            import fastapi  # noqa: F401
+        except ImportError:
+            self.skipTest("Requires packaged FastAPI")
+        idle = self.budget.reserve("image_generation", 10 * GIB)
+        self.addCleanup(idle.close)
+        self.policy.models["image_generation"] = dict(lease=idle, identity=("picture",), touched=0,
+                                                      estimate={"kv_bytes": 0, "weights_bytes": 10 * GIB})
+        app = Mock()
+        app.is_image_generation_model.return_value = False
+        app.runtime.config.draft_model = None
+        app.runtime.config.apc_enabled = False
+        cache = {}
+        app._model_cache_registry.return_value.for_kind.return_value = cache
+        def load(path, **kwargs):
+            cache["cache_key"] = (path, None)
+            return path
+        estimate = lambda *_, **__: dict(estimated_bytes=26 * GIB, weights_bytes=24 * GIB, kv_bytes=64, expert_cache_bytes=20 * GIB)
+        self.addCleanup(self.policy.release_group, "text_generation")
+        with patch.dict(os.environ, MLX_VLM_DRAFT_MODEL=""), \
+                patch.object(model_memory, "checkpoint_estimate", side_effect=estimate), \
+                patch.object(model_memory, "mlx_usage", return_value={"active_mlx_bytes": 0}), \
+                patch.object(host, "_MANAGER", self.host), patch.object(host, "mlx_usage", return_value={}):
+            self.assertEqual(self.policy.cached(app, Mock(side_effect=load), "/models/offload", (), {}), "/models/offload")
+            # 22 GiB were free beside the idle picture model and 32 without it: the cache gives 2, not 10.
+            self.assertNotIn("image_generation", self.policy.models)
+            self.assertEqual(float(os.environ["EXPERT_CACHE_GB"]), 18 * GIB / 1e9)
 
     def test_auto_output_preserves_smaller_caps_and_requires_telemetry(self):
         self.add("text_generation")
