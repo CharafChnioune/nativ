@@ -203,11 +203,10 @@ enum MeetingMailWeb {
         }
         try await Task.sleep(for: .milliseconds(300))
         for stroke in strokes {
-            // A long line in pieces: after a click elsewhere, no more than a few letters go astray.
+            // Key by key: when the cursor leaves the field, by a click or by the page itself, one key at most goes
+            // astray. In the trial of 2026-12-23 the rest of a piece of 24 went to the button the page had moved to.
             var pieces: [MeetingWorkbook.Stroke] = [stroke]
-            if case .text(let text) = stroke {
-                pieces = stride(from: 0, to: text.count, by: 24).map { .text(String(text.dropFirst($0).prefix(24))) }
-            }
+            if case .text(let text) = stroke { pieces = text.map { .text(String($0)) } }
             for piece in pieces {
                 while AmsiScreen.shared.paused, AmsiScreen.shared.stops == stops { try await Task.sleep(for: .milliseconds(300)) }
                 try unstopped(stops)
@@ -218,7 +217,8 @@ enum MeetingMailWeb {
                 case .key(let combo): try await hands.key(combo, pid: pid)
                 case .text(let text): try await hands.type(text, pid: pid)
                 }
-                try await Task.sleep(for: .milliseconds(60))
+                // Time for the page to act on the key, so the next look sees where the cursor went.
+                try await Task.sleep(for: .milliseconds(25))
             }
             try await Task.sleep(for: .milliseconds(200))
         }
