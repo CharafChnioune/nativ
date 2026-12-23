@@ -414,6 +414,28 @@ final class LocalModelDiscoveryTests: XCTestCase {
         XCTAssertTrue(model.capabilities.contains(.text))
     }
 
+    func testAnImageModelKnownByItsFolderNameIsOneModelInALocalFolder() async throws {
+        // Qwen-Image 2.1 as it lies on disk: a pipeline class the app has no name for, weights in component folders,
+        // and a text encoder that is a language model with vision by itself.
+        let folder = temporaryCache.appendingPathComponent("Local Models", isDirectory: true)
+        let root = folder.appendingPathComponent("Qwen-Image-2.1-Test", isDirectory: true)
+        try writeJSON(["_class_name": "QwenImage21Pipeline"], to: root.appendingPathComponent("model_index.json"))
+        try writeJSON(["model_type": "qwen2_5_vl", "vision_config": ["hidden_size": 1280]], to: root.appendingPathComponent("text_encoder/config.json"))
+        try write("weights", to: root.appendingPathComponent("text_encoder/model.safetensors"))
+        for part in ["transformer", "vae"] {
+            try writeJSON(["_class_name": part], to: root.appendingPathComponent("\(part)/config.json"))
+            try write("weights", to: root.appendingPathComponent("\(part)/diffusion_pytorch_model.safetensors"))
+        }
+        try writeJSON([:], to: root.appendingPathComponent("processor/tokenizer.json"))
+
+        let models = try await LocalModelDiscovery.scan(searchPaths: .init(primary: temporaryCache.path, additional: [folder.path]))
+            .filter { $0.repoID.hasPrefix(folder.standardizedFileURL.path) }
+        XCTAssertEqual(models.map(\.repoID), [root.standardizedFileURL.path])   // the model, and not its parts
+        let model = try XCTUnwrap(models.first)
+        XCTAssertTrue(model.capabilities.contains(.imageGeneration))
+        XCTAssertFalse(model.isEligibleForLanguageModelPicker)
+    }
+
     func testEmptyVisionConfigDoesNotMakeATextModelVisionCapable() async throws {
         // What the converter writes for a text-only model (Flint) against a model with a vision tower.
         let configs: [String: [String: Any]] = ["fixture/text-only": [:], "fixture/with-tower": ["hidden_size": 1152]]

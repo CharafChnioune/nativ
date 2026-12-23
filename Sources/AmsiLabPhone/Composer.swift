@@ -8,6 +8,8 @@ struct Composer: View {
     @Binding var photo: Data?
     let placeholder: LocalizedStringKey
     let busy: Bool
+    /// The keyboard goes away after a send: for a task, where the screen is what the user watches next.
+    var closes = false
     /// What the microphone recorded, as WAV. The page decides what the Mac does with it.
     let said: (Data) async -> Void
     let send: () -> Void
@@ -19,6 +21,7 @@ struct Composer: View {
     @State private var picked: PhotosPickerItem?
     @State private var camera = false
     @State private var denied = false
+    @FocusState private var typing: Bool
 
     private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && photo == nil }
 
@@ -42,7 +45,7 @@ struct Composer: View {
                     Image(systemName: "plus").font(.system(size: 17, weight: .medium)).frame(width: 32, height: 32)
                 }
                 .accessibilityLabel("Add a photo")
-                TextField(placeholder, text: $text, axis: .vertical).lineLimit(1...6).padding(.vertical, 6)
+                TextField(placeholder, text: $text, axis: .vertical).lineLimit(1...6).padding(.vertical, 6).focused($typing)
                 Button {
                     Task { await talk() }
                 } label: {
@@ -52,7 +55,10 @@ struct Composer: View {
                 .disabled(listening)
                 .accessibilityLabel(recorder.recording ? "Stop recording" : "Speak")
                 if listening { ProgressView().frame(width: 32, height: 32) }
-                Button(action: busy ? stop : send) {
+                Button {
+                    if busy { stop() } else { send() }
+                    if closes { typing = false }
+                } label: {
                     Image(systemName: busy ? "stop.fill" : "arrow.up").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                         .frame(width: 32, height: 32).background(busy || !empty ? Color.accentColor : Color.gray.opacity(0.5), in: Circle())
                 }

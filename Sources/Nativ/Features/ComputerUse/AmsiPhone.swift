@@ -730,7 +730,9 @@ final class AmsiPhone {
         let settings = model.settings.normalized()
         let id = try await LocalModelDiscovery.speechToTextModelID(searchPaths: settings.localModelSearchPaths, selectedModelID: settings.speechToTextModelID)
         try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(id, cachePath: settings.modelSearchPath)
-        return try await model.prepareAudioAnalysisServer().transcribe(audioData: wav, fileName: "phone.wav", model: id).text
+        do { return try await model.prepareAudioAnalysisServer().transcribe(audioData: wav, fileName: "phone.wav", model: id).text }
+        // A recording without words is the speaker's to repeat, not a fault of the Mac.
+        catch NativAudioTranscriptionError.emptyTranscript { throw AmsiError(String(localized: "No speech detected")) }
     }
 
     /// An answer in the pieces the voice reads.

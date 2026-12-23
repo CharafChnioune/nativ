@@ -928,7 +928,9 @@ enum LocalModelDiscovery {
                 continue
             }
 
-            if isLikelyMLXModelSnapshot(rootURL, fileManager: fileManager) {
+            // The folder's name goes along: some image models are known by their name only (Qwen-Image 2.1). Without it
+            // such a model was no model, and its text encoder was listed as a chat model.
+            if isLikelyMLXModelSnapshot(rootURL, model: rootURL.lastPathComponent, fileManager: fileManager) {
                 if let model = externalModel(at: rootURL, fileManager: fileManager, seenPaths: &seenPaths) {
                     models.append(model)
                 }
@@ -936,7 +938,7 @@ enum LocalModelDiscovery {
             }
 
             for childURL in directoryContents(of: rootURL, fileManager: fileManager) {
-                if isLikelyMLXModelSnapshot(childURL, fileManager: fileManager) {
+                if isLikelyMLXModelSnapshot(childURL, model: childURL.lastPathComponent, fileManager: fileManager) {
                     if let model = externalModel(at: childURL, fileManager: fileManager, seenPaths: &seenPaths) {
                         models.append(model)
                     }
@@ -944,7 +946,7 @@ enum LocalModelDiscovery {
                 }
 
                 for grandchildURL in directoryContents(of: childURL, fileManager: fileManager)
-                where isLikelyMLXModelSnapshot(grandchildURL, fileManager: fileManager) {
+                where isLikelyMLXModelSnapshot(grandchildURL, model: grandchildURL.lastPathComponent, fileManager: fileManager) {
                     if let model = externalModel(at: grandchildURL, fileManager: fileManager, seenPaths: &seenPaths) {
                         models.append(model)
                     }

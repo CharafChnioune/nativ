@@ -35,7 +35,7 @@ struct AmsiView: View {
                     Offline()
                     if !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(.red).padding(.horizontal) }
                     if mac.hands {
-                        Composer(text: $text, photo: $photo, placeholder: "A task for Amsi", busy: busy, said: say, send: send, stop: {
+                        Composer(text: $text, photo: $photo, placeholder: "A task for Amsi", busy: busy, closes: true, said: say, send: send, stop: {
                             Task { await ask { try await mac.json("POST", "/stop", signed: true) } }
                         })
                     }

@@ -48,6 +48,8 @@ final class AmsiLabPhoneUITests: XCTestCase {
         shot("2-chat")
 
         // Amsi: this phone signed in with a fresh code, so Amsi takes a task from it.
+        app.navigationBars.buttons.firstMatch.tap()   // back to the list: the keyboard covers the tabs
+        XCTAssertTrue(app.tabBars.buttons["Amsi"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Amsi"].tap()
         let task = app.textFields["A task for Amsi"].firstMatch.exists ? app.textFields["A task for Amsi"].firstMatch : app.textViews.firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 20), "Amsi knows this phone")
@@ -64,12 +66,19 @@ final class AmsiLabPhoneUITests: XCTestCase {
 
         // Settings: the Mac by its name, and leaving.
         app.tabBars.buttons["Settings"].tap()
-        XCTAssertTrue(app.staticTexts["Connected"].waitForExistence(timeout: 20))
+        // A row of the form is one element: its name is the label, what it says is the value.
+        let connected = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Connected' OR value CONTAINS 'Connected'")).firstMatch
+        let found = connected.waitForExistence(timeout: 20)
         shot("5-settings")
+        XCTAssertTrue(found, "the Mac answers")
+        let row = app.buttons["Disconnect"].firstMatch.frame
         app.buttons["Disconnect"].firstMatch.tap()
-        // The question that follows has a button of the same name: the last one on the screen.
-        let named = app.buttons.matching(identifier: "Disconnect")
-        named.element(boundBy: named.count - 1).tap()
-        XCTAssertTrue(app.staticTexts["Amsi Lab"].waitForExistence(timeout: 20), "back at the pairing page")
+        XCTAssertTrue(app.staticTexts["Disconnect this phone from the Mac?"].waitForExistence(timeout: 10))
+        // The question has a button of the same name. A tap on the row behind it would only close the question.
+        let answer = app.buttons.matching(identifier: "Disconnect").allElementsBoundByIndex.first { $0.frame != row }
+        try XCTUnwrap(answer, "the question's own button").tap()
+        let left = app.buttons["Connect"].waitForExistence(timeout: 20)
+        shot("7-left")
+        XCTAssertTrue(left, "back at the pairing page")
     }
 }
