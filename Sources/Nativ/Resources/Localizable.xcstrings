@@ -40001,6 +40001,16 @@
         }
       }
     },
+    "The draft in Outlook has another receiver: correct it there" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het concept in Outlook heeft een andere ontvanger: pas die daar aan"
+          }
+        }
+      }
+    },
     "The drafter is loaded on the next request. Changes to draft block size require a server restart." : {
       "localizations" : {
         "nl" : {

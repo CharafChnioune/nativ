@@ -32,16 +32,19 @@ enum MeetingConcepts {
         return !a.isEmpty && (a == b || first(a) == b || first(b) == a)
     }
 
-    /// The address of a person, when it is certain: what the user filled in for exactly this name (`chosen`), else
-    /// the name as the invitation has it (`addresses`), else a first name when everyone known by it has one and the
-    /// same address. Never a guess: a mail to the wrong person is worse than a mail without an address.
-    static func address(of name: String, in addresses: [String: String], chosen: [String: String] = [:]) -> String? {
+    /// The address of a person, when it is certain. What the user filled in for exactly this name on a draft of this
+    /// meeting (`chosen`) wins. Else everyone known by the name, in this meeting's invitation (`addresses`) and from
+    /// earlier meetings of its list (`known`), must have one and the same address: the name itself, and for a first
+    /// name everyone with that first name. Never a guess: a mail to the wrong person is worse than one without an address.
+    static func address(
+        of name: String, in addresses: [String: String], known: [String: String] = [:], chosen: [String: String] = [:]
+    ) -> String? {
         let name = key(name)
-        if let own = chosen[name], !own.isEmpty { return own }
-        // An empty address marks a name the invitation gave more than one address for.
-        guard !name.contains(" ") else { return addresses[name].flatMap { $0.isEmpty ? nil : $0 } }
-        let matches = Set((Array(chosen) + Array(addresses)).filter { first($0.key) == name }.map(\.value))
-        return matches.count == 1 ? matches.first.flatMap { $0.isEmpty ? nil : $0 } : nil
+        if let own = chosen[name], plausible(own) { return own }
+        let whole = name.contains(" ")
+        // An empty address marks a name the invitation gave no single address for. What is kept is checked again here.
+        let matches = Set((Array(known) + Array(addresses)).filter { whole ? $0.key == name : first($0.key) == name }.map(\.value))
+        return matches.count == 1 ? matches.first.flatMap { plausible($0) ? $0 : nil } : nil
     }
 
     /// One plain address, and nothing in it that could add a receiver or another field to a message.
@@ -56,12 +59,11 @@ enum MeetingConcepts {
         return reader.date(from: iso)?.formatted(date: .long, time: .omitted) ?? iso
     }
 
-    /// The mails of a meeting. `items` are those of the meeting's list, `owner` is the user, `addresses` are those of
-    /// the invitation, `chosen` what the user filled in for a name as a draft shows it (that one wins), `placed` the
-    /// ids of the mails that already stand in Outlook.
+    /// The mails of a meeting. `items` are those of the meeting's list, `owner` is the user, `placed` the ids of the
+    /// mails that already stand in Outlook. For `addresses`, `known` and `chosen` see `address`.
     static func mails(
         from proposals: [MeetingProposal], items: [MeetingItem], title: String, date: Date, owner: String,
-        addresses: [String: String] = [:], chosen: [String: String] = [:], placed: Set<String> = []
+        addresses: [String: String] = [:], known: [String: String] = [:], chosen: [String: String] = [:], placed: Set<String> = []
     ) -> [MeetingMail] {
         struct Line { let text: String; let due: String?; let quote: String }
         var people: [String] = [], names: [String: String] = [:], actions: [String: [Line]] = [:]
@@ -95,7 +97,7 @@ enum MeetingConcepts {
         func mail(_ id: String, _ kind: String, subject: String, lines: [String]) -> MeetingMail {
             let name = names[id] ?? id
             let body = [String(localized: "Hi \(first(name)),"), ""] + lines + ["", String(localized: "Regards,"), sender]
-            return MeetingMail(id: kind + ":" + id, to: name, address: address(of: name, in: addresses, chosen: chosen), subject: subject,
+            return MeetingMail(id: kind + ":" + id, to: name, address: address(of: name, in: addresses, known: known, chosen: chosen), subject: subject,
                                body: body.joined(separator: "\n"))
         }
         var mails: [MeetingMail] = []

@@ -78,19 +78,23 @@ enum MeetingCalendar {
             && String((event.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)) == picked.title {
             for participant in event.attendees ?? [] {
                 guard participant.participantType == .person || participant.participantType == .unknown,
-                      let name = participant.name, !name.contains("@"), participant.url.scheme?.lowercased() == "mailto" else { continue }
-                invitees.append((name, String(participant.url.absoluteString.dropFirst("mailto:".count)).removingPercentEncoding ?? ""))
+                      let name = participant.name, !name.contains("@") else { continue }
+                // Someone without a mail address is still a person of that name.
+                let mail = participant.url.scheme?.lowercased() == "mailto"
+                invitees.append((name, mail ? String(participant.url.absoluteString.dropFirst("mailto:".count)).removingPercentEncoding ?? "" : ""))
             }
         }
         return addresses(from: invitees)
     }
 
-    /// One address per name. A name that came with two addresses keeps an empty one: it is known to be more than
-    /// one person, so neither that name nor its first name gets an address by itself.
+    /// One address per name. A name that came with two addresses, or with one that is no plain address, keeps an
+    /// empty one: that person is known to be there, so neither the name nor its first name gets an address by itself.
     static func addresses(from invitees: [(name: String, address: String)]) -> [String: String] {
         var found: [String: Set<String>] = [:]
-        for invitee in invitees where MeetingConcepts.plausible(invitee.address) {
-            found[MeetingConcepts.key(MeetingNameNormalizer.normalize(invitee.name)?.name ?? invitee.name), default: []].insert(invitee.address.lowercased())
+        for invitee in invitees {
+            let name = MeetingConcepts.key(MeetingNameNormalizer.normalize(invitee.name)?.name ?? invitee.name)
+            guard !name.isEmpty else { continue }
+            found[name, default: []].insert(MeetingConcepts.plausible(invitee.address) ? invitee.address.lowercased() : "")
         }
         return found.mapValues { $0.count == 1 ? $0.first ?? "" : "" }
     }

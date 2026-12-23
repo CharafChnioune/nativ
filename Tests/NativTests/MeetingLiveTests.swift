@@ -100,16 +100,34 @@ final class MeetingLiveTests: XCTestCase {
             ("Sam de Vries", "a@voorbeeld.example"), ("Sam de Vries", "b@voorbeeld.example"), ("Sam Jansen", "c@voorbeeld.example"),
             ("Noor", "Noor@Voorbeeld.example"), ("Kim", "kim@voorbeeld.example?cc=x@elders.example"),
         ])
-        XCTAssertEqual(invited, ["sam de vries": "", "sam jansen": "c@voorbeeld.example", "noor": "noor@voorbeeld.example"])
+        XCTAssertEqual(invited, ["sam de vries": "", "sam jansen": "c@voorbeeld.example", "noor": "noor@voorbeeld.example", "kim": ""])
+        XCTAssertNil(MeetingConcepts.address(of: "Kim", in: invited))
         XCTAssertNil(MeetingConcepts.address(of: "Sam de Vries", in: invited))
         XCTAssertNil(MeetingConcepts.address(of: "Sam", in: invited))
         XCTAssertEqual(MeetingConcepts.address(of: "Sam Jansen", in: invited), "c@voorbeeld.example")
         XCTAssertNil(MeetingConcepts.address(of: "Sam", in: ["sam de vries": ""]))
-        // What the user filled in for exactly this name wins. For another name it is one more known person.
+        // An invitee whose address is no plain address is still a person of that name.
+        let odd = MeetingCalendar.addresses(from: [("Kim Bakker", "kim@voorbeeld.example"), ("Kim Smit", "geen adres")])
+        XCTAssertEqual(odd, ["kim bakker": "kim@voorbeeld.example", "kim smit": ""])
+        XCTAssertNil(MeetingConcepts.address(of: "Kim", in: odd))
+        XCTAssertEqual(MeetingConcepts.address(of: "Kim Bakker", in: odd), "kim@voorbeeld.example")
+        // What the user filled in on a draft of this meeting wins, for exactly that name.
         XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: invited, chosen: ["sam": "d@voorbeeld.example"]), "d@voorbeeld.example")
         XCTAssertEqual(MeetingConcepts.address(of: "Sam de Vries", in: invited, chosen: ["sam de vries": "a@voorbeeld.example"]), "a@voorbeeld.example")
-        XCTAssertNil(MeetingConcepts.address(of: "Sam", in: ["sam jansen": "c@voorbeeld.example"], chosen: ["sam de vries": "a@voorbeeld.example"]))
-        XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: [:], chosen: ["sam de vries": "a@voorbeeld.example"]), "a@voorbeeld.example")
+        XCTAssertNil(MeetingConcepts.address(of: "Sam", in: invited, chosen: ["sam de vries": "a@voorbeeld.example"]))
+        // What the list knows from an earlier meeting counts only while this meeting's invitation does not say
+        // otherwise: "Sam" was one person then, and is another Sam's first name now.
+        let known = ["sam": "a@voorbeeld.example", "noor de boer": "n@voorbeeld.example"]
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: [:], known: known), "a@voorbeeld.example")
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: ["sam de vries": "a@voorbeeld.example"], known: known), "a@voorbeeld.example")
+        XCTAssertNil(MeetingConcepts.address(of: "Sam", in: ["sam jansen": "c@voorbeeld.example"], known: known))
+        XCTAssertNil(MeetingConcepts.address(of: "Sam", in: ["sam jansen": ""], known: known))
+        XCTAssertNil(MeetingConcepts.address(of: "Noor de Boer", in: ["noor de boer": "anders@voorbeeld.example"], known: known))
+        XCTAssertEqual(MeetingConcepts.address(of: "Noor", in: [:], known: known), "n@voorbeeld.example")
+        // An address that was kept by an older build and is no plain address is not used.
+        XCTAssertNil(MeetingConcepts.address(of: "Kim", in: [:], known: ["kim": "kim@voorbeeld.example?cc=x@elders.example"]))
+        XCTAssertNil(MeetingConcepts.address(of: "Kim", in: [:], chosen: ["kim": "kim@voorbeeld.example, x@elders.example"]))
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: ["sam jansen": "c@voorbeeld.example"], known: known, chosen: ["sam": "a@voorbeeld.example"]), "a@voorbeeld.example")
         // Only one plain address is an address.
         for bad in ["sam", "sam@voorbeeld", "a@b.example, c@d.example", "a@b.example?cc=c@d.example", "a@b.example&body=x", "a b@c.example", "<a@b.example>"] {
             XCTAssertFalse(MeetingConcepts.plausible(bad), bad)
@@ -230,7 +248,13 @@ final class MeetingLiveTests: XCTestCase {
         store.setAddress("kim@voorbeeld.example?cc=x@elders.example", for: "Kim", recordID: "r")
         store.updateDrafts(of: "r") { $0.placed["to:sam"] = "tekst" }
         store = MeetingActionStore(storageURL: file)
-        XCTAssertEqual(store.chosen(for: "r"), ["sam": "sam@voorbeeld.example"])
+        XCTAssertEqual(store.drafts["r"]?.chosen, ["sam": "sam@voorbeeld.example"])
+        XCTAssertEqual(store.seriesContaining(recordID: "r")?.addresses, ["sam": "sam@voorbeeld.example"])
+        // Taking it away takes it from the meeting and from the list.
+        store.setAddress("", for: "Sam", recordID: "r")
+        XCTAssertEqual(store.drafts["r"]?.chosen, [:])
+        XCTAssertEqual(store.seriesContaining(recordID: "r")?.addresses, [:])
+        store.setAddress("sam@voorbeeld.example", for: "Sam", recordID: "r")
         XCTAssertEqual(store.drafts["r"]?.placed, ["to:sam": "tekst"])
 
         // A draft the user removed does not come back when the meeting is checked again. Another day does.

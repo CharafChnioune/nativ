@@ -75,10 +75,12 @@ struct MeetingDrafts: Codable, Equatable, Sendable {
     var report: UUID?
     /// The text of each mail as Amsi put it in Outlook, by the mail's id.
     var placed: [String: String] = [:]
+    /// The receiver each of those mails had then, empty for none.
+    var placedTo: [String: String]?
     /// Addresses the invitation of this meeting gave, by name in lower case. An empty one marks a name that came
-    /// with more than one address.
+    /// with no single address.
     var addresses: [String: String] = [:]
-    /// Addresses the user filled in on a draft of this meeting while it was in no list.
+    /// Addresses the user filled in on a draft of this meeting. They win for this meeting only.
     var chosen: [String: String]?
     /// Why the mails did not get to Outlook, the last time that was tried.
     var problem: String?
@@ -165,26 +167,21 @@ final class MeetingActionStore: ObservableObject {
     func mails(for recordID: String, title: String, date: Date, owner: String) -> [MeetingMail] {
         MeetingConcepts.mails(
             from: proposals(for: recordID), items: seriesContaining(recordID: recordID)?.items ?? [], title: title, date: date,
-            owner: owner, addresses: drafts[recordID]?.addresses ?? [:], chosen: chosen(for: recordID),
+            owner: owner, addresses: drafts[recordID]?.addresses ?? [:],
+            known: seriesContaining(recordID: recordID)?.addresses ?? [:], chosen: drafts[recordID]?.chosen ?? [:],
             placed: Set((drafts[recordID]?.placed ?? [:]).keys))
     }
 
-    /// The addresses the user filled in for the people of a meeting: on its own drafts, and for its list.
-    func chosen(for recordID: String) -> [String: String] {
-        (drafts[recordID]?.chosen ?? [:]).merging(seriesContaining(recordID: recordID)?.addresses ?? [:]) { $1 }
-    }
-
-    /// An address the user filled in. It stays with the meeting's list, so the next meeting of that list knows it.
-    /// Empty takes it away. Anything that is not one plain address is not kept.
+    /// An address the user filled in on a draft. It wins for this meeting, and stays with the meeting's list as
+    /// what is known of that name in a next one. Empty takes it away from both. Anything that is not one plain
+    /// address is not kept.
     func setAddress(_ address: String, for name: String, recordID: String) {
         let key = MeetingConcepts.key(name), address = address.trimmed.lowercased()
         guard !key.isEmpty, address.isEmpty || MeetingConcepts.plausible(address) else { return }
         if let index = series.firstIndex(where: { $0.recordIDs.contains(recordID) }) {
             series[index].addresses = (series[index].addresses ?? [:]).merging([key: address]) { $1 }.filter { !$0.value.isEmpty }
-            save()
-        } else {
-            updateDrafts(of: recordID) { $0.chosen = ($0.chosen ?? [:]).merging([key: address]) { $1 }.filter { !$0.value.isEmpty } }
         }
+        updateDrafts(of: recordID) { $0.chosen = ($0.chosen ?? [:]).merging([key: address]) { $1 }.filter { !$0.value.isEmpty } }
     }
 
     func deleteSeries(_ seriesID: String) {

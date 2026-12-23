@@ -87,19 +87,21 @@ struct MeetingDraftsList: View {
     private func row(_ mail: MeetingMail) -> some View {
         HStack {
             Label(mail.to, systemImage: "envelope").font(.headline)
-            if let address = mail.address { Text(address).font(.callout).foregroundStyle(.secondary) }
             Spacer()
             Text(state(of: mail)).font(.caption).foregroundStyle(.secondary)
         }
-        if mail.address == nil, !mail.dropped {
-            // Never a guessed address: the user fills it in once, or picks the person in Outlook.
+        if !mail.dropped {
+            // Never a guessed address: the user fills it in, changes it or takes it away, or picks the person in Outlook.
             HStack {
-                TextField("E-mail address", text: Binding(get: { typed[mail.id] ?? "" }, set: { typed[mail.id] = $0 }))
+                TextField("E-mail address", text: Binding(get: { typed[mail.id] ?? mail.address ?? "" }, set: { typed[mail.id] = $0 }))
                     .textFieldStyle(.roundedBorder).frame(maxWidth: 280)
                     .accessibilityLabel("E-mail address of \(mail.to)")
-                Button("Save") { store.setAddress(typed[mail.id] ?? "", for: mail.to, recordID: recordID) }
-                    .disabled(!MeetingConcepts.plausible((typed[mail.id] ?? "").trimmed))
-                Text("No address known: choose the receiver.").font(.caption).foregroundStyle(.secondary)
+                Button("Save") {
+                    store.setAddress(typed[mail.id] ?? "", for: mail.to, recordID: recordID)
+                    typed[mail.id] = nil
+                }
+                .disabled(!savable(typed[mail.id], for: mail))
+                if mail.address == nil { Text("No address known: choose the receiver.").font(.caption).foregroundStyle(.secondary) }
             }
         }
         if !mail.subject.isEmpty { Text(mail.subject).font(.callout.weight(.semibold)) }
@@ -125,9 +127,19 @@ struct MeetingDraftsList: View {
         for proposal in proposals where proposal.decision != .rejected && matches(proposal.change) { store.reject(proposal.id) }
     }
 
+    /// Another address than the one that stands there, and one plain address or none.
+    private func savable(_ typed: String?, for mail: MeetingMail) -> Bool {
+        guard let typed = typed?.trimmed.lowercased(), typed != mail.address ?? "" else { return false }
+        return typed.isEmpty || MeetingConcepts.plausible(typed)
+    }
+
     private func state(of mail: MeetingMail) -> String {
         if mail.dropped { return String(localized: "Dropped: throw the draft away in Outlook") }
-        guard let placed = store.drafts[recordID]?.placed[mail.id] else { return String(localized: "Only here") }
+        guard let drafts = store.drafts[recordID], let placed = drafts.placed[mail.id] else { return String(localized: "Only here") }
+        // The receiver of a draft in Outlook is not rewritten: a wrong one there is the user's to correct.
+        if let to = drafts.placedTo?[mail.id], to != mail.address ?? "" {
+            return String(localized: "The draft in Outlook has another receiver: correct it there")
+        }
         return placed == mail.body ? String(localized: "In Outlook") : String(localized: "The draft in Outlook differs: use this text")
     }
 }

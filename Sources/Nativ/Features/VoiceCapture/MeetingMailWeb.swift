@@ -65,7 +65,13 @@ enum MeetingMailWeb {
                 let others = placed.filter { $0.key != mail.id }.map(\.value)
                 guard try await put(mail, over: old, beside: others, key: key, stops: stops) else { continue }
                 placed[mail.id] = mail.body
-                if left == nil { store.updateDrafts(of: recordID) { $0.placed[mail.id] = mail.body } }
+                if left == nil {
+                    store.updateDrafts(of: recordID) {
+                        $0.placed[mail.id] = mail.body
+                        // A rewrite changes the text only: the receiver stays the one of the first time.
+                        if old == nil { $0.placedTo = ($0.placedTo ?? [:]).merging([mail.id: mail.address ?? ""]) { $1 } }
+                    }
+                }
             } catch let error as Shut {
                 shut.insert(recordID)
                 problem = error.message
