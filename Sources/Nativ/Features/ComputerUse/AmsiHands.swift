@@ -36,6 +36,8 @@ actor AmsiHands {
     ])
     private let own = ProcessInfo.processInfo.processIdentifier
     private var prepared: Set<pid_t> = []
+    /// The field of a page that the keys are meant for: see `page`.
+    private var aimed: AXUIElement?
 
     // MARK: Accessibility helpers
 
@@ -170,6 +172,48 @@ actor AmsiHands {
             element = child(current, kAXParentAttribute)
         }
         return true
+    }
+
+    /// The first page, in this app's windows on Amsi's screen from the front, whose text fields pass `fits`: what its
+    /// fields hold in the order of the page, and what the address bar shows. `focus` raises that window and puts the
+    /// cursor in that field, which `aimedHasKeys` then watches.
+    func page(_ pid: pid_t, in area: CGRect, focus: Int? = nil, where fits: @Sendable ([String]) -> Bool) -> (fields: [String], address: String)? {
+        aimed = nil
+        for window in windows(pid) where inside(window, area) {
+            var fields: [AXUIElement] = [], address = "", left = 3_000
+            func walk(_ element: AXUIElement, page: Bool) {
+                guard left > 0 else { return }
+                left -= 1
+                let role = text(element, kAXRoleAttribute)
+                if Self.fields.contains(role) {
+                    // A password field of a page is never read and never aimed at.
+                    if page { if !secure(element) { fields.append(element) } } else if address.isEmpty { address = value(element, kAXValueAttribute) as? String ?? "" }
+                    return
+                }
+                for next in children(element) { walk(next, page: page || role == "AXWebArea") }
+            }
+            walk(window, page: false)
+            let texts = fields.map { value($0, kAXValueAttribute) as? String ?? "" }
+            guard fits(texts) else { continue }
+            if let focus {
+                // With the user at work in this app, its key window is theirs: taking it would take their typing along.
+                guard fields.indices.contains(focus), NSRunningApplication(processIdentifier: pid)?.isActive != true else { return nil }
+                // Raised inside the app, so its keys reach this window. The user's front app does not change.
+                AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+                AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
+                guard AXUIElementSetAttributeValue(fields[focus], kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success else { return nil }
+                aimed = fields[focus]
+            }
+            return (texts, address)
+        }
+        return nil
+    }
+
+    /// Whether this app's keys still go to the field of the page that `page` put the cursor in. Anywhere else on a page
+    /// a letter can be a shortcut, such as the one that deletes the selected message in a mail list.
+    func aimedHasKeys(_ pid: pid_t) -> Bool {
+        guard let aimed, let focused = child(application(pid), kAXFocusedUIElementAttribute) else { return false }
+        return CFEqual(aimed, focused)
     }
 
     /// The controls a model can aim at inside a screen area, front window first.
@@ -494,7 +538,8 @@ actor AmsiHands {
     }
 
     /// Start or reach an app without activating it. A new app opens on Amsi's screen; a running one stays where the user has it.
-    func open(_ url: URL, document: URL? = nil, into bounds: CGRect) async throws -> (pid: pid_t, result: String) {
+    /// `fresh`: the address gets a window of its own on Amsi's screen, beside the ones that are there.
+    func open(_ url: URL, document: URL? = nil, into bounds: CGRect, fresh: Bool = false) async throws -> (pid: pid_t, result: String) {
         let identifier = Bundle(url: url)?.bundleIdentifier ?? ""
         let front = await MainActor.run { NSWorkspace.shared.frontmostApplication }
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: identifier).first { !$0.isTerminated }
@@ -513,7 +558,7 @@ actor AmsiHands {
         // A running browser gets the address typed into a window of Amsi's own: asked to open it, a browser takes the front.
         if let running, let document {
             let pid = running.processIdentifier
-            var mine = known.contains { inside($0, bounds) }
+            var mine = !fresh && known.contains { inside($0, bounds) }
             if !mine, newWindow(pid) { mine = try await adopt(pid, known: known, bounds: bounds, seconds: 3) }
             if mine, !AmsiSafety.runsCommands(app: Self.name(pid), bundle: identifier) {
                 try await Task.sleep(for: .milliseconds(400))
@@ -521,8 +566,18 @@ actor AmsiHands {
                 try key("cmd+l", pid: pid)
                 try await Task.sleep(for: .milliseconds(300))
                 // Only an address field gets the text: typed anywhere else, an address could run as a command.
-                if focus(pid)?.role == kAXTextFieldRole as String {
-                    try type(document.absoluteString, pid: pid)
+                if let field = child(application(pid), kAXFocusedUIElementAttribute), text(field, kAXRoleAttribute) == kAXTextFieldRole as String,
+                   window(of: field).map({ inside($0, bounds) }) == true {
+                    // In pieces, each only while that field of Amsi's own window still has the keys: after a click in
+                    // another window of this browser the rest of the address, and the Return, would go there.
+                    func holds() -> Bool { child(application(pid), kAXFocusedUIElementAttribute).map { CFEqual($0, field) } == true }
+                    var rest = Substring(document.absoluteString)
+                    while !rest.isEmpty {
+                        guard holds() else { throw AmsiError("The address field lost the keys. Nothing more was typed.") }
+                        try type(String(rest.prefix(24)), pid: pid)
+                        rest = rest.dropFirst(24)
+                    }
+                    guard holds() else { throw AmsiError("The address field lost the keys. Nothing more was typed.") }
                     // Drops an ending the browser added from its history.
                     try key("forwarddelete", pid: pid)
                     try key("return", pid: pid)

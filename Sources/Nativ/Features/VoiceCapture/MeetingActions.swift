@@ -35,6 +35,17 @@ struct MeetingProposal: Codable, Equatable, Identifiable, Sendable {
     enum Change: Codable, Equatable, Sendable {
         case add(kind: MeetingItem.Kind, text: String, owner: String?, due: String?)
         case update(itemID: String, status: MeetingItem.Status?, owner: String?, due: String?, remark: String?)
+        /// Drafts, not list items: a mail the owner of this Mac promised in the meeting, and the next meeting that
+        /// was agreed on (day as yyyy-MM-dd, time as HH:mm). They wait on the "Drafts" tab; the list never takes them.
+        case mail(to: String, subject: String, body: String)
+        case followUp(day: String, time: String?)
+    }
+
+    var isDraft: Bool {
+        switch change {
+        case .mail, .followUp: true
+        case .add, .update: false
+        }
     }
 
     var id = UUID().uuidString
@@ -52,6 +63,27 @@ struct MeetingSeries: Codable, Equatable, Identifiable, Sendable {
     var applicationName: String?
     /// The Excel file the list lives in, when it was linked to one.
     var workbook: MeetingWorkbookLink?
+    /// The e-mail address of a person in this list, by name in lower case: what the user filled in or the calendar gave.
+    var addresses: [String: String]?
+    /// The template of Documents that a report of each meeting of this list is written in.
+    var reportTemplate: UUID?
+}
+
+/// What the app keeps about the drafts of one meeting.
+struct MeetingDrafts: Codable, Equatable, Sendable {
+    /// The document that grew with the meeting.
+    var report: UUID?
+    /// The text of each mail as Amsi put it in Outlook, by the mail's id.
+    var placed: [String: String] = [:]
+    /// Addresses the calendar gave for this meeting, by name in lower case, for a meeting that is in no list yet.
+    var addresses: [String: String] = [:]
+    /// Why the mails did not get to Outlook, the last time that was tried.
+    var problem: String?
+    /// The meeting's name while it ran. The mails keep it, so one that stands in Outlook is not written again
+    /// when the recording gets another title.
+    var title: String?
+    /// When the meeting started: a next meeting without a named time gets this time of day.
+    var started: Date?
 }
 
 @MainActor
@@ -61,12 +93,15 @@ final class MeetingActionStore: ObservableObject {
     @Published private(set) var series: [MeetingSeries] = []
     @Published private(set) var proposals: [MeetingProposal] = []
     @Published private(set) var extractingRecordIDs = Set<String>()
+    /// By recording.
+    @Published private(set) var drafts: [String: MeetingDrafts] = [:]
     private let storageURL: URL
 
     private struct Storage: Codable {
         let version: Int
         let series: [MeetingSeries]
         let proposals: [MeetingProposal]
+        var drafts: [String: MeetingDrafts]?
     }
 
     init(storageURL: URL? = nil) {
@@ -75,6 +110,7 @@ final class MeetingActionStore: ObservableObject {
            let storage = try? JSONDecoder().decode(Storage.self, from: data) {
             series = storage.series
             proposals = storage.proposals
+            drafts = storage.drafts ?? [:]
         }
     }
 
@@ -99,6 +135,53 @@ final class MeetingActionStore: ObservableObject {
         save()
     }
 
+    /// A recording that was deleted takes its proposals and drafts with it.
+    func removeRecord(_ recordID: String) {
+        for index in series.indices { series[index].recordIDs.removeAll { $0 == recordID } }
+        proposals.removeAll { $0.recordID == recordID }
+        drafts[recordID] = nil
+        save()
+    }
+
+    func setReportTemplate(_ template: UUID?, for seriesID: String) {
+        guard let index = series.firstIndex(where: { $0.id == seriesID }) else { return }
+        series[index].reportTemplate = template
+        save()
+    }
+
+    /// Changes what the app keeps about a meeting's drafts.
+    func updateDrafts(of recordID: String, _ change: (inout MeetingDrafts) -> Void) {
+        var kept = drafts[recordID] ?? MeetingDrafts()
+        change(&kept)
+        guard kept != drafts[recordID] else { return }
+        drafts[recordID] = kept
+        save()
+    }
+
+    /// The draft mails of a meeting as they are now.
+    func mails(for recordID: String, title: String, date: Date, owner: String) -> [MeetingMail] {
+        MeetingConcepts.mails(
+            from: proposals(for: recordID), items: seriesContaining(recordID: recordID)?.items ?? [], title: title, date: date,
+            owner: owner, addresses: addresses(for: recordID), placed: Set((drafts[recordID]?.placed ?? [:]).keys))
+    }
+
+    /// The addresses known for a meeting: its list's, and what the calendar gave for this meeting.
+    func addresses(for recordID: String) -> [String: String] {
+        (drafts[recordID]?.addresses ?? [:]).merging(seriesContaining(recordID: recordID)?.addresses ?? [:]) { $1 }
+    }
+
+    /// An address the user filled in. It stays with the meeting's list, so the next meeting of that list knows it.
+    func setAddress(_ address: String, for name: String, recordID: String) {
+        let key = name.trimmed.lowercased(), address = address.trimmed
+        guard !key.isEmpty else { return }
+        if let index = series.firstIndex(where: { $0.recordIDs.contains(recordID) }) {
+            series[index].addresses = (series[index].addresses ?? [:]).merging([key: address]) { $1 }.filter { !$0.value.isEmpty }
+            save()
+        } else {
+            updateDrafts(of: recordID) { $0.addresses[key] = address.isEmpty ? nil : address }
+        }
+    }
+
     func deleteSeries(_ seriesID: String) {
         guard let removed = series.first(where: { $0.id == seriesID }) else { return }
         series.removeAll { $0.id == seriesID }
@@ -113,11 +196,16 @@ final class MeetingActionStore: ObservableObject {
     /// Best existing series for a recording: same app, shared title words and known speakers.
     /// Explainable, model-free scoring; returns nil when nothing clearly matches.
     func suggestedSeries(for record: AudioTranscriptionRecord, speakerNames: [String]) -> MeetingSeries? {
-        let words = Self.titleWords(record.title)
+        suggestedSeries(title: record.title, applicationName: record.applicationName, speakerNames: speakerNames)
+    }
+
+    /// The same for a meeting that is still running: its title and names are the calendar's.
+    func suggestedSeries(title: String?, applicationName: String?, speakerNames: [String]) -> MeetingSeries? {
+        let words = Self.titleWords(title)
         let names = Set(speakerNames.map { $0.lowercased() })
         let scored = series.compactMap { candidate -> (MeetingSeries, Int)? in
             var score = 0
-            if let app = record.applicationName, app == candidate.applicationName { score += 1 }
+            if let app = applicationName, app == candidate.applicationName { score += 1 }
             score += 2 * Self.titleWords(candidate.name).intersection(words).count
             let owners = Set(candidate.items.compactMap { $0.owner?.lowercased() })
             score += names.intersection(owners).count
@@ -273,6 +361,15 @@ final class MeetingActionStore: ObservableObject {
     /// A meeting in no list yet gets its own list with what was found. Once it is in a list, changes wait for
     /// review: they touch items the user already has, and checking the meeting again must not add items twice.
     func receive(_ new: [MeetingProposal], for recordID: String, recordTitle: String?) {
+        // A draft the user removed does not come back with the next check.
+        let removed = proposals.filter { $0.recordID == recordID && $0.decision == .rejected }.map(\.change)
+        let new = new.filter { proposal in
+            switch proposal.change {
+            case .mail(let to, _, _): !removed.contains { if case .mail(let other, _, _) = $0 { return MeetingConcepts.same(other, to) }; return false }
+            case .followUp(let day, _): !removed.contains { if case .followUp(day, _) = $0 { return true }; return false }
+            case .add, .update: true
+            }
+        }
         let startsList = seriesContaining(recordID: recordID) == nil
         replacePendingProposals(new, for: recordID)
         if startsList { new.forEach { accept($0.id, recordTitle: recordTitle) } }
@@ -293,7 +390,8 @@ final class MeetingActionStore: ObservableObject {
 
     /// Applies an accepted proposal to the recording's series; adds go to a new series if none is linked.
     func accept(_ proposalID: String, recordTitle: String?) {
-        guard let p = proposals.firstIndex(where: { $0.id == proposalID }), proposals[p].decision == .pending else { return }
+        guard let p = proposals.firstIndex(where: { $0.id == proposalID }), proposals[p].decision == .pending,
+              !proposals[p].isDraft else { return }
         let proposal = proposals[p]
         var seriesIndex = series.firstIndex { $0.recordIDs.contains(proposal.recordID) }
         if seriesIndex == nil {
@@ -325,6 +423,8 @@ final class MeetingActionStore: ObservableObject {
             }
             series[s].items[i].updatedAt = Date()
             series[s].items[i].history.append(change)
+        case .mail, .followUp:
+            return
         }
         proposals[p].decision = .accepted
         save()
@@ -336,6 +436,8 @@ final class MeetingActionStore: ObservableObject {
         case .update(_, let status, let owner, let due, let remark):
             [status.map { "status \($0.rawValue)" }, owner.map { "owner \($0)" }, due.map { "due \($0)" }, remark.map { "remark: \($0)" }]
                 .compactMap { $0 }.joined(separator: ", ")
+        case .mail(let to, let subject, _): "Mail to \(to): \(subject)"
+        case .followUp(let day, let time): "Next meeting: \(day)\(time.map { " " + $0 } ?? "")"
         }
     }
 
@@ -344,7 +446,8 @@ final class MeetingActionStore: ObservableObject {
     private func save() {
         do {
             try FileManager.default.createDirectory(at: storageURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(Storage(version: 1, series: series, proposals: proposals)).write(to: storageURL, options: .atomic)
+            try JSONEncoder().encode(Storage(version: 1, series: series, proposals: proposals, drafts: drafts))
+                .write(to: storageURL, options: .atomic)
         } catch {
             NSLog("Nativ could not save meeting actions: %@", error.localizedDescription)
         }

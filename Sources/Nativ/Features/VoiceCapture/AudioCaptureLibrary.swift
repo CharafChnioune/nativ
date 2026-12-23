@@ -66,6 +66,7 @@ enum AudioCapturePreferences {
     static let summaryMergePromptKey = "audio.capture.summaryMergePrompt"
     static let includeSystemAudioKey = "audio.capture.includeSystemAudio"
     static let suggestMeetingTranscriptionKey = "audio.capture.suggestMeetingTranscription"
+    static let preparesDuringMeetingKey = "audio.capture.preparesDuringMeeting"
 
     static let defaultSummaryPrompt = """
         Summarize the audio transcript into faithful, well-organized notes.
@@ -89,6 +90,7 @@ enum AudioCapturePreferences {
             summaryMergePromptKey: defaultSummaryMergePrompt,
             includeSystemAudioKey: true,
             suggestMeetingTranscriptionKey: false,
+            preparesDuringMeetingKey: true,
         ])
     }
 
@@ -116,6 +118,11 @@ enum AudioCapturePreferences {
 
     static var includeSystemAudio: Bool {
         UserDefaults.standard.bool(forKey: includeSystemAudioKey)
+    }
+
+    /// Whether the app listens along with a meeting recording and has the list's changes and the drafts ready at its end.
+    static var preparesDuringMeeting: Bool {
+        UserDefaults.standard.bool(forKey: preparesDuringMeetingKey)
     }
 
     static var suggestMeetingTranscription: Bool {
@@ -213,6 +220,11 @@ final class AudioCaptureLibrary: ObservableObject {
     private let meetingRecorder = SystemAudioMeetingRecorder()
     /// Fork: what a meeting recording with system audio hears, for a document that listens along.
     var meetingAudioTap: MeetingAudioTap { meetingRecorder.tap }
+    /// Fork: listens along with a meeting recording, for the action list, the drafts and a document.
+    let live = MeetingLive()
+    /// The meeting recordings that were listened to and whose last check is still to come. A next meeting can be
+    /// listened to meanwhile.
+    private var prepared: Set<String> = []
     private let recordingOverlay = VoiceCaptureOverlayController()
     private let meetingJoinMonitor = MeetingJoinMonitor()
     private let meetingSuggestion = MeetingTranscriptionSuggestionController()
@@ -540,6 +552,10 @@ final class AudioCaptureLibrary: ObservableObject {
             recordingOverlay.update(level: 0, elapsed: 0)
             recordingOverlay.didStartRecording()
             startElapsedUpdates()
+            if activeBackend == .systemAndMicrophone {
+                // Beside the recording: finding the speech model must not hold up its start.
+                Task { await beginLive(recordID: outputURL.deletingPathExtension().lastPathComponent, capture: captureID) }
+            }
         } catch {
             guard captureRequestID == captureID, !isShuttingDown else { return }
             if Self.isScreenCapturePermissionError(error) {
@@ -604,7 +620,11 @@ final class AudioCaptureLibrary: ObservableObject {
                 recordingURL = savedURL
                 duration = voiceRecorder.lastRecordingDuration ?? duration
             case .systemAndMicrophone:
-                recordingURL = try await meetingRecorder.stop()
+                do { recordingURL = try await meetingRecorder.stop() } catch {
+                    await live.end()
+                    throw error
+                }
+                await live.end()
                 duration = try await AVURLAsset(url: recordingURL).load(.duration).seconds
             }
 
@@ -1003,6 +1023,7 @@ final class AudioCaptureLibrary: ObservableObject {
         }
         stopPlaybackIfPlaying(record.id)
         MeetingContextStore.shared.remove(recordID: record.id)
+        MeetingActionStore.shared.removeRecord(record.id)
         if let audioURL = audioURL(for: record) {
             try? FileManager.default.removeItem(at: audioURL)
         }
@@ -1063,6 +1084,8 @@ final class AudioCaptureLibrary: ObservableObject {
             transcribingRecordIDs.remove(recordID)
             diarizingRecordIDs.remove(recordID)
             processingRecordIDs.remove(recordID)
+            // No last check is running (nothing was said, or the transcript failed): what was heard live stands.
+            if !MeetingActionStore.shared.extractingRecordIDs.contains(recordID) { settleLive(recordID) }
         }
 
         do {
@@ -1090,10 +1113,13 @@ final class AudioCaptureLibrary: ObservableObject {
                           latest.summary == current.summary else { throw AudioSpeakerProfileError.recordingChanged }
                     analytics.updateSummary(summary, for: recordID)
                     try writeSummary(summary, recordID: recordID)
-                    if kind == .meeting, let saved = analytics.record(withID: recordID) { extractActions(for: saved) }
                 } catch {
                     lastErrorMessage = String(localized: "The transcript was saved, but the summary failed: \(error.localizedDescription)")
                 }
+            }
+            // A meeting that was listened to gets its last check also without a summary: its drafts wait for it.
+            if kind == .meeting, automaticallySummarize || prepared.contains(recordID), let saved = analytics.record(withID: recordID) {
+                extractActions(for: saved)
             }
             if kind == .meeting { suggestSpeakerNames(recordID: recordID) }
         } catch {
@@ -1264,11 +1290,14 @@ final class AudioCaptureLibrary: ObservableObject {
         let summaryPrompt = AudioCapturePreferences.summaryPrompt
         let mergePrompt = AudioCapturePreferences.summaryMergePrompt
         let context = try await languageModelContext()
-        return try await AudioSummaryGenerator.generate(
-            record: record, client: context.client, modelID: context.modelID, maxTokens: context.maxTokens,
-            supportsReasoning: context.supportsReasoning, contextSize: context.contextSize,
-            summaryPrompt: summaryPrompt, mergePrompt: mergePrompt, languageInstruction: summaryLanguage.instruction
-        )
+        // In turn with the rounds of a meeting that is listened to: the next meeting may have started.
+        return try await OneAtATime.model.run {
+            try await AudioSummaryGenerator.generate(
+                record: record, client: context.client, modelID: context.modelID, maxTokens: context.maxTokens,
+                supportsReasoning: context.supportsReasoning, contextSize: context.contextSize,
+                summaryPrompt: summaryPrompt, mergePrompt: mergePrompt, languageInstruction: summaryLanguage.instruction
+            )
+        }
     }
 
     /// Asks the language model which names the conversation itself gives away ("Hi, I'm Mark").
@@ -1285,7 +1314,7 @@ final class AudioCaptureLibrary: ObservableObject {
                 let hints = try await MeetingNameInference.infer(
                     diarization: diarization, unnamed: unnamed, maxTokens: context.maxTokens, contextSize: context.contextSize,
                     complete: { request in
-                        let completion = try await context.client.completeChat(request)
+                        let completion = try await OneAtATime.model.run { try await context.client.completeChat(request) }
                         return (completion.content, completion.finishReason)
                     }, modelID: context.modelID)
                 // Transcribed again in the meantime: the speaker numbers no longer mean the same voices.
@@ -1304,7 +1333,27 @@ final class AudioCaptureLibrary: ObservableObject {
         guard !record.transcript.isEmpty, !actions.extractingRecordIDs.contains(record.id) else { return }
         actions.setExtracting(record.id, true)
         Task { [weak self] in
-            defer { actions.setExtracting(record.id, false) }
+            // The meeting's own last check, after it was listened to. A later "Check against list" is not that.
+            let own = self?.prepared.contains(record.id) == true
+            defer {
+                actions.setExtracting(record.id, false)
+                if let self, own {
+                    let placing = self.settleLive(record.id)
+                    let title = actions.drafts[record.id]?.title ?? record.displayTitle
+                    let waits = actions.proposals(for: record.id).contains { $0.decision == .pending }
+                        || !actions.mails(for: record.id, title: title, date: record.recordedAt, owner: self.speakerNaming.ownerName).isEmpty
+                    // The user was told the drafts would stand ready: say when they do, after the last one is in Outlook.
+                    if waits {
+                        Task {
+                            await placing?.value
+                            _ = await NativNotificationService.shared.deliver(NativNotification(
+                                title: String(localized: "Ready to read"),
+                                body: String(localized: "\(record.displayTitle): the changes for the action list and the drafts are ready."),
+                                playsSound: false))
+                        }
+                    }
+                }
+            }
             guard let self else { return }
             do {
                 let context = try await self.languageModelContext()
@@ -1312,18 +1361,109 @@ final class AudioCaptureLibrary: ObservableObject {
                 if let series = actions.seriesContaining(recordID: record.id) { _ = try? actions.syncWorkbook(series.id, write: false) }
                 let openItems = actions.seriesContaining(recordID: record.id)?.items
                     .filter { $0.status == .open || $0.status == .inProgress } ?? []
-                let proposals = try await MeetingActionExtractor.extract(
-                    record: record, openItems: openItems, maxTokens: context.maxTokens, contextSize: context.contextSize,
-                    languageInstruction: AudioCapturePreferences.summaryLanguage.instruction,
+                var proposals = try await MeetingActionExtractor.extract(
+                    record: record, openItems: openItems, owner: self.speakerNaming.ownerName, maxTokens: context.maxTokens,
+                    contextSize: context.contextSize, languageInstruction: AudioCapturePreferences.summaryLanguage.instruction,
                     complete: { request in
-                        let completion = try await context.client.completeChat(request)
+                        let completion = try await OneAtATime.model.run { try await context.client.completeChat(request) }
                         return (completion.content, completion.finishReason)
                     }, modelID: context.modelID)
+                // A transcript that names nobody as the user cannot show a mail the user promised. The meeting's own
+                // microphone heard it while it ran, so in that case what was found then stays.
+                let owner = self.speakerNaming.ownerName
+                if own, !MeetingActionExtractor.names(owner, in: record.displayTranscript) {
+                    proposals += actions.proposals(for: record.id).filter { kept in
+                        guard kept.decision == .pending, case .mail(let to, _, _) = kept.change else { return false }
+                        return !proposals.contains { if case .mail(let other, _, _) = $0.change { return MeetingConcepts.same(other, to) }; return false }
+                    }
+                }
+                // Deleted while the model read it: nothing comes back for it.
+                guard self.analytics.record(withID: record.id) != nil else { return }
                 actions.receive(proposals, for: record.id, recordTitle: record.displayTitle)
             } catch {
                 self.lastErrorMessage = String(localized: "The action list could not be updated: \(error.localizedDescription)")
             }
         }
+    }
+
+    // MARK: Listening along (fork)
+
+    /// Starts listening along with the meeting recording that just started. The recording does not wait for it and
+    /// does not fail with it.
+    private func beginLive(recordID: String, capture: UUID) async {
+        let prepares = AudioCapturePreferences.preparesDuringMeeting
+        guard prepares || live.onTurn != nil else { return }
+        do {
+            guard let configuration = transcriptionConfigurationProvider?(), configuration.serverIsRunning else {
+                throw AudioCaptureLibraryError.serverNotRunning
+            }
+            let modelID = try await LocalModelDiscovery.speechToTextModelID(
+                searchPaths: LocalModelSearchPaths(primary: configuration.modelSearchPath, additional: configuration.additionalModelSearchPaths),
+                selectedModelID: configuration.selectedModelID)
+            try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(modelID, cachePath: configuration.modelSearchPath)
+            let client = NativAudioClient(baseURL: configuration.serverBaseURL, apiKey: configuration.serverAPIKey, timeout: 120)
+            // The calendar is read only when the user turned that on for meetings.
+            let event = MeetingNamingPreferences.useCalendar ? MeetingCalendar.currentEvent() : nil
+            let owner = speakerNaming.ownerName
+            let find: MeetingLive.Find = { [weak self] text, existing in
+                guard let self else { return [] }
+                let context = try await self.languageModelContext()
+                // A short answer with a fixed length: the server sets memory aside for the whole of it, beside the speech model.
+                return try await MeetingActionExtractor.extract(
+                    transcript: text, date: Date(), recordID: recordID, openItems: existing, owner: owner, maxTokens: 4_096,
+                    contextSize: context.contextSize, languageInstruction: AudioCapturePreferences.summaryLanguage.instruction,
+                    complete: { request in
+                        let completion = try await OneAtATime.model.run { try await context.client.completeChat(request) }
+                        return (completion.content, completion.finishReason)
+                    }, modelID: context.modelID)
+            }
+            // The recording may have ended while the speech model was looked up.
+            guard captureRequestID == capture, phase == .recording else { return }
+            try await live.begin(
+                recordID: recordID, tap: meetingRecorder.tap, title: event?.title ?? "",
+                owner: owner, transcribe: { audio in try await client.transcribe(audioData: audio, fileName: "turn.wav", model: modelID).text },
+                find: prepares ? find : nil)
+            guard captureRequestID == capture, phase == .recording else { return await live.end() }
+            guard prepares else { return }
+            prepared.insert(recordID)
+            let actions = MeetingActionStore.shared
+            // Addresses come from the invitation of this meeting and stay in the app: they are never part of a prompt.
+            let invited = event.map(MeetingCalendar.addresses) ?? [:]
+            actions.updateDrafts(of: recordID) { ($0.title, $0.started, $0.addresses) = (live.title, live.started, invited) }
+            if let series = actions.suggestedSeries(title: event?.title, applicationName: nil, speakerNames: event?.attendees ?? []) {
+                linkLive(to: series.id)
+            }
+        } catch {
+            live.problem = error.localizedDescription
+            // A document that waited for the turns hears that none will come.
+            live.onFailure?(error)
+            if !live.listening { (live.onTurn, live.onFailure) = (nil, nil) }
+        }
+    }
+
+    /// Puts the running meeting in a list. Its report starts when that list has a template for one.
+    func linkLive(to seriesID: String) {
+        guard let recordID = live.recordID else { return }
+        let actions = MeetingActionStore.shared
+        actions.link(recordID: recordID, to: seriesID)
+        live.relinked()
+        guard phase == .recording, actions.drafts[recordID]?.report == nil,
+              let template = actions.seriesContaining(recordID: recordID)?.reportTemplate,
+              let report = DocumentStudioStore.shared.startReport(
+                templateID: template, title: live.title.isEmpty ? Self.defaultTitle(for: .meeting, date: live.started) : live.title,
+                recordings: self) else { return }
+        actions.updateDrafts(of: recordID) { $0.report = report }
+    }
+
+    /// The last step for a meeting that was listened to: with the Outlook trial on, the mails as they are now go
+    /// there once more and Amsi's windows close. `discarded`: the recording is thrown away.
+    @discardableResult
+    private func settleLive(_ recordID: String, discarded: Bool = false) -> Task<Void, Never>? {
+        guard prepared.remove(recordID) != nil else { return nil }
+        let kept = MeetingActionStore.shared.drafts[recordID]
+        return MeetingMailWeb.update(
+            recordID: recordID, title: kept?.title ?? "", date: kept?.started ?? Date(), owner: speakerNaming.ownerName,
+            closing: true, dropping: discarded)
     }
 
     private func writeSummary(_ summary: String, recordID: String) throws {
@@ -1406,6 +1546,16 @@ final class AudioCaptureLibrary: ObservableObject {
             }
         case .systemAndMicrophone:
             await meetingRecorder.cancel()
+            // A recording that is thrown away leaves no proposals and no drafts.
+            let recordID = live.recordID
+            await live.end()
+            if let recordID {
+                let actions = MeetingActionStore.shared
+                // What stands in Outlook gets its line "Dropped" there. The report that grew with it goes too.
+                settleLive(recordID, discarded: true)
+                if let report = actions.drafts[recordID]?.report { DocumentStudioStore.shared.deleteDocument(report) }
+                actions.removeRecord(recordID)
+            }
         }
         resetCaptureState(hideOverlay: hideOverlay)
     }

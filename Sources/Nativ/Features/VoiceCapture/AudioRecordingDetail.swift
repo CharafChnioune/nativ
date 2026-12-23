@@ -4,12 +4,14 @@ enum AudioRecordingSection: String, CaseIterable {
     case summary = "Summary"
     case transcript = "Transcript"
     case actions = "Actions"
+    case drafts = "Drafts"
 
     var systemImage: String {
         switch self {
         case .summary: "sparkles"
         case .transcript: "text.alignleft"
         case .actions: "checklist"
+        case .drafts: "envelope"
         }
     }
 }
@@ -161,6 +163,9 @@ struct AudioRecordingDetail: View {
             if section == .actions {
                 MeetingActionsPane(record: record, library: library, store: MeetingActionStore.shared)
             }
+            if section == .drafts {
+                MeetingDraftsPane(record: record, library: library, store: MeetingActionStore.shared)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -242,7 +247,7 @@ struct AudioRecordingDetail: View {
             .buttonStyle(.plain)
             .help(copiedSection == section ? "Copied" : section == .transcript ? "Copy transcript" : section == .summary ? "Copy summary" : "Copy")
             .accessibilityLabel(section == .transcript ? "Copy transcript" : section == .summary ? "Copy summary" : "Copy")
-            .disabled(section == .actions || (section == .summary ? summary == nil : record.transcript.isEmpty))
+            .disabled(section == .actions || section == .drafts || (section == .summary ? summary == nil : record.transcript.isEmpty))
             if record.diarization?.speakerIDs.isEmpty == false {
                 Button { showsSpeakers.toggle() } label: {
                     Label("Speakers", systemImage: "person.2")

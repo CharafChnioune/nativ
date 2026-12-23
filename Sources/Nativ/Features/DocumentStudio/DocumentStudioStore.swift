@@ -24,6 +24,8 @@ final class DocumentStudioStore {
     private(set) var listeningPaused = false
     /// Between the press on a listening button and the first sound.
     private(set) var listeningStarting = false
+    /// The document that the running meeting recording started as its report.
+    @ObservationIgnored private var report: UUID?
 
     @ObservationIgnored private weak var model: NativModel?
     @ObservationIgnored private weak var extensions: NativExtensionManager?
@@ -69,7 +71,8 @@ final class DocumentStudioStore {
 
     func deleteDocument(_ id: UUID) {
         if busyDocument == id { stop() }
-        if listening?.document == id { stopListening() }
+        // A report grows with a recording that the Audio page started: that recording goes on without it.
+        if listening?.document == id { stopListening(recording: id != report) }
         if selectedID == id { selectedID = nil }
         do { try library.deleteDocument(id: id) } catch { errorMessage = error.localizedDescription }
     }
@@ -246,11 +249,14 @@ final class DocumentStudioStore {
                 request.thinkingBudget = min(request.thinkingBudget ?? .max, DocumentAgent.thinkingBudget)
             }
             // A cancelled stream frees the model at once, also in the middle of a long answer.
-            let completion = try await client.streamChat(request, onEvent: { [weak self] delta in
+            let asked = request
+            let progress: @Sendable (MLXChatStreamDelta) async -> Void = { [weak self] delta in
                 // Every fifty tokens is enough to see that the model is writing.
                 guard let count = delta.generatedTokens, count % 50 == 0 else { return }
                 await MainActor.run { self?.tokens = count }
-            })
+            }
+            // In turn with a meeting that is listened to: see `OneAtATime`.
+            let completion = try await OneAtATime.model.run { try await client.streamChat(asked, onEvent: progress) }
             await MainActor.run { [weak self] in self?.tokens = 0 }
             return .init(content: completion.content, reasoning: completion.reasoningContent, toolCalls: completion.toolCalls)
         }
@@ -283,27 +289,9 @@ final class DocumentStudioStore {
             guard let self else { return }
             defer { listeningStarting = false }
             do {
-                let transcribe = try await transcriber()
-                let onTurn: DocumentListening.OnTurn = { [weak self] speaker, text in
-                    self?.hear(text, from: speaker, document: id, meeting: meeting)
-                }
-                let onFailure: DocumentListening.OnFailure = { [weak self] error in
-                    guard let self else { return }
-                    guard meeting else {
-                        errorMessage = error.localizedDescription
-                        stopListening()
-                        return
-                    }
-                    // The recording is worth more than the live text: it goes on, and its transcript reaches the document.
-                    errorMessage = error.localizedDescription + " "
-                        + String(localized: "The recording goes on. The document is brought up to date from its transcript when the meeting ends.")
-                    Task {
-                        await self.ears.stop()
-                        self.updateNow()
-                    }
-                }
                 guard meeting else {
-                    try await ears.startMicrophone(transcribe: transcribe, onTurn: onTurn, onFailure: onFailure)
+                    let (onTurn, onFailure) = listeners(document: id, meeting: false)
+                    try await ears.startMicrophone(transcribe: try await transcriber(), onTurn: onTurn, onFailure: onFailure)
                     listening = (id, false)
                     return
                 }
@@ -313,13 +301,13 @@ final class DocumentStudioStore {
                 guard recordings.phase == .idle else {
                     throw DocumentProblem(String(localized: "Another recording is running. Stop it first."))
                 }
-                try await ears.startMeeting(
-                    tap: recordings.meetingAudioTap, transcribe: transcribe, onTurn: onTurn, onFailure: onFailure)
+                // One listener per recording: the recording's own (`MeetingLive`) hands its turns to this document too.
+                (recordings.live.onTurn, recordings.live.onFailure) = listeners(document: id, meeting: true)
                 let started = Date()
                 await recordings.start(
                     .meeting, automaticallySummarize: AudioCapturePreferences.automaticallySummarize, includeSystemAudio: true)
                 guard recordings.phase == .recording else {
-                    await ears.stop()
+                    (recordings.live.onTurn, recordings.live.onFailure) = (nil, nil)
                     throw DocumentProblem(
                         recordings.lastErrorMessage ?? String(localized: "The meeting recording did not start."))
                 }
@@ -331,6 +319,34 @@ final class DocumentStudioStore {
             // The document was deleted while listening started.
             if let current = listening, draft(current.document) == nil { stopListening() }
         }
+    }
+
+    /// What a document does with a turn that was heard, and with listening that fails.
+    private func listeners(document id: UUID, meeting: Bool) -> (DocumentListening.OnTurn, DocumentListening.OnFailure) {
+        ({ [weak self] speaker, text in self?.hear(text, from: speaker, document: id, meeting: meeting) },
+         { [weak self] error in
+             guard let self else { return }
+             guard meeting else {
+                 errorMessage = error.localizedDescription
+                 stopListening()
+                 return
+             }
+             // The recording is worth more than the live text: it goes on, and its transcript reaches the document.
+             errorMessage = error.localizedDescription + " "
+                 + String(localized: "The recording goes on. The document is brought up to date from its transcript when the meeting ends.")
+             updateNow()
+         })
+    }
+
+    /// A report that grows with a meeting recording that is already running: a new document from the template of
+    /// the meeting's action list. The document that is open stays open.
+    func startReport(templateID: UUID, title: String, recordings: AudioCaptureLibrary) -> UUID? {
+        guard listening == nil, let id = try? library.createDocument(templateID: templateID, title: title).id else { return nil }
+        (recordings.live.onTurn, recordings.live.onFailure) = listeners(document: id, meeting: true)
+        listening = (id, true)
+        report = id
+        watch(recordings, document: id, since: recordings.live.started)
+        return id
     }
 
     /// Follows the recording, which can also be paused and stopped from the menu bar and the Audio page.
@@ -373,14 +389,14 @@ final class DocumentStudioStore {
     }
 
     /// Ends listening and lets the Writer finish what was said. A meeting recording is stopped with it.
-    func stopListening() {
+    func stopListening(recording stops: Bool = true) {
         guard let current = listening else { return }
         listening = nil
         listeningPaused = false
         recordingWatch = []
         Task {
             // The recording first: it does not run on while the last turns are written out.
-            if current.meeting {
+            if current.meeting, stops {
                 await extensions?.meetingRecordingLibrary?.stop()
                 // No recording was kept: a later recording is not this meeting.
                 if meetingRecord == nil { transcriptWatch = nil }
@@ -478,8 +494,9 @@ final class DocumentStudioStore {
         Task { await write(draft, to: url, open: false) }
     }
 
-    func openFile() {
-        guard let draft = document else { return }
+    /// Opens the document that is open, or the one that is named, as a file in its Office app.
+    func openFile(_ id: UUID? = nil) {
+        guard let draft = id.map({ id in library.documents.first { $0.id == id } }) ?? document else { return }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiDocuments/\(draft.id.uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         Task { await write(draft, to: folder.appendingPathComponent(Self.fileName(for: draft)), open: true) }

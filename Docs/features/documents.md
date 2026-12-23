@@ -58,7 +58,8 @@ use (Parakeet on `mlx-audio` by default) writes out each turn on this Mac; nothi
   appears in the chat. Nothing is recorded. Press the button again to stop.
 * **Listen along** starts a meeting recording with system audio, the same recording the Audio page makes, so
   a Teams call on this Mac is heard on both sides. Your microphone is "me", the system audio "the others".
-  The recording can be paused and stopped here, in the menu bar and on the Audio page.
+  The recording can be paused and stopped here, in the menu bar and on the Audio page. The same turns feed
+  [what the app prepares during a meeting](meeting-actions.md#prepared-during-the-meeting).
 * A Mac on its speakers plays the others into its own microphone. A turn of the microphone that falls inside
   their speech is left out, so their words do not come in twice. What you say while someone else talks is in
   the transcript afterwards, not in the live text.

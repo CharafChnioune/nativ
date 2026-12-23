@@ -60,17 +60,25 @@ struct MeetingWorkbookBar: View {
             working = true
             failed = false
             message = String(localized: "Amsi types the changes into the file on SharePoint, in its own window…")
+            let (store, id, date, sheet) = (store, series.id, date, link.sheet)
             Task {
                 defer { working = false }
                 do {
-                    message = Self.text(try await store.syncWorkbookOnline(
-                        series.id, date: date, download: { try await MeetingWorkbookWeb.download($0).data },
-                        type: { try await MeetingWorkbookWeb.type($0, on: link.sheet, at: $1, named: name) }))
+                    // In turn with the draft mails of a meeting: they work in Chrome on the same screen.
+                    message = try await OneAtATime.chrome.run { @MainActor in
+                        let done: Result<String, Error>
+                        do {
+                            done = .success(Self.text(try await store.syncWorkbookOnline(
+                                id, date: date, download: { try await MeetingWorkbookWeb.download($0).data },
+                                type: { try await MeetingWorkbookWeb.type($0, on: sheet, at: $1, named: name) })))
+                        } catch { done = .failure(error) }
+                        await MeetingWorkbookWeb.close()
+                        return done
+                    }.get()
                 } catch {
                     message = error.localizedDescription
                     failed = true
                 }
-                await MeetingWorkbookWeb.close()
             }
             return
         }
@@ -101,7 +109,8 @@ struct MeetingActionsPane: View {
     @State private var asksForSeriesName = false
 
     private var linked: MeetingSeries? { store.seriesContaining(recordID: record.id) }
-    private var pending: [MeetingProposal] { store.proposals(for: record.id).filter { $0.decision == .pending } }
+    /// The changes for the list. The mails and the next meeting are on the "Drafts" tab.
+    private var pending: [MeetingProposal] { store.proposals(for: record.id).filter { $0.decision == .pending && !$0.isDraft } }
     private var suggestion: MeetingSeries? {
         guard linked == nil else { return nil }
         return store.suggestedSeries(for: record, speakerNames: Array((record.diarization?.speakerNames ?? [:]).values))
@@ -181,7 +190,7 @@ struct MeetingActionsPane: View {
             ForEach(pending) { proposal in
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(description(proposal)).font(.callout)
+                        Text(proposal.summary(items: linked?.items ?? [])).font(.callout)
                         Text("“\(proposal.quote)”").font(.caption).italic().foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -191,20 +200,6 @@ struct MeetingActionsPane: View {
                 .padding(8)
                 .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
             }
-        }
-    }
-
-    /// The on-screen wording of `MeetingActionStore.describe`, whose English text is kept in each item's history.
-    private func description(_ proposal: MeetingProposal) -> String {
-        switch proposal.change {
-        case .add(let kind, let text, _, _):
-            return kind == .action ? String(localized: "New action: \(text)") : String(localized: "New decision: \(text)")
-        case .update(let itemID, let status, let owner, let due, let remark):
-            let changes = [status.map { String(localized: "status \($0.title.lowercased())") }, owner.map { String(localized: "owner \($0)") },
-                           due.map { String(localized: "due \($0)") }, remark.map { String(localized: "remark: \($0)") }]
-                .compactMap { $0 }.joined(separator: ", ")
-            guard let item = linked?.items.first(where: { $0.id == itemID }) else { return changes }
-            return "\(item.text): \(changes)"
         }
     }
 }
@@ -313,6 +308,24 @@ struct MeetingActionListsView: View {
     @State private var asksForAddress = false
     @State private var address = ""
 
+    /// The Word template the report of each meeting of this list is written in, while the meeting runs.
+    private func reportMenu(_ series: MeetingSeries) -> some View {
+        let templates = DocumentStudioStore.shared.library.templates.filter { $0.format == .word }
+        let chosen = templates.first { $0.id == series.reportTemplate }
+        return HStack(spacing: 8) {
+            Menu(chosen.map { String(localized: "Report template: \($0.name)") } ?? String(localized: "Report template: none")) {
+                Button("None") { store.setReportTemplate(nil, for: series.id) }
+                ForEach(templates) { template in
+                    Button(template.name) { store.setReportTemplate(template.id, for: series.id) }
+                }
+            }
+            .fixedSize()
+            Text(templates.isEmpty ? "Add a Word template in Documents to get a report of each meeting."
+                 : "A report in this template grows with each meeting of this list.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
     // The newest list first: after a meeting that is the list it just made.
     private var selected: MeetingSeries? { store.series.first { $0.id == (selectedID ?? store.series.last?.id) } }
 
@@ -342,6 +355,7 @@ struct MeetingActionListsView: View {
             }
             if let selected {
                 MeetingWorkbookBar(series: selected, store: store)
+                reportMenu(selected)
                 MeetingItemsTable(seriesID: selected.id, store: store)
             } else {
                 Text("No action lists yet. Each meeting gets one once its summary is ready. You can also import an existing list.")
@@ -373,11 +387,14 @@ struct MeetingActionListsView: View {
     private func fetchWorkbook() {
         guard let url = URL(string: address.trimmed), ["http", "https"].contains(url.scheme ?? "") else { return }
         Task {
-            let fetched: Result<(data: Data, name: String), Error>
-            do { fetched = .success(try await MeetingWorkbookWeb.download(url)) } catch { fetched = .failure(error) }
-            await MeetingWorkbookWeb.close()
+            let fetched = try? await OneAtATime.chrome.run { @MainActor () -> Result<(data: Data, name: String), Error> in
+                let fetched: Result<(data: Data, name: String), Error>
+                do { fetched = .success(try await MeetingWorkbookWeb.download(url)) } catch { fetched = .failure(error) }
+                await MeetingWorkbookWeb.close()
+                return fetched
+            }
             do {
-                let file = try fetched.get()
+                guard let file = try fetched?.get() else { return }
                 let copy = store.copyURL(named: file.name)
                 try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try file.data.write(to: copy)

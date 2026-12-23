@@ -15,6 +15,41 @@ Columns: type (action or decision), item, owner, due, status (open, in progress,
 
 **Check against list** runs the extraction again.
 
+## Prepared during the meeting
+
+Audio → Record → **Prepare During Meetings** (on by default). A meeting recording with system audio is then listened to while it runs, so that after the meeting you only read:
+
+- **What is found.** Your microphone is "me", the system audio "the others". After about 600 characters of speech, or a minute after the last turn, the new lines go to the local chat model with the open items of the list and what this meeting gave so far. A later change of an action of this meeting changes that action; it does not add a second one. The block **During this meeting** under the recording shows the result, and the action list the meeting belongs to (proposed from the calendar event and the known speakers; changeable there).
+- **Mails.** One mail per person who got an action or whose action changed, in a fixed layout written by the app: greeting, the actions with their day, the quote of each. A mail you promise in the meeting ("ik mail Sam de tekening") becomes a draft too, with a short subject and text by the model. Only a promise in a line of your own counts. Your own actions get no mail.
+- **Addresses.** From the invitation of this meeting in your calendar (only with the calendar turned on for meetings, and only the event the recording was matched to), or what you filled in once on the draft (kept with the list). A first name gets an address only when one known person has it. No address: the field stays empty, and you choose the receiver in Outlook. Addresses are never part of a prompt.
+- **Next meeting.** A named day, with the named time or else the time and length of this meeting. **Open in Outlook calendar** opens the filled form; an invitation has no draft in Outlook, so the app never saves one.
+- **Report.** Choose a **Report template** (a Word template from [Documents](documents.md)) once per list under Action Lists. A document in it starts with the recording and grows as Documents' **Listen along** does. Without a template there is no report.
+- **After the stop.** The transcript of the whole recording is read as always and has the last word: its proposals take the place of what was found live. When that transcript names nobody as you, it cannot show a mail you promised; then the mail your own microphone heard stays. An answer of the model that is cut off or unreadable is an error and changes nothing, so what was found live stays too. The tab **Drafts** of the recording then holds the mails (**Open in Outlook**, **Copy**), the next meeting and the report. **Remove** takes a promised mail or the next meeting away, and a later check does not bring it back; a mail for someone's actions goes when you reject those actions. The list itself changes only after your click, as before.
+- **The next meeting may start at once.** The last check of one meeting and the listening to the next run side by side; their requests to the model take turns.
+- When that last check is done, the notification **Ready to read** says so (when notifications are allowed for the app).
+- The app sends nothing. A deleted recording takes its proposals and drafts along. A recording you throw away while it runs takes its report along too.
+
+One request at a time goes to the chat model from this work: a round, the summary, the check after the meeting, the name suggestions and the agents of a document wait for each other. A round's answer is at most 4,096 tokens.
+
+Limits: this needs a meeting recording with system audio. A meeting in one room is heard as one speaker, so a promised mail is found only afterwards, when the transcript names you. Two mails promised to one person in one meeting become one mail.
+
+### Drafts in Outlook on the web (trial)
+
+Not offered yet: it has not been tried with a signed-in Outlook. `defaults write io.github.charafchnioune.nativ amsi.meeting.outlookTrial -bool YES` turns it on. The first trial is one draft to your own address.
+
+- A mail that stood unchanged for 90 seconds gets a Google Chrome window of its own on [Amsi's screen](computer-use.md), opened at Outlook's address for a new message with receiver, subject and text in it (`amsi.meeting.outlookAddress` names another form address). The app reads the form back; the mail counts as **In Outlook** when the text stands there.
+- A form that came up empty is typed field by field, only when the address bar is on Outlook's own host and the page has the form's fields. A sign-in page gets no keys, also when its address names Outlook further on.
+- Each mail gets one window. When the form does not open (not signed in), no further window opens until the last round after the meeting, which tries once more.
+- A mail that changes later is typed again over the old text, only in the one window that still holds the text Amsi placed. Otherwise the draft says **The draft in Outlook differs: use this text**.
+- A mail that fell away gets one line, "Dropped, do not send." Amsi deletes nothing: you throw that draft away. When that mail comes back later in the meeting, it gets a new window.
+- Keys go out in pieces of at most 24 characters, each only while the cursor is in the field Amsi aimed at; the address of the form is typed the same way into the address bar of Amsi's own window. The keys are text, Command+A and a plain Return. Never Return with Command or Control, which sends.
+- **Stop** in the window **Amsi's screen** holds for the rest of the meeting; **Pause** holds between two keys. That window does not open by itself during a meeting (the screen may be shared): **Show Amsi's screen** is in the block under the recording.
+- Nothing is placed while you work in Google Chrome yourself. After the last check Amsi closes its windows; the drafts stay in Outlook.
+- This route and the SharePoint route take turns, but they share Amsi's Chrome windows: an **Update list** on SharePoint while a meeting runs takes one of the mail windows and closes the others. The drafts in the app are not touched; a mail that changes after that says that the draft in Outlook differs.
+- A recording you throw away while it runs: each mail already in Outlook gets the line "Dropped, do not send." first. A recording you delete later leaves its drafts in Outlook as they are.
+
+Unknown until the trial: whether Outlook keeps a filled-in message as a draft without a key, whether the fields always arrive filled, and whether a signature Outlook adds survives a later change of the text.
+
 ## Action Lists
 
 Audio → **Action Lists** shows every list as a table, the newest list first. In the table you can:

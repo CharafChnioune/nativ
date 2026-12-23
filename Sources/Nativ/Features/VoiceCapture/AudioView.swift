@@ -162,6 +162,8 @@ struct AudioView: View {
     private var includeSystemAudio = true
     @AppStorage(AudioCapturePreferences.suggestMeetingTranscriptionKey)
     private var suggestMeetingTranscription = false
+    @AppStorage(AudioCapturePreferences.preparesDuringMeetingKey)
+    private var preparesDuringMeeting = true
     @State private var libraryFilter = AudioLibraryFilter()
     @State private var libraryPageIndex = 0
     @State private var editingShortcut: AudioShortcutKind?
@@ -1362,6 +1364,7 @@ struct AudioView: View {
                 unifiedCaptureCard
             } else {
                 activeCapturePanel
+                MeetingLivePanel(library: captureLibrary, live: captureLibrary.live, store: MeetingActionStore.shared)
             }
         }
     }
@@ -1434,6 +1437,18 @@ struct AudioView: View {
                     accessibilityLabel: "Suggest transcription when a meeting starts"
                 )
             }
+
+            Divider()
+                .padding(.vertical, 16)
+
+            capturePreferenceRow(
+                title: "Prepare During Meetings",
+                detail: "Listen along with a meeting and have the list's changes, the draft mails and the report ready when it ends.",
+                systemImage: "envelope.badge",
+                tint: .orange,
+                isOn: $preparesDuringMeeting,
+                accessibilityLabel: "Prepare drafts during a meeting"
+            )
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .topLeading)

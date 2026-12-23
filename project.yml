@@ -382,6 +382,7 @@ targets:
       - path: Sources/Nativ/Features/VoiceCapture/MeetingActionExtractor.swift
       - path: Sources/Nativ/Features/VoiceCapture/MeetingActionsSpreadsheet.swift
       - path: Sources/Nativ/Features/VoiceCapture/MeetingWorkbook.swift
+      - path: Sources/Nativ/Features/VoiceCapture/MeetingConcepts.swift
       - path: Sources/Nativ/Features/VoiceCapture/AudioPlaybackState.swift
       - path: Sources/Nativ/Features/VoiceCapture/AudioRecordExport.swift
       - path: Sources/Nativ/Features/VoiceCapture/AudioCaptureSleepMonitor.swift

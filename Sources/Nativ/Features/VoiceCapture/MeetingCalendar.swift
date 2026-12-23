@@ -64,4 +64,25 @@ enum MeetingCalendar {
         }
         return pick(candidates, now: now)
     }
+
+    /// The e-mail addresses of the people invited to this event, by name in lower case. For the drafts of that
+    /// meeting only: they stay out of prompts and of the meeting's context.
+    static func addresses(of picked: MeetingContext.CalendarEvent) -> [String: String] {
+        guard hasAccess else { return [:] }
+        let store = EKEventStore()
+        let events = store.events(matching: store.predicateForEvents(
+            withStart: picked.start.addingTimeInterval(-1), end: picked.end.addingTimeInterval(1), calendars: nil))
+        var result: [String: String] = [:]
+        // The event that was picked and no other: a meeting before or after it has other people with the same first name.
+        for event in events where event.startDate == picked.start && event.endDate == picked.end && !event.isAllDay && event.status != .canceled
+            && String((event.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)) == picked.title {
+            for participant in event.attendees ?? [] {
+                guard participant.participantType == .person || participant.participantType == .unknown,
+                      let name = participant.name, !name.contains("@"), participant.url.scheme?.lowercased() == "mailto" else { continue }
+                let address = String(participant.url.absoluteString.dropFirst("mailto:".count)).removingPercentEncoding ?? ""
+                if address.contains("@") { result[MeetingConcepts.key(MeetingNameNormalizer.normalize(name)?.name ?? name)] = address }
+            }
+        }
+        return result
+    }
 }

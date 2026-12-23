@@ -1438,6 +1438,16 @@
         }
       }
     },
+    "%@: the changes for the action list and the drafts are ready." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: de wijzigingen voor de actielijst en de concepten staan klaar."
+          }
+        }
+      }
+    },
     "%@:%@ can’t be used — check the host and port." : {
       "localizations" : {
         "en" : {
@@ -3668,6 +3678,16 @@
         }
       }
     },
+    "A report in this template grows with each meeting of this list." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een verslag in dit sjabloon groeit mee met elke meeting van deze lijst."
+          }
+        }
+      }
+    },
     "A reranker reads the best results again and puts the most relevant first." : {
       "localizations" : {
         "nl" : {
@@ -4190,6 +4210,32 @@
         }
       }
     },
+    "Actions from %@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Actions from %1$@ of %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acties uit %@ van %@"
+          }
+        }
+      }
+    },
+    "Actions from the meeting of %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acties uit het overleg van %@"
+          }
+        }
+      }
+    },
     "Active" : {
       "localizations" : {
         "nl" : {
@@ -4409,6 +4455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Webpagina toevoegen…"
+          }
+        }
+      }
+    },
+    "Add a Word template in Documents to get a report of each meeting." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg in Documenten een Word-sjabloon toe om van elke meeting een verslag te krijgen."
           }
         }
       }
@@ -14030,6 +14086,17 @@
         }
       }
     },
+    "Drafts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concepten"
+          }
+        }
+      }
+    },
     "Drag to move" : {
       "localizations" : {
         "nl" : {
@@ -14076,6 +14143,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vervallen"
+          }
+        }
+      }
+    },
+    "Dropped, do not send." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vervallen, niet versturen."
+          }
+        }
+      }
+    },
+    "Dropped: throw the draft away in Outlook" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vervallen: gooi het concept weg in Outlook"
           }
         }
       }
@@ -14161,6 +14248,16 @@
         }
       }
     },
+    "During this meeting" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tijdens deze meeting"
+          }
+        }
+      }
+    },
     "Dutch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14178,6 +14275,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Duur"
+          }
+        }
+      }
+    },
+    "E-mail address" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mailadres"
+          }
+        }
+      }
+    },
+    "E-mail address of %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mailadres van %@"
           }
         }
       }
@@ -16829,6 +16946,32 @@
         }
       }
     },
+    "From the meeting of %@, these actions are in your name:" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit het overleg van %@ staan deze acties op jouw naam:"
+          }
+        }
+      }
+    },
+    "From the meeting “%@” of %@, these actions are in your name:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From the meeting “%1$@” of %2$@, these actions are in your name:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit het overleg “%@” van %@ staan deze acties op jouw naam:"
+          }
+        }
+      }
+    },
     "Full access" : {
       "localizations" : {
         "nl" : {
@@ -18223,6 +18366,16 @@
         }
       }
     },
+    "Hi %@," : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi %@,"
+          }
+        }
+      }
+    },
     "Hidden" : {
       "localizations" : {
         "nl" : {
@@ -19138,6 +19291,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies in Forms voor Snel importeren en selecteer dit bestand"
+          }
+        }
+      }
+    },
+    "In Outlook" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Outlook"
           }
         }
       }
@@ -21307,6 +21470,16 @@
         }
       }
     },
+    "Listen along with a meeting and have the list's changes, the draft mails and the report ready when it ends." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luister mee met een meeting, zodat de wijzigingen voor de lijst, de conceptmails en het verslag klaarstaan als die eindigt."
+          }
+        }
+      }
+    },
     "Listen for hey nativ" : {
       "localizations" : {
         "nl" : {
@@ -21403,6 +21576,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Luistert naar je microfoon"
+          }
+        }
+      }
+    },
+    "Listening. What is found appears here." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luistert mee. Wat wordt gevonden, verschijnt hier."
           }
         }
       }
@@ -22239,6 +22422,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mag niet voorkomen"
+          }
+        }
+      }
+    },
+    "Mail to %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mail to %1$@: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mail aan %@: %@"
           }
         }
       }
@@ -24794,6 +24993,26 @@
         }
       }
     },
+    "Next meeting" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vervolgafspraak"
+          }
+        }
+      }
+    },
+    "Next meeting: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vervolgafspraak: %@"
+          }
+        }
+      }
+    },
     "Next model page" : {
       "localizations" : {
         "nl" : {
@@ -24983,6 +25202,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen extra emoji’s"
+          }
+        }
+      }
+    },
+    "No address known: choose the receiver." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen adres bekend: kies de ontvanger."
           }
         }
       }
@@ -25236,6 +25465,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen draftermetadata gevonden in dit model. Speculatieve decodering valt mogelijk terug op DFlash of kan niet worden geladen."
+          }
+        }
+      }
+    },
+    "No drafts. A mail appears here for each person who got an action, and for a mail you promised in the meeting." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen concepten. Hier verschijnt een mail voor iedereen die een actie kreeg, en voor een mail die je in de meeting hebt toegezegd."
           }
         }
       }
@@ -25768,6 +26007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen remote · Lokale commit wordt gebruikt"
+          }
+        }
+      }
+    },
+    "No report: choose a report template for this list under Action Lists." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen verslag: kies voor deze lijst een verslagsjabloon onder Actielijsten."
           }
         }
       }
@@ -26429,6 +26678,16 @@
         }
       }
     },
+    "Nothing for the action list yet." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog niets voor de actielijst."
+          }
+        }
+      }
+    },
     "Nothing found." : {
       "localizations" : {
         "nl" : {
@@ -26801,6 +27060,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alleen extensies die met Amsi Lab worden meegeleverd, mogen zichzelf als meegeleverd aanmerken."
+          }
+        }
+      }
+    },
+    "Only here" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen hier"
           }
         }
       }
@@ -27392,6 +27661,26 @@
         }
       }
     },
+    "Open in Outlook" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Outlook"
+          }
+        }
+      }
+    },
+    "Open in Outlook calendar" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Outlook-agenda"
+          }
+        }
+      }
+    },
     "Open in PowerPoint" : {
       "localizations" : {
         "nl" : {
@@ -27509,6 +27798,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open opname"
+          }
+        }
+      }
+    },
+    "Open report in Word" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open verslag in Word"
           }
         }
       }
@@ -27906,6 +28205,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anderen"
+          }
+        }
+      }
+    },
+    "Outlook did not open the new message. Sign in to Outlook in Chrome; the drafts stay here until then." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook opende het nieuwe bericht niet. Log in bij Outlook in Chrome; de concepten blijven tot dan hier."
           }
         }
       }
@@ -29213,6 +29522,16 @@
         }
       }
     },
+    "Prepare During Meetings" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereid voor tijdens meetings"
+          }
+        }
+      }
+    },
     "Prepare References" : {
       "localizations" : {
         "nl" : {
@@ -29249,6 +29568,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bereid de canonieke referentievoorvertoning voor en bekijk hem voordat je genereert."
+          }
+        }
+      }
+    },
+    "Prepare drafts during a meeting" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereid concepten voor tijdens een meeting"
           }
         }
       }
@@ -30635,6 +30964,16 @@
         }
       }
     },
+    "Read the drafts, then send them from Outlook. Amsi Lab sends nothing." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lees de concepten na en verstuur ze daarna vanuit Outlook. Amsi Lab verstuurt niets."
+          }
+        }
+      }
+    },
     "Read time" : {
       "localizations" : {
         "nl" : {
@@ -30745,6 +31084,16 @@
         }
       }
     },
+    "Reading what was said" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leest wat er is gezegd"
+          }
+        }
+      }
+    },
     "Reading “%@”…" : {
       "localizations" : {
         "nl" : {
@@ -30801,6 +31150,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klaar om voor te bereiden"
+          }
+        }
+      }
+    },
+    "Ready to read" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klaar om na te lezen"
           }
         }
       }
@@ -31397,6 +31756,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vernieuwen…"
+          }
+        }
+      }
+    },
+    "Regards," : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groet,"
           }
         }
       }
@@ -32089,12 +32458,42 @@
         }
       }
     },
+    "Report" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verslag"
+          }
+        }
+      }
+    },
     "Report an Issue" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meld een probleem"
+          }
+        }
+      }
+    },
+    "Report template: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verslagsjabloon: %@"
+          }
+        }
+      }
+    },
+    "Report template: none" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verslagsjabloon: geen"
           }
         }
       }
@@ -33484,6 +33883,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SMART"
+          }
+        }
+      }
+    },
+    "Said: “%@”" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gezegd: “%@”"
           }
         }
       }
@@ -35640,6 +36049,16 @@
         }
       }
     },
+    "Show Amsi's screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon Amsi's scherm"
+          }
+        }
+      }
+    },
     "Show Configuration in Finder" : {
       "localizations" : {
         "nl" : {
@@ -37444,6 +37863,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gestopt"
+          }
+        }
+      }
+    },
+    "Stopped. The drafts are here; open each one in Outlook yourself." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestopt. De concepten staan hier; open ze zelf een voor een in Outlook."
           }
         }
       }
@@ -39552,6 +39981,16 @@
         }
       }
     },
+    "The draft in Outlook differs: use this text" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het concept in Outlook wijkt af: gebruik deze tekst"
+          }
+        }
+      }
+    },
     "The drafter is loaded on the next request. Changes to draft block size require a server restart." : {
       "localizations" : {
         "nl" : {
@@ -39608,6 +40047,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De extensie is geïnstalleerd, maar de bijbehorende ExtensionFoundation-runtime is nog niet beschikbaar."
+          }
+        }
+      }
+    },
+    "The field in Outlook could not be reached. Nothing was typed there." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het veld in Outlook was niet bereikbaar. Er is daar niets getypt."
           }
         }
       }
@@ -40090,6 +40539,16 @@
         }
       }
     },
+    "The keys did not go to the message. Nothing more was typed. Look at the draft in Outlook, and use the text here." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De toetsen gingen niet naar het bericht. Er is niets meer getypt. Bekijk het concept in Outlook en gebruik de tekst hier."
+          }
+        }
+      }
+    },
     "The keys did not go to the workbook. Nothing more was typed. Look at the list on SharePoint, then update again." : {
       "localizations" : {
         "nl" : {
@@ -40489,6 +40948,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het model wil overschakelen naar %@. De server wordt kort opnieuw gestart; je sessie blijft behouden."
+          }
+        }
+      }
+    },
+    "The model's answer was cut off or could not be read. Nothing was changed. Check the meeting against the list again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het antwoord van het model was afgekapt of niet leesbaar. Er is niets gewijzigd. Controleer de meeting opnieuw aan de hand van de lijst."
           }
         }
       }
@@ -41518,6 +41987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De referentie is niet gevonden."
+          }
+        }
+      }
+    },
+    "The report of this meeting is in Documents. It was checked against the transcript after the meeting." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het verslag van deze meeting staat in Documenten. Het is na de meeting nagekeken aan de hand van het transcript."
           }
         }
       }
@@ -48834,6 +49313,16 @@
         }
       }
     },
+    "You are working in Chrome. The drafts go to Outlook when you have left it." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je werkt in Chrome. De concepten gaan naar Outlook als je daar weg bent."
+          }
+        }
+      }
+    },
     "You can change these any time from Settings." : {
       "localizations" : {
         "nl" : {
@@ -49140,6 +49629,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wacht op je bevestiging"
+          }
+        }
+      }
+    },
+    "by %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uiterlijk %@"
           }
         }
       }
