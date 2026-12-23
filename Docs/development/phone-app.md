@@ -44,8 +44,15 @@ page, Disconnect. It needs a fresh link, so it is skipped without one.
      -destination 'platform=iOS Simulator,name=iPhone 17e' -derivedDataPath build/PhoneDerivedData test
    ```
 
+A second test gives Amsi a task with a risky step on its own screen (a document in TextEdit that is closed without
+saving), waits for the question on the phone and confirms it. It takes its own link, in
+`TEST_RUNNER_AMSI_BRAKE_LINK_FILE`, and about two and a half minutes.
+
 A simulator reaches the door through the Mac's own Tailscale. It has no camera, so the app shows a field for the link
 in place of the scanner.
+
+Create lists the models that are ready on the Mac. After an update of Amsi Lab a music or video runtime can ask for
+**Repair** on the Mac (Providers and runtimes) before it shows on the phone.
 
 ## Put it on your iPhone
 

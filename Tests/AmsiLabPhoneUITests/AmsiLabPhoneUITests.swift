@@ -13,10 +13,11 @@ final class AmsiLabPhoneUITests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
     }
 
-    func testPairChatAmsiCreateAndLeave() throws {
-        guard let file = ProcessInfo.processInfo.environment["AMSI_LINK_FILE"],
+    /// Starts the app and pairs it with the link in the file that `variable` names. A link works once.
+    private func paired(_ variable: String) throws -> XCUIApplication {
+        guard let file = ProcessInfo.processInfo.environment[variable],
               let link = try? String(contentsOfFile: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines), !link.isEmpty else {
-            throw XCTSkip("Set TEST_RUNNER_AMSI_LINK_FILE to a file with the link that Connect Phone shows on the Mac.")
+            throw XCTSkip("Set TEST_RUNNER_\(variable) to a file with the link that Connect Phone shows on the Mac.")
         }
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -35,6 +36,24 @@ final class AmsiLabPhoneUITests: XCTestCase {
         field.typeText(link)
         app.buttons["Connect"].tap()
         XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 60), "paired, with the four tabs")
+        return app
+    }
+
+    /// Disconnect, from the Settings page. The Mac forgets the phone.
+    private func leave(_ app: XCUIApplication) throws {
+        let row = app.buttons["Disconnect"].firstMatch.frame
+        app.buttons["Disconnect"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Disconnect this phone from the Mac?"].waitForExistence(timeout: 10))
+        // The question has a button of the same name. A tap on the row behind it would only close the question.
+        let answer = app.buttons.matching(identifier: "Disconnect").allElementsBoundByIndex.first { $0.frame != row }
+        try XCTUnwrap(answer, "the question's own button").tap()
+        let left = app.buttons["Connect"].waitForExistence(timeout: 20)
+        shot("7-left")
+        XCTAssertTrue(left, "back at the pairing page")
+    }
+
+    func testPairChatAmsiCreateAndLeave() throws {
+        let app = try paired("AMSI_LINK_FILE")
 
         // Chat: one question to the Mac's chosen model, answered as a stream.
         app.buttons["New chat"].firstMatch.tap()
@@ -71,14 +90,38 @@ final class AmsiLabPhoneUITests: XCTestCase {
         let found = connected.waitForExistence(timeout: 20)
         shot("5-settings")
         XCTAssertTrue(found, "the Mac answers")
-        let row = app.buttons["Disconnect"].firstMatch.frame
-        app.buttons["Disconnect"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Disconnect this phone from the Mac?"].waitForExistence(timeout: 10))
-        // The question has a button of the same name. A tap on the row behind it would only close the question.
-        let answer = app.buttons.matching(identifier: "Disconnect").allElementsBoundByIndex.first { $0.frame != row }
-        try XCTUnwrap(answer, "the question's own button").tap()
-        let left = app.buttons["Connect"].waitForExistence(timeout: 20)
-        shot("7-left")
-        XCTAssertTrue(left, "back at the pairing page")
+        try leave(app)
+    }
+
+    /// A task with a risky step on Amsi's own screen: the phone shows the screen and the question, and its yes counts.
+    /// The Mac's own language decides the button's name, so the task names it in Dutch too.
+    func testAmsiAsksThePhoneBeforeARiskyStep() throws {
+        let app = try paired("AMSI_BRAKE_LINK_FILE")
+        app.tabBars.buttons["Amsi"].tap()
+        let task = app.textFields["A task for Amsi"].firstMatch.exists ? app.textFields["A task for Amsi"].firstMatch : app.textViews.firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 20), "Amsi knows this phone")
+        task.tap()
+        task.typeText("Work on your own screen. Open the app TextEdit, make a new document and type the word hello. Then close the window with Command-W and click the Delete button (Verwijder) in the window that asks to save. Then say only: done.")
+        app.buttons["Send"].tap()
+
+        // The same question can come again while the window is still there: every one is answered.
+        var asked = 0
+        let end = Date().addingTimeInterval(420)
+        while Date() < end {
+            if app.buttons["Confirm"].waitForExistence(timeout: 2) {
+                if asked == 0 { shot("8-brake") }
+                app.buttons["Confirm"].tap()
+                asked += 1
+            } else if asked > 0, !app.buttons["Stop"].exists {
+                break
+            }
+        }
+        shot("9-after")
+        XCTAssertGreaterThan(asked, 0, "the brake reaches the phone")
+        XCTAssertFalse(app.buttons["Stop"].exists, "the task has ended")
+
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["Disconnect"].firstMatch.waitForExistence(timeout: 20))
+        try leave(app)
     }
 }
