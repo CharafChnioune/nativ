@@ -463,6 +463,8 @@ struct HuggingFaceModel: Decodable, Identifiable, Equatable, Sendable {
         let nameParts = Set(parts[1].split { !$0.isLetter && !$0.isNumber }.map(String.init))
         let library = library?.lowercased() ?? ""
         let normalizedTags = Set(tags.map { $0.lowercased() })
+        // mlx-audio loads Phonon from Gradium's own repos: they carry a GGUF tag (those files are skipped) and no MLX label.
+        if support != .unsupported, normalizedTags.contains("gradium_phonon_tts") { return true }
         let labels = normalizedTags.union(
             [library, configuration?.quantizationMethod?.lowercased() ?? ""]
         )

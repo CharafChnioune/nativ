@@ -479,6 +479,8 @@ final class HuggingFaceCapabilityFilterTests: XCTestCase {
         )
 
         XCTAssertFalse(model.isGGUFOnly)
+        // The owner downloads Amsi's voice in Models: the search must show it, GGUF tag and all.
+        XCTAssertTrue(model.isMLXCatalogEligible)
         XCTAssertTrue(HuggingFaceCapabilityFilter.matches(model, capabilities: [.textToSpeech]))
         XCTAssertTrue(queryCanReturn(model, capabilities: [.textToSpeech]))
         XCTAssertTrue(HuggingFaceDownloadFilePolicy.shouldIgnore(path: "model.q4k.gguf"))
