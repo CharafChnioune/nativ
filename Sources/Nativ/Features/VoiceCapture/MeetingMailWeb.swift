@@ -145,11 +145,12 @@ enum MeetingMailWeb {
                   let field = page.fields.lastIndex(where: { MeetingConcepts.holds($0, old) }) else { return false }
             // shortcut: a signature Outlook added under the text goes with the old text, keep it when the trial shows one.
             try await write(MeetingConcepts.strokes(replacingWith: body), field: field, pid: pid, area: area, in: holdsOld, on: onForm, stops: stops)
-            return await hands.page(pid, in: area, where: holdsBody) != nil
+            let replaced: @Sendable ([String], String) -> Bool = { fields, bar in
+                onForm(bar) && fields.contains { MeetingConcepts.replaced($0, old: old, by: body) }
+            }
+            return await hands.page(pid, in: area, where: replaced) != nil
         }
         try unstopped(stops)
-        // A window from an earlier try that came up late holds the text already: a second one would be a second draft.
-        if let pid = running?.processIdentifier, await hands.page(pid, in: area, where: holdsBody) != nil { return true }
         tried.insert(key)
         let opened: (pid: pid_t, result: String)
         do {

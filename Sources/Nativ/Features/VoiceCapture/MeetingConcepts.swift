@@ -253,14 +253,21 @@ enum MeetingConcepts {
         return URL(string: outlook + "?" + filled)!
     }
 
-    /// The keys that put a text in the field that has the cursor, in place of what stands there. A line ends with a
-    /// plain Return. Never one with Command or Control: in a mail program that sends the message.
+    /// The keys that put a text in the field that has the cursor, in place of what `AmsiHands.page` selected there.
+    /// A line ends with a plain Return. No key has Command or Control: with Return that sends the message, and
+    /// Command+A does not reach a browser in the background (it left the old text standing, measured 2026-12-23).
     static func strokes(replacingWith text: String, lines many: Bool = true) -> [MeetingWorkbook.Stroke] {
         let lines = MeetingWorkbook.plain(text).components(separatedBy: "\n")
-        guard many else { return [.key("cmd+a"), .text(lines.joined(separator: " "))] }
-        return [.key("cmd+a")] + lines.enumerated().flatMap { index, line in
+        guard many else { return [.text(lines.joined(separator: " "))] }
+        return lines.enumerated().flatMap { index, line in
             (index > 0 ? [MeetingWorkbook.Stroke.key("return")] : []) + (line.isEmpty ? [] : [.text(line)])
         }
+    }
+
+    /// Whether a field holds the new text in place of the old one. The new text typed in front of the old one
+    /// would read as one mail.
+    static func replaced(_ field: String, old: String, by new: String) -> Bool {
+        holds(field, new) && (holds(new, old) || !holds(field, old))
     }
 
     /// Whether a field of a page holds this text, whatever the page did to its blank space.

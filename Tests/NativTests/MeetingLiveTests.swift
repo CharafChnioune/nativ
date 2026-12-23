@@ -215,12 +215,15 @@ final class MeetingLiveTests: XCTestCase {
     func testTheKeysForAMailNeverSendIt() {
         let body = "Hoi Sam,\n\n- Offerte opvragen\tvoor vrijdag\r\n  Gezegd: “ik vraag de offerte op”\u{2028}Groet,\nRobin"
         let strokes = MeetingConcepts.strokes(replacingWith: body)
-        // Select what stands there, then text and plain Returns. In Outlook, Return with Command or Control sends.
-        XCTAssertEqual(strokes.first, .key("cmd+a"))
-        XCTAssertTrue(strokes.dropFirst().allSatisfy { $0 == .key("return") || { if case .text(let text) = $0 { return !text.contains { $0.isNewline || $0 == "\t" } }; return false }($0) })
+        // Text and plain Returns, and no key with Command or Control: in Outlook, Return with one of them sends.
+        XCTAssertTrue(strokes.allSatisfy { $0 == .key("return") || { if case .text(let text) = $0 { return !text.contains { $0.isNewline || $0 == "\t" } }; return false }($0) })
         XCTAssertEqual(strokes.filter { $0 == .key("return") }.count, 5)
         // A subject and an address are one line: no Return at all.
-        XCTAssertEqual(MeetingConcepts.strokes(replacingWith: "Acties\nuit overleg", lines: false), [.key("cmd+a"), .text("Acties uit overleg")])
+        XCTAssertEqual(MeetingConcepts.strokes(replacingWith: "Acties\nuit overleg", lines: false), [.text("Acties uit overleg")])
+        // A rewrite counts when the old text is gone: in the trial the new line stood in front of the old mail.
+        XCTAssertTrue(MeetingConcepts.replaced("Vervallen, niet versturen.", old: "Hoi Sam,\n- Tekening", by: "Vervallen, niet versturen."))
+        XCTAssertFalse(MeetingConcepts.replaced("Vervallen, niet versturen.Hoi Sam, - Tekening", old: "Hoi Sam,\n- Tekening", by: "Vervallen, niet versturen."))
+        XCTAssertTrue(MeetingConcepts.replaced("Hoi Sam, - Tekening - Offerte", old: "Hoi Sam,\n- Tekening", by: "Hoi Sam,\n- Tekening\n- Offerte"))
 
         // Read back from the page, the text counts as placed whatever the page did to its blank space.
         XCTAssertTrue(MeetingConcepts.holds("Hoi Sam,\u{a0}\n- Offerte opvragen   voor vrijdag Groet, Robin -- handtekening", "Hoi Sam,\n\n- Offerte opvragen voor vrijdag\nGroet,\nRobin"))

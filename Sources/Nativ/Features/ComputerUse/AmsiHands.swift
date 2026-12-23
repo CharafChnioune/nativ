@@ -192,8 +192,8 @@ actor AmsiHands {
     }
 
     /// The first page, in this app's windows on Amsi's screen from the front, that passes `fits` with what its text
-    /// fields hold, in the order of the page, and what its address bar shows. `focus` raises that window and puts the
-    /// cursor in that field, which `aimedHasKeys` then watches.
+    /// fields hold, in the order of the page, and what its address bar shows. `focus` raises that window, puts the
+    /// cursor in that field and selects what stands in it; `aimedHasKeys` then watches that field.
     func page(
         _ pid: pid_t, in area: CGRect, focus: Int? = nil, where fits: @Sendable (_ fields: [String], _ bar: String) -> Bool
     ) -> (fields: [String], address: String)? {
@@ -226,6 +226,13 @@ actor AmsiHands {
                 AXUIElementPerformAction(window, kAXRaiseAction as CFString)
                 AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
                 guard AXUIElementSetAttributeValue(fields[focus], kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success else { return nil }
+                // What is typed next takes the place of what stands there. Selected here and not with Command+A:
+                // that key does not reach a browser in the background.
+                var all = CFRange(location: 0, length: (texts[focus] as NSString).length)
+                if all.length > 0 {
+                    guard let range = AXValueCreate(.cfRange, &all),
+                          AXUIElementSetAttributeValue(fields[focus], kAXSelectedTextRangeAttribute as CFString, range) == .success else { return nil }
+                }
                 guard let bar else { return nil }
                 aimed = (fields[focus], bar)
             }
