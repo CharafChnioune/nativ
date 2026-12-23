@@ -81,7 +81,8 @@ final class NativNotificationService: ObservableObject {
     }
 
     func requestAuthorization() {
-        guard authorizationStatus == .notDetermined,
+        // Not read yet counts as not asked yet: macOS shows nothing when the user has answered before.
+        guard authorizationStatus == .notDetermined || authorizationStatus == .unknown,
               !isRequestingAuthorization
         else {
             return

@@ -204,6 +204,33 @@ enum MeetingConcepts {
         return result
     }
 
+    /// The proposals of a meeting after its last check, with the full transcript. That check wins where the two speak
+    /// of the same thing: the same item, the same text or the same words. What the meeting gave while it ran stays
+    /// beside it when the transcript still says it (`stands`): the model finds a part each time it reads. A mail the
+    /// user promised stays when `keepsMail` (see the caller) and the check has none for that person.
+    static func settled(
+        live: [MeetingProposal], checked: [MeetingProposal], items: [MeetingItem], stands: (String) -> Bool, keepsMail: Bool
+    ) -> [MeetingProposal] {
+        func words(_ proposal: MeetingProposal) -> String { MeetingActionExtractor.normalized(proposal.quote) }
+        let kept = live.filter { old in
+            guard old.decision == .pending else { return false }
+            if case .mail(let to, _, _) = old.change {
+                return keepsMail && !checked.contains { if case .mail(let other, _, _) = $0.change { return same(other, to) }; return false }
+            }
+            guard stands(old.quote) else { return false }
+            return !checked.contains { new in
+                let (a, b) = (words(old), words(new))
+                if !a.isEmpty, !b.isEmpty, a.contains(b) || b.contains(a) { return true }
+                switch (old.change, new.change) {
+                case (.update(let id, _, _, _, _), .update(let other, _, _, _, _)): return id == other
+                case (.followUp, .followUp): return true
+                default: return false
+                }
+            }
+        }
+        return merged(checked, with: kept, items: items)
+    }
+
     private static func sameText(_ a: String, _ b: String) -> Bool {
         MeetingActionExtractor.normalized(a) == MeetingActionExtractor.normalized(b)
     }

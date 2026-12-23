@@ -67,6 +67,42 @@ final class MeetingLiveTests: XCTestCase {
         XCTAssertEqual(live[0].id, offer.id)
     }
 
+    func testTheLastCheckKeepsWhatTheTranscriptStillSays() {
+        // As the trial of 2026-12-23 went: the meeting found that Kim takes over, the last check missed it and found
+        // Noor's action, which the meeting had missed.
+        let listed = MeetingItem(id: "L1", kind: .action, text: "Tekening van de kelder nakijken", owner: "Sam")
+        func said(_ change: MeetingProposal.Change, _ quote: String) -> MeetingProposal { MeetingProposal(recordID: "r", change: change, quote: quote) }
+        let takeover = said(.update(itemID: "L1", status: nil, owner: "Kim", due: "2027-01-08", remark: nil), "Kim kijkt de tekening van de kelder na, in plaats van Sam.")
+        let live = [
+            takeover,
+            said(.add(kind: .decision, text: "De gevelinhoud wordt uitgevoerd", owner: nil, due: nil), "we hebben besloten dat de gevel inhoud wordt uitgevoerd"),
+            said(.add(kind: .action, text: "Steiger bestellen", owner: "Piet", due: nil), "Piet bestelt de stijger voor de gevel"),
+            said(.followUp(day: "2027-01-14", time: "10:00"), "we zien elkaar weer op donderdag 14 januari om 10 uur"),
+            said(.mail(to: "Noor", subject: "Planning", body: "De planning"), "ik mail Noor morgen de planning"),
+        ]
+        let checked = [
+            said(.add(kind: .decision, text: "De gevel wordt uitgevoerd in hout", owner: nil, due: nil), "En we hebben besloten dat de gevel inhoud wordt uitgevoerd."),
+            said(.add(kind: .action, text: "Offerte opvragen", owner: "Noor", due: "2027-01-15"), "Noor vraagt de offerte voor de liftinstallatie op"),
+        ]
+        let transcript = MeetingActionExtractor.normalized(
+            "Noor vraagt de offerte voor de liftinstallatie op. En we hebben besloten dat de gevel inhoud wordt uitgevoerd. Kim kijkt de tekening van de kelder na in plaats van Sam. Goed, we zien elkaar weer op donderdag 14 januari om 10 uur.")
+        func settle(_ checked: [MeetingProposal], keepsMail: Bool = true) -> [MeetingProposal.Change] {
+            MeetingConcepts.settled(live: live, checked: checked, items: [listed],
+                                    stands: { transcript.contains(MeetingActionExtractor.normalized($0)) }, keepsMail: keepsMail).map(\.change)
+        }
+        // The check's own, then what the meeting gave and the transcript still says. The decision in the same words
+        // is the check's; the action the transcript does not hold is gone; the promised mail was heard by the microphone.
+        XCTAssertEqual(settle(checked), [
+            checked[0].change, checked[1].change, takeover.change, live[3].change, live[4].change,
+        ])
+        // A transcript that names the user shows a promised mail itself.
+        XCTAssertFalse(settle(checked, keepsMail: false).contains(live[4].change))
+        // The check wins for the same item and for the next meeting. The decision it says nothing about stays.
+        let other = [said(.update(itemID: "L1", status: .done, owner: nil, due: nil, remark: nil), "de tekening is klaar en nagekeken"),
+                     said(.followUp(day: "2027-01-21", time: nil), "volgende keer op 21 januari dus")]
+        XCTAssertEqual(settle(other, keepsMail: false), [other[0].change, other[1].change, live[1].change])
+    }
+
     func testEachPersonGetsOneMailAndNobodyAGuessedAddress() {
         let listed = MeetingItem(id: "L1", kind: .action, text: "Vergunning aanvragen", owner: "Kim", due: "2027-01-20")
         let date = Date(timeIntervalSince1970: 1_800_000_000)

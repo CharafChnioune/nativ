@@ -36,6 +36,8 @@ actor AmsiHands {
     ])
     private let own = ProcessInfo.processInfo.processIdentifier
     private var prepared: Set<pid_t> = []
+    /// The browsers this asked for the accessibility tree of their pages: see `application`.
+    private var asked: Set<pid_t> = []
     /// The field of a page that the keys are meant for, and the address bar of its window: see `page`.
     private var aimed: (field: AXUIElement, bar: AXUIElement)?
 
@@ -91,11 +93,22 @@ actor AmsiHands {
     private func application(_ pid: pid_t) -> AXUIElement {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.5)
-        if prepared.insert(pid).inserted {
-            // Chromium and Electron build their accessibility tree only after a client asks for it.
+        // Chromium browsers and Electron build the accessibility tree of a page only after a client asks, each by an
+        // attribute of its own: Chrome refuses Electron's and gave no fields of a page (measured 2026-12-23).
+        if Self.chromium(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "") {
+            // Asked until it is on: a browser that is still starting does not take it.
+            if value(app, "AXEnhancedUserInterface") as? Bool != true {
+                AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+                asked.insert(pid)
+            }
+        } else if prepared.insert(pid).inserted {
             AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         }
         return app
+    }
+
+    private static func chromium(_ identifier: String) -> Bool {
+        identifier.lowercased().contains("chrom") || identifier.contains("brave") || identifier.contains("edgemac")
     }
 
     private func locate(_ point: CGPoint) -> (element: AXUIElement, pid: pid_t)? {
@@ -156,6 +169,10 @@ actor AmsiHands {
     func closeWindows(_ pid: pid_t, in area: CGRect) {
         for window in windows(pid) where inside(window, area) {
             if let button = child(window, kAXCloseButtonAttribute) { AXUIElementPerformAction(button, kAXPressAction as CFString) }
+        }
+        // The browser stops paying for the tree of its pages, unless it was on before Amsi asked (VoiceOver).
+        if asked.remove(pid) != nil {
+            AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), "AXEnhancedUserInterface" as CFString, kCFBooleanFalse)
         }
     }
 
@@ -601,7 +618,7 @@ actor AmsiHands {
             }
         }
         let app: NSRunningApplication
-        if let running, let document, identifier.lowercased().contains("chrom") || identifier.contains("brave") || identifier.contains("edgemac") {
+        if let running, let document, Self.chromium(identifier) {
             // An address that carries text of its own, such as a mail, never goes on a command line: other processes can read it there.
             guard !fresh else { throw AmsiError("The browser gave no window on this screen to type the address into.") }
             // A running Chromium browser only opens a separate window when asked on its command line.

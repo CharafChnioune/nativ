@@ -1368,14 +1368,15 @@ final class AudioCaptureLibrary: ObservableObject {
                         let completion = try await OneAtATime.model.run { try await context.client.completeChat(request) }
                         return (completion.content, completion.finishReason)
                     }, modelID: context.modelID)
-                // A transcript that names nobody as the user cannot show a mail the user promised. The meeting's own
-                // microphone heard it while it ran, so in that case what was found then stays.
-                let owner = self.speakerNaming.ownerName
-                if own, !MeetingActionExtractor.names(owner, in: record.displayTranscript) {
-                    proposals += actions.proposals(for: record.id).filter { kept in
-                        guard kept.decision == .pending, case .mail(let to, _, _) = kept.change else { return false }
-                        return !proposals.contains { if case .mail(let other, _, _) = $0.change { return MeetingConcepts.same(other, to) }; return false }
-                    }
+                if own {
+                    // A transcript that names nobody as the user cannot show a mail the user promised. The meeting's
+                    // own microphone heard it while it ran, so in that case what was found then stays.
+                    let said = MeetingActionExtractor.normalized(record.displayTranscript)
+                    proposals = MeetingConcepts.settled(
+                        live: actions.proposals(for: record.id), checked: proposals,
+                        items: actions.seriesContaining(recordID: record.id)?.items ?? [],
+                        stands: { said.contains(MeetingActionExtractor.normalized($0)) },
+                        keepsMail: !MeetingActionExtractor.names(self.speakerNaming.ownerName, in: record.displayTranscript))
                 }
                 // Deleted while the model read it: nothing comes back for it.
                 guard self.analytics.record(withID: record.id) != nil else { return }
@@ -1393,6 +1394,8 @@ final class AudioCaptureLibrary: ObservableObject {
     private func beginLive(recordID: String, capture: UUID) async {
         let prepares = AudioCapturePreferences.preparesDuringMeeting
         guard prepares || live.onTurn != nil else { return }
+        // The meeting ends with "Ready to read": macOS asks once whether Amsi Lab may show notifications.
+        if prepares { NativNotificationService.shared.requestAuthorization() }
         do {
             guard let configuration = transcriptionConfigurationProvider?(), configuration.serverIsRunning else {
                 throw AudioCaptureLibraryError.serverNotRunning

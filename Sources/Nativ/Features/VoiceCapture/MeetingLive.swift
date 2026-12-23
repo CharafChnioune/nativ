@@ -144,7 +144,12 @@ final class MeetingLive: ObservableObject {
         let seconds = Int(Date().timeIntervalSince(started))
         lines.append(String(format: "[%02d:%02d] ", seconds / 60, seconds % 60) + (speaker == .me ? owner : "Others") + ": " + text)
         guard find != nil else { return }
-        // A round starts on a paragraph of speech, or when nothing more came for a minute.
+        consider()
+    }
+
+    /// A round starts on a paragraph of speech, or a minute after the first words that were not read yet.
+    private func consider() {
+        guard read < lines.count else { return }
         if lines[read...].reduce(0, { $0 + $1.count }) >= 600 {
             run()
         } else if soon == nil, round == nil {
@@ -190,7 +195,8 @@ final class MeetingLive: ObservableObject {
             case .failure(let error):
                 problem = error.localizedDescription
             }
-            if lines[read...].reduce(0, { $0 + $1.count }) >= 600 { run() }
+            // What was said while the model worked gets its round too, also when nothing more is said after it.
+            consider()
         }
     }
 }

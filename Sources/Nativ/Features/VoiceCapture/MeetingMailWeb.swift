@@ -54,6 +54,8 @@ enum MeetingMailWeb {
             : store.mails(for: recordID, title: title, date: date, owner: owner).filter { steady?.contains($0) ?? true }
         let stops = since[recordID] ?? AmsiScreen.shared.stops
         var problem: String? = AmsiScreen.shared.stops == stops ? nil : Halted().message
+        // The form did not open before: that line stays until the last round tries once more.
+        if problem == nil, shut.contains(recordID), !closing { problem = store.drafts[recordID]?.problem }
         for mail in mails where placed[mail.id] != mail.body && AmsiScreen.shared.stops == stops {
             // Once more for a mail that fell away and came back.
             let key = recordID + "|" + mail.id + (placed[mail.id] == nil ? "" : "|back")
@@ -146,6 +148,8 @@ enum MeetingMailWeb {
             return await hands.page(pid, in: area, where: holdsBody) != nil
         }
         try unstopped(stops)
+        // A window from an earlier try that came up late holds the text already: a second one would be a second draft.
+        if let pid = running?.processIdentifier, await hands.page(pid, in: area, where: holdsBody) != nil { return true }
         tried.insert(key)
         let opened: (pid: pid_t, result: String)
         do {
