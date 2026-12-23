@@ -231,9 +231,11 @@ final class AmsiTaskServer {
         }
         for _ in 0..<ChatToolRoundGate.maximumComputerRounds {
             try Task.checkCancellation()
-            var request = generation.request(settings: settings, modelID: modelID, messages: messages, tools: [ComputerChatTool.definition], stream: false)
+            var request = generation.request(settings: settings, modelID: modelID, messages: messages, tools: [ComputerChatTool.definition], stream: true)
             try turn.addObservation(to: &request)
-            let completion = try await client.completeChat(request)
+            // Streamed for Stop: the server ends a generation only when a stream is dropped. An answer asked for in one
+            // piece is computed to its end, and the next task is refused for lack of memory until then.
+            let completion = try await client.streamChat(request, onDelta: { _ in })
             let calls = completion.toolCalls.enumerated().map { index, call in
                 var call = call
                 call.index = index
