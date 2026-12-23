@@ -1,3 +1,4 @@
+import AppKit
 import CryptoKit
 import NativServerKit
 import XCTest
@@ -156,6 +157,78 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertEqual(AmsiPhone.refusal(request("GET", "/mac/chats"), host: host, caller: .nobody)?.status, "401 Unauthorized")
         XCTAssertEqual(AmsiPhone.limit(path: chat + "/send", caller: .app), 33_554_432)   // a turn can bring files
         XCTAssertEqual(AmsiPhone.limit(path: chat + "/send", caller: .nobody), 65_536)
+    }
+
+    func testARecordingIsReadWithTheKeptKeyAndBroughtInSigned() throws {
+        let one = "/mac/recordings/Imported%20Audio%201"
+        for path in ["/mac/recordings", one, "/mac/documents/0D0FD9B4-2D3F-4C0B-8E66-0B1E3E3B8A10/file"] {
+            XCTAssertFalse(AmsiPhone.signs(request("GET", path), known: true), path)
+        }
+        let upload = "/mac/recordings/upload/0D0FD9B4-2D3F-4C0B-8E66-0B1E3E3B8A10"
+        for (method, path) in [("POST", upload + "/0"), ("POST", upload + "/done"), ("POST", one + "/changes/a"), ("POST", one + "/rename"), ("DELETE", one),
+                               ("POST", "/mac/recordings"), ("POST", "/mac/documents")] {
+            XCTAssertTrue(AmsiPhone.signs(request(method, path), known: true), path)
+        }
+        XCTAssertEqual(AmsiPhone.limit(path: upload + "/0", caller: .app), 33_554_432)   // room for a part of 8 MB
+
+        // The parts become one file only when every one of them is there.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiPhoneTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data("first ".utf8).write(to: folder.appendingPathComponent("0"))
+        try Data("last".utf8).write(to: folder.appendingPathComponent("1"))
+        XCTAssertEqual(try AmsiPhone.joined(2, in: folder, as: "whole").map { try Data(contentsOf: $0) }, Data("first last".utf8))
+        XCTAssertNil(AmsiPhone.joined(3, in: folder, as: "more"), "the third part never came")
+        XCTAssertNil(AmsiPhone.joined(0, in: folder, as: "none"))
+        XCTAssertNil(AmsiPhone.joined(AmsiPhone.uploadParts + 1, in: folder, as: "many"))
+    }
+
+    func testAnUploadBelongsToOneDeviceAndRetriesDoNotInterruptTheJoin() {
+        var uploads = AmsiPhone.Uploads()
+        let id = UUID()
+        XCTAssertTrue(uploads.begin("phone", id))
+        XCTAssertFalse(uploads.begin("phone", UUID()))
+        XCTAssertTrue(uploads.begin("pad", id))
+        uploads.finish("phone", id, id: "phone-record")
+        XCTAssertEqual(uploads.receipt("phone", id), "phone-record")
+        XCTAssertNil(uploads.receipt("pad", id))
+        XCTAssertTrue(uploads.busy("pad"))
+        uploads.finish("pad", id, id: nil)
+        XCTAssertTrue(uploads.begin("pad", id))
+        XCTAssertEqual(AmsiPhone.uploads("../untrusted/name").deletingLastPathComponent().standardizedFileURL,
+                       FileManager.default.temporaryDirectory.standardizedFileURL)
+    }
+
+    func testThePagesOfTheMacAreReadWithTheKeptKeyAndEveryActOnThemIsSigned() {
+        let id = "0D0FD9B4-2D3F-4C0B-8E66-0B1E3E3B8A10"
+        for path in ["/mac/routines", "/mac/routines/\(id)", "/mac/documents", "/mac/documents/\(id)", "/mac/teams", "/mac/teams/runs/\(id)",
+                     "/mac/files", "/mac/files/\(id)", "/mac/knowledge", "/mac/knowledge/\(id)", "/mac/status"] {
+            XCTAssertFalse(AmsiPhone.signs(request("GET", path), known: true), path)
+        }
+        for (method, path) in [("POST", "/mac/routines"), ("POST", "/mac/routines/\(id)/run"), ("POST", "/mac/routines/\(id)/enabled"),
+                               ("POST", "/mac/documents"), ("POST", "/mac/teams/\(id)/start"), ("POST", "/mac/teams/runs/\(id)/answer"),
+                               ("POST", "/mac/teams/runs/\(id)/stop"), ("POST", "/mac/knowledge/\(id)/add"), ("POST", "/mac/knowledge/choose"),
+                               ("POST", "/mac/status/repair"), ("DELETE", "/mac/files/\(id)"), ("PUT", "/mac/status"), ("GET", "/mac/settings"),
+                               ("GET", "/mac")] {
+            XCTAssertTrue(AmsiPhone.signs(request(method, path), known: true), "\(method) \(path)")
+            XCTAssertTrue(AmsiPhone.signs(request(method, path), known: false), "\(method) \(path)")
+        }
+    }
+
+    func testAMeetingsChangesReachThePhoneInPartsAndItsDraftsDoNot() {
+        let item = MeetingItem(kind: .action, text: "Send the plan")
+        let add = MeetingProposal(recordID: "r", change: .add(kind: .decision, text: "We move in May", owner: nil, due: "2027-05-01"), quote: "in May then")
+        let row = AmsiPhone.change(add, items: [])
+        XCTAssertEqual(row?["change"] as? String, "add")
+        XCTAssertEqual(row?["kind"] as? String, "decision")
+        XCTAssertEqual(row?["due"] as? String, "2027-05-01")
+        XCTAssertEqual(row?["decision"] as? String, "pending")
+        let update = MeetingProposal(recordID: "r", change: .update(itemID: item.id, status: .done, owner: nil, due: nil, remark: "sent"), quote: "")
+        let changed = AmsiPhone.change(update, items: [item])
+        XCTAssertEqual(changed?["text"] as? String, "Send the plan", "the phone names the item the change is for")
+        XCTAssertEqual(changed?["status"] as? String, "done")
+        // A mail is read on the phone, and nothing there accepts it.
+        XCTAssertNil(AmsiPhone.change(MeetingProposal(recordID: "r", change: .mail(to: "Sam", subject: "Plan", body: "…"), quote: ""), items: []))
     }
 
     func testASignatureCountsForTheDeviceWhoseKeyCameWithIt() throws {
@@ -357,6 +430,8 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertFalse(inline(#"{"messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":"file:///Users/me/secret.png"}}]}]}"#))
         XCTAssertFalse(inline(#"{"messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":"http://127.0.0.1:8181/v1/settings"}}]}]}"#))
         XCTAssertFalse(inline(#"{"image":"/Users/me/secret.png"}"#))
+        XCTAssertFalse(inline(#"{"image":["data:image/png;base64,AAAA","/Users/me/secret.png"]}"#), "a list is held to the rule too, each of it")
+        XCTAssertTrue(inline(#"{"image":["data:image/png;base64,AAAA"]}"#))
         XCTAssertFalse(inline(#"{"input":{"audio":"https://example.com/a.wav"}}"#))
         for field in ["adapter_path", "adapter", "trust_remote_code", "file_id", "file_path", "model_path", "draft_model", "ref_audio_path", "output_path",
                       "output_dir", "prompt_expansion_model", "prompt_cache_file", "tools_server"] {
@@ -385,6 +460,59 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertNil(AmsiPhoneRelay.picture(Data(#"{"model":"org/image-model"}"#.utf8)))   // no prompt
         XCTAssertNil(AmsiPhoneRelay.picture(Data(#"{"prompt":"a"}"#.utf8)))   // no model
         XCTAssertNil(AmsiPhoneRelay.picture(Data("prompt=a".utf8)))
+    }
+
+    func testOnlyEditsAreBoundToTheMacThatHoldsThePhoto() throws {
+        for route in ["/v1/images/edits", "/v1/images/generations", "/v1/chat/completions"] {
+            var sent = request("POST", "/api" + route)
+            sent.headers["x-amsi-image-route"] = "elsewhere"
+            let relay = try XCTUnwrap(AmsiPhoneRelay.request(sent, route: route, server: URL(string: "http://localhost:8080")!, key: "test"))
+            XCTAssertEqual(relay.value(forHTTPHeaderField: "X-Amsi-Image-Route"), route.hasSuffix("/edits") ? "local" : nil)
+        }
+    }
+
+    func testAPictureToEditComesInsideTheRequestAndTheMacWritesTheRest() throws {
+        let png = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                                 isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)?
+            .representation(using: .png, properties: [:]))
+        XCTAssertEqual(AmsiPhoneRelay.ending(of: png), "png")
+        XCTAssertNil(AmsiPhoneRelay.ending(of: Data("<svg xmlns='http://www.w3.org/2000/svg'/>".utf8)))
+        XCTAssertNil(AmsiPhoneRelay.ending(of: Data("GIF89a".utf8)))
+        // A real picture of a kind the door does not take: its first bytes say so before any reader runs.
+        XCTAssertNil(AmsiPhoneRelay.ending(of: try XCTUnwrap(NSImage(data: png)?.tiffRepresentation)))
+        XCTAssertNil(AmsiPhoneRelay.ending(of: png.prefix(40)), "a header without its picture")
+
+        // What the server would take besides never goes on, as for a new picture.
+        func asked(_ image: String) -> Data {
+            Data((#"{"prompt":"make it night","model":"org/image-model","width":4096,"height":768,"steps":500,"image":["# + image
+                + #"],"output_dir":"/Users/me/Library/LaunchAgents","response_format":"path","prompt_expansion_model":"/tmp/other"}"#).utf8)
+        }
+        let inside = "\"data:image/png;base64,\(png.base64EncodedString())\""
+        let edit = try XCTUnwrap(AmsiPhoneRelay.edit(asked(inside)))
+        XCTAssertEqual(edit.pictures.map(\.data), [png])
+        XCTAssertEqual(edit.pictures.map(\.ending), ["png"])
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(edit.asked)) as? [String: Any])
+        XCTAssertEqual(Set(sent.keys).subtracting(["model", "prompt", "image", "n", "width", "height", "steps", "seed", "guidance", "response_format", "output_format"]), [])
+        XCTAssertEqual(sent["image"] as? [String], [], "the door puts the names of its own files here")
+        XCTAssertEqual(sent["response_format"] as? String, "b64_json")
+        XCTAssertEqual(sent["model"] as? String, "org/image-model")   // the door asks the library whether it is installed and can edit
+        XCTAssertEqual(sent["width"] as? Int, 2048)
+        XCTAssertEqual(sent["steps"] as? Int, 100)
+
+        // An address, a path, bytes that are no picture, no picture, and too many of them.
+        for image in [#""https://example.com/a.png""#, #""/Users/me/Pictures/a.png""#, #""file:///Users/me/a.png""#, #""data:image/png;base64,aGVsbG8=""#,
+                      #""data:text/plain,hello""#, "", Array(repeating: inside, count: 5).joined(separator: ",")] {
+            XCTAssertNil(AmsiPhoneRelay.edit(asked(image)), String(image.prefix(40)))
+        }
+        XCTAssertNil(AmsiPhoneRelay.edit(Data(#"{"prompt":"a","model":"org/image-model"}"#.utf8)))
+
+        // An edit is the Mac's to ask, as a new picture is. A first frame for a film is put on the Mac: signed.
+        XCTAssertNil(AmsiPhoneRelay.route("POST", "/api/v1/images/edits"))
+        XCTAssertFalse(AmsiPhone.signs(request("POST", "/api/v1/images/edits"), known: true))
+        XCTAssertTrue(AmsiPhone.signs(request("POST", "/mac/video/input"), known: true))
+        XCTAssertTrue(AmsiPhone.signs(request("POST", "/mac/video/input"), known: false))
+        XCTAssertFalse(AmsiPhone.macOpen("GET", "/mac/video/input"))
+        XCTAssertEqual(AmsiPhone.limit(path: "/mac/video/input", caller: .app), 33_554_432)
     }
 
     func testThePhoneAppPairsWithoutSendingTheCode() throws {

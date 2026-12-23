@@ -57,24 +57,6 @@ public struct LFMRuntimeEndpoint: Sendable {
   }
 }
 
-/// These are documentation claims, not measurements or interpreting qualification.
-/// Source: https://huggingface.co/LiquidAI/LFM3-Omni-2B (model details).
-public enum LFMLanguageSupport {
-  public static let documentedTextLanguages: Set<String> = [
-    "en", "ar", "zh", "fr", "de", "it", "ja", "ko", "pt", "es", "vi", "th", "id", "hi", "ru", "pl",
-  ]
-  public static let documentedSpeechLanguages: Set<String> = [
-    "ar", "da", "de", "el", "en", "fi", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "es", "sv",
-    "tr", "zh",
-  ]
-  public static let languageNames: [String: String] = [
-    "en": "English", "ar": "Arabic", "zh": "Chinese", "fr": "French", "de": "German",
-    "it": "Italian", "ja": "Japanese", "ko": "Korean", "pt": "Portuguese", "es": "Spanish",
-    "vi": "Vietnamese", "th": "Thai", "id": "Indonesian", "hi": "Hindi", "ru": "Russian",
-    "pl": "Polish", "da": "Danish", "el": "Greek", "fi": "Finnish", "he": "Hebrew", "nl": "Dutch",
-    "sv": "Swedish", "tr": "Turkish",
-  ]
-}
 
 func lfmFailure(_ code: TranslationFailure.Code, _ message: String) -> TranslationFailure {
   TranslationFailure(code: code, message: message)

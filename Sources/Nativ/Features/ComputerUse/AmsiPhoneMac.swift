@@ -11,8 +11,10 @@ extension AmsiPhone {
     /// True for the routes under `/mac/…` that the kept key opens. Every other one must be signed.
     nonisolated static func macOpen(_ method: String, _ path: String) -> Bool {
         let parts = path.split(separator: "/")
-        // Reading, under the three names that exist. A name that comes later is signed until this list says otherwise.
-        if method == "GET" { return parts.count > 1 && ["chats", "models", "voice"].contains(parts[1]) }
+        // Reading, under the names that exist. A name that comes later is signed until this list says otherwise.
+        if method == "GET" {
+            return parts.count > 1 && ["chats", "models", "voice", "recordings", "documents", "routines", "teams", "files", "knowledge", "status"].contains(parts[1])
+        }
         guard method == "POST" else { return false }
         // A new chat, a turn (it runs without tools when the phone did not sign it), Stop, and the model menu.
         return path == "/mac/chats" || path == "/mac/models/choose"
@@ -142,11 +144,54 @@ extension AmsiPhone {
                                                            volumeIdentifier: settings.externalModelCache?.volumeIdentifier,
                                                            token: model.effectiveHuggingFaceToken) {}
                 send(["ok": true], on: connection)
+            case (_, "recordings", _):
+                await recordings(request, parts, device: device, on: connection)
+            case ("GET", "documents", 4) where parts[3] == "file":
+                await document(parts[2], on: connection)
+            case ("POST", "video", 3) where parts[2] == "input":
+                await firstFrame(request, model: model, on: connection) { [self] in holds(request, device: device, pairing: pairing, signed: signed) }
+            case (_, let name, _) where pages[name] != nil:
+                await pages[name]?(request, parts, device, connection)
             case ("GET", "voice", _) where parts.count >= 3:
                 await voice(parts[2], Array(parts.dropFirst(3)), model: model, on: connection)
             default:
                 missing()
             }
+        }
+    }
+
+    /// A picture from the phone as the first frame of a film. The Mac hands it to its video library, as the Mac's own
+    /// video page does, and tells the phone the library's name for it: a job takes that name and no file. Signed.
+    private func firstFrame(_ request: AmsiTaskServer.Request, model: NativModel, on connection: NWConnection, holds: () -> Bool) async {
+        // Up to 32 MB of text becomes a picture: read and checked off the main actor.
+        let body = request.body
+        let sent: (data: Data, ending: String)? = await Task.detached {
+            guard let data = ((try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["data"] as? String).flatMap({ Data(base64Encoded: $0) }),
+                  data.count <= 20_971_520, let ending = AmsiPhoneRelay.ending(of: data) else { return nil }
+            return (data, ending)
+        }.value
+        guard let (data, ending) = sent else {
+            return send(["ok": false, "error": String(localized: "Send one picture, as JPEG or PNG, of 20 MB at most.")], "400 Bad Request", on: connection)
+        }
+        if !model.isRunning { model.startServer() }
+        for _ in 0..<300 where model.generationConnection() == nil { try? await Task.sleep(for: .milliseconds(200)) }
+        guard let server = model.generationConnection() else {
+            return send(["ok": false, "error": String(localized: "The Amsi Lab server isn’t running.")], "503 Service Unavailable", on: connection)
+        }
+        // The device may have been disconnected while the server started.
+        guard holds() else { return send(["ok": false, "error": String(localized: "Scan the code on the Mac again.")], "401 Unauthorized", on: connection) }
+        let place = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiPhoneFrame-\(UUID().uuidString).\(ending)")
+        defer { try? FileManager.default.removeItem(at: place) }
+        do {
+            try await Task.detached { try data.write(to: place) }.value
+            // The library takes a change only from who names it: its name is read first, as the Mac's page does.
+            let store = try await NativGenerationClient(modality: .video, connection: server).info().storeID
+            guard holds() else { return send(["ok": false, "error": String(localized: "Scan the code on the Mac again.")], "401 Unauthorized", on: connection) }
+            let made = try await NativGenerationClient(modality: .video, connection: server.bound(to: store)).uploadInput(file: place)
+            guard let input = made["input_id"]?.stringValue else { throw GenerationAPIError(code: "invalid_input", message: String(localized: "The Mac did not take the picture.")) }
+            send(["ok": true, "input": input], on: connection)
+        } catch {
+            send(["ok": false, "error": error.localizedDescription], "502 Bad Gateway", on: connection)
         }
     }
 
@@ -298,11 +343,10 @@ extension AmsiPhone {
         // Music and video live with the generation service; everything else in Amsi Lab's own store.
         var place = file.assetFileURL
         if let reference = file.serviceReference { place = try? await GenerationMediaAccess.file(for: reference) }
-        guard let data = place.flatMap({ try? Data(contentsOf: $0, options: .mappedIfSafe) }) ?? file.imageData else {
-            return send(["ok": false, "error": "Not found."], "404 Not Found", on: connection)
-        }
         // The type is the Mac's own record of the file, never the phone's word; "nosniff" goes with every answer.
         let type = file.mimeType.unicodeScalars.allSatisfy { $0.isASCII && $0.value > 32 && $0 != ";" } ? file.mimeType : "application/octet-stream"
+        if let place, reply(file: place, type, on: connection) { return }
+        guard let data = file.imageData else { return send(["ok": false, "error": "Not found."], "404 Not Found", on: connection) }
         reply(data, type, on: connection)
     }
 

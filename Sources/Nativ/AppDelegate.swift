@@ -54,7 +54,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
     func applicationDidFinishLaunching(_ notification: Notification) {
         ComputerActions.trackApplications()
         amsiTasks.start()
-        AmsiPhone.shared.resume(model, shared: controlPanelDependencies)
+        let audio = voiceDictationExtension.audioCaptureLibrary, documents = DocumentStudioStore.shared
+        AmsiPhone.shared.resume(model, shared: controlPanelDependencies, library: AmsiPhoneLibrary(
+            working: { audio.processingRecordIDs },
+            owner: { audio.speakerNaming.ownerName },
+            add: { file, kind, name, recordedAt, added in
+                var came = false
+                await audio.importAudio(from: file, kind: kind, named: name, recordedAt: recordedAt) { came = true; added($0) }
+                return came ? nil : audio.lastErrorMessage
+            },
+            delete: { audio.delete($0) },
+            documentName: { id in documents.library.documents.first { $0.id == id }.map(DocumentStudioStore.fileName(for:)) },
+            documentFile: { id in
+                guard let draft = documents.library.documents.first(where: { $0.id == id }) else { return nil }
+                return try? await documents.file(for: draft).data
+            }))
+        AmsiPhone.shared.attachPages()
         runtime.onUpdate = { [weak self] in
             self?.updateStatusItemButton()
         }
@@ -73,6 +88,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
         }
         configureStatusItem()
         statusMenuController.start()
+        // The phone's Documents page works with no window open: the store gets here what a window gives it.
+        DocumentStudioStore.shared.attach(model, extensions: extensionManager)
         extensionManager.launch(
             context: NativExtensionHostContext(
                 transcriptionConfiguration: { [weak self] in

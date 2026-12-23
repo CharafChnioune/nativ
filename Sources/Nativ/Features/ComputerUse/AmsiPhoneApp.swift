@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import ImageIO
 import NativServerKit
 import Network
 
@@ -110,7 +111,7 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
     /// What of the model server the phone app may ask, route by route. `*` stands for one name.
     /// Not among them: the server's controls and settings, loading a model by a path, and the media runtimes.
     /// A request that comes through this door looks local to the server. A chat turn and a picture are not here
-    /// either: those routes take a model by its path, so the Mac writes the request (`converse`, `picture`).
+    /// either: those routes take a model by its path, so the Mac writes the request (`converse`, `picture`, `edit`).
     /// Music and video name a profile of the server's own list, and their inputs are files the server already holds.
     private static let routes: [(method: String, pattern: String)] = [("GET", "/health"), ("GET", "/v1/models")] + ["music", "video"].flatMap { kind in
         [("GET", "info"), ("GET", "models"), ("GET", "sessions"), ("POST", "sessions"), ("GET", "generations"), ("POST", "generations"),
@@ -149,8 +150,9 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
             if ["adapter_path", "adapter", "trust_remote_code", "file_id", "file_path", "model_path", "draft_model", "ref_audio_path",
                 "output_path", "output_dir", "prompt_expansion_model", "prompt_cache_file", "tools_server"].contains(name) { return false }
             if name == "response_format", item as? String == "path" { return false }
+            // One of them or a list of them: each must come inside the request.
             if ["url", "image_url", "audio_url", "video_url", "file_url", "image", "ref_audio", "audio", "video"].contains(name),
-               let text = item as? String, !text.hasPrefix("data:") { return false }
+               (item as? [Any] ?? [item]).contains(where: { ($0 as? String).map { !$0.hasPrefix("data:") } ?? false }) { return false }
             return inline(item)
         }
     }
@@ -164,6 +166,36 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
         return MLXImageGenerationRequest(model: model, prompt: prompt, n: whole("n", 1...4) ?? 1, width: whole("width", 256...2048) ?? 1024,
                                          height: whole("height", 256...2048) ?? 1024, steps: whole("steps", 1...100), seed: asked["seed"] as? Int,
                                          guidance: (asked["guidance"] as? NSNumber)?.doubleValue)
+    }
+
+    /// "jpg" or "png" for bytes that are such a picture, of a size this Mac opens; nil for anything else.
+    static func ending(of picture: Data) -> String? {
+        // The first bytes decide, before any reader runs: ImageIO would try every format it knows on bytes from the phone.
+        let jpeg = picture.starts(with: [0xFF, 0xD8, 0xFF]), type = jpeg ? "public.jpeg" : "public.png"
+        guard jpeg || picture.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+              let source = CGImageSourceCreateWithData(picture as CFData, [kCGImageSourceTypeIdentifierHint: type] as CFDictionary),
+              CGImageSourceGetType(source) as String? == type,
+              // The measures come from the header: the picture itself is not opened here.
+              let measures = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = measures[kCGImagePropertyPixelWidth] as? Int, let height = measures[kCGImagePropertyPixelHeight] as? Int,
+              width > 0, height > 0, max(width, height) <= 8192 else { return nil }
+        return jpeg ? "jpg" : "png"
+    }
+
+    /// A picture to edit, asked as `picture` is. The pictures come inside the request, as `data:` with a JPEG or a
+    /// PNG: an address or a path would be opened by the server, on this Mac. The door writes them to files of its
+    /// own and names those in `image`, because the server opens a picture by its path.
+    static func edit(_ body: Data) -> (asked: MLXImageEditRequest, pictures: [(data: Data, ending: String)])? {
+        guard let made = picture(body), let sent = ((try? JSONSerialization.jsonObject(with: body)) as? [String: Any])?["image"] as? [String],
+              (1...4).contains(sent.count) else { return nil }
+        let pictures = sent.compactMap { text -> (data: Data, ending: String)? in
+            guard text.hasPrefix("data:"), let comma = text.firstIndex(of: ","), text[..<comma].hasSuffix(";base64"),
+                  let data = Data(base64Encoded: String(text[text.index(after: comma)...])), let kind = ending(of: data) else { return nil }
+            return (data: data, ending: kind)
+        }
+        guard pictures.count == sent.count else { return nil }
+        return (MLXImageEditRequest(model: made.model, prompt: made.prompt, image: [], n: made.n, width: made.width, height: made.height,
+                                    steps: made.steps, seed: made.seed, guidance: made.guidance), pictures)
     }
 
     /// The request for `route` of the server: the phone's own headers that the server reads, and the server's key in place of the phone's.
@@ -180,6 +212,8 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
         for name in ["accept", "x-nativ-store-id", "idempotency-key", "x-mlx-continuation", "x-apc-tenant", "last-event-id"] {
             if let value = request.headers[name] { forwarded.setValue(value, forHTTPHeaderField: name) }
         }
+        // Edits name a temporary file on this Mac, never on a peer.
+        if route == "/v1/images/edits" { forwarded.setValue("local", forHTTPHeaderField: "X-Amsi-Image-Route") }
         forwarded.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
         // The answer goes on byte for byte, with the length the server gave.
         forwarded.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
@@ -189,6 +223,8 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
     private let connection: NWConnection
     private var session: URLSession?
     private var answered = false
+    /// Called once, when the server's answer has ended or failed.
+    var done: (@Sendable () -> Void)?
 
     init(to connection: NWConnection) {
         self.connection = connection
@@ -241,5 +277,6 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
         connection.send(content: nil, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { [connection] _ in connection.cancel() })
         session.finishTasksAndInvalidate()
         self.session = nil
+        done?()
     }
 }

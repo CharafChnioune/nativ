@@ -152,7 +152,8 @@ def allowed_media(value):
         if name == "response_format" and item == "path":
             return False
         if name in {"url", "image_url", "audio_url", "video_url", "file_url", "image", "ref_audio", "audio", "video"}:
-            if isinstance(item, str) and not item.startswith("data:"):
+            # One of them or a list of them: each must come inside the request.
+            if any(isinstance(text, str) and not text.startswith("data:") for text in (item if isinstance(item, list) else [item])):
                 return False
         if not allowed_media(item):
             return False
@@ -433,6 +434,9 @@ class Router:
                 return await nativ_peers.forbidden()(scope, receive, send)
             if not network.enabled or not command or command not in network.connected:
                 return await JSONResponse({"detail": "Selected Mac disconnected."}, 503)(scope, receive, send)
+        # A phone edit uses a file staged by the Mac app. The path only has meaning on this machine.
+        if path == "/v1/images/edits" and request.headers.get("x-amsi-image-route") == "local":
+            return await self.app(scope, receive, send)
         if not (network.enabled and method == "POST" and path in INFERENCE):
             return await self.app(scope, receive, send)
         # Other network clients cannot use this server as a relay into the tailnet.

@@ -35,10 +35,6 @@ public enum TranslationOutputMode: String, Codable, Sendable { case captions, sp
 public enum TranslationProviderID: String, Codable, Sendable {
   case lfm3OmniDirect, lfm3OmniTwoPass
 }
-/// The two voices LFM3 speaks with. Names match the server's `voice` values.
-public enum TranslationVoice: String, Codable, Sendable, CaseIterable {
-  case female, male
-}
 public struct TranslationBufferingPolicy: Equatable, Sendable {
   public var maximumSegmentSeconds: Double = 12
   public var retryRetentionSeconds: Double = 30

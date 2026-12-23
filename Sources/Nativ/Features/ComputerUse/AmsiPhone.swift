@@ -142,6 +142,11 @@ final class AmsiPhone {
     @ObservationIgnored var shared: ControlPanelSharedDependencies?
     /// The door's own chat engine, like a window without a picture: made at the first request under `/mac/…`.
     @ObservationIgnored var phoneChat: ChatViewModel?
+    /// The Mac's recordings and documents, for the phone's pages.
+    @ObservationIgnored var library: AmsiPhoneLibrary?
+    /// Pages of the phone app whose code needs the whole Mac app (`Features/PhoneDoor`), by their name after
+    /// `/mac/`. The app fills them in at launch; the door has checked key and signature before it calls one.
+    @ObservationIgnored var pages: [String: @MainActor (AmsiTaskServer.Request, [String], String?, NWConnection) async -> Void] = [:]
     /// True while a turn from a phone is being prepared: the engine holds one composer, so one turn at a time.
     @ObservationIgnored var turning = false
     @ObservationIgnored var consentTimer: Task<Void, Never>?
@@ -170,9 +175,12 @@ final class AmsiPhone {
     // MARK: Opening and closing the door
 
     /// At launch: the door opens by itself for a phone app that was paired in an earlier run.
-    func resume(_ model: NativModel, shared: ControlPanelSharedDependencies? = nil) {
+    func resume(_ model: NativModel, shared: ControlPanelSharedDependencies? = nil, library: AmsiPhoneLibrary? = nil) {
+        self.library = library
         self.model = model
         self.shared = shared
+        // A test host shares the temporary folder with the app that runs: it leaves that app's files alone.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { Self.sweep() }
         reopen()
     }
 
@@ -270,6 +278,7 @@ final class AmsiPhone {
     func disconnect() {
         pairing.forget()
         forget()
+        Self.sweep()
         hands = [:]
         link = nil
         window?.close()
@@ -287,6 +296,7 @@ final class AmsiPhone {
         running?.cancel()
         phoneChat?.cancel()
         forget(device)
+        Self.sweep(device)
         hands[device] = nil
         if !appKeys.kept, !pairing.paired { disconnect() }
     }
@@ -313,6 +323,7 @@ final class AmsiPhone {
         }
         if let device {
             forget(device)
+            Self.sweep(device)
             hands[device] = nil
         } else {
             pairing.forget()
@@ -517,7 +528,9 @@ final class AmsiPhone {
                 let models = installed.filter(\.isEligibleForLanguageModelPicker).map {
                     ["id": $0.repoID, "name": $0.displayName, "vision": $0.capabilities.contains(.vision)] as [String: Any]
                 }
-                let pictures = installed.filter { $0.capabilities.contains(.imageGeneration) }.map { ["id": $0.repoID, "name": $0.displayName] }
+                let pictures = installed.filter { $0.capabilities.contains(.imageGeneration) }.map {
+                    ["id": $0.repoID, "name": $0.displayName, "edits": $0.source != .peer && $0.capabilities.contains(.imageEditing)] as [String: Any]
+                }
                 send(["ok": true, "mac": Host.current().localizedName ?? "Mac", "hands": known,
                       "model": settings.languageModelID ?? "", "models": models,
                       "picture": settings.imageGenerationModelID ?? "", "pictures": pictures,
@@ -538,6 +551,8 @@ final class AmsiPhone {
             converse(request, on: connection)
         case ("POST", "/api/v1/images/generations"):
             picture(request, on: connection)
+        case ("POST", "/api/v1/images/edits"):
+            edit(request, on: connection)
         case (_, let path) where path.hasPrefix("/api/"):
             guard let route = AmsiPhoneRelay.route(request.method, path), AmsiPhoneRelay.inline(request.body) else {
                 return send(["ok": false, "error": "Not found."], "404 Not Found", on: connection)
@@ -666,7 +681,19 @@ final class AmsiPhone {
             guard let id = settings.languageModelID, !id.isEmpty else {
                 return send(["ok": false, "error": String(localized: "Choose a chat model in Amsi Lab first.")], "409 Conflict", on: connection)
             }
-            var turn = await ChatGeneration.load(settings: settings).request(settings: settings, modelID: id, messages: asked.messages, tools: nil, stream: true)
+            let generation = await ChatGeneration.load(settings: settings)
+            var turn = generation.request(settings: settings, modelID: id, messages: asked.messages, tools: nil, stream: true)
+            // A spoken translation uses the same stream, without tools, a response schema or optional reasoning.
+            if Self.field("enable_thinking", request) as? Bool == false {
+                turn.responseFormat = nil
+                if generation.reasoning.canDisable {
+                    turn.enableThinking = false
+                    turn.reasoningEffort = nil
+                    turn.thinkingBudget = nil
+                    turn.thinkingStartToken = nil
+                    turn.thinkingEndToken = nil
+                }
+            }
             turn.streamOptions = MLXChatStreamOptions(includeUsage: true)
             var forwarded = request
             forwarded.query = ""
@@ -691,24 +718,97 @@ final class AmsiPhone {
         }
     }
 
+    /// A photo of the phone, changed by an image model of this Mac that can edit. The Mac writes the request, as for
+    /// `picture`. The photo is in a folder of the door's own for as long as the server works on it.
+    private func edit(_ request: AmsiTaskServer.Request, on connection: NWConnection) {
+        Task {
+            // The body holds up to 32 MB of pictures: reading, checking and writing them is not the main actor's work.
+            let body = request.body
+            guard let model, let asked = await Task.detached(operation: { AmsiPhoneRelay.edit(body) }).value else {
+                return send(["ok": false, "error": String(localized: "Send what to change and the picture itself, as JPEG or PNG.")], "400 Bad Request", on: connection)
+            }
+            guard let installed = try? await LocalModelLibrary.availableModels(searchPaths: model.settings.normalized().localModelSearchPaths),
+                  installed.contains(where: { $0.source != .peer && $0.repoID == asked.asked.model && $0.capabilities.contains(.imageEditing) }) else {
+                return send(["ok": false, "error": String(localized: "This image model cannot change a picture. Choose one that can, or take the photo away.")],
+                            "400 Bad Request", on: connection)
+            }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiPhoneEdit-\(UUID().uuidString)")
+            var made = asked.asked
+            let written = await Task.detached {
+                Result {
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                    return try asked.pictures.enumerated().map { index, picture in
+                        // The file's name is the door's own; nothing of it comes from the phone.
+                        let place = folder.appendingPathComponent("\(index).\(picture.ending)")
+                        try picture.data.write(to: place)
+                        return place.path
+                    }
+                }
+            }.value
+            switch written {
+            case .success(let places):
+                made.image = places
+            case .failure(let error):
+                try? FileManager.default.removeItem(at: folder)
+                return send(["ok": false, "error": error.localizedDescription], "500 Internal Server Error", on: connection)
+            }
+            var forwarded = request
+            forwarded.query = ""
+            forwarded.body = (try? JSONEncoder().encode(made)) ?? Data()
+            relay(forwarded, to: "/v1/images/edits", on: connection) { _ = try? FileManager.default.removeItem(at: folder) }
+        }
+    }
+
     /// Hands one request of the phone app to `route` of the model server, which starts first when it is off.
-    private func relay(_ request: AmsiTaskServer.Request, to route: String, on connection: NWConnection) {
-        guard let model else { return send(["ok": false, "error": String(localized: "Amsi Lab is not ready yet.")], "503 Service Unavailable", on: connection) }
+    /// `after` runs once, when the answer has ended or could not begin.
+    private func relay(_ request: AmsiTaskServer.Request, to route: String, on connection: NWConnection, after: (@Sendable () -> Void)? = nil) {
+        guard let model else {
+            after?()
+            return send(["ok": false, "error": String(localized: "Amsi Lab is not ready yet.")], "503 Service Unavailable", on: connection)
+        }
         Task {
             if !model.isRunning { model.startServer() }
             for _ in 0..<300 where model.generationConnection() == nil { try? await Task.sleep(for: .milliseconds(200)) }
             guard let server = model.generationConnection(),
                   let forwarded = AmsiPhoneRelay.request(request, route: route, server: server.baseURL, key: server.apiKey) else {
+                after?()
                 return send(["ok": false, "error": String(localized: "The Amsi Lab server isn’t running.")], "503 Service Unavailable", on: connection)
             }
-            AmsiPhoneRelay(to: connection).start(forwarded)
+            let passing = AmsiPhoneRelay(to: connection)
+            passing.done = after
+            passing.start(forwarded)
         }
     }
 
     func reply(_ body: Data, _ type: String, status: String = "200 OK", extra: String = "", on connection: NWConnection) {
-        let head = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\n" + extra
-            + "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n"
-        connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
+        connection.send(content: Self.head(status, type, body.count, extra) + body, completion: .contentProcessed { _ in connection.cancel() })
+    }
+
+    nonisolated private static func head(_ status: String, _ type: String, _ length: Int, _ extra: String) -> Data {
+        Data(("HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(length)\r\nCache-Control: no-store\r\n" + extra
+            + "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n").utf8)
+    }
+
+    /// A file as the answer, sent in pieces: a film of a gigabyte never stands in memory whole. False, and nothing
+    /// sent, when the file cannot be read.
+    func reply(file place: URL, _ type: String, extra: String = "", on connection: NWConnection) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: place), let size = try? place.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return false }
+        connection.send(content: Self.head("200 OK", type, size, extra), completion: .contentProcessed { error in
+            Self.pour(error == nil ? size : 0, of: handle, into: connection)
+        })
+        return true
+    }
+
+    /// The next megabyte of a file, read when the one before is out: the phone's pace is the limit. Never more than
+    /// the length that was promised, also when the file grew meanwhile.
+    nonisolated private static func pour(_ left: Int, of handle: FileHandle, into connection: NWConnection) {
+        guard left > 0, let piece = try? handle.read(upToCount: min(1 << 20, left)), !piece.isEmpty else {
+            try? handle.close()
+            return connection.cancel()
+        }
+        connection.send(content: piece, completion: .contentProcessed { error in
+            pour(error == nil ? left - piece.count : 0, of: handle, into: connection)
+        })
     }
 
     // MARK: Amsi's work for the phone

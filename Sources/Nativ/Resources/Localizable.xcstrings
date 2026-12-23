@@ -3543,6 +3543,16 @@
         }
       }
     },
+    "A file from the phone holds 20 MB at most." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een bestand vanaf de telefoon is hooguit 20 MB."
+          }
+        }
+      }
+    },
     "A linked session is generating a response. Try again when it finishes." : {
       "localizations" : {
         "nl" : {
@@ -6042,6 +6052,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Een andere app wil Amsi deze taak geven."
+          }
+        }
+      }
+    },
+    "Another chat is open now. Look at the list again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is nu een andere chat open. Bekijk de lijst opnieuw."
           }
         }
       }
@@ -8786,6 +8806,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies eerst een chatmodel in Amsi Lab."
+          }
+        }
+      }
+    },
+    "Choose a chat model on the Mac first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies eerst een chatmodel op de Mac."
           }
         }
       }
@@ -17925,6 +17955,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geef het model op als eigenaar/naam, zoals op Hugging Face."
+          }
+        }
+      }
+    },
+    "Give the task a name and say what it must do." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef de taak een naam en zeg wat hij moet doen."
+          }
+        }
+      }
+    },
+    "Give your words for the document: 100,000 characters at most." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef je woorden voor het document: hoogstens 100.000 tekens."
           }
         }
       }
@@ -35679,6 +35729,16 @@
         }
       }
     },
+    "Send one picture, as JPEG or PNG, of 20 MB at most." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuur één afbeelding, als JPEG of PNG, van hoogstens 20 MB."
+          }
+        }
+      }
+    },
     "Send or clear your draft and attachments before using voice chat." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -35716,6 +35776,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verstuur dit verzoek naar %@. Er kunnen kosten op je account in rekening worden gebracht."
+          }
+        }
+      }
+    },
+    "Send what to change and the picture itself, as JPEG or PNG." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuur wat er moet veranderen en de afbeelding zelf, als JPEG of PNG."
           }
         }
       }
@@ -39561,6 +39631,46 @@
         }
       }
     },
+    "The Mac could not add this file to the library." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac kon dit bestand niet aan de bibliotheek toevoegen."
+          }
+        }
+      }
+    },
+    "The Mac could not go on with this run. Look at it on the Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac kon niet verder met deze opdracht. Bekijk hem op de Mac."
+          }
+        }
+      }
+    },
+    "The Mac could not make this library." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac kon deze bibliotheek niet maken."
+          }
+        }
+      }
+    },
+    "The Mac could not read this recording." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac kon deze opname niet lezen."
+          }
+        }
+      }
+    },
     "The Mac could not start this turn. Check that the model server runs." : {
       "localizations" : {
         "nl" : {
@@ -39571,12 +39681,42 @@
         }
       }
     },
+    "The Mac did not take the picture." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac heeft de afbeelding niet aangenomen."
+          }
+        }
+      }
+    },
     "The Mac is still answering in another chat from the phone." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "De Mac is nog bezig met een antwoord in een andere chat van de telefoon."
+          }
+        }
+      }
+    },
+    "The Mac is still working on this document." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac is nog bezig met dit document."
+          }
+        }
+      }
+    },
+    "The Mac is still working on this recording." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac is nog bezig met deze opname."
           }
         }
       }
@@ -42259,6 +42399,16 @@
         }
       }
     },
+    "The recording did not arrive whole. Send it again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De opname is niet heel aangekomen. Stuur hem opnieuw."
+          }
+        }
+      }
+    },
     "The recording goes on. The document is brought up to date from its transcript when the meeting ends." : {
       "localizations" : {
         "nl" : {
@@ -43147,6 +43297,36 @@
         }
       }
     },
+    "The task is too long." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De opdracht is te lang."
+          }
+        }
+      }
+    },
+    "The team did not start." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het team is niet gestart."
+          }
+        }
+      }
+    },
+    "The team is still at work. Answer when it waits for you." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het team is nog bezig. Antwoord als het op je wacht."
+          }
+        }
+      }
+    },
     "The tool call timed out." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -44008,6 +44188,16 @@
         }
       }
     },
+    "This document was not filled in. Send your words again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit document is niet ingevuld. Stuur je woorden opnieuw."
+          }
+        }
+      }
+    },
     "This drafter was built for a different target model (hidden size %@ vs %@). The server will reject it." : {
       "localizations" : {
         "en" : {
@@ -44148,6 +44338,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze ID hoort bij een ander gekozen profiel."
+          }
+        }
+      }
+    },
+    "This image model cannot change a picture. Choose one that can, or take the photo away." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit beeldmodel kan geen afbeelding bewerken. Kies een model dat dat kan, of haal de foto weg."
           }
         }
       }
@@ -44437,6 +44637,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dit model is niet op deze Mac geïnstalleerd."
+          }
+        }
+      }
+    },
+    "This model is not on the Mac. Install it there." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit model staat niet op de Mac. Installeer het daar."
           }
         }
       }
@@ -44979,6 +45189,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hiermee stopt de ingebouwde Amsi Lab-server. Actieve lokale generatie wordt onderbroken; taken in de wachtrij die nog niet zijn gestart, moet je na de herstart hervatten. Bewaarde originelen blijven intact. Externe aanbieders kunnen doorgaan met uitvoeren en kosten op je account in rekening brengen. Amsi Lab dient onzekere verzoeken nooit automatisch opnieuw in."
+          }
+        }
+      }
+    },
+    "This task is already running." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze taak is al actief."
           }
         }
       }

@@ -187,6 +187,16 @@ final class MeetingActionsTests: XCTestCase {
         XCTAssertEqual(store.proposals(for: "m1").filter { $0.decision == .pending }.count, 1)
     }
 
+    func testImportedMeetingWaitsForReviewEvenWithoutAList() {
+        let store = store()
+        let proposed = MeetingProposal(recordID: "m1", change: .add(kind: .action, text: "Send notes", owner: nil, due: nil), quote: "Send notes")
+        store.receive([proposed], for: "m1", recordTitle: "Meeting", reviewFirstList: true)
+        XCTAssertTrue(store.series.isEmpty)
+        XCTAssertEqual(store.proposals(for: "m1").first?.decision, .pending)
+        store.accept(proposed.id, recordTitle: "Meeting")
+        XCTAssertEqual(store.seriesContaining(recordID: "m1")?.items.first?.text, "Send notes")
+    }
+
     func testSeriesSuggestionUsesAppTitleAndKnownOwners() {
         let store = store()
         store.createSeries(named: "Marketing standup", applicationName: "Teams")

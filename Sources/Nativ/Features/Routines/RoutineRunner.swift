@@ -28,7 +28,8 @@ final class RoutineRunner {
     }
 
     func run(_ routine: Routine, source: RoutineRunSource) {
-        guard store.routine(id: routine.id) != nil else { return }
+        // A task that waits its turn is not put in line again: a second "Run now" before the first began is one run.
+        guard store.routine(id: routine.id) != nil, activeRoutineID != routine.id, !queue.contains(where: { $0.0.id == routine.id }) else { return }
         queue.append((routine, source))
         drain()
     }

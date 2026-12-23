@@ -362,7 +362,7 @@ final class MeetingActionStore: ObservableObject {
 
     /// A meeting in no list yet gets its own list with what was found. Once it is in a list, changes wait for
     /// review: they touch items the user already has, and checking the meeting again must not add items twice.
-    func receive(_ new: [MeetingProposal], for recordID: String, recordTitle: String?) {
+    func receive(_ new: [MeetingProposal], for recordID: String, recordTitle: String?, reviewFirstList: Bool = false) {
         // A draft the user removed does not come back with the next check.
         let removed = proposals.filter { $0.recordID == recordID && $0.decision == .rejected }.map(\.change)
         let new = new.filter { proposal in
@@ -374,7 +374,8 @@ final class MeetingActionStore: ObservableObject {
         }
         let startsList = seriesContaining(recordID: recordID) == nil
         replacePendingProposals(new, for: recordID)
-        if startsList { new.forEach { accept($0.id, recordTitle: recordTitle) } }
+        // An imported meeting waits for the owner to accept or reject even its first proposals on the phone.
+        if startsList && !reviewFirstList { new.forEach { accept($0.id, recordTitle: recordTitle) } }
     }
 
     /// Replaces the pending proposals of a recording; decided ones stay as history.

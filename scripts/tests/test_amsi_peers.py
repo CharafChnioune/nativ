@@ -258,6 +258,7 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
             for unsafe in [dict(body, model="/tmp/other"), dict(body, adapter_path="/tmp/adapter"),
                            dict(body, output_dir="/tmp/out"), dict(body, response_format="path"),
                            dict(body, prompt_expansion_model="/tmp/other"),
+                           dict(body, image=["data:image/png;base64,AAAA", "/Users/other/a.png"]),
                            dict(body, input=[{"image_url": {"url": "file:///Users/other"}}])]:
                 self.assertGreaterEqual((await c.post("/v1/chat/completions", json=unsafe)).status_code, 400)
             result = await c.post("/v1/chat/completions", json=body)
@@ -318,6 +319,17 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
                     self.assertFalse(Path(alias).is_relative_to(root))
         self.assertEqual(seen[0]["model"], seen[1]["model"])
         self.assertEqual(seen[0]["diarization_model"], seen[2]["model"])
+
+    async def test_phone_image_edit_stays_on_mac_that_staged_the_file(self):
+        router = routing.Router(self.echo, self.network)
+        self.network.target = "b"
+        payload = {"model": "local/test", "image": ["/tmp/photo.jpg"], "prompt": "Make it brighter"}
+        with patch.object(routing, "choose") as choose:
+            async with self.client(router, "127.0.0.1", "server-only") as client:
+                answer = await client.post("/v1/images/edits", json=payload, headers={"x-amsi-image-route": "local"})
+            choose.assert_not_called()
+            self.assertEqual(answer.json(), payload)
+            self.assertEqual(len(self.calls), 1)
 
     def test_auto_and_explicit_routing(self):
         for path in routing.INFERENCE:

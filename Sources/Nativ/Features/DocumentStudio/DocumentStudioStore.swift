@@ -567,7 +567,7 @@ final class DocumentStudioStore {
         }
     }
 
-    private static func fileName(for draft: DocumentDraft) -> String {
+    static func fileName(for draft: DocumentDraft) -> String {
         let name = draft.title.components(separatedBy: CharacterSet(charactersIn: "/:\\\n")).joined(separator: "-")
         return "\(name.isEmpty ? "Document" : name).\(draft.format.fileExtension)"
     }

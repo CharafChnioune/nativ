@@ -748,7 +748,10 @@ final class AudioCaptureLibrary: ObservableObject {
         }
     }
 
-    func importAudio(from sourceURL: URL) async {
+    /// `kind` and `named` are for a recording that was made elsewhere, on the phone: a meeting goes through the
+    /// meeting's whole chain. `added` gets the record's id as soon as the file is in the library; reading it takes longer.
+    func importAudio(from sourceURL: URL, kind: AudioRecordKind = .voiceNote, named: String? = nil,
+                     recordedAt: Date? = nil, added: ((String) -> Void)? = nil) async {
         clearLastError()
         let isAccessingSecurityScopedResource = sourceURL.startAccessingSecurityScopedResource()
         defer {
@@ -770,24 +773,31 @@ final class AudioCaptureLibrary: ObservableObject {
             }
 
             let recordingURL = try Self.copyImportedAudio(from: sourceURL)
-            let title = sourceURL.deletingPathExtension().lastPathComponent
-            let importedAt = Date()
+            let title = named ?? sourceURL.deletingPathExtension().lastPathComponent
+            let importedAt = recordedAt ?? Date()
             analytics.addCapture(
                 recordingURL: recordingURL,
-                kind: .voiceNote,
+                kind: kind,
                 title: title.isEmpty ? "Imported audio" : title,
                 durationSeconds: duration,
                 recordedAt: importedAt
             )
 
             let recordID = recordingURL.deletingPathExtension().lastPathComponent
+            // The library keeps a failed save to itself (a full disk): without the record there is nothing to read.
+            guard analytics.record(withID: recordID) != nil else {
+                try? FileManager.default.removeItem(at: recordingURL)
+                throw AudioCaptureLibraryError.recordingUnavailable
+            }
             processingRecordIDs.insert(recordID)
+            added?(recordID)
             await processRecording(
                 recordingURL,
-                kind: .voiceNote,
+                kind: kind,
                 title: title.isEmpty ? "Imported audio" : title,
                 duration: duration,
-                automaticallySummarize: true
+                automaticallySummarize: true,
+                reviewActions: true
             )
         } catch {
             lastErrorMessage = String(localized: "The audio could not be imported: \(error.localizedDescription)")
@@ -1077,7 +1087,8 @@ final class AudioCaptureLibrary: ObservableObject {
         title: String,
         duration: TimeInterval,
         automaticallySummarize: Bool,
-        preserveExistingSummary: Bool = true
+        preserveExistingSummary: Bool = true,
+        reviewActions: Bool = false
     ) async {
         let recordID = recordingURL.deletingPathExtension().lastPathComponent
         defer {
@@ -1119,7 +1130,7 @@ final class AudioCaptureLibrary: ObservableObject {
             }
             // A meeting that was listened to gets its last check also without a summary: its drafts wait for it.
             if kind == .meeting, automaticallySummarize || prepared.contains(recordID), let saved = analytics.record(withID: recordID) {
-                extractActions(for: saved)
+                extractActions(for: saved, reviewActions: reviewActions)
             }
             if kind == .meeting { suggestSpeakerNames(recordID: recordID) }
         } catch {
@@ -1328,7 +1339,7 @@ final class AudioCaptureLibrary: ObservableObject {
 
     /// Finds a meeting's actions and decisions, checked against the open items of its list.
     /// A meeting in no list yet gets one; otherwise the changes wait for review (`MeetingActionStore.receive`).
-    func extractActions(for record: AudioTranscriptionRecord) {
+    func extractActions(for record: AudioTranscriptionRecord, reviewActions: Bool = false) {
         let actions = MeetingActionStore.shared
         guard !record.transcript.isEmpty, !actions.extractingRecordIDs.contains(record.id) else { return }
         actions.setExtracting(record.id, true)
@@ -1380,7 +1391,7 @@ final class AudioCaptureLibrary: ObservableObject {
                 }
                 // Deleted while the model read it: nothing comes back for it.
                 guard self.analytics.record(withID: record.id) != nil else { return }
-                actions.receive(proposals, for: record.id, recordTitle: record.displayTitle)
+                actions.receive(proposals, for: record.id, recordTitle: record.displayTitle, reviewFirstList: reviewActions)
             } catch {
                 self.lastErrorMessage = String(localized: "The action list could not be updated: \(error.localizedDescription)")
             }
