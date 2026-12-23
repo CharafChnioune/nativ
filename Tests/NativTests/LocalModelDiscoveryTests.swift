@@ -24,6 +24,19 @@ final class LocalModelDiscoveryTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    func testADownloadPinnedToACommitGetsItsMainReference() throws {
+        let revision = String(repeating: "b", count: 40)
+        let repo = temporaryCache.appendingPathComponent("models--gradium--phonon-40m-nl")
+        let ref = repo.appendingPathComponent("refs/main")
+        // Nothing on disk for this commit, or a branch name: no reference.
+        try HuggingFaceMainReference.publish(revision, repoID: "gradium/phonon-40m-nl", cachePath: temporaryCache.path)
+        try HuggingFaceMainReference.publish("main", repoID: "gradium/phonon-40m-nl", cachePath: temporaryCache.path)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: ref.path))
+        try write("{}", to: repo.appendingPathComponent("snapshots/\(revision)/config.json"))
+        try HuggingFaceMainReference.publish(revision, repoID: "gradium/phonon-40m-nl", cachePath: temporaryCache.path)
+        XCTAssertEqual(try String(contentsOf: ref, encoding: .utf8), revision)
+    }
+
     func testNanoDownloadsPublishOnlyCompleteSnapshotsAndAppearInTheLanguagePicker() async throws {
         let revision = String(repeating: "a", count: 40)
         for release in NemoChonkNano.allCases {

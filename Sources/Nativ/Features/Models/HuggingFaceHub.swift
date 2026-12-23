@@ -1820,6 +1820,21 @@ extension NemoChonkNano {
     }
 }
 
+/// The same for every other model: the server's memory check looks a model up by repo ID, and without refs/main it
+/// answers 409 "checkpoint unavailable" for a model that is on disk (a speech model from Models never spoke).
+enum HuggingFaceMainReference {
+    static func publish(_ revision: String, repoID: String, cachePath: String) throws {
+        let repo = URL(fileURLWithPath: cachePath, isDirectory: true)
+            .appendingPathComponent("models--" + repoID.replacingOccurrences(of: "/", with: "--"))
+        guard revision.wholeMatch(of: #/[a-f0-9]{40}/#) != nil,
+              FileManager.default.fileExists(atPath: repo.appendingPathComponent("snapshots/\(revision)").path)
+        else { return }
+        let refs = repo.appendingPathComponent("refs")
+        try FileManager.default.createDirectory(at: refs, withIntermediateDirectories: true)
+        try revision.write(to: refs.appendingPathComponent("main"), atomically: true, encoding: .utf8)
+    }
+}
+
 private enum HuggingFaceSnapshotDownloader {
     static func download(operation: HuggingFaceDownloadOperation, repoID: String, revision: String?, cachePath: String) async throws {
         try await withTaskCancellationHandler {
@@ -1827,6 +1842,8 @@ private enum HuggingFaceSnapshotDownloader {
                 try operation.run()
                 if let release = NemoChonkNano(rawValue: repoID), let revision {
                     try release.publishDownloadedRevision(revision, cachePath: cachePath)
+                } else if let revision {
+                    try HuggingFaceMainReference.publish(revision, repoID: repoID, cachePath: cachePath)
                 }
             }.value
         } onCancel: {
