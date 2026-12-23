@@ -93,11 +93,14 @@ final class AmsiTaskServer {
     private var listener: NWListener?
     private let key = (0..<4).map { _ in String(UInt64.random(in: 0...UInt64.max), radix: 36) }.joined()
     private var running: Task<Void, Never>?
-    private var busy = false   // from the question about an unknown sender until the task has answered
+    /// From the question about an unknown sender until the task has answered. One for both doors: Amsi has one screen.
+    static var busy = false
 
     init(model: NativModel) { self.model = model }
 
     func start() {
+        // The host of the unit tests is a second copy of the app: its door would replace the file of the app the user runs.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         guard listener == nil, let listener = try? NWListener(using: parameters) else { return }
@@ -118,6 +121,7 @@ final class AmsiTaskServer {
 
     func stop() {
         running?.cancel()
+        guard listener != nil else { return }   // a copy that never opened a door leaves the file of the one that did
         listener?.cancel()
         listener = nil
         try? FileManager.default.removeItem(at: Self.file)
@@ -147,15 +151,15 @@ final class AmsiTaskServer {
     }
 
     private func answer(_ request: Request, on connection: NWConnection) {
-        if let refusal = Self.refusal(request, port: listener?.port?.rawValue ?? 0, key: key, busy: busy) {
+        if let refusal = Self.refusal(request, port: listener?.port?.rawValue ?? 0, key: key, busy: Self.busy) {
             return send(["ok": false, "error": refusal.message], status: refusal.status, on: connection)
         }
         guard request.path == "/task", let text = Self.text(request) else {
             let settings = model.clientSettings
             return send(["ok": true, "model": settings.languageModelID ?? "", "server": model.activeServerBaseURL?.absoluteString ?? "",
-                         "busy": busy], status: "200 OK", on: connection)
+                         "busy": Self.busy], status: "200 OK", on: connection)
         }
-        busy = true   // also while the question below is open: more requests then hear "busy" and open no more windows
+        Self.busy = true   // also while the question below is open: more requests then hear "busy" and open no more windows
         var sender = Self.sender(request), known = false
         if let signed = sender, let last = allowed[signed.key] {
             known = signed.time > last
@@ -168,7 +172,7 @@ final class AmsiTaskServer {
             let choice = ask(String(localized: "Another app wants to give Amsi this task."), detail,
                              [String(localized: "Deny"), String(localized: "Only This Task")] + (sender == nil ? [] : [String(localized: "Allow Until Amsi Lab Quits")]))
             if choice == 0 {
-                busy = false
+                Self.busy = false
                 return send(["ok": false, "error": "The user declined this task in Amsi Lab."], status: "403 Forbidden", on: connection)
             }
             if choice == 2, let sender { allowed[sender.key] = sender.time }
@@ -176,11 +180,16 @@ final class AmsiTaskServer {
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
             var reply: [String: Any]
-            do { reply = ["ok": true, "answer": try await self.run(text)] }
+            do {
+                let answer = try await Self.run(text, model: self.model, isCurrent: { [weak self] in self?.running?.isCancelled == false }) { summary in
+                    self.ask(String(localized: "Another app gave Amsi this task."), summary, [String(localized: "Deny"), String(localized: "Confirm")]) != 0
+                }
+                reply = ["ok": true, "answer": answer]
+            }
             catch is CancellationError { reply = ["ok": false, "error": "Stopped."] }
             catch { reply = ["ok": false, "error": error.localizedDescription] }
             self.running = nil
-            self.busy = false
+            Self.busy = false
             AmsiScreen.shared.status = ""
             self.send(reply, status: "200 OK", on: connection)
         }
@@ -197,23 +206,29 @@ final class AmsiTaskServer {
 
     /// Amsi's own loop, as in the chat: the chosen chat model, the computer_use tool, a look at the screen before every
     /// request. The chat itself cannot be used: there computer_use runs only while that chat is on screen.
-    private func run(_ text: String) async throws -> String {
+    /// One loop for every door; `confirm` is how that door asks the user about a step that needs the brake.
+    static func run(_ text: String, photo: Data? = nil, model: NativModel, isCurrent: @escaping () -> Bool,
+                    confirm: (String) async -> Bool) async throws -> String {
         var settings = model.clientSettings
-        guard let modelID = settings.languageModelID, !modelID.isEmpty else { throw AmsiError("Choose a chat model in Amsi Lab first.") }
+        guard let modelID = settings.languageModelID, !modelID.isEmpty else { throw AmsiError(String(localized: "Choose a chat model in Amsi Lab first.")) }
         let installed = (try? await LocalModelLibrary.availableModels(searchPaths: settings.localModelSearchPaths)) ?? []
         guard let local = installed.first(where: { $0.repoID == modelID }), local.capabilities.contains(.tools) else {
-            throw AmsiError("The chat model chosen in Amsi Lab cannot call tools. Choose one that can.")
+            throw AmsiError(String(localized: "The chat model chosen in Amsi Lab cannot call tools. Choose one that can."))
         }
         if !model.isRunning { model.startServer() }
         for _ in 0..<300 where model.activeServerBaseURL == nil { try await Task.sleep(for: .milliseconds(200)) }
-        guard let baseURL = model.activeServerBaseURL else { throw AmsiError("The Amsi Lab server isn’t running.") }
+        guard let baseURL = model.activeServerBaseURL else { throw AmsiError(String(localized: "The Amsi Lab server isn’t running.")) }
         settings = model.clientSettings
         let generation = await ChatGeneration.load(settings: settings)
         let client = NativChatClient(baseURL: baseURL, apiKey: settings.serverAPIKey,
                                      idleTimeout: settings.chatResponseTimeout.idleTimeout,
                                      resourceTimeout: settings.chatResponseTimeout.resourceTimeout)
-        let turn = ComputerChatTurn(vision: local.capabilities.contains(.vision), model: modelID, isCurrent: { [weak self] in self?.running?.isCancelled == false })
+        let turn = ComputerChatTurn(vision: local.capabilities.contains(.vision), model: modelID, isCurrent: isCurrent)
         var messages = [MLXChatMessage(role: "system", content: ComputerChatTool.prompt), MLXChatMessage(role: "user", content: text)]
+        if let photo {
+            guard local.capabilities.contains(.vision) else { throw AmsiError(String(localized: "The chat model chosen in Amsi Lab cannot see pictures. Send the task without the photo.")) }
+            messages[1] = MLXChatMessage(role: "user", content: .parts([.init(text: text), .init(imageURL: "data:image/jpeg;base64," + photo.base64EncodedString())]))
+        }
         for _ in 0..<ChatToolRoundGate.maximumComputerRounds {
             try Task.checkCancellation()
             var request = generation.request(settings: settings, modelID: modelID, messages: messages, tools: [ComputerChatTool.definition], stream: false)
@@ -234,7 +249,7 @@ final class AmsiTaskServer {
                 do {
                     guard call.function?.name == ComputerChatTool.name else { throw AmsiError("Unknown tool. Only computer_use exists here.") }
                     let summary = try await turn.prepare(call, fullAccess: false)
-                    if turn.asks, ask(String(localized: "Another app gave Amsi this task."), summary, [String(localized: "Deny"), String(localized: "Confirm")]) == 0 {
+                    if turn.asks, !(await confirm(summary)) {
                         turn.decline()
                         return String(localized: "The user declined this step, so Amsi stopped.")
                     }

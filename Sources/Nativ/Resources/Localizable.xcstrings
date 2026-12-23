@@ -3759,6 +3759,16 @@
         }
       }
     },
+    "A task has at most 4000 characters." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een opdracht heeft hoogstens 4000 tekens."
+          }
+        }
+      }
+    },
     "A tool with that name already exists." : {
       "localizations" : {
         "nl" : {
@@ -5522,6 +5532,16 @@
         }
       }
     },
+    "Amsi Lab could not open the door for the phone." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Lab kon de verbinding voor de telefoon niet openen."
+          }
+        }
+      }
+    },
     "Amsi Lab could not read this provider’s API key from Keychain." : {
       "localizations" : {
         "nl" : {
@@ -5578,6 +5598,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amsi Lab diariseert en transcribeert nieuwe meetings eerst en identificeert daarna de sprekers. Kies “Verwerk opnamen” om ook oudere meetings mee te nemen."
+          }
+        }
+      }
+    },
+    "Amsi Lab is not ready yet." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Lab is nog niet klaar."
           }
         }
       }
@@ -5749,6 +5779,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amsi stuurt Claude Code of Codex aan en herhaalt tot de build en de tests slagen."
+          }
+        }
+      }
+    },
+    "Amsi is busy with another task." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi is bezig met een andere opdracht."
           }
         }
       }
@@ -8710,6 +8750,16 @@
         }
       }
     },
+    "Choose a chat model in Amsi Lab first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies eerst een chatmodel in Amsi Lab."
+          }
+        }
+      }
+    },
     "Choose a chat model with tool support to control apps." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10069,6 +10119,16 @@
         }
       }
     },
+    "Code to scan with your phone" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code om met je telefoon te scannen"
+          }
+        }
+      }
+    },
     "Code · %@" : {
       "localizations" : {
         "nl" : {
@@ -10661,6 +10721,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sluit Normtijden aan"
+          }
+        }
+      }
+    },
+    "Connect Phone" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbind telefoon"
+          }
+        }
+      }
+    },
+    "Connect Phone…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbind telefoon…"
           }
         }
       }
@@ -19810,6 +19890,16 @@
         }
       }
     },
+    "Install Tailscale on this Mac first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer eerst Tailscale op deze Mac."
+          }
+        }
+      }
+    },
     "Install Work Sources…" : {
       "localizations" : {
         "nl" : {
@@ -20330,6 +20420,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Is %@ %@?"
+          }
+        }
+      }
+    },
+    "It stays connected until Amsi Lab quits. After that, scan a new code." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hij blijft verbonden tot Amsi Lab stopt. Scan daarna een nieuwe code."
           }
         }
       }
@@ -24708,6 +24808,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nieuwe chat in %@"
+          }
+        }
+      }
+    },
+    "New Code" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe code"
           }
         }
       }
@@ -34234,6 +34344,26 @@
         }
       }
     },
+    "Scan the code on the Mac again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan de code op de Mac opnieuw."
+          }
+        }
+      }
+    },
+    "Scan this code with your phone's camera. The phone must be on your Tailscale network." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan deze code met de camera van je telefoon. De telefoon moet in je Tailscale-netwerk zitten."
+          }
+        }
+      }
+    },
     "Scanning for drafters…" : {
       "localizations" : {
         "nl" : {
@@ -37877,6 +38007,16 @@
         }
       }
     },
+    "Stopped." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestopt."
+          }
+        }
+      }
+    },
     "Stopped. The drafts are here; open each one in Outlook yourself." : {
       "localizations" : {
         "nl" : {
@@ -38549,6 +38689,26 @@
         }
       }
     },
+    "Tailscale did not answer." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailscale gaf geen antwoord."
+          }
+        }
+      }
+    },
+    "Tailscale is off on this Mac. Turn it on and try again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailscale staat uit op deze Mac. Zet het aan en probeer opnieuw."
+          }
+        }
+      }
+    },
     "Take a Screenshot" : {
       "localizations" : {
         "nl" : {
@@ -39074,6 +39234,16 @@
         }
       }
     },
+    "That code is used or too old." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die code is al gebruikt of te oud."
+          }
+        }
+      }
+    },
     "That exceeds this Mac’s %@ usable unified-memory budget (%@ total), which reserves memory for KV cache and runtime headroom." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -39117,6 +39287,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In die map kan niet worden geschreven."
+          }
+        }
+      }
+    },
+    "That question is no longer open." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die vraag staat niet meer open."
           }
         }
       }
@@ -39726,6 +39906,26 @@
         }
       }
     },
+    "The chat model chosen in Amsi Lab cannot call tools. Choose one that can." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het chatmodel dat in Amsi Lab is gekozen kan geen tools aanroepen. Kies er een dat dat wel kan."
+          }
+        }
+      }
+    },
+    "The chat model chosen in Amsi Lab cannot see pictures. Send the task without the photo." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het chatmodel dat in Amsi Lab is gekozen kan geen afbeeldingen zien. Stuur de opdracht zonder foto."
+          }
+        }
+      }
+    },
     "The chat was imported, but Amsi Lab could not check the local model library: %@" : {
       "localizations" : {
         "nl" : {
@@ -39837,6 +40037,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De afbeelding op het klembord kon niet worden gelezen."
+          }
+        }
+      }
+    },
+    "The code works once, for two minutes." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De code werkt één keer, twee minuten lang."
           }
         }
       }
@@ -41282,6 +41492,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De pagina kon niet worden opgehaald: %@"
+          }
+        }
+      }
+    },
+    "The page for the phone did not come through Tailscale. Check that HTTPS is on for your tailnet and try again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De pagina voor de telefoon kwam niet door Tailscale. Controleer of HTTPS aanstaat voor je tailnet en probeer het opnieuw."
           }
         }
       }
@@ -48443,6 +48663,16 @@
         }
       }
     },
+    "Waiting for your answer on the phone" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wacht op je antwoord op de telefoon"
+          }
+        }
+      }
+    },
     "Waiting to be read" : {
       "localizations" : {
         "nl" : {
@@ -49439,6 +49669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je eigen kennis"
+          }
+        }
+      }
+    },
+    "Your phone is connected." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je telefoon is verbonden."
           }
         }
       }

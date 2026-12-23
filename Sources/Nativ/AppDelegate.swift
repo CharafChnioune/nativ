@@ -185,6 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
 
     func applicationWillTerminate(_ notification: Notification) {
         amsiTasks.stop()
+        AmsiPhone.shared.disconnect(wait: true)
         GenerationPlaybackCoordinator.shared.clear()
         statusMenuController.stop()
         extensionManager.shutdown()

@@ -511,6 +511,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         performWindowIntent(.activate)
     }
 
+    @objc private func connectPhoneFromMenu(_ sender: Any?) {
+        AmsiPhone.shared.connect(model)
+    }
+
     @objc private func localModelLibraryDidChange(_ notification: Notification) {
         refreshLocalModels()
     }
@@ -648,6 +652,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             recordingsMenuItem.image = menuIcon("waveform", description: "Voice recordings")
             menu.addItem(recordingsMenuItem)
         }
+
+        let phoneMenuItem = NSMenuItem(title: String(localized: "Connect Phone…"), action: #selector(connectPhoneFromMenu(_:)), keyEquivalent: "")
+        phoneMenuItem.target = self
+        phoneMenuItem.image = menuIcon("iphone", description: "Connect phone")
+        menu.addItem(phoneMenuItem)
 
         menu.addItem(.separator())
 

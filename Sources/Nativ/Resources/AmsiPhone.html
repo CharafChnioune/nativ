@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101114">
+<link rel="icon" href="data:,">
+<title>Amsi</title>
+<style>
+  :root { color-scheme: dark; --bg: #101114; --card: #1b1d22; --line: #2c2f36; --text: #f2f3f5; --dim: #9aa0aa; --accent: #6ea8ff; --stop: #ff6b61; --ok: #4cc38a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.4 -apple-system, system-ui, sans-serif; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 150px) env(safe-area-inset-left); }
+  [hidden] { display: none !important; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 14px; min-height: 44px; }
+  button:disabled { opacity: .45; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06101f; font-weight: 600; }
+  button.stop { background: var(--stop); border-color: var(--stop); color: #1f0705; font-weight: 600; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #06101f; }
+  #pair { padding: 48px 24px; text-align: center; }
+  #pair h1 { font-size: 26px; margin: 0 0 12px; }
+  #pair p { color: var(--dim); }
+  #screen { background: #000; min-height: 120px; display: flex; align-items: center; justify-content: center; }
+  #screen img { display: block; width: 100%; height: auto; }
+  #screen p { color: var(--dim); padding: 36px 20px; text-align: center; margin: 0; }
+  .row { display: flex; gap: 8px; padding: 10px 12px; align-items: center; }
+  .row > .grow { flex: 1; }
+  #status { color: var(--dim); font-size: 15px; padding: 0 14px; min-height: 22px; overflow-wrap: anywhere; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 10px 12px; padding: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 6px; color: var(--dim); font-weight: 600; }
+  .card p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #brake { border-color: var(--stop); }
+  #error p { color: var(--stop); }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); }
+  #bar textarea { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: none; }
+  #chip { font-size: 14px; color: var(--dim); padding: 0 4px 6px; }
+  #chip button { min-height: 32px; padding: 2px 10px; margin-left: 6px; }
+  #offline { background: var(--stop); color: #1f0705; text-align: center; padding: 6px; font-size: 14px; font-weight: 600; }
+  @media (orientation: landscape) { body { padding-bottom: 20px; } #bar { position: static; } }
+</style>
+</head>
+<body>
+<div id="offline" hidden role="status"></div>
+
+<main id="pair" hidden>
+  <h1>Amsi</h1>
+  <p id="pairText"></p>
+</main>
+
+<main id="main" hidden>
+  <div id="screen"><img id="view" alt=""><p id="noView" hidden></p></div>
+  <div class="row">
+    <button id="showAmsi" class="grow on"></button>
+    <button id="showMine" class="grow"></button>
+    <button id="stop" class="stop" hidden></button>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <section id="brake" class="card" hidden>
+    <h2 id="brakeTitle"></h2>
+    <p id="brakeText"></p>
+    <div class="row" style="padding:12px 0 0">
+      <button id="deny" class="grow"></button>
+      <button id="confirm" class="grow primary"></button>
+    </div>
+  </section>
+  <section id="heard" class="card" hidden><h2 id="heardTitle"></h2><p id="heardText"></p></section>
+  <section id="answer" class="card" hidden>
+    <h2 id="answerTitle"></h2>
+    <p id="answerText"></p>
+    <div class="row" style="padding:12px 0 0"><button id="listen"></button></div>
+  </section>
+  <section id="error" class="card" hidden><p id="errorText"></p></section>
+  <div class="row"><span class="grow"></span><button id="unpair"></button></div>
+
+  <div id="bar">
+    <div id="chip" hidden><span id="chipText"></span><button id="dropPhoto" aria-label="✕">✕</button></div>
+    <textarea id="text" rows="2" maxlength="4000"></textarea>
+    <div class="row" style="padding:8px 0 0">
+      <button id="photo"></button>
+      <button id="mic" class="grow"></button>
+      <button id="send" class="primary"></button>
+    </div>
+    <input id="file" type="file" accept="image/*" capture="environment" hidden>
+  </div>
+</main>
+
+<audio id="audio" playsinline></audio>
+
+<script>
+'use strict';
+const nl = (navigator.language || 'en').toLowerCase().startsWith('nl');
+document.documentElement.lang = nl ? 'nl' : 'en';
+const T = nl ? {
+  pair: 'Open op je Mac het menu van Amsi Lab, kies ‘Verbind telefoon…’ en scan de code met je camera.',
+  badCode: 'Die code is al gebruikt of te oud. Kies op je Mac ‘Nieuwe code’ en scan opnieuw.',
+  amsi: 'Amsi’s scherm', mine: 'Mijn scherm', stop: 'Stop', deny: 'Weiger', confirm: 'Bevestig',
+  brake: 'Amsi vraagt je bevestiging', heard: 'Je zei', answer: 'Amsi', listen: 'Lees voor', listening: 'Stop voorlezen',
+  unpair: 'Ontkoppel', photo: 'Foto', mic: 'Spreek', micStop: 'Verstuur opname', send: 'Verstuur',
+  placeholder: 'Wat moet Amsi doen?', chip: 'Foto gaat mee met je volgende opdracht', working: 'Amsi is bezig…',
+  writing: 'Amsi schrijft uit wat je zei…', offline: 'Geen verbinding met je Mac',
+  noAmsi: 'Amsi’s scherm is nog niet open. Het opent bij de eerste opdracht.', noMine: 'Je Mac geeft nu geen beeld.',
+  noMic: 'De microfoon is niet beschikbaar. Sta hem toe in Safari.', sure: 'Deze telefoon ontkoppelen?'
+} : {
+  pair: 'On your Mac, open the Amsi Lab menu, choose “Connect Phone…” and scan the code with your camera.',
+  badCode: 'That code is used or too old. Choose “New Code” on your Mac and scan again.',
+  amsi: 'Amsi’s screen', mine: 'My screen', stop: 'Stop', deny: 'Deny', confirm: 'Confirm',
+  brake: 'Amsi asks for your confirmation', heard: 'You said', answer: 'Amsi', listen: 'Read aloud', listening: 'Stop reading',
+  unpair: 'Disconnect', photo: 'Photo', mic: 'Speak', micStop: 'Send recording', send: 'Send',
+  placeholder: 'What should Amsi do?', chip: 'The photo goes with your next task', working: 'Amsi is working…',
+  writing: 'Amsi is writing out what you said…', offline: 'No connection to your Mac',
+  noAmsi: 'Amsi’s screen is not open yet. It opens with the first task.', noMine: 'Your Mac gives no picture right now.',
+  noMic: 'The microphone is not available. Allow it in Safari.', sure: 'Disconnect this phone?'
+};
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+const KEY = 'amsi-phone-key';
+const key = () => localStorage.getItem(KEY);
+const UNPAIRED = new Error('unpaired');
+
+for (const [id, text] of Object.entries({ pairText: T.pair, showAmsi: T.amsi, showMine: T.mine, stop: T.stop, deny: T.deny, confirm: T.confirm,
+  brakeTitle: T.brake, heardTitle: T.heard, answerTitle: T.answer, listen: T.listen, unpair: T.unpair, photo: T.photo, mic: T.mic,
+  send: T.send, chipText: T.chip, offline: T.offline })) $(id).textContent = text;
+$('text').placeholder = T.placeholder;
+
+function show() {
+  $('pair').hidden = !!key();
+  $('main').hidden = !key();
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, { ...options, headers: { Authorization: 'Bearer ' + key() } });
+  if (response.status === 401) {
+    localStorage.removeItem(KEY);
+    show();
+    throw UNPAIRED;
+  }
+  return response;
+}
+const post = (path, body) => api(path, { method: 'POST', body: body instanceof Blob ? body : JSON.stringify(body || {}) });
+
+function fail(text) {
+  $('errorText').textContent = text;
+  $('error').hidden = !text;
+}
+
+// The screens: the next picture is asked for when the last one is on screen, so a slow link never queues pictures.
+let screen = 'amsi', shown = null;
+async function pictures() {
+  for (;;) {
+    if (!key() || document.hidden) { await sleep(500); continue; }
+    try {
+      const response = await api('/frame/' + screen);
+      if (!response.ok) throw new Error('no picture');
+      const url = URL.createObjectURL(await response.blob());
+      const loaded = await new Promise(done => { $('view').onload = () => done(true); $('view').onerror = () => done(false); $('view').src = url; });
+      if (shown) URL.revokeObjectURL(shown);
+      shown = url;
+      if (!loaded) throw new Error('no picture');
+      $('view').hidden = false;
+      $('noView').hidden = true;
+      await sleep(120);
+    } catch (error) {
+      $('view').hidden = true;
+      $('noView').hidden = false;
+      $('noView').textContent = screen === 'amsi' ? T.noAmsi : T.noMine;
+      await sleep(1000);
+    }
+  }
+}
+function choose(which) {
+  screen = which;
+  $('showAmsi').classList.toggle('on', which === 'amsi');
+  $('showMine').classList.toggle('on', which === 'mine');
+  $('view').alt = which === 'amsi' ? T.amsi : T.mine;
+}
+$('showAmsi').onclick = () => choose('amsi');
+$('showMine').onclick = () => choose('mine');
+
+// What Amsi is doing, asked once a second.
+let last = { answer: '', voice: 0 }, question = null, aloud = false, recording = null, writing = false;
+function render(state) {
+  $('stop').hidden = !state.busy;
+  $('send').disabled = $('mic').disabled = state.busy && !recording;
+  $('status').textContent = writing ? T.writing : state.status || (state.busy ? T.working : '');
+  question = state.question;
+  $('brake').hidden = !question;
+  if (question) $('brakeText').textContent = question.text;
+  $('heard').hidden = !state.heard;
+  $('heardText').textContent = state.heard;
+  $('answer').hidden = !state.answer;
+  $('answerText').textContent = state.answer;
+  $('listen').hidden = !state.voice;
+  if (!writing && state.error !== last.error) fail(state.error);
+  $('chip').hidden = !state.photo;
+  if (state.answer && state.answer !== last.answer && aloud) { aloud = false; speak(state.voice); }
+  last = state;
+}
+async function watch() {
+  for (;;) {
+    if (key()) {
+      try {
+        render(await (await api('/state')).json());
+        $('offline').hidden = true;
+      } catch (error) {
+        if (error !== UNPAIRED) $('offline').hidden = false;
+      }
+    }
+    await sleep(1000);
+  }
+}
+
+// Sound: iOS lets a page play only what a tap started, so the tap that sends a task also starts this player.
+const audio = $('audio');
+let reading = 0;
+function unlock() {
+  audio.src = URL.createObjectURL(wav([new Float32Array(800)], 16000));
+  audio.play().catch(() => {});
+}
+async function speak(pieces) {
+  const mine = ++reading;
+  $('listen').textContent = T.listening;
+  try {
+    for (let index = 0; index < pieces && mine === reading; index++) {
+      const response = await api('/voice/' + index);
+      if (!response.ok || mine !== reading) break;
+      audio.src = URL.createObjectURL(await response.blob());
+      await new Promise(done => { audio.onended = audio.onerror = audio.onpause = done; audio.play().catch(done); });
+    }
+  } catch (error) {}
+  if (mine === reading) $('listen').textContent = T.listen;
+}
+$('listen').onclick = () => {
+  if ($('listen').textContent === T.listening) { reading++; audio.pause(); $('listen').textContent = T.listen; }
+  else { unlock(); speak(last.voice); }
+};
+
+// A task by text.
+async function sendText() {
+  const text = $('text').value.trim();
+  if (!text) return;
+  aloud = false;
+  try {
+    const result = await (await post('/task', { text })).json();
+    if (result.ok) $('text').value = '';
+    fail(result.ok ? '' : result.error);
+  } catch (error) {}
+}
+$('send').onclick = sendText;
+
+// A task by voice: plain WAV made here, so the Mac gets the same bytes from every browser.
+function wav(chunks, rate) {
+  const count = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const buffer = new ArrayBuffer(44 + count * 2), view = new DataView(buffer);
+  const write = (at, text) => { for (let i = 0; i < text.length; i++) view.setUint8(at + i, text.charCodeAt(i)); };
+  write(0, 'RIFF'); view.setUint32(4, 36 + count * 2, true); write(8, 'WAVE'); write(12, 'fmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  write(36, 'data'); view.setUint32(40, count * 2, true);
+  let at = 44;
+  for (const chunk of chunks) for (let i = 0; i < chunk.length; i++, at += 2) {
+    const sample = Math.max(-1, Math.min(1, chunk[i]));
+    view.setInt16(at, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+async function startRecording() {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (error) { return fail(T.noMic); }
+  const Context = window.AudioContext || window.webkitAudioContext;
+  let context;
+  try { context = new Context({ sampleRate: 16000 }); } catch (error) { context = new Context(); }
+  const source = context.createMediaStreamSource(stream);
+  // shortcut: ScriptProcessor is deprecated but needs no second file; move to AudioWorklet when a browser drops it.
+  const node = context.createScriptProcessor(4096, 1, 1);
+  const chunks = [];
+  let frames = 0;
+  node.onaudioprocess = event => {
+    const data = event.inputBuffer.getChannelData(0);
+    chunks.push(new Float32Array(data));
+    frames += data.length;
+    if (frames > context.sampleRate * 60) stopRecording();   // a minute is the most the Mac takes
+  };
+  source.connect(node);
+  node.connect(context.destination);
+  recording = { stream, context, node, source, chunks };
+  $('mic').textContent = T.micStop;
+  $('mic').classList.add('on');
+}
+async function stopRecording() {
+  const current = recording;
+  if (!current) return;
+  recording = null;
+  current.node.disconnect();
+  current.source.disconnect();
+  current.stream.getTracks().forEach(track => track.stop());
+  const rate = current.context.sampleRate;
+  current.context.close();
+  $('mic').textContent = T.mic;
+  $('mic').classList.remove('on');
+  if (!current.chunks.length) return;
+  writing = true;
+  aloud = true;
+  fail('');
+  $('status').textContent = T.writing;
+  try {
+    const result = await (await post('/say', wav(current.chunks, rate))).json();
+    writing = false;
+    if (!result.ok) { aloud = false; fail(result.error); }
+  } catch (error) { aloud = false; }
+  writing = false;
+}
+$('mic').onclick = () => {
+  reading++;
+  $('listen').textContent = T.listen;
+  unlock();
+  if (recording) stopRecording(); else startRecording();
+};
+
+// A photo for the next task, made small here: Amsi's model reads 1280 points at most.
+$('photo').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (!file) return;
+  const image = new Image(), url = URL.createObjectURL(file);
+  await new Promise(done => { image.onload = image.onerror = done; image.src = url; });
+  URL.revokeObjectURL(url);
+  if (!image.naturalWidth) return;
+  const scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(image.naturalWidth * scale);
+  canvas.height = Math.round(image.naturalHeight * scale);
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+  canvas.toBlob(async blob => {
+    try {
+      const result = await (await post('/photo', blob)).json();
+      if (!result.ok) fail(result.error);
+    } catch (error) {}
+  }, 'image/jpeg', 0.8);
+};
+$('dropPhoto').onclick = () => post('/photo', new Blob([])).catch(() => {});
+
+// The brake and the stop.
+const decide = ok => question && post('/answer', { id: question.id, ok }).catch(() => {});
+$('confirm').onclick = () => decide(true);
+$('deny').onclick = () => decide(false);
+$('stop').onclick = () => post('/stop').catch(() => {});
+$('unpair').onclick = async () => {
+  if (!confirm(T.sure)) return;
+  try { await post('/unpair'); } catch (error) {}
+  localStorage.removeItem(KEY);
+  show();
+};
+
+(async () => {
+  // The code from the Mac's image sits behind "#": a browser keeps that part to itself, and it is used once.
+  const code = location.hash.slice(1);
+  if (code) {
+    history.replaceState(null, '', '/');
+    try {
+      const result = await (await fetch('/pair', { method: 'POST', body: JSON.stringify({ code }) })).json();
+      if (result.ok) localStorage.setItem(KEY, result.key); else if (!key()) $('pairText').textContent = T.badCode;
+    } catch (error) { $('offline').hidden = false; }
+  }
+  show();
+  choose('amsi');
+  pictures();
+  watch();
+})();
+</script>
+</body>
+</html>

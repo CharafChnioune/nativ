@@ -70,6 +70,31 @@ Any program that runs under your account can read that key, and Amsi Lab holds r
 
 What you allowed lasts until Amsi Lab quits and is kept in memory only. A list on disk or in the Keychain would not do: any program of your account can write there too, and could add itself. Amsi XR keeps its own key in the Keychain, where macOS hands it to Amsi XR only.
 
+## Amsi from your phone
+
+Your own phone can give Amsi a task, watch the screens, answer the brake and stop Amsi. The phone never sends clicks or keys: it talks to Amsi, and Amsi works.
+
+1. Install Tailscale on the phone and sign in with the account of the Mac. Nothing else reaches the page: Amsi Lab listens on `127.0.0.1` and Tailscale Serve forwards port 8443 of the Mac's own `ts.net` name to it, with a real certificate and inside your tailnet only. Funnel is never used.
+2. On the Mac, open the Amsi Lab menu in the menu bar and choose **Connect Phone…**. Scan the code with the phone's camera. The code works once and for two minutes.
+
+| On the phone | Does |
+| --- | --- |
+| **Amsi's screen**, **My screen** | A still of that screen, replaced as soon as the last one is shown (at most ten a second). Pinch to zoom |
+| The text box and **Send** | A task for Amsi |
+| **Speak** | Records in the page and sends plain WAV; the Mac writes it out with the speech model of dictation and runs it as a task. One minute at most |
+| **Photo** | One photo from the phone's camera, made small in the page, goes with the next task. The chat model must be able to see pictures |
+| **Confirm**, **Deny** | Your answer to a step that needs the brake. Without an answer in five minutes Amsi takes it as Deny |
+| **Stop** | Stops Amsi, as the Stop button in **Amsi's screen** does |
+| **Read aloud** | The answer in Amsi's voice. After a spoken task it starts by itself |
+
+A task runs on when the phone locks or loses its connection; the answer is there when the page comes back. The Mac stays awake while a task from the phone runs. One task runs at a time, from whichever door it came.
+
+The phone's key is kept in memory only, on the Mac as a hash. So the phone stays connected until Amsi Lab quits, and scans a new code after that. The door is shut until you choose **Connect Phone…**, and **Disconnect**, on the Mac or on the phone, forgets the phone, stops its task and takes the forward out of Tailscale.
+
+**What the phone door does not stop.** Tailscale lets every program of your account change its forwards, as Amsi Lab does. While the door is open, a program that already runs under your account can point port 8443 at itself, show the phone its own page, take the phone's key from the next request, and then give Amsi a task and confirm the brake with it. A web page cannot rule this out: whoever answers at the address owns the page and what the phone stores for it. The door for other apps does not have this gap, because the brake of that door is a window on the Mac. So open the phone door when you use it, and choose **Disconnect** when you are done on a Mac that runs software you do not trust.
+
+Not built: a live camera stream, sound from the Mac on the phone, and a way in without Tailscale. If Amsi Lab ends without quitting, Tailscale keeps the forward to a port that no longer answers until the next **Connect Phone…** or `tailscale serve --https=8443 off`.
+
 ## Known limits
 
 * Finder carries out file actions (open, duplicate, move to the Trash, delete) only while it is the front app. On Amsi's own screen Finder stays in the background, so those keys do nothing there; browsing and Go to Folder work.
