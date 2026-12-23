@@ -52,22 +52,38 @@ final class AmsiLabPhoneUITests: XCTestCase {
         XCTAssertTrue(left, "back at the pairing page")
     }
 
+    /// A new chat on the Mac with one question in it. The question starts with `mark`, which names the chat in the list.
+    private func ask(_ app: XCUIApplication, _ question: String) {
+        app.buttons["New chat"].firstMatch.tap()
+        let ask = app.textFields["Ask anything"].firstMatch.exists ? app.textFields["Ask anything"].firstMatch : app.textViews.firstMatch
+        XCTAssertTrue(ask.waitForExistence(timeout: 30), "a new chat on the Mac")
+        ask.tap()
+        ask.typeText(question)
+        app.buttons["Send"].tap()
+    }
+
+    /// Back to the list and the test's own chat goes from the Mac. Only a chat that carries `mark` in its name is touched.
+    private func discard(_ app: XCUIApplication, mark: String) {
+        app.navigationBars.buttons.firstMatch.tap()   // back to the list: the keyboard covers the tabs
+        let row = app.cells.containing(NSPredicate(format: "label CONTAINS %@", mark)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "the chat is in the Mac's list under its own words")
+        row.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 20), "the Mac deleted the chat")
+    }
+
     func testPairChatAmsiCreateAndLeave() throws {
         let app = try paired("AMSI_LINK_FILE")
 
-        // Chat: one question to the Mac's chosen model, answered as a stream.
-        app.buttons["New chat"].firstMatch.tap()
-        let ask = app.textFields["Ask anything"].firstMatch.exists ? app.textFields["Ask anything"].firstMatch : app.textViews.firstMatch
-        XCTAssertTrue(ask.waitForExistence(timeout: 10))
-        ask.tap()
-        ask.typeText("What is 12 times 12? Answer with the number only.")
-        app.buttons["Send"].tap()
+        // Chat: a new chat of the Mac, one question to its chosen model, the answer as it comes.
+        ask(app, "Test 7F3K. What is 12 times 12? Answer with the number only.")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '144'")).firstMatch.waitForExistence(timeout: 300), "the model's answer")
         XCTAssertTrue(app.buttons["Read aloud"].waitForExistence(timeout: 60), "the turn has ended")
         shot("2-chat")
+        discard(app, mark: "7F3K")
+        shot("2-list")
 
         // Amsi: this phone signed in with a fresh code, so Amsi takes a task from it.
-        app.navigationBars.buttons.firstMatch.tap()   // back to the list: the keyboard covers the tabs
         XCTAssertTrue(app.tabBars.buttons["Amsi"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Amsi"].tap()
         let task = app.textFields["A task for Amsi"].firstMatch.exists ? app.textFields["A task for Amsi"].firstMatch : app.textViews.firstMatch
@@ -83,13 +99,36 @@ final class AmsiLabPhoneUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Image"].waitForExistence(timeout: 10))
         shot("4-create")
 
-        // Settings: the Mac by its name, and leaving.
+        // Settings: the Mac by its name, its models, and leaving.
         app.tabBars.buttons["Settings"].tap()
         // A row of the form is one element: its name is the label, what it says is the value.
         let connected = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Connected' OR value CONTAINS 'Connected'")).firstMatch
         let found = connected.waitForExistence(timeout: 20)
         shot("5-settings")
         XCTAssertTrue(found, "the Mac answers")
+        app.buttons["Models"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Download on the Mac"].waitForExistence(timeout: 30), "the Mac's models by kind")
+        shot("6-models")
+        app.navigationBars.buttons.firstMatch.tap()
+        try leave(app)
+    }
+
+    /// A chat turn with a tool of the Mac that asks first: the terminal. The phone shows the question, and its yes
+    /// (signed, for the words shown) lets the command run. The model must take tools, and the terminal must be on.
+    func testAToolOfTheMacAsksThePhoneBeforeItRuns() throws {
+        let app = try paired("AMSI_TOOL_LINK_FILE")
+        ask(app, "Test 4Q9Z. Run this in the terminal tool and tell me what it prints: echo amsi-$((6*7))")
+        let allow = app.buttons["Allow"].firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 300), "the tool's question reaches the phone")
+        shot("10-question")
+        allow.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'amsi-42'")).firstMatch.waitForExistence(timeout: 300), "the command ran on the Mac")
+        XCTAssertTrue(app.buttons["Read aloud"].waitForExistence(timeout: 120), "the turn has ended")
+        shot("11-tool")
+        discard(app, mark: "4Q9Z")
+
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["Disconnect"].firstMatch.waitForExistence(timeout: 20))
         try leave(app)
     }
 

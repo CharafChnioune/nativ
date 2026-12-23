@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
     func applicationDidFinishLaunching(_ notification: Notification) {
         ComputerActions.trackApplications()
         amsiTasks.start()
-        AmsiPhone.shared.resume(model)
+        AmsiPhone.shared.resume(model, shared: controlPanelDependencies)
         runtime.onUpdate = { [weak self] in
             self?.updateStatusItemButton()
         }

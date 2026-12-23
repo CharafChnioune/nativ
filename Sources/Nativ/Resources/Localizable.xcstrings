@@ -3573,6 +3573,16 @@
         }
       }
     },
+    "A message takes eight files at most." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een bericht neemt hoogstens acht bestanden mee."
+          }
+        }
+      }
+    },
     "A mistaken match? Change the person in that meeting’s Speakers panel. Other meeting links stay the same." : {
       "localizations" : {
         "nl" : {
@@ -5884,6 +5894,16 @@
         }
       }
     },
+    "An app reaches your models and chats until you disconnect it. For Amsi and for tools it needs a new code after Amsi Lab restarts." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een app bereikt je modellen en chats tot je de verbinding verbreekt. Voor Amsi en voor tools heeft hij een nieuwe code nodig nadat Amsi Lab is herstart."
+          }
+        }
+      }
+    },
     "An extension with the identifier “%@” is already included with Amsi Lab." : {
       "localizations" : {
         "nl" : {
@@ -7762,6 +7782,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloadgrootte berekenen…"
+          }
+        }
+      }
+    },
+    "Can give Amsi tasks until Amsi Lab quits" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan Amsi opdrachten geven tot Amsi Lab stopt"
           }
         }
       }
@@ -13540,6 +13570,26 @@
         }
       }
     },
+    "Disconnect %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbreek verbinding met %@"
+          }
+        }
+      }
+    },
+    "Disconnect All" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbreek alle"
+          }
+        }
+      }
+    },
     "Disconnected" : {
       "localizations" : {
         "nl" : {
@@ -17869,6 +17919,16 @@
         }
       }
     },
+    "Give the model as owner/name, as on Hugging Face." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef het model op als eigenaar/naam, zoals op Hugging Face."
+          }
+        }
+      }
+    },
     "Glamourous terminal coding agent" : {
       "localizations" : {
         "nl" : {
@@ -20435,6 +20495,7 @@
       }
     },
     "It reaches your models until you disconnect it, and it can give Amsi tasks until Amsi Lab quits." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -20445,6 +20506,7 @@
       }
     },
     "It reaches your models until you disconnect it. To give Amsi tasks from the app, scan a new code." : {
+      "extractionState" : "stale",
       "localizations" : {
         "nl" : {
           "stringUnit" : {
@@ -24642,6 +24704,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ nodig · %@ beschikbaar · %@ vastgehouden door lopende downloads"
+          }
+        }
+      }
+    },
+    "Needs a new code for Amsi" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe code nodig voor Amsi"
           }
         }
       }
@@ -39489,6 +39561,26 @@
         }
       }
     },
+    "The Mac could not start this turn. Check that the model server runs." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac kon deze beurt niet starten. Controleer of de modelserver draait."
+          }
+        }
+      }
+    },
+    "The Mac is still answering in another chat from the phone." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac is nog bezig met een antwoord in een andere chat van de telefoon."
+          }
+        }
+      }
+    },
     "The Normtijden connection was changed outside its settings. Open the Normtijden settings and save them again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43779,6 +43871,16 @@
         }
       }
     },
+    "This chat is busy in a window on the Mac. Stop it there, or wait." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze chat is bezig in een venster op de Mac. Stop hem daar, of wacht."
+          }
+        }
+      }
+    },
     "This chat uses %lld tokens, which exceeds %@’s %lld-token context window. You can view it, but not continue it." : {
       "localizations" : {
         "en" : {
@@ -44244,6 +44346,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze modelfamilie ondersteunt nog geen verdeling via mlx-vlm."
+          }
+        }
+      }
+    },
+    "This model cannot see pictures. Choose a model with vision, or remove the photo." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit model kan geen plaatjes zien. Kies een model met beeld, of verwijder de foto."
           }
         }
       }

@@ -24,6 +24,7 @@
 		77DB0CCB7588656C326CED31 /* Composer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 743BC35A97A44312F79FA176 /* Composer.swift */; };
 		79E5E8E1F0D621D7285B5B63 /* NativServerKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99687B33863AD94F7D074A80 /* NativServerKit.swift */; };
 		81129FEECD291586F13EE521 /* NativAudioClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4381BB779CE2D7D964D2C200 /* NativAudioClient.swift */; };
+		8E02E6AA9EC2ABD798B4A766 /* Bubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = 229900DEFB0A8F1BA122CBB2 /* Bubble.swift */; };
 		914814948DD8A6CA160E5442 /* AmsiLabPhoneUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA4A8AD40AD8D370B893DD3 /* AmsiLabPhoneUITests.swift */; };
 		A400F746D24832C1B798AA46 /* NativEmbeddingsClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D96285DEB31B8EDCA2E2536 /* NativEmbeddingsClient.swift */; };
 		AD1F2E705D39AB204F71B1E2 /* NativImageClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1168F6561A4A52DA7BC5638 /* NativImageClient.swift */; };
@@ -51,6 +52,7 @@
 
 /* Begin PBXFileReference section */
 		0EA4A8AD40AD8D370B893DD3 /* AmsiLabPhoneUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiLabPhoneUITests.swift; sourceTree = "<group>"; };
+		229900DEFB0A8F1BA122CBB2 /* Bubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bubble.swift; sourceTree = "<group>"; };
 		250C06B00DFBC943ADFDEE9B /* NativRuntimeSettingsClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativRuntimeSettingsClient.swift; sourceTree = "<group>"; };
 		3AAD2A8E32DCAFB11720A368 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		3D14C170E51EEF66CBEC7D89 /* ServerProcessEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerProcessEnvironment.swift; sourceTree = "<group>"; };
@@ -121,6 +123,7 @@
 				7FF14908FE39593E044C32DC /* AmsiLabPhoneApp.swift */,
 				8ED0DEF2F0657A7A7D9AFC7B /* AmsiView.swift */,
 				CFB72BD18FA4635283C2FE8A /* Assets.xcassets */,
+				229900DEFB0A8F1BA122CBB2 /* Bubble.swift */,
 				ACE153C510161D8A4F0E31DC /* ChatStore.swift */,
 				3AAD2A8E32DCAFB11720A368 /* ChatView.swift */,
 				743BC35A97A44312F79FA176 /* Composer.swift */,
@@ -274,6 +277,7 @@
 				71018B9F8F6F8CCE79A171C7 /* AmsiLabPhoneApp.swift in Sources */,
 				6B5AD187D50AC9E95A522685 /* AmsiPhoneWire.swift in Sources */,
 				BEB7BD1060B84F0067A66938 /* AmsiView.swift in Sources */,
+				8E02E6AA9EC2ABD798B4A766 /* Bubble.swift in Sources */,
 				12D6E31B9E970C96C17F319B /* ChatStore.swift in Sources */,
 				FF16AEC79921AB351E250DE7 /* ChatView.swift in Sources */,
 				77DB0CCB7588656C326CED31 /* Composer.swift in Sources */,

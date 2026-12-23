@@ -1,17 +1,18 @@
 # The iPhone app
 
-Amsi Lab for iPhone is a remote for your own Mac. It runs no model. It talks to Amsi Lab on the Mac through the
-phone door, over your Tailscale network. The door and its security rules are in
+Amsi Lab for iPhone and iPad is a remote for your own Macs. It runs no model. It talks to Amsi Lab on a Mac through
+the phone door, over your Tailscale network. The door and its security rules are in
 [computer-use.md](../features/computer-use.md#the-phone-app).
 
 | Page | What it does | Route on the Mac |
 | --- | --- | --- |
-| Chat | Conversations with the Mac's chosen model, as a stream. A photo, speech in, read aloud. The model menu is the Mac's menu. | `/chat/v1/chat/completions`, `/model`, `/hear`, `/speak` |
+| Chat | The Mac's own chats and projects. A turn runs on the Mac, with the Mac's tools; the phone reads along, shows each tool's step and answers what a tool asks. Photos and files go along, what a tool made comes back. | `/mac/chats…` (a turn with tools, a yes to a tool, rename and delete are signed), `/model`, `/hear`, `/speak` |
 | Amsi | A task by text or voice, a photo with it, Amsi's screen or your own, the brake, Stop, the answer in Amsi's voice. | `/task`, `/say`, `/photo`, `/frame/…`, `/answer`, `/stop`, `/voice/…`, each signed by the phone |
 | Create | A picture, music or a film from the models on the Mac. | `/api/v1/images/generations`, `/api/v1/music/…`, `/api/v1/video/…` |
-| Settings | The Mac, the chat model, Disconnect. | `/app`, `/unpair` |
+| Settings | The Macs this device is paired with and the one in use, the Mac's models by kind (choose, or download another on the Mac), Disconnect. | `/app`, `/mac/models…` (a download is signed), `/unpair` |
 
-The chats are kept on the phone, one file per chat. They are not the Mac's chats.
+The chats are the Mac's: the phone keeps none of them. After Amsi Lab restarts the phone still reads them and can
+ask without tools; tools come back with a fresh code. On an iPad the pages stand in a sidebar.
 
 ## Where the code is
 
@@ -31,8 +32,9 @@ xcodebuild -project AmsiLabPhone.xcodeproj -scheme AmsiLabPhone -destination 'pl
   -derivedDataPath build/PhoneDerivedData CODE_SIGNING_ALLOWED=NO build
 ```
 
-The screen test walks through the whole app against a real Mac: pair, one chat turn, one task for Amsi, the Create
-page, Disconnect. It needs a fresh link, so it is skipped without one.
+The screen test walks through the whole app against a real Mac: pair, one turn in a new chat of the Mac (which it
+deletes again, by a mark in its name), one task for Amsi, the Create page, the models, Disconnect. It needs a fresh
+link, so it is skipped without one.
 
 1. On the Mac, choose **Connect Phone…** in the Amsi Lab menu.
 2. Put the link of that window in a file that only you can read. The link holds a code that works once, for two minutes.
@@ -47,6 +49,9 @@ page, Disconnect. It needs a fresh link, so it is skipped without one.
 A second test gives Amsi a task with a risky step on its own screen (a document in TextEdit that is closed without
 saving), waits for the question on the phone and confirms it. It takes its own link, in
 `TEST_RUNNER_AMSI_BRAKE_LINK_FILE`, and about two and a half minutes.
+
+A third test asks for a command in the Mac's terminal tool, waits for the tool's question on the phone and allows
+it (`TEST_RUNNER_AMSI_TOOL_LINK_FILE`). The chosen model must take tools and the terminal tool must be on.
 
 A simulator reaches the door through the Mac's own Tailscale. It has no camera, so the app shows a field for the link
 in place of the scanner.
@@ -80,8 +85,8 @@ The devices must be unlocked and on that Mac's network. Run step 2 again for a d
 
 ## Not in this version
 
-* The Mac's own chats, projects and documents. The phone has its own chats.
-* Tools in a chat, recordings and meetings, Translate, Knowledge, scheduled tasks, model downloads.
+* Models on the device itself, recordings and meetings, Translate, Knowledge, scheduled tasks, documents and teams.
+* Choosing a chat's tools, its access mode and its project from the phone: those are set on the Mac.
 * A film from a picture, and the settings of a picture or a song beyond the prompt.
 * Work that goes on while the app is closed. A picture needs the app open; music and video go on at the Mac.
 * Code blocks and tables in an answer are shown as plain text.

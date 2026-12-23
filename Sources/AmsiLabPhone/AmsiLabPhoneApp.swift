@@ -17,6 +17,8 @@ struct AmsiLabPhoneApp: App {
                         Tab("Create", systemImage: "wand.and.stars") { CreateView() }
                         Tab("Settings", systemImage: "gearshape") { SettingsView() }
                     }
+                    // On an iPad the pages stand in a sidebar, as on the Mac.
+                    .tabViewStyle(.sidebarAdaptable)
                 } else {
                     PairView()
                 }

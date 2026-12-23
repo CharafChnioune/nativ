@@ -54,6 +54,7 @@
 		0983FB9012B312100379CF26 /* VoiceWakeWordDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A28DAF80BABEE10D703D919 /* VoiceWakeWordDetection.swift */; };
 		09AFBDCFDE11D1048329E070 /* WebBrowsingRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 254FDFBF7C5F7C8019E9E03F /* WebBrowsingRuntime.swift */; };
 		0A4161819BB1E0D5B6A8ADE4 /* AudioCaptureSleepMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E03F44A59784052F3095DFE /* AudioCaptureSleepMonitor.swift */; };
+		0A7682BBBA8B4E3CA77E58C5 /* AmsiPhoneMac.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BB0FFBAEB39849BAEEC04A9 /* AmsiPhoneMac.swift */; };
 		0AB78A4BB9F2D08433653C7C /* HuggingFaceCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A832F692EF1E810D78BD6B6C /* HuggingFaceCacheTests.swift */; };
 		0ABFB3808D7F6496E17DC889 /* ChatGitWorktreeRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11C93EA21443CFCDE79FBFC0 /* ChatGitWorktreeRecovery.swift */; };
 		0B11412D6A9FB77B9A204E7C /* Formatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B3D808CCA7AE53C7245C3D7 /* Formatting.swift */; };
@@ -599,6 +600,7 @@
 		7EAC32AA1C065561AFC00A09 /* ChatAnnotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC755271A2C8F057EB1D5995 /* ChatAnnotation.swift */; };
 		7F895B477109F7C35B012107 /* ChatWebReadTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8158351DC9E135F30DA83A01 /* ChatWebReadTool.swift */; };
 		7F997535C9DFD47225075098 /* ChatWorkPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC089429C83DC5703DE031AE /* ChatWorkPane.swift */; };
+		7FD348B38025FF4D26C1FCD2 /* AmsiPhoneMac.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BB0FFBAEB39849BAEEC04A9 /* AmsiPhoneMac.swift */; };
 		802B1F569D3D9FBE951EC8EA /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADEC2FFE7F1CFAC59170AC63 /* DashboardViewModel.swift */; };
 		805BD3CD5DAF52052E2747C5 /* ChatTextSelectionReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9834B71F0C15C17A014C4ED /* ChatTextSelectionReaderTests.swift */; };
 		8126CAEFC2CF7875096261CC /* DiscoverFit.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE7266F88A782AE3A7F5C19F /* DiscoverFit.swift */; };
@@ -1750,6 +1752,7 @@
 		8B12071ED75397C8639954B7 /* UISFXMinimalStop.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = UISFXMinimalStop.mp3; sourceTree = "<group>"; };
 		8B7A0A31B4307E2520BCD4F2 /* SafeLocalFileReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeLocalFileReader.swift; sourceTree = "<group>"; };
 		8B862492B2D29B0A1E11E2F8 /* KnowledgeMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeMedia.swift; sourceTree = "<group>"; };
+		8BB0FFBAEB39849BAEEC04A9 /* AmsiPhoneMac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiPhoneMac.swift; sourceTree = "<group>"; };
 		8BB9D1D0FC24AC771442B628 /* Artifact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Artifact.swift; sourceTree = "<group>"; };
 		8C5D77458EF56DD1B8F4AE17 /* MCPHostManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPHostManager.swift; sourceTree = "<group>"; };
 		8C944AC8B578B5D8CF7181A3 /* TranslationModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationModelStore.swift; sourceTree = "<group>"; };
@@ -2588,6 +2591,7 @@
 				0B994798EF4C7CBDBC324AA5 /* AmsiHands.swift */,
 				1F2C349DF677CAC8336D518A /* AmsiPhone.swift */,
 				5C5073AC3563B95B099818F6 /* AmsiPhoneApp.swift */,
+				8BB0FFBAEB39849BAEEC04A9 /* AmsiPhoneMac.swift */,
 				040C23249A102252CBD3606F /* AmsiScreenWindow.swift */,
 				AD03E0A9F39C85A28E4679EE /* AmsiTaskServer.swift */,
 				A899A714327C2B7363B78159 /* CommandRecognizer.swift */,
@@ -3993,6 +3997,7 @@
 				2B1609CC7860D50B101D188D /* AmsiHands.swift in Sources */,
 				A980C6C153714A6E5C6E0E47 /* AmsiPhone.swift in Sources */,
 				0EFD972D84DCE595318362E7 /* AmsiPhoneApp.swift in Sources */,
+				7FD348B38025FF4D26C1FCD2 /* AmsiPhoneMac.swift in Sources */,
 				A3AADE6A8D865BFDF65583E9 /* AmsiScreenWindow.swift in Sources */,
 				F87BC74F52E7F0110CBDF9AD /* AmsiTaskServer.swift in Sources */,
 				B15353CDE6204176664DB3B2 /* AppDelegate.swift in Sources */,
@@ -4479,6 +4484,7 @@
 				0BCF81533416E994D1EB492E /* AmsiHands.swift in Sources */,
 				0B7AACBD00723A22CE858DBF /* AmsiPhone.swift in Sources */,
 				91AA8F5286A82F6DE5C204F7 /* AmsiPhoneApp.swift in Sources */,
+				0A7682BBBA8B4E3CA77E58C5 /* AmsiPhoneMac.swift in Sources */,
 				98858588D88203E77569C2B7 /* AmsiPhoneTests.swift in Sources */,
 				63257C2780189361851B0D62 /* AmsiScreenWindow.swift in Sources */,
 				7B6711772AA837D1817F1382 /* AmsiTaskServer.swift in Sources */,

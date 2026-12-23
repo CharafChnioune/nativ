@@ -1,42 +1,284 @@
 import SwiftUI
 
-/// The conversations on this phone, newest first.
+/// The Mac's own chats, as Amsi Lab keeps them, newest first. Below them, the chats kept on this device.
 struct ChatList: View {
-    @Environment(ChatStore.self) private var chats
-    @State private var path: [UUID] = []
+    private enum Route: Hashable {
+        case mac(String)
+        case local(UUID)
+    }
+
+    private struct Listed: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let updated: Date
+        let project: String
+        let busy: Bool
+    }
+
+    @Environment(ChatStore.self) private var local
+    @Environment(Mac.self) private var mac
+    @State private var path: [Route] = []
+    @State private var chats: [Listed] = []
+    @State private var projects: [ChatMessage.Named] = []
+    @State private var loaded = false
+    @State private var problem = ""
 
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                ForEach(chats.chats) { chat in
-                    NavigationLink(value: chat.id) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(chat.title.isEmpty ? String(localized: "New chat") : chat.title).font(.body.weight(.medium)).lineLimit(1)
-                            Text(chat.updated, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                if !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(.red) }
+                // Chats without a project first, then each project of the Mac that has chats.
+                ForEach([ChatMessage.Named(id: "", name: "")] + projects) { project in
+                    let rows = chats.filter { $0.project == project.id }
+                    if !rows.isEmpty {
+                        Section {
+                            ForEach(rows) { chat in
+                                NavigationLink(value: Route.mac(chat.id)) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(verbatim: chat.title).font(.body.weight(.medium)).lineLimit(1)
+                                        HStack(spacing: 6) {
+                                            if chat.busy { ProgressView().controlSize(.mini) }
+                                            Text(chat.updated, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
+                            }
+                            .onDelete { picked in picked.map { rows[$0].id }.forEach(delete) }
+                        } header: {
+                            if !project.id.isEmpty { Text(verbatim: project.name) }
                         }
                     }
                 }
-                .onDelete { rows in rows.map { chats.chats[$0].id }.forEach(chats.delete) }
+                if !local.chats.isEmpty {
+                    Section("On this device") {
+                        ForEach(local.chats) { chat in
+                            NavigationLink(value: Route.local(chat.id)) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(chat.title.isEmpty ? String(localized: "New chat") : chat.title).font(.body.weight(.medium)).lineLimit(1)
+                                    Text(chat.updated, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .onDelete { rows in rows.map { local.chats[$0].id }.forEach(local.delete) }
+                    }
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
             .overlay {
-                if chats.chats.isEmpty {
+                if loaded, chats.isEmpty, local.chats.isEmpty {
                     ContentUnavailableView {
                         Wordmark(size: 40)
                     } description: {
                         Text("Ask the models on your own Mac.")
                     } actions: {
-                        Button("New chat") { path = [UUID()] }.buttonStyle(.borderedProminent)
+                        Button("New chat") { create() }.buttonStyle(.borderedProminent)
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom) { Offline() }
+            .refreshable { await load() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) { Wordmark() }
-                ToolbarItem(placement: .topBarTrailing) { Button("New chat", systemImage: "square.and.pencil") { path = [UUID()] } }
+                ToolbarItem(placement: .topBarTrailing) { Button("New chat", systemImage: "square.and.pencil") { create() } }
             }
-            .navigationDestination(for: UUID.self) { Conversation(id: $0) }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .mac(let id): MacConversation(id: id)
+                case .local(let id): Conversation(id: id)
+                }
+            }
+            // Again when the user comes back from a chat, or takes another Mac into use.
+            .task(id: "\(mac.host ?? "") \(path.isEmpty)") { if path.isEmpty { await load() } }
+        }
+    }
+
+    private func load() async {
+        do {
+            let answer = try await mac.json("GET", "/mac/chats")
+            chats = (answer["chats"] as? [[String: Any]] ?? []).compactMap { row in
+                guard let id = row["id"] as? String else { return nil }
+                return Listed(id: id, title: row["title"] as? String ?? "", updated: Date(timeIntervalSince1970: row["updated"] as? Double ?? 0),
+                              project: row["project"] as? String ?? "", busy: row["busy"] as? Bool ?? false)
+            }
+            projects = (answer["projects"] as? [[String: String]] ?? []).compactMap { row in row["id"].map { ChatMessage.Named(id: $0, name: row["name"] ?? "") } }
+            problem = ""
+        } catch {
+            // What the Mac does not answer shows in the bar below; its own words show here.
+            problem = error is MacError ? error.localizedDescription : ""
+        }
+        loaded = true
+    }
+
+    private func create() {
+        Task {
+            do {
+                if let id = try await mac.json("POST", "/mac/chats")["id"] as? String, !id.isEmpty { path = [.mac(id)] }
+                problem = ""
+            } catch { problem = error.localizedDescription }
+        }
+    }
+
+    /// Deleting acts on the Mac, so the phone signs it.
+    private func delete(_ id: String) {
+        Task {
+            do {
+                try await mac.json("DELETE", "/mac/chats/\(id)", signed: true)
+                problem = ""
+            } catch { problem = error.localizedDescription }
+            await load()
+        }
+    }
+}
+
+/// A chat of the Mac. Its turns run on the Mac, with the Mac's tools; the phone reads along and answers what a tool asks.
+private struct MacConversation: View {
+    let id: String
+    @Environment(Mac.self) private var mac
+    @State private var messages: [ChatMessage] = []
+    @State private var work: [ChatMessage.Named] = []
+    @State private var busy = false
+    @State private var sending = false
+    @State private var text = ""
+    @State private var photo: Data?
+    @State private var files: [PickedFile] = []
+    @State private var problem = ""
+    @State private var note = ""
+    @State private var opened: URL?
+    /// True until the Mac has answered once: the first look asks the Mac's engine to go to this chat.
+    @State private var first = true
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                ForEach(messages) { message in
+                    Bubble(message: message, waiting: message.streaming == true, chat: id) { ok, model in answer(message, ok, model) }
+                }
+                if sending { ProgressView().frame(maxWidth: .infinity, alignment: .trailing) }
+            }
+            .padding()
+        }
+        .defaultScrollAnchor(.bottom)
+        .scrollDismissesKeyboard(.interactively)
+        .background(Theme.background)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Offline()
+                if !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(.red).padding(.horizontal) }
+                if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).padding(.horizontal) }
+                Composer(text: $text, photo: $photo, files: $files, placeholder: "Ask anything", busy: busy || sending, said: { wav in
+                    do {
+                        let heard = try await mac.hear(wav)
+                        text = text.isEmpty ? heard : text + " " + heard
+                        problem = ""
+                    } catch { problem = error.localizedDescription }
+                }, send: send, stop: { Task { _ = try? await mac.json("POST", "/mac/chats/\(id)/stop") } })
+            }
+            .background(.bar)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) { ModelMenu() }
+            if !work.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    // What the model wrote in this chat's work area on the Mac.
+                    Menu("Documents", systemImage: "doc.text") {
+                        ForEach(work) { item in Button(item.name) { Task { await open(item) } } }
+                    }
+                }
+            }
+        }
+        .quickLookPreview($opened)
+        // The Mac goes on whether or not the phone looks: twice a second while it answers, else now and then.
+        .task(id: id) {
+            while !Task.isCancelled {
+                await load()
+                try? await Task.sleep(for: busy ? .milliseconds(500) : .seconds(3))
+            }
+        }
+    }
+
+    /// Asks for the part that can still change: from the last message of the user on.
+    private func load() async {
+        let from = messages.lastIndex { $0.role == "user" } ?? 0
+        func rows(_ answer: [String: Any]) -> [ChatMessage] { (answer["messages"] as? [[String: Any]] ?? []).compactMap(ChatMessage.init(row:)) }
+        do {
+            var answer = try await mac.json("GET", "/mac/chats/\(id)?from=\(from)\(first ? "&open=1" : "")")
+            first = false
+            var next = Array(messages.prefix(from)) + rows(answer)
+            // The Mac names the messages before `from`. Another name: the chat changed there, so all of it comes again.
+            if from > 0, answer["before"] as? String != Mac.digest(messages.prefix(from).map(\.id.uuidString).joined(separator: ",")) {
+                answer = try await mac.json("GET", "/mac/chats/\(id)")
+                next = rows(answer)
+            }
+            if next != messages { messages = next }
+            busy = answer["busy"] as? Bool ?? false
+            let items = (answer["work"] as? [[String: String]] ?? []).compactMap { item in item["id"].map { ChatMessage.Named(id: $0, name: item["title"] ?? "", type: item["kind"] ?? "") } }
+            if items != work { work = items }
+        } catch let error as MacError where error.status == 404 {
+            problem = String(localized: "This chat is no longer on the Mac.")
+        } catch {}
+    }
+
+    private func send() {
+        guard !sending else { return }
+        var sent = files.map { ["name": $0.name, "data": $0.data.base64EncodedString()] }
+        if let photo { sent.append(["name": "photo.jpg", "data": photo.base64EncodedString()]) }
+        let body: [String: Any] = ["text": text.trimmingCharacters(in: .whitespacesAndNewlines), "files": sent]
+        sending = true
+        Task {
+            defer { sending = false }
+            do {
+                // Signed when the Mac knows this phone's signature: only then the model gets the Mac's tools.
+                let answer = try await mac.json("POST", "/mac/chats/\(id)/send", body, signed: mac.hands)
+                (text, photo, files, problem) = ("", nil, [], "")
+                note = answer["tools"] as? Bool == true || mac.hands ? "" : String(localized: "Without tools: for tools, scan a new code on the Mac.")
+                await load()
+            } catch { problem = error.localizedDescription }
+        }
+    }
+
+    private func answer(_ message: ChatMessage, _ ok: Bool, _ model: String?) {
+        Task {
+            do {
+                var body: [String: Any] = ["message": message.id.uuidString, "ok": ok, "shown": message.question]
+                if let model { body["model"] = model }
+                try await mac.json("POST", "/mac/chats/\(id)/answer", body, signed: true)
+                problem = ""
+            } catch { problem = error.localizedDescription }
+            await load()
+        }
+    }
+
+    private func open(_ item: ChatMessage.Named) async {
+        do {
+            let data = try await mac.data(mac.request("GET", "/mac/chats/\(id)/work/\(item.id)")).0
+            let name = URL(fileURLWithPath: item.name.isEmpty ? "document" : item.name).lastPathComponent
+            let place = FileManager.default.temporaryDirectory.appendingPathComponent(name.contains(".") ? name : name + (item.type == "website" ? ".html" : ".txt"))
+            try data.write(to: place, options: .completeFileProtection)
+            opened = place
+        } catch { problem = error.localizedDescription }
+    }
+}
+
+/// The model menu of the Mac's chat header. The choice is the Mac's too.
+private struct ModelMenu: View {
+    @Environment(Mac.self) private var mac
+
+    var body: some View {
+        Menu {
+            Picker("Model", selection: Binding(get: { mac.model }, set: { id in
+                if let model = mac.models.first(where: { $0.id == id }) { Task { await mac.choose(model) } }
+            })) {
+                ForEach(mac.models) { Text($0.name).tag($0.id) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(mac.model.split(separator: "/").last.map(String.init) ?? String(localized: "Model")).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+            }
+            .foregroundStyle(.primary)
         }
     }
 }
@@ -78,22 +320,7 @@ private struct Conversation: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                // The model menu of the Mac's chat header. The choice is the Mac's too.
-                Menu {
-                    Picker("Model", selection: Binding(get: { mac.model }, set: { id in
-                        if let model = mac.models.first(where: { $0.id == id }) { Task { await mac.choose(model) } }
-                    })) {
-                        ForEach(mac.models) { Text($0.name).tag($0.id) }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(mac.model.split(separator: "/").last.map(String.init) ?? String(localized: "Model")).font(.subheadline.weight(.semibold)).lineLimit(1)
-                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
-                    }
-                    .foregroundStyle(.primary)
-                }
-            }
+            ToolbarItem(placement: .principal) { ModelMenu() }
         }
     }
 
@@ -105,66 +332,5 @@ private struct Conversation: View {
         problem = ""
         chats.send(text.trimmingCharacters(in: .whitespacesAndNewlines), photo: photo, in: id, to: mac)
         (text, photo) = ("", nil)
-    }
-}
-
-/// One message, as the Mac app shows it: the user's in the accent colour, the model's as plain text.
-private struct Bubble: View {
-    let message: ChatMessage
-    let waiting: Bool
-    @Environment(Mac.self) private var mac
-    @Environment(Player.self) private var player
-
-    var body: some View {
-        if message.role == "user" {
-            VStack(alignment: .trailing, spacing: 6) {
-                if let photo = message.photo, let image = UIImage(data: photo) {
-                    Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: 220, maxHeight: 220).clipShape(RoundedRectangle(cornerRadius: 8))
-                }
-                if !message.text.isEmpty {
-                    Text(message.text).foregroundStyle(.white).textSelection(.enabled)
-                        .padding(.horizontal, 12).padding(.vertical, 9)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 8))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.leading, 40)
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                if !message.thinking.isEmpty {
-                    DisclosureGroup("Thinking") {
-                        Text(message.thinking).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-                if !message.text.isEmpty {
-                    Text(Self.rich(message.text)).textSelection(.enabled)
-                } else if waiting, message.thinking.isEmpty {
-                    ProgressView()
-                }
-                if let failed = message.failed { Text(failed).font(.footnote).foregroundStyle(.red) }
-                if !waiting, !message.text.isEmpty {
-                    HStack(spacing: 18) {
-                        let reading = player.reading == message.id.uuidString
-                        Button(reading ? "Stop reading" : "Read aloud", systemImage: reading ? "stop.circle" : "speaker.wave.2") {
-                            if reading { player.stop() } else {
-                                player.read(message.id.uuidString) { part in try await mac.speak(message.text, part: part) }
-                            }
-                        }
-                        Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }
-                    }
-                    .labelStyle(.iconOnly)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// Bold, italics, code and links inside the lines; the lines stay as the model wrote them.
-    private static func rich(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
     }
 }

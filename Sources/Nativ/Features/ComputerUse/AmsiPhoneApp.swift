@@ -5,40 +5,61 @@ import Network
 
 // What the phone app holds: two credentials for two kinds of trust.
 //
-// `AmsiPhoneKey` is a key whose hash this Mac keeps in a file, so the app reaches the models again after Amsi Lab
-// restarts. It opens only what every program on this Mac can reach already: the model server.
+// `AmsiPhoneKeys` holds, for each device, a key whose hash this Mac keeps in a file, so the app reaches the models
+// again after Amsi Lab restarts. It opens only what every program on this Mac can reach already: the model server
+// and what Amsi Lab keeps in files.
 //
 // `AmsiPhoneHands` is the phone's own signing key. It opens Amsi: tasks, the screens and the brake. This Mac keeps
 // it in memory only, as the task door does with its allowed senders: a list on disk is a list another program can
 // replace. Whoever carries a signed request, Tailscale's forward included, can neither make one up nor change one.
 
-/// The phone app's key for the models. It outlives Amsi Lab.
-struct AmsiPhoneKey {
+/// The phone apps' keys for the models, one for each device. They outlive Amsi Lab.
+struct AmsiPhoneKeys {
+    /// `id` names the device by its signing key, so a device that pairs again takes the place of itself.
+    struct Device: Codable, Equatable {
+        var id: String
+        var name: String
+        var hash: Data
+    }
+
     let file: URL
-    private var hash: Data?
+    private(set) var devices: [Device]
 
     init(file: URL) {
         self.file = file
-        hash = (try? Data(contentsOf: file)).flatMap { $0.count == 32 ? $0 : nil }
+        devices = (try? JSONDecoder().decode([Device].self, from: Data(contentsOf: file))) ?? []
     }
 
-    var kept: Bool { hash != nil }
+    var kept: Bool { !devices.isEmpty }
 
-    func holds(_ key: String) -> Bool { hash.map { AmsiPhone.Pairing.same(AmsiPhone.Pairing.hash(key), $0) } ?? false }
+    /// The device that holds `key`.
+    func device(_ key: String) -> String? {
+        let hash = AmsiPhone.Pairing.hash(key)
+        return devices.first { AmsiPhone.Pairing.same(hash, $0.hash) }?.id
+    }
 
-    /// A new key for the app; an earlier one stops working. The file holds only its hash.
-    mutating func renew() throws -> String {
-        let key = AmsiPhone.Pairing.random(), fresh = AmsiPhone.Pairing.hash(key)
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try fresh.write(to: file, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
-        hash = fresh
+    /// A new key for a device; its earlier one stops working. The file holds only hashes.
+    mutating func renew(id: String, name: String) throws -> String {
+        let key = AmsiPhone.Pairing.random()
+        // Eight devices at most: the oldest goes.
+        try write(Array((devices.filter { $0.id != id } + [Device(id: id, name: name, hash: AmsiPhone.Pairing.hash(key))]).suffix(8)))
         return key
     }
 
-    mutating func forget() {
-        try? FileManager.default.removeItem(at: file)
-        hash = nil
+    /// Forgets one device, or all of them.
+    mutating func forget(_ id: String? = nil) {
+        try? write(id.map { id in devices.filter { $0.id != id } } ?? [])
+    }
+
+    private mutating func write(_ next: [Device]) throws {
+        if next.isEmpty {
+            try? FileManager.default.removeItem(at: file)
+        } else {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(next).write(to: file, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        }
+        devices = next
     }
 }
 

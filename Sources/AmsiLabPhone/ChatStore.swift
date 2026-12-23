@@ -9,6 +9,26 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     /// A JPEG the user sent along.
     var photo: Data?
     var failed: String?
+    // What only a chat of the Mac has: the step of a tool, files, and the models a question offers.
+    var tool: Tool?
+    var files: [Named]?
+    var choices: [Named]?
+    var streaming: Bool?
+
+    struct Tool: Codable, Equatable {
+        var name: String
+        /// The Mac's word for where the step stands: running, succeeded, failed, awaitingConsent, …
+        var status: String
+        var arguments: String
+        var asks: Bool { status == "awaitingConsent" || status == "awaitingImageModelSelection" }
+    }
+
+    struct Named: Codable, Equatable, Identifiable {
+        var id: String
+        var name: String
+        /// A file's type, as the Mac knows it.
+        var type = ""
+    }
 
     /// The message as the model reads it. An answer's thinking is not sent back.
     var wire: MLXChatMessage? {
@@ -17,6 +37,25 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         }
         return text.isEmpty ? nil : MLXChatMessage(role: role, content: text)
     }
+}
+
+extension ChatMessage {
+    /// A message of a chat of the Mac, as the door sends it (`AmsiPhone.row` on the Mac).
+    init?(row: [String: Any]) {
+        guard let id = (row["id"] as? String).flatMap({ UUID(uuidString: $0) }), let role = row["role"] as? String else { return nil }
+        self.init(id: id, role: role, text: row["text"] as? String ?? "", thinking: row["thinking"] as? String ?? "")
+        func named(_ key: String) -> [Named]? {
+            (row[key] as? [[String: String]])?.compactMap { item in item["id"].map { Named(id: $0, name: item["name"] ?? $0, type: item["type"] ?? "") } }
+        }
+        if let tool = row["tool"] as? [String: String] { self.tool = Tool(name: tool["name"] ?? "", status: tool["status"] ?? "", arguments: tool["arguments"] ?? "") }
+        files = named("files")
+        choices = named("choices")
+        streaming = row["streaming"] as? Bool
+        if row["stopped"] as? Bool == true { failed = String(localized: "Stopped.") }
+    }
+
+    /// The name of this message's question, as the Mac names it: a yes counts for these words only.
+    var question: String { Mac.digest([tool?.name ?? "", tool?.arguments ?? "", text].joined(separator: "\n")) }
 }
 
 struct Chat: Codable, Identifiable, Equatable {

@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A download acts on the Mac: scan a new code there first." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een download doet iets op de Mac: scan daar eerst een nieuwe code."
+          }
+        }
+      }
+    },
     "A task for Amsi" : {
       "localizations" : {
         "nl" : {
@@ -17,6 +27,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voeg een foto toe"
+          }
+        }
+      }
+    },
+    "Add a photo or a file" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg een foto of bestand toe"
+          }
+        }
+      }
+    },
+    "Allow" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta toe"
           }
         }
       }
@@ -41,12 +71,32 @@
         }
       }
     },
+    "Amsi Lab has restarted since this phone was paired. Scan a new code on the Mac to answer." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Lab is herstart sinds deze telefoon is gekoppeld. Scan een nieuwe code op de Mac om te antwoorden."
+          }
+        }
+      }
+    },
     "Amsi Lab has restarted since you scanned. On the Mac, choose Connect Phone in the Amsi Lab menu and scan the new code. Chat and your models keep working without it." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amsi Lab is herstart sinds je scande. Kies op de Mac Verbind telefoon in het menu van Amsi Lab en scan de nieuwe code. Chat en je modellen werken ook zonder."
+          }
+        }
+      }
+    },
+    "Amsi and tools" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi en tools"
           }
         }
       }
@@ -91,6 +141,16 @@
         }
       }
     },
+    "Another model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een ander model"
+          }
+        }
+      }
+    },
     "Ask anything" : {
       "localizations" : {
         "nl" : {
@@ -111,22 +171,22 @@
         }
       }
     },
+    "Cancel" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuleer"
+          }
+        }
+      }
+    },
     "Chat" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chat"
-          }
-        }
-      }
-    },
-    "Chat model" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chatmodel"
           }
         }
       }
@@ -141,12 +201,32 @@
         }
       }
     },
+    "Choose File" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies bestand"
+          }
+        }
+      }
+    },
     "Choose Photo" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies foto"
+          }
+        }
+      }
+    },
+    "Choose an image model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een beeldmodel"
           }
         }
       }
@@ -167,6 +247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verbind"
+          }
+        }
+      }
+    },
+    "Connect another Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel nog een Mac"
           }
         }
       }
@@ -261,6 +351,36 @@
         }
       }
     },
+    "Documents" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documenten"
+          }
+        }
+      }
+    },
+    "Download on the Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download op de Mac"
+          }
+        }
+      }
+    },
+    "Give a model of Hugging Face by its name. The Mac downloads it into its own models folder." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef een model van Hugging Face op met zijn naam. De Mac downloadt het naar zijn eigen modellenmap."
+          }
+        }
+      }
+    },
     "Heard: %@" : {
       "localizations" : {
         "nl" : {
@@ -277,6 +397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afbeelding"
+          }
+        }
+      }
+    },
+    "In use" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In gebruik"
           }
         }
       }
@@ -461,6 +591,16 @@
         }
       }
     },
+    "None installed on the Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen geïnstalleerd op de Mac"
+          }
+        }
+      }
+    },
     "Not reachable" : {
       "localizations" : {
         "nl" : {
@@ -477,6 +617,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "On this device" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op dit toestel"
           }
         }
       }
@@ -531,6 +681,16 @@
         }
       }
     },
+    "Remove %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder %@"
+          }
+        }
+      }
+    },
     "Remove photo" : {
       "localizations" : {
         "nl" : {
@@ -567,6 +727,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeg of typ wat Amsi met de foto moet doen."
+          }
+        }
+      }
+    },
+    "Scan a new code" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan een nieuwe code"
           }
         }
       }
@@ -691,12 +861,32 @@
         }
       }
     },
+    "Stopped." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestopt."
+          }
+        }
+      }
+    },
     "Take Photo" : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maak foto"
+          }
+        }
+      }
+    },
+    "The Mac asks before it goes on" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac vraagt het voor hij verdergaat"
           }
         }
       }
@@ -741,12 +931,12 @@
         }
       }
     },
-    "The Mac forgets this phone. Your chats stay on the phone." : {
+    "The Mac forgets this phone. The Mac's chats stay on the Mac." : {
       "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Mac vergeet deze telefoon. Je chats blijven op de telefoon."
+            "value" : "De Mac vergeet deze telefoon. De chats van de Mac blijven op de Mac."
           }
         }
       }
@@ -801,6 +991,16 @@
         }
       }
     },
+    "This chat is no longer on the Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze chat staat niet meer op de Mac."
+          }
+        }
+      }
+    },
     "This is not a code of Amsi Lab." : {
       "localizations" : {
         "nl" : {
@@ -831,6 +1031,16 @@
         }
       }
     },
+    "Without tools: for tools, scan a new code on the Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zonder tools: scan voor tools een nieuwe code op de Mac."
+          }
+        }
+      }
+    },
     "Your Mac's screen" : {
       "localizations" : {
         "nl" : {
@@ -857,6 +1067,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je telefoon en je Mac moeten op hetzelfde Tailscale-netwerk zitten. Niets verlaat je eigen apparaten."
+          }
+        }
+      }
+    },
+    "owner/name" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eigenaar/naam"
+          }
+        }
+      }
+    },
+    "“%@” does not fit. A message takes eight files, 20 MB together." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ past er niet bij. Een bericht neemt acht bestanden mee, samen 20 MB."
           }
         }
       }

@@ -82,27 +82,127 @@ final class AmsiPhoneTests: XCTestCase {
         }
     }
 
-    func testThePhoneAppKeepsItsKeyForTheModelsAcrossRuns() throws {
+    func testEachDeviceKeepsItsOwnKeyForTheModelsAcrossRuns() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiPhoneTests-\(UUID().uuidString).key")
         defer { try? FileManager.default.removeItem(at: file) }
-        var kept = AmsiPhoneKey(file: file)
+        var kept = AmsiPhoneKeys(file: file)
         XCTAssertFalse(kept.kept)
-        XCTAssertFalse(kept.holds(""))
+        XCTAssertNil(kept.device(""))
 
-        let key = try kept.renew()
-        XCTAssertTrue(kept.holds(key))
-        XCTAssertFalse(kept.holds(key + "x"))
-        XCTAssertFalse(try Data(contentsOf: file).elementsEqual(Data(key.utf8)))   // the file holds the hash, not the key
+        let phone = try kept.renew(id: "phone", name: "iPhone")
+        let tablet = try kept.renew(id: "tablet", name: "iPad")
+        XCTAssertEqual(kept.device(phone), "phone")
+        XCTAssertEqual(kept.device(tablet), "tablet")   // two devices side by side
+        XCTAssertNil(kept.device(phone + "x"))
+        XCTAssertNil(try Data(contentsOf: file).range(of: Data(phone.utf8)))   // the file holds hashes, not keys
         XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int, 0o600)
 
-        var nextRun = AmsiPhoneKey(file: file)
-        XCTAssertTrue(nextRun.holds(key))
-        let second = try nextRun.renew()
-        XCTAssertFalse(nextRun.holds(key))   // one phone at a time
-        XCTAssertTrue(AmsiPhoneKey(file: file).holds(second))
+        var nextRun = AmsiPhoneKeys(file: file)
+        XCTAssertEqual(nextRun.device(phone), "phone")
+        let second = try nextRun.renew(id: "phone", name: "iPhone")
+        XCTAssertNil(nextRun.device(phone))   // a device that pairs again takes the place of itself
+        XCTAssertEqual(AmsiPhoneKeys(file: file).device(second), "phone")
+        XCTAssertEqual(AmsiPhoneKeys(file: file).devices.map(\.name), ["iPad", "iPhone"])
 
+        nextRun.forget("phone")
+        XCTAssertNil(AmsiPhoneKeys(file: file).device(second))
+        XCTAssertEqual(AmsiPhoneKeys(file: file).device(tablet), "tablet")   // the other one stays
         nextRun.forget()
-        XCTAssertFalse(AmsiPhoneKey(file: file).kept)
+        XCTAssertFalse(AmsiPhoneKeys(file: file).kept)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+
+        for index in 0..<10 { _ = try nextRun.renew(id: "device \(index)", name: "") }
+        XCTAssertEqual(nextRun.devices.map(\.id), (2..<10).map { "device \($0)" })   // eight at most, the oldest goes
+    }
+
+    func testWhatActsOnTheMacIsSignedAndWhatReadsIsNot() {
+        let chat = "/mac/chats/0D0FD9B4-2D3F-4C0B-8E66-0B1E3E3B8A10"
+        // Reading, a new chat, a turn (without tools unless signed), Stop and the model menus: the kept key.
+        for (method, path) in [("GET", "/mac/chats"), ("GET", chat), ("GET", chat + "/file/a/b"), ("GET", chat + "/work/a"), ("GET", "/mac/models"),
+                               ("GET", "/mac/voice/phonon-40m-nl"), ("POST", "/mac/chats"), ("POST", chat + "/send"), ("POST", chat + "/stop"),
+                               ("POST", "/mac/models/choose")] {
+            XCTAssertFalse(AmsiPhone.signs(request(method, path), known: true), path)
+            XCTAssertTrue(AmsiPhone.forApp(path), path)
+        }
+        // A yes to a tool, a new name, deleting, a download, and whatever comes later: the phone's signature.
+        for (method, path) in [("POST", chat + "/answer"), ("POST", chat + "/rename"), ("DELETE", chat), ("POST", "/mac/models/download"),
+                               ("POST", chat + "/send/more"), ("POST", "/mac/chats/send"), ("PUT", chat + "/send"), ("POST", "/mac/anything"),
+                               ("GET", "/mac/anything"), ("GET", "/mac")] {
+            XCTAssertTrue(AmsiPhone.signs(request(method, path), known: true), path)
+            XCTAssertTrue(AmsiPhone.signs(request(method, path), known: false), path)
+        }
+        let host = "mac.tail.ts.net:8443"
+        XCTAssertEqual(AmsiPhone.refusal(request("GET", "/mac/chats"), host: host, caller: .page)?.status, "404 Not Found")   // the page has no way in
+        XCTAssertEqual(AmsiPhone.refusal(request("GET", "/mac/chats"), host: host, caller: .nobody)?.status, "401 Unauthorized")
+        XCTAssertEqual(AmsiPhone.limit(path: chat + "/send", caller: .app), 33_554_432)   // a turn can bring files
+        XCTAssertEqual(AmsiPhone.limit(path: chat + "/send", caller: .nobody), 65_536)
+    }
+
+    func testASignatureCountsForTheDeviceWhoseKeyCameWithIt() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiPhoneTests-\(UUID().uuidString).key")
+        defer { try? FileManager.default.removeItem(at: file) }
+        var keys = AmsiPhoneKeys(file: file)
+        let phoneKey = try keys.renew(id: "phone", name: "iPhone"), tabletKey = try keys.renew(id: "tablet", name: "iPad")
+        let phone = P256.Signing.PrivateKey()
+        // The phone scanned a code in this run. The tablet was paired in an earlier one: Amsi does not know it.
+        var hands = ["phone": try XCTUnwrap(AmsiPhoneHands(phone.publicKey.x963Representation))]
+        let pairing = try XCTUnwrap(hands["phone"]).pairing
+        func asked(with key: String, signed: Bool) throws -> AmsiTaskServer.Request {
+            let stamp = String(Int(Date().timeIntervalSince1970)), nonce = UUID().uuidString, path = "/mac/chats/\(UUID())/send", body = #"{"text":"hi"}"#
+            let signature = try phone.signature(for: AmsiPhoneWire.request(pairing: pairing, method: "POST", path: path, time: stamp, nonce: nonce, body: Data(body.utf8)))
+            let proof = signed ? "X-Amsi-Time: \(stamp)\r\nX-Amsi-Nonce: \(nonce)\r\nX-Amsi-Sign: \(signature.rawRepresentation.base64EncodedString())\r\n" : ""
+            return AmsiTaskServer.Request.parse(Data("POST \(path) HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\nAuthorization: Bearer \(key)\r\n\(proof)Content-Length: \(body.utf8.count)\r\n\r\n\(body)".utf8))!.request
+        }
+        let own = AmsiPhone.proof(try asked(with: phoneKey, signed: true), keys: keys, hands: &hands)
+        XCTAssertEqual(own.device, "phone")
+        XCTAssertTrue(own.known && own.signed)
+        // The phone's signature under the tablet's key: the tablet has no signing key here, so it signed nothing.
+        let borrowed = AmsiPhone.proof(try asked(with: tabletKey, signed: true), keys: keys, hands: &hands)
+        XCTAssertEqual(borrowed.device, "tablet")
+        XCTAssertFalse(borrowed.known || borrowed.signed)
+        let plain = AmsiPhone.proof(try asked(with: phoneKey, signed: false), keys: keys, hands: &hands)
+        XCTAssertTrue(plain.known)
+        XCTAssertFalse(plain.signed)
+        XCTAssertNil(AmsiPhone.proof(try asked(with: "nobody", signed: true), keys: keys, hands: &hands).device)
+
+        // Tools go with a signed turn only, and only to a model that takes them.
+        let able = LocalModel.peer(repoID: "a/chat", capabilities: [.text, .tools]), plainModel = LocalModel.peer(repoID: "a/plain", capabilities: [.text])
+        XCTAssertTrue(AmsiPhone.offersTools(signed: true, to: able))
+        XCTAssertFalse(AmsiPhone.offersTools(signed: false, to: able))
+        XCTAssertFalse(AmsiPhone.offersTools(signed: true, to: plainModel))
+    }
+
+    func testAYesToAToolCountsForTheWordsThePhoneShowed() {
+        var asking = ChatTranscriptMessage(role: .tool, content: "Run this command?", toolName: "terminal", toolStatus: .awaitingConsent, toolArguments: #"{"command":"ls"}"#)
+        let shown = AmsiPhone.question(AmsiPhone.row(asking))
+        XCTAssertNotNil(shown)
+        asking.toolArguments = #"{"command":"rm -rf ~"}"#
+        XCTAssertNotEqual(AmsiPhone.question(AmsiPhone.row(asking)), shown)   // other words, another question
+        asking.toolStatus = .running
+        XCTAssertNil(AmsiPhone.question(AmsiPhone.row(asking)))   // nothing is asked any more
+        XCTAssertNil(AmsiPhone.question(AmsiPhone.row(ChatTranscriptMessage(role: .assistant, content: "Hello"))))
+
+        // The phone gets a step, not the whole output; an answer comes whole.
+        let long = String(repeating: "x", count: 10_000)
+        XCTAssertEqual((AmsiPhone.row(ChatTranscriptMessage(role: .tool, content: long, toolName: "read_file", toolStatus: .succeeded))["text"] as? String)?.count, 4_000)
+        XCTAssertEqual((AmsiPhone.row(ChatTranscriptMessage(role: .assistant, content: long))["text"] as? String)?.count, 10_000)
+        // A question comes whole too: a yes may not cover words the phone never showed.
+        let wide = AmsiPhone.row(ChatTranscriptMessage(role: .tool, content: long, toolName: "terminal", toolStatus: .awaitingConsent, toolArguments: long))
+        XCTAssertEqual((wide["text"] as? String)?.count, 10_000)
+        XCTAssertEqual((wide["tool"] as? [String: String])?["arguments"]?.count, 10_000)
+
+        let first = UUID(), second = UUID()
+        XCTAssertEqual(AmsiPhone.before([first, second]), AmsiPhone.before([first, second]))
+        XCTAssertNotEqual(AmsiPhone.before([first, second]), AmsiPhone.before([first]))
+    }
+
+    func testAModelTakesOnlyThePlaceItCanFill() {
+        let chat = LocalModel.peer(repoID: "a/chat", capabilities: [.text, .tools]), voice = LocalModel.peer(repoID: "a/voice", capabilities: [.textToSpeech])
+        XCTAssertTrue(AmsiPhone.fits(voice, .textToSpeech))
+        XCTAssertFalse(AmsiPhone.fits(voice, .language))
+        XCTAssertFalse(AmsiPhone.fits(chat, .textToSpeech))
+        XCTAssertFalse(AmsiPhone.fits(chat, .imageGeneration))
+        XCTAssertEqual(Set(AmsiPhone.voices.values), ["gradium/phonon-40m-nl", "gradium/phonon-40m-en"])
     }
 
     func testAmsiTakesOnlyWhatThePhoneSignedAndOnlyOnce() throws {

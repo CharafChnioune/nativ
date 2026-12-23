@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Observation
+import UIKit
 
 /// What the Mac said no to, in its own words.
 struct MacError: LocalizedError {
@@ -9,9 +10,10 @@ struct MacError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// The user's own Mac, reached through Amsi Lab's phone door on their Tailscale network.
-/// The phone holds two things: a key for the models, which the Mac keeps across restarts, and its own signing key,
-/// which Amsi on the Mac trusts for one run of Amsi Lab. See Docs/features/computer-use.md, "The phone app".
+/// The user's own Mac, reached through Amsi Lab's phone door on their Tailscale network: the one in use, of the
+/// Macs this phone is paired with.
+/// The phone holds two things for each Mac: a key for the models, which the Mac keeps across restarts, and its own
+/// signing key, which Amsi on the Mac trusts for one run of Amsi Lab. See Docs/features/computer-use.md, "The phone app".
 @MainActor
 @Observable
 final class Mac {
@@ -21,9 +23,22 @@ final class Mac {
         let vision: Bool
     }
 
-    /// The Mac's name on the tailnet with the door's port, as scanned.
+    /// A Mac this phone is paired with. Its key for the models is in the Keychain, under the host.
+    struct Known: Codable, Identifiable, Hashable {
+        /// The Mac's name on the tailnet with the door's port, as scanned.
+        var host: String
+        var name = ""
+        /// The name the Mac gave this pairing, and the Mac's clock minus the phone's. Both came under the Mac's seal;
+        /// the phone signs them into every request for Amsi.
+        var pairing: String
+        var clock: Double
+        var id: String { host }
+    }
+
+    private(set) var known: [Known] = (UserDefaults.standard.data(forKey: "macs")).flatMap { try? JSONDecoder().decode([Known].self, from: $0) } ?? []
+    /// The Mac in use.
     private(set) var host = UserDefaults.standard.string(forKey: "host")
-    private(set) var name = UserDefaults.standard.string(forKey: "mac") ?? ""
+    var name: String { known.first { $0.host == host }?.name ?? "" }
     private(set) var models: [ChatModel] = []
     /// The chat model chosen on the Mac. The phone and the Mac share the choice.
     private(set) var model = ""
@@ -35,11 +50,7 @@ final class Mac {
     /// Nil until the Mac has answered or failed once.
     private(set) var online: Bool?
     private(set) var problem = ""
-    @ObservationIgnored private var key = Vault.read("models").map { String(decoding: $0, as: UTF8.self) }
-    /// The name the Mac gave this pairing, and the Mac's clock minus the phone's. Both came under the Mac's seal;
-    /// the phone signs them into every request for Amsi.
-    @ObservationIgnored private var pairing = UserDefaults.standard.string(forKey: "pairing") ?? ""
-    @ObservationIgnored private var clock = UserDefaults.standard.double(forKey: "clock")
+    @ObservationIgnored private var key: String?
     @ObservationIgnored private let signer = Signer()
     @ObservationIgnored private let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
@@ -47,6 +58,11 @@ final class Mac {
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: configuration)
     }()
+
+    init() {
+        if !known.contains(where: { $0.host == host }) { host = known.first?.host }
+        key = host.flatMap { Vault.read("models." + $0) }.map { String(decoding: $0, as: UTF8.self) }
+    }
 
     var paired: Bool { host != nil && key != nil }
     var chosen: ChatModel? { models.first { $0.id == model } }
@@ -70,7 +86,7 @@ final class Mac {
         let proof = Data(HMAC<SHA256>.authenticationCode(for: AmsiPhoneWire.offer(sign: sign), using: seal)).base64EncodedString()
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["sign": sign, "proof": proof])
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["sign": sign, "proof": proof, "name": UIDevice.current.name])
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let answer = try Self.object(try await data(request).0)
         guard let key = answer["key"] as? String, let pairing = answer["pairing"] as? String, let time = answer["time"] as? String,
@@ -79,24 +95,40 @@ final class Mac {
                                                      using: seal) else {
             throw MacError(status: 0, message: String(localized: "The Mac did not confirm the pairing. Scan a new code."))
         }
-        self.key = key
-        self.pairing = pairing
-        clock = stamp - Date().timeIntervalSince1970
-        host = "\(name):\(parts.port ?? 443)"
-        Vault.write("models", Data(key.utf8))
-        UserDefaults.standard.set(host, forKey: "host")
-        UserDefaults.standard.set(pairing, forKey: "pairing")
-        UserDefaults.standard.set(clock, forKey: "clock")
+        let host = "\(name):\(parts.port ?? 443)"
+        Vault.write("models." + host, Data(key.utf8))
+        known.removeAll { $0.host == host }
+        known.append(Known(host: host, pairing: pairing, clock: stamp - Date().timeIntervalSince1970))
+        await use(host)
+    }
+
+    /// Takes another paired Mac into use.
+    func use(_ host: String) async {
+        guard known.contains(where: { $0.host == host }) else { return }
+        self.host = host
+        key = Vault.read("models." + host).map { String(decoding: $0, as: UTF8.self) }
+        (models, model, pictures, picture, hands, online, problem) = ([], "", [], "", false, nil, "")
+        save()
         await hello()
+    }
+
+    private func save() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(known), forKey: "macs")
+        UserDefaults.standard.set(host, forKey: "host")
     }
 
     /// Asks the Mac who it is and what it has. Called when the app comes to the front.
     func hello() async {
         guard paired else { return }
+        // The Mac that was asked. When another one is in use by the time it answers, its answer is not for this page.
+        let asked = host
         do {
             let answer = try await json("GET", "/app")
-            name = answer["mac"] as? String ?? name
-            UserDefaults.standard.set(name, forKey: "mac")
+            guard asked == host else { return }
+            if let index = known.firstIndex(where: { $0.host == host }), let name = answer["mac"] as? String, known[index].name != name {
+                known[index].name = name
+                save()
+            }
             model = answer["model"] as? String ?? ""
             hands = answer["hands"] as? Bool ?? false
             func list(_ name: String) -> [ChatModel] {
@@ -112,6 +144,7 @@ final class Mac {
             problem = ""
         } catch {
             // A Mac that says "I do not know you" has been handled in `data`.
+            guard asked == host else { return }
             online = false
             problem = error.localizedDescription
         }
@@ -153,15 +186,16 @@ final class Mac {
         await hello()
     }
 
-    /// Leaves the Mac. With `tell` the Mac forgets this phone as well.
+    /// Leaves the Mac in use. With `tell` that Mac forgets this phone as well. Another paired Mac comes into use.
     func unpair(tell: Bool = true) async {
         // Signed while Amsi knows this phone: leaving stops a running task.
         if tell { _ = try? await json("POST", "/unpair", signed: hands) }
-        key = nil
-        host = nil
-        (name, models, model, pictures, picture, hands, online, problem) = ("", [], "", [], "", false, nil, "")
-        Vault.write("models", nil)
-        for name in ["host", "mac", "pairing", "clock"] { UserDefaults.standard.removeObject(forKey: name) }
+        if let host { Vault.write("models." + host, nil) }
+        known.removeAll { $0.host == host }
+        (host, key) = (nil, nil)
+        (models, model, pictures, picture, hands, online, problem) = ([], "", [], "", false, nil, "")
+        save()
+        if let next = known.first { await use(next.host) }
     }
 
     // MARK: Requests
@@ -177,9 +211,9 @@ final class Mac {
         request.httpBody = body
         if body != nil { request.setValue(type, forHTTPHeaderField: "Content-Type") }
         request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
-        if signed {
-            let time = String(Int(Date().timeIntervalSince1970 + clock)), nonce = UUID().uuidString
-            let message = AmsiPhoneWire.request(pairing: pairing, method: method, path: path, time: time, nonce: nonce, body: body ?? Data())
+        if signed, let mac = known.first(where: { $0.host == host }) {
+            let time = String(Int(Date().timeIntervalSince1970 + mac.clock)), nonce = UUID().uuidString
+            let message = AmsiPhoneWire.request(pairing: mac.pairing, method: method, path: path, time: time, nonce: nonce, body: body ?? Data())
             request.setValue(time, forHTTPHeaderField: "X-Amsi-Time")
             request.setValue(nonce, forHTTPHeaderField: "X-Amsi-Nonce")
             request.setValue(try signer.signature(for: message).base64EncodedString(), forHTTPHeaderField: "X-Amsi-Sign")
@@ -194,10 +228,12 @@ final class Mac {
         guard http.statusCode >= 400 else { return (data, http) }
         let answer = try? Self.object(data)
         // The Mac forgot this phone: someone chose Disconnect there. (Under /api the answer is the model server's, not the door's.)
+        // Only for the Mac in use, and not for the goodbye itself: `unpair` goes on to forget that Mac anyway.
         let path = request.url?.path ?? ""
-        if http.statusCode == 401, path != "/pair", !path.hasPrefix("/api/") { await unpair(tell: false) }
+        let current = request.url.map { "\($0.host ?? ""):\($0.port ?? 443)" } == host
+        if current, http.statusCode == 401, path != "/pair", path != "/unpair", !path.hasPrefix("/api/") { await unpair(tell: false) }
         // Amsi wants a fresh code: Amsi Lab has restarted since the last one.
-        if http.statusCode == 403, answer?["hands"] != nil { hands = false }
+        if current, http.statusCode == 403, answer?["hands"] != nil { hands = false }
         throw MacError(status: http.statusCode, message: answer?["error"] as? String ?? HTTPURLResponse.localizedString(forStatusCode: http.statusCode))
     }
 
@@ -215,7 +251,7 @@ final class Mac {
     }
 
     /// The SHA-256 of a text in hex: how an answer to the brake names the words the phone showed.
-    static func digest(_ text: String) -> String {
+    nonisolated static func digest(_ text: String) -> String {
         SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 }

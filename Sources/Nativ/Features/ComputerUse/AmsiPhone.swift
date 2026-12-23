@@ -79,16 +79,26 @@ final class AmsiPhone {
     /// Who sends a request: nobody this Mac knows, the page of a phone paired in this run, or the phone app.
     enum Caller { case nobody, page, app }
 
-    /// The models and the Mac's ears and voice, which the app reaches with its kept key. Everything else is Amsi.
+    /// The models, the Mac's ears and voice and what Amsi Lab keeps (`/mac/…`): routes of the phone app only.
     nonisolated static func forApp(_ path: String) -> Bool {
-        ["/app", "/model", "/chat/v1/chat/completions", "/hear", "/speak"].contains(path) || path.hasPrefix("/api/")
+        ["/app", "/model", "/chat/v1/chat/completions", "/hear", "/speak"].contains(path) || path.hasPrefix("/api/") || path.hasPrefix("/mac/")
     }
 
-    /// True for what the phone app must sign: all of Amsi's routes, and leaving for as long as Amsi knows the
-    /// phone (leaving stops a running task).
+    /// True for what the phone app must sign: all of Amsi's routes, what acts on the Mac under `/mac/…`, and
+    /// leaving for as long as Amsi knows the phone (leaving stops a running task).
     nonisolated static func signs(_ request: AmsiTaskServer.Request, known: Bool) -> Bool {
         if (request.method, request.path) == ("GET", "/") || (request.method, request.path) == ("POST", "/pair") { return false }
+        if request.path.hasPrefix("/mac/") { return !macOpen(request.method, request.path) }
         return request.path == "/unpair" ? known : !forApp(request.path)
+    }
+
+    /// Which device asks, whether Amsi knows it in this run, and whether it signed this very request. A signature
+    /// counts against the signing key of the device whose kept key came with it, and against no other.
+    nonisolated static func proof(_ request: AmsiTaskServer.Request, keys: AmsiPhoneKeys,
+                                  hands: inout [String: AmsiPhoneHands]) -> (device: String?, known: Bool, signed: Bool) {
+        guard let device = keys.device(request.key) else { return (nil, false, false) }
+        let signed = request.headers["x-amsi-sign"] != nil && hands[device]?.signed(request) == true
+        return (device, hands[device]?.known == true, signed)
     }
 
     /// The answer to a request that goes no further; nil lets it through.
@@ -104,13 +114,13 @@ final class AmsiPhone {
     nonisolated static func limit(path: String, caller: Caller) -> Int {
         switch caller {
         case .nobody: return 65_536
-        // A recording to write out, a picture to edit.
-        case .app where path.hasPrefix("/api/") || path.hasPrefix("/chat/") || path == "/hear": return 33_554_432
+        // A recording to write out, a picture to edit, a file for a chat.
+        case .app where path.hasPrefix("/api/") || path.hasPrefix("/chat/") || path.hasPrefix("/mac/") || path == "/hear": return 33_554_432
         default: return ["/say": 8_388_608, "/photo": 2_097_152][path] ?? 65_536
         }
     }
 
-    /// Where the hash of the phone app's key is kept. A test host is a second copy of the app and gets its own file.
+    /// Where the hashes of the phone apps' keys are kept. A test host is a second copy of the app and gets its own file.
     static var keyFile: URL {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
             ? NativBuildIdentity.applicationSupportDirectory().appendingPathComponent("AmsiPhoneApp.key")
@@ -118,8 +128,9 @@ final class AmsiPhone {
     }
 
     private(set) var pairing = Pairing()
-    private(set) var appKey = AmsiPhoneKey(file: AmsiPhone.keyFile)
-    private(set) var hands = AmsiPhoneHands()
+    private(set) var appKeys = AmsiPhoneKeys(file: AmsiPhone.keyFile)
+    /// The signing key of each device that paired in this run, by the device's name in `appKeys`.
+    private(set) var hands: [String: AmsiPhoneHands] = [:]
     /// What the image on the Mac holds: the page's address with the code behind "#", which a browser never sends.
     private(set) var link: String?
     private(set) var problem: String?
@@ -127,7 +138,13 @@ final class AmsiPhone {
     /// The step Amsi waits with until the phone answers.
     private(set) var question: (id: String, text: String)?
     @ObservationIgnored private var decision: Bool?
-    @ObservationIgnored private var model: NativModel?
+    @ObservationIgnored var model: NativModel?
+    @ObservationIgnored var shared: ControlPanelSharedDependencies?
+    /// The door's own chat engine, like a window without a picture: made at the first request under `/mac/…`.
+    @ObservationIgnored var phoneChat: ChatViewModel?
+    /// True while a turn from a phone is being prepared: the engine holds one composer, so one turn at a time.
+    @ObservationIgnored var turning = false
+    @ObservationIgnored var consentTimer: Task<Void, Never>?
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var connections: [NWConnection] = []
     @ObservationIgnored private var host = ""
@@ -153,8 +170,9 @@ final class AmsiPhone {
     // MARK: Opening and closing the door
 
     /// At launch: the door opens by itself for a phone app that was paired in an earlier run.
-    func resume(_ model: NativModel) {
+    func resume(_ model: NativModel, shared: ControlPanelSharedDependencies? = nil) {
         self.model = model
+        self.shared = shared
         reopen()
     }
 
@@ -165,7 +183,7 @@ final class AmsiPhone {
             defer { reopening = nil }
             // Each try can start Tailscale's forward and a visit of 90 seconds: the waits grow to ten minutes.
             var wait = 30
-            while appKey.kept {
+            while appKeys.kept {
                 if opening {
                     try? await Task.sleep(for: .seconds(1))
                 } else if listener != nil {
@@ -248,38 +266,53 @@ final class AmsiPhone {
         return nil
     }
 
-    /// The Mac's "Disconnect": forgets the phone, its app included, and shuts the door.
+    /// The Mac's "Disconnect": forgets every phone, the apps included, and shuts the door.
     func disconnect() {
         pairing.forget()
-        appKey.forget()
-        hands = AmsiPhoneHands()
+        appKeys.forget()
+        hands = [:]
         link = nil
         window?.close()
         quit()
     }
 
+    /// Forgets one device's app. The door stays open for the others. Whose work runs is not kept, so it stops.
+    func disconnect(device: String) {
+        running?.cancel()
+        phoneChat?.cancel()
+        appKeys.forget(device)
+        hands[device] = nil
+        if !appKeys.kept, !pairing.paired { disconnect() }
+    }
+
     /// Amsi Lab ends: the phone's task stops and the door shuts. A phone app stays paired for the next run.
     func quit() {
         running?.cancel()
+        phoneChat?.cancel()
         photo = nil
         shut()
     }
 
     /// The phone leaves by itself. The door stays open for the other kind of caller, when there is one.
-    private func leave(_ caller: Caller, on connection: NWConnection) {
-        running?.cancel()
-        photo = nil
-        // What it had asked for ends with it: a stream of a film would go on for hours. Its goodbye is still answered.
-        for other in connections where other !== connection { other.cancel() }
-        connections = [connection]
-        if caller == .app {
-            appKey.forget()
-            hands = AmsiPhoneHands()
+    private func leave(_ caller: Caller, device: String?, on connection: NWConnection) {
+        // A device Amsi knows in this run signed its goodbye, and the page has one caller: those stop what runs.
+        // A kept key alone stops nothing: another device's task is not its to end.
+        if device.map({ hands[$0]?.known == true }) ?? true {
+            running?.cancel()
+            phoneChat?.cancel()
+            photo = nil
+            // What it had asked for ends with it: a stream of a film would go on for hours. Its goodbye is still answered.
+            for other in connections where other !== connection { other.cancel() }
+            connections = [connection]
+        }
+        if let device {
+            appKeys.forget(device)
+            hands[device] = nil
         } else {
             pairing.forget()
             link = nil
         }
-        if !appKey.kept, !pairing.paired {
+        if !appKeys.kept, !pairing.paired {
             window?.close()
             connections = []
             shut()
@@ -419,7 +452,7 @@ final class AmsiPhone {
     }
 
     private func caller(_ key: String) -> Caller {
-        pairing.holds(key) ? .page : appKey.holds(key) ? .app : .nobody
+        pairing.holds(key) ? .page : appKeys.device(key) != nil ? .app : .nobody
     }
 
     private func answer(_ request: AmsiTaskServer.Request, on connection: NWConnection) {
@@ -428,8 +461,9 @@ final class AmsiPhone {
             return send(["ok": false, "error": refusal.message], refusal.status, on: connection)
         }
         // Amsi takes the app's requests only with the phone's signature, and that key is known for this run only.
-        if caller == .app, Self.signs(request, known: hands.known), !hands.signed(request) {
-            return send(["ok": false, "error": String(localized: "Scan the code on the Mac again."), "hands": hands.known], "403 Forbidden", on: connection)
+        let (device, known, signed) = caller == .app ? Self.proof(request, keys: appKeys, hands: &hands) : (nil, false, false)
+        if caller == .app, Self.signs(request, known: known), !signed {
+            return send(["ok": false, "error": String(localized: "Scan the code on the Mac again."), "hands": known], "403 Forbidden", on: connection)
         }
         switch (request.method, request.path) {
         case ("GET", "/"):
@@ -444,11 +478,15 @@ final class AmsiPhone {
                       let seal = pairing.take(proof: proof, of: sign) else {
                     return send(["ok": false, "error": refused], "403 Forbidden", on: connection)
                 }
-                guard let key = try? appKey.renew() else {
+                // The label is the phone's own word and proves nothing; the signing key names the device.
+                let id = String(Self.digest(sign).prefix(16))
+                let name = String((Self.field("name", request) as? String ?? "iPhone").filter { !$0.isNewline }.prefix(40))
+                guard let key = try? appKeys.renew(id: id, name: name) else {
                     return send(["ok": false, "error": String(localized: "Amsi Lab could not open the door for the phone.")], "500 Internal Server Error", on: connection)
                 }
-                hands = trusted
-                // One phone at a time: a page that was paired before is no second way in.
+                hands[id] = trusted
+                hands = hands.filter { held in appKeys.devices.contains { $0.id == held.key } }
+                // A page that was paired before is no second way in.
                 pairing.forget()
                 link = nil
                 // The same seal over the answer tells the phone that this Mac took its key, and not someone on the way.
@@ -474,7 +512,7 @@ final class AmsiPhone {
                     ["id": $0.repoID, "name": $0.displayName, "vision": $0.capabilities.contains(.vision)] as [String: Any]
                 }
                 let pictures = installed.filter { $0.capabilities.contains(.imageGeneration) }.map { ["id": $0.repoID, "name": $0.displayName] }
-                send(["ok": true, "mac": Host.current().localizedName ?? "Mac", "hands": hands.known,
+                send(["ok": true, "mac": Host.current().localizedName ?? "Mac", "hands": known,
                       "model": settings.languageModelID ?? "", "models": models,
                       "picture": settings.imageGenerationModelID ?? "", "pictures": pictures,
                       "revision": Bundle.main.object(forInfoDictionaryKey: "NativForkRevision") as? String ?? ""], on: connection)
@@ -550,7 +588,7 @@ final class AmsiPhone {
                 do {
                     let text = try await hear(request.body)
                     // The phone can have left while the Mac listened.
-                    guard self.caller(request.key) == caller, caller == .page || hands.known else {
+                    guard self.caller(request.key) == caller, caller == .page || device.flatMap({ self.hands[$0]?.known }) == true else {
                         return send(["ok": false, "error": String(localized: "Scan the code on the Mac again.")], "401 Unauthorized", on: connection)
                     }
                     guard begin(text) else { throw AmsiError(String(localized: "Amsi is busy with another task.")) }
@@ -589,17 +627,19 @@ final class AmsiPhone {
             }
         case ("POST", "/unpair"):
             send(["ok": true], on: connection)
-            leave(caller, on: connection)
+            leave(caller, device: device, on: connection)
+        case (_, let path) where path.hasPrefix("/mac/"):
+            mac(request, signed: signed, on: connection)
         default:
             send(["ok": false, "error": "Not found."], "404 Not Found", on: connection)
         }
     }
 
-    private static func field(_ name: String, _ request: AmsiTaskServer.Request) -> Any? {
+    static func field(_ name: String, _ request: AmsiTaskServer.Request) -> Any? {
         (try? JSONSerialization.jsonObject(with: request.body) as? [String: Any])?[name]
     }
 
-    private func send(_ object: [String: Any], _ status: String = "200 OK", on connection: NWConnection) {
+    func send(_ object: [String: Any], _ status: String = "200 OK", on connection: NWConnection) {
         reply((try? JSONSerialization.data(withJSONObject: object)) ?? Data(), "application/json; charset=utf-8", status: status, on: connection)
     }
 
@@ -659,7 +699,7 @@ final class AmsiPhone {
         }
     }
 
-    private func reply(_ body: Data, _ type: String, status: String = "200 OK", extra: String = "", on connection: NWConnection) {
+    func reply(_ body: Data, _ type: String, status: String = "200 OK", extra: String = "", on connection: NWConnection) {
         let head = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\n" + extra
             + "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n"
         connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
@@ -793,11 +833,22 @@ private struct AmsiPhoneView: View {
                 Text("Scan this code in the Amsi Lab app on your phone, or with the phone's camera. The phone must be on your Tailscale network.")
                     .multilineTextAlignment(.center)
                 Text("The code works once, for two minutes.").font(.callout).foregroundStyle(.secondary)
-            } else if phone.appKey.kept {
+            } else if phone.appKeys.kept {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(.green).accessibilityHidden(true)
                 Text("Your phone's app is connected.").font(.headline)
-                Text(phone.hands.known ? "It reaches your models until you disconnect it, and it can give Amsi tasks until Amsi Lab quits."
-                     : "It reaches your models until you disconnect it. To give Amsi tasks from the app, scan a new code.")
+                ForEach(phone.appKeys.devices, id: \.id) { device in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(verbatim: device.name)
+                            Text(phone.hands[device.id]?.known == true ? "Can give Amsi tasks until Amsi Lab quits" : "Needs a new code for Amsi")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Disconnect") { phone.disconnect(device: device.id) }.controlSize(.small)
+                            .accessibilityLabel(Text("Disconnect \(device.name)"))
+                    }
+                }
+                Text("An app reaches your models and chats until you disconnect it. For Amsi and for tools it needs a new code after Amsi Lab restarts.")
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             } else if phone.pairing.paired {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(.green).accessibilityHidden(true)
@@ -810,7 +861,7 @@ private struct AmsiPhoneView: View {
                 Text("That code is used or too old.").foregroundStyle(.secondary)
             }
             HStack {
-                Button("Disconnect") { phone.disconnect() }.disabled(phone.opening)
+                Button("Disconnect All") { phone.disconnect() }.disabled(phone.opening)
                 Button("New Code") { phone.connect(model) }.disabled(phone.opening)
             }
         }
