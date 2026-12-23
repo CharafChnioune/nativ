@@ -1,0 +1,866 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "A task for Amsi" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een opdracht voor Amsi"
+          }
+        }
+      }
+    },
+    "Add a photo" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg een foto toe"
+          }
+        }
+      }
+    },
+    "Allow the microphone for Amsi Lab in Settings to speak." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta de microfoon voor Amsi Lab toe in Instellingen om te spreken."
+          }
+        }
+      }
+    },
+    "Amsi" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi"
+          }
+        }
+      }
+    },
+    "Amsi Lab has restarted since you scanned. On the Mac, choose Connect Phone in the Amsi Lab menu and scan the new code. Chat and your models keep working without it." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi Lab is herstart sinds je scande. Kies op de Mac Verbind telefoon in het menu van Amsi Lab en scan de nieuwe code. Chat en je modellen werken ook zonder."
+          }
+        }
+      }
+    },
+    "Amsi asks before it goes on" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi vraagt het voor het verdergaat"
+          }
+        }
+      }
+    },
+    "Amsi needs a fresh code" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi heeft een nieuwe code nodig"
+          }
+        }
+      }
+    },
+    "Amsi's screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scherm van Amsi"
+          }
+        }
+      }
+    },
+    "Amsi's screen appears here when Amsi starts working." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het scherm van Amsi verschijnt hier zodra Amsi begint."
+          }
+        }
+      }
+    },
+    "Ask anything" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraag iets"
+          }
+        }
+      }
+    },
+    "Ask the models on your own Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraag het aan de modellen op je eigen Mac."
+          }
+        }
+      }
+    },
+    "Chat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        }
+      }
+    },
+    "Chat model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chatmodel"
+          }
+        }
+      }
+    },
+    "Check again" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer opnieuw"
+          }
+        }
+      }
+    },
+    "Choose Photo" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies foto"
+          }
+        }
+      }
+    },
+    "Confirm" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevestig"
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbind"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbonden"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden…"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maken"
+          }
+        }
+      }
+    },
+    "Describe the film" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschrijf de film"
+          }
+        }
+      }
+    },
+    "Describe the music" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschrijf de muziek"
+          }
+        }
+      }
+    },
+    "Describe the picture" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschrijf de afbeelding"
+          }
+        }
+      }
+    },
+    "Disconnect" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontkoppel"
+          }
+        }
+      }
+    },
+    "Disconnect this phone from the Mac?" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze telefoon ontkoppelen van de Mac?"
+          }
+        }
+      }
+    },
+    "Heard: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehoord: %@"
+          }
+        }
+      }
+    },
+    "Image" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeelding"
+          }
+        }
+      }
+    },
+    "Kind" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soort"
+          }
+        }
+      }
+    },
+    "Landscape" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liggend"
+          }
+        }
+      }
+    },
+    "Link from the Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link van de Mac"
+          }
+        }
+      }
+    },
+    "Lyrics (leave empty for music without a voice)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songtekst (laat leeg voor muziek zonder stem)"
+          }
+        }
+      }
+    },
+    "Mac" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac"
+          }
+        }
+      }
+    },
+    "Make film" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak film"
+          }
+        }
+      }
+    },
+    "Make music" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak muziek"
+          }
+        }
+      }
+    },
+    "Make picture" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak afbeelding"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
+    "Models" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modellen"
+          }
+        }
+      }
+    },
+    "Music" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muziek"
+          }
+        }
+      }
+    },
+    "My screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mijn scherm"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naam"
+          }
+        }
+      }
+    },
+    "Needs a fresh code" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe code nodig"
+          }
+        }
+      }
+    },
+    "New chat" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe chat"
+          }
+        }
+      }
+    },
+    "No image model is installed on the Mac. Install one in Amsi Lab on the Mac, under Models." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op de Mac staat geen beeldmodel. Installeer er een in Amsi Lab op de Mac, onder Modellen."
+          }
+        }
+      }
+    },
+    "No music model is ready on the Mac. Set one up in Amsi Lab on the Mac, under Music." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op de Mac is geen muziekmodel klaar. Stel er een in via Amsi Lab op de Mac, onder Muziek."
+          }
+        }
+      }
+    },
+    "No video model is ready on the Mac. Set one up in Amsi Lab on the Mac, under Video." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op de Mac is geen videomodel klaar. Stel er een in via Amsi Lab op de Mac, onder Video."
+          }
+        }
+      }
+    },
+    "Not reachable" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet bereikbaar"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "On your Mac, open the Amsi Lab menu in the menu bar and choose Connect Phone. Scan the code it shows." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open op je Mac het menu van Amsi Lab in de menubalk en kies Verbind telefoon. Scan de code die verschijnt."
+          }
+        }
+      }
+    },
+    "Portrait" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staand"
+          }
+        }
+      }
+    },
+    "Read aloud" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lees voor"
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klaar"
+          }
+        }
+      }
+    },
+    "Refuse" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiger"
+          }
+        }
+      }
+    },
+    "Remove photo" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder foto"
+          }
+        }
+      }
+    },
+    "Save to Photos" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaar in Foto's"
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaard"
+          }
+        }
+      }
+    },
+    "Say or type what Amsi should do with the photo." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeg of typ wat Amsi met de foto moet doen."
+          }
+        }
+      }
+    },
+    "Scan code" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan code"
+          }
+        }
+      }
+    },
+    "Scan the code on the Mac again." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan de code op de Mac opnieuw."
+          }
+        }
+      }
+    },
+    "Screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scherm"
+          }
+        }
+      }
+    },
+    "Send" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstuur"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen"
+          }
+        }
+      }
+    },
+    "Shape" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorm"
+          }
+        }
+      }
+    },
+    "Speak" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreek"
+          }
+        }
+      }
+    },
+    "Square" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vierkant"
+          }
+        }
+      }
+    },
+    "Status" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Stop reading" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop met voorlezen"
+          }
+        }
+      }
+    },
+    "Stop recording" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop de opname"
+          }
+        }
+      }
+    },
+    "Take Photo" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak foto"
+          }
+        }
+      }
+    },
+    "The Mac did not answer." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac gaf geen antwoord."
+          }
+        }
+      }
+    },
+    "The Mac did not confirm the pairing. Scan a new code." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac heeft de koppeling niet bevestigd. Scan een nieuwe code."
+          }
+        }
+      }
+    },
+    "The Mac did not finish it." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac heeft het niet afgemaakt."
+          }
+        }
+      }
+    },
+    "The Mac does not answer." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac geeft geen antwoord."
+          }
+        }
+      }
+    },
+    "The Mac forgets this phone. Your chats stay on the phone." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac vergeet deze telefoon. Je chats blijven op de telefoon."
+          }
+        }
+      }
+    },
+    "The Mac goes on when you leave this page. The result is also in Amsi Lab on the Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac gaat door als je deze pagina verlaat. Het resultaat staat ook in Amsi Lab op de Mac."
+          }
+        }
+      }
+    },
+    "The Mac is drawing. Keep the app open." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac is aan het tekenen. Houd de app open."
+          }
+        }
+      }
+    },
+    "The Mac sent no picture." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mac stuurde geen afbeelding."
+          }
+        }
+      }
+    },
+    "The models run on your Mac. The choice here is the Mac's choice too." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De modellen draaien op je Mac. Wat je hier kiest, geldt ook op de Mac."
+          }
+        }
+      }
+    },
+    "Thinking" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denkwerk"
+          }
+        }
+      }
+    },
+    "This is not a code of Amsi Lab." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit is geen code van Amsi Lab."
+          }
+        }
+      }
+    },
+    "This model cannot see pictures. Choose a model with vision, or remove the photo." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit model kan geen foto's zien. Kies een model met beeld, of haal de foto weg."
+          }
+        }
+      }
+    },
+    "Video" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    },
+    "Your Mac's screen" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het scherm van je Mac"
+          }
+        }
+      }
+    },
+    "Your Mac's screen appears here." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het scherm van je Mac verschijnt hier."
+          }
+        }
+      }
+    },
+    "Your phone and your Mac must be on the same Tailscale network. Nothing leaves your own devices." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je telefoon en je Mac moeten op hetzelfde Tailscale-netwerk zitten. Niets verlaat je eigen apparaten."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,560 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0B6E8B7358FF9CE32FA33AF9 /* NativGenerationTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 885EAB60D6CF713AA43DE123 /* NativGenerationTypes.swift */; };
+		0FEAA27FA423D36978CCC874 /* Sound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 489D1013714A2060CF15ED23 /* Sound.swift */; };
+		12D6E31B9E970C96C17F319B /* ChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE153C510161D8A4F0E31DC /* ChatStore.swift */; };
+		2397CEDA18C3BEB437390863 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CFB72BD18FA4635283C2FE8A /* Assets.xcassets */; };
+		24C05293A975AE519512A1A9 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A684D4C0700057ACB4A0C08D /* SettingsView.swift */; };
+		2FEA524EE3E6D4DA8ADAF118 /* NativChatClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB0B77CA32845663385A5BA /* NativChatClient.swift */; };
+		3F54D3D1CAA2989CB9A3C097 /* MCPServerConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D730C5B77414518B11674F27 /* MCPServerConfig.swift */; };
+		4A16191FF6ADE249F85CB50C /* NativRuntimeSettingsClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250C06B00DFBC943ADFDEE9B /* NativRuntimeSettingsClient.swift */; };
+		4DC5EE3CEAA012980D05D669 /* Mac.swift in Sources */ = {isa = PBXBuildFile; fileRef = F83A5A6B964498E58815368E /* Mac.swift */; };
+		63F77A6379F6CCF759A563B5 /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F550406780E571BC0D6761C /* PairView.swift */; };
+		6B5AD187D50AC9E95A522685 /* AmsiPhoneWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE775E0E1F8646CC33D4C4CA /* AmsiPhoneWire.swift */; };
+		6BE8B792532F099BA0A00547 /* NativPrefillProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3E16F79BC7DF22727373AAE /* NativPrefillProgress.swift */; };
+		71018B9F8F6F8CCE79A171C7 /* AmsiLabPhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FF14908FE39593E044C32DC /* AmsiLabPhoneApp.swift */; };
+		72012453F873CB55FEF9DAF7 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = BE4DC5FBE3EBD9414297C372 /* InfoPlist.xcstrings */; };
+		77DB0CCB7588656C326CED31 /* Composer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 743BC35A97A44312F79FA176 /* Composer.swift */; };
+		79E5E8E1F0D621D7285B5B63 /* NativServerKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99687B33863AD94F7D074A80 /* NativServerKit.swift */; };
+		81129FEECD291586F13EE521 /* NativAudioClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4381BB779CE2D7D964D2C200 /* NativAudioClient.swift */; };
+		914814948DD8A6CA160E5442 /* AmsiLabPhoneUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA4A8AD40AD8D370B893DD3 /* AmsiLabPhoneUITests.swift */; };
+		A400F746D24832C1B798AA46 /* NativEmbeddingsClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D96285DEB31B8EDCA2E2536 /* NativEmbeddingsClient.swift */; };
+		AD1F2E705D39AB204F71B1E2 /* NativImageClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1168F6561A4A52DA7BC5638 /* NativImageClient.swift */; };
+		B68AE0B74912B7F81311D466 /* NativModelTypeRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF92B515264433FE6EBC7C39 /* NativModelTypeRegistry.swift */; };
+		B87CD43D8B3A5A8C0AC69DB3 /* Vault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51885CF037CE8C498DCBEDB3 /* Vault.swift */; };
+		BEB7BD1060B84F0067A66938 /* AmsiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ED0DEF2F0657A7A7D9AFC7B /* AmsiView.swift */; };
+		D100BCF0D52178A321C0991C /* NativGenerationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB5D46F5A903EDC315A3B8E2 /* NativGenerationClient.swift */; };
+		D45EB3A3C9A99F1271DB4B72 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AB883D6250A52B68363E16A5 /* Localizable.xcstrings */; };
+		E15E510DF197E8D2AA86B0AD /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55FE52A3BFAE01CE3CCD3598 /* Theme.swift */; };
+		F461D595C6AA90F653D5A302 /* ServerProcessEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D14C170E51EEF66CBEC7D89 /* ServerProcessEnvironment.swift */; };
+		F49DAAB6B18CC4D829C006C2 /* CreateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B98DC372BAFD85B4F58433CC /* CreateView.swift */; };
+		F8B3813FC4E77A79613DCC76 /* NativResponsesClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E90C158A083BCFA2DF30D0 /* NativResponsesClient.swift */; };
+		FF16AEC79921AB351E250DE7 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AAD2A8E32DCAFB11720A368 /* ChatView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		87E3E747AD6C3FE5830EFA60 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1B54124B35012ED66F8B0BD1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C320057A21B1EB6F56D80F1A;
+			remoteInfo = AmsiLabPhone;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0EA4A8AD40AD8D370B893DD3 /* AmsiLabPhoneUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiLabPhoneUITests.swift; sourceTree = "<group>"; };
+		250C06B00DFBC943ADFDEE9B /* NativRuntimeSettingsClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativRuntimeSettingsClient.swift; sourceTree = "<group>"; };
+		3AAD2A8E32DCAFB11720A368 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
+		3D14C170E51EEF66CBEC7D89 /* ServerProcessEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerProcessEnvironment.swift; sourceTree = "<group>"; };
+		4381BB779CE2D7D964D2C200 /* NativAudioClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativAudioClient.swift; sourceTree = "<group>"; };
+		489D1013714A2060CF15ED23 /* Sound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sound.swift; sourceTree = "<group>"; };
+		51885CF037CE8C498DCBEDB3 /* Vault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vault.swift; sourceTree = "<group>"; };
+		55FE52A3BFAE01CE3CCD3598 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		5F550406780E571BC0D6761C /* PairView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairView.swift; sourceTree = "<group>"; };
+		712BB1F01D7EEB8C4DB5C9D0 /* AmsiLabPhone.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AmsiLabPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		743BC35A97A44312F79FA176 /* Composer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Composer.swift; sourceTree = "<group>"; };
+		7D96285DEB31B8EDCA2E2536 /* NativEmbeddingsClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativEmbeddingsClient.swift; sourceTree = "<group>"; };
+		7FF14908FE39593E044C32DC /* AmsiLabPhoneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiLabPhoneApp.swift; sourceTree = "<group>"; };
+		885EAB60D6CF713AA43DE123 /* NativGenerationTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativGenerationTypes.swift; sourceTree = "<group>"; };
+		8ED0DEF2F0657A7A7D9AFC7B /* AmsiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiView.swift; sourceTree = "<group>"; };
+		99687B33863AD94F7D074A80 /* NativServerKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativServerKit.swift; sourceTree = "<group>"; };
+		A1168F6561A4A52DA7BC5638 /* NativImageClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativImageClient.swift; sourceTree = "<group>"; };
+		A684D4C0700057ACB4A0C08D /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		AB883D6250A52B68363E16A5 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		ACE153C510161D8A4F0E31DC /* ChatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatStore.swift; sourceTree = "<group>"; };
+		B98DC372BAFD85B4F58433CC /* CreateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateView.swift; sourceTree = "<group>"; };
+		BB5D46F5A903EDC315A3B8E2 /* NativGenerationClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativGenerationClient.swift; sourceTree = "<group>"; };
+		BE4DC5FBE3EBD9414297C372 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		CF92B515264433FE6EBC7C39 /* NativModelTypeRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativModelTypeRegistry.swift; sourceTree = "<group>"; };
+		CFB0B77CA32845663385A5BA /* NativChatClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativChatClient.swift; sourceTree = "<group>"; };
+		CFB72BD18FA4635283C2FE8A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D730C5B77414518B11674F27 /* MCPServerConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServerConfig.swift; sourceTree = "<group>"; };
+		E9E90C158A083BCFA2DF30D0 /* NativResponsesClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativResponsesClient.swift; sourceTree = "<group>"; };
+		F3E16F79BC7DF22727373AAE /* NativPrefillProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativPrefillProgress.swift; sourceTree = "<group>"; };
+		F83A5A6B964498E58815368E /* Mac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mac.swift; sourceTree = "<group>"; };
+		FE775E0E1F8646CC33D4C4CA /* AmsiPhoneWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiPhoneWire.swift; sourceTree = "<group>"; };
+		FF329771F5BEEEE6444BE27D /* AmsiLabPhoneUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AmsiLabPhoneUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		216840F0963230FF25D2B800 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				4AE241644802DA6383C461B5 /* AmsiLabPhone */,
+				494420126CC35EFC78BC0232 /* NativServerKit */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		494420126CC35EFC78BC0232 /* NativServerKit */ = {
+			isa = PBXGroup;
+			children = (
+				FE775E0E1F8646CC33D4C4CA /* AmsiPhoneWire.swift */,
+				D730C5B77414518B11674F27 /* MCPServerConfig.swift */,
+				4381BB779CE2D7D964D2C200 /* NativAudioClient.swift */,
+				CFB0B77CA32845663385A5BA /* NativChatClient.swift */,
+				7D96285DEB31B8EDCA2E2536 /* NativEmbeddingsClient.swift */,
+				BB5D46F5A903EDC315A3B8E2 /* NativGenerationClient.swift */,
+				885EAB60D6CF713AA43DE123 /* NativGenerationTypes.swift */,
+				A1168F6561A4A52DA7BC5638 /* NativImageClient.swift */,
+				CF92B515264433FE6EBC7C39 /* NativModelTypeRegistry.swift */,
+				F3E16F79BC7DF22727373AAE /* NativPrefillProgress.swift */,
+				E9E90C158A083BCFA2DF30D0 /* NativResponsesClient.swift */,
+				250C06B00DFBC943ADFDEE9B /* NativRuntimeSettingsClient.swift */,
+				99687B33863AD94F7D074A80 /* NativServerKit.swift */,
+				3D14C170E51EEF66CBEC7D89 /* ServerProcessEnvironment.swift */,
+			);
+			path = NativServerKit;
+			sourceTree = "<group>";
+		};
+		4AE241644802DA6383C461B5 /* AmsiLabPhone */ = {
+			isa = PBXGroup;
+			children = (
+				7FF14908FE39593E044C32DC /* AmsiLabPhoneApp.swift */,
+				8ED0DEF2F0657A7A7D9AFC7B /* AmsiView.swift */,
+				CFB72BD18FA4635283C2FE8A /* Assets.xcassets */,
+				ACE153C510161D8A4F0E31DC /* ChatStore.swift */,
+				3AAD2A8E32DCAFB11720A368 /* ChatView.swift */,
+				743BC35A97A44312F79FA176 /* Composer.swift */,
+				B98DC372BAFD85B4F58433CC /* CreateView.swift */,
+				BE4DC5FBE3EBD9414297C372 /* InfoPlist.xcstrings */,
+				AB883D6250A52B68363E16A5 /* Localizable.xcstrings */,
+				F83A5A6B964498E58815368E /* Mac.swift */,
+				5F550406780E571BC0D6761C /* PairView.swift */,
+				A684D4C0700057ACB4A0C08D /* SettingsView.swift */,
+				489D1013714A2060CF15ED23 /* Sound.swift */,
+				55FE52A3BFAE01CE3CCD3598 /* Theme.swift */,
+				51885CF037CE8C498DCBEDB3 /* Vault.swift */,
+			);
+			path = AmsiLabPhone;
+			sourceTree = "<group>";
+		};
+		4CAB92470D2FCB9EFE11A131 = {
+			isa = PBXGroup;
+			children = (
+				216840F0963230FF25D2B800 /* Sources */,
+				709D852CB04165AD8C74BF86 /* Tests */,
+				95889181075F7ECC2EDB51D6 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		709D852CB04165AD8C74BF86 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				E3073FF486BA3D800CC54C47 /* AmsiLabPhoneUITests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		95889181075F7ECC2EDB51D6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				712BB1F01D7EEB8C4DB5C9D0 /* AmsiLabPhone.app */,
+				FF329771F5BEEEE6444BE27D /* AmsiLabPhoneUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E3073FF486BA3D800CC54C47 /* AmsiLabPhoneUITests */ = {
+			isa = PBXGroup;
+			children = (
+				0EA4A8AD40AD8D370B893DD3 /* AmsiLabPhoneUITests.swift */,
+			);
+			path = AmsiLabPhoneUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		29477F94CD29F379E3B76D10 /* AmsiLabPhoneUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0ADB352BC80CBF9049AD1BF9 /* Build configuration list for PBXNativeTarget "AmsiLabPhoneUITests" */;
+			buildPhases = (
+				1B37A69D82D5C8D6A5798D57 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				211F6B7B3C38DD57424D70D4 /* PBXTargetDependency */,
+			);
+			name = AmsiLabPhoneUITests;
+			packageProductDependencies = (
+			);
+			productName = AmsiLabPhoneUITests;
+			productReference = FF329771F5BEEEE6444BE27D /* AmsiLabPhoneUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		C320057A21B1EB6F56D80F1A /* AmsiLabPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1CD2B7FA04CF30340537D86 /* Build configuration list for PBXNativeTarget "AmsiLabPhone" */;
+			buildPhases = (
+				CFC684E2D8A0AC5DC397FBCC /* Sources */,
+				310A7BF0C21E211270338312 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AmsiLabPhone;
+			packageProductDependencies = (
+			);
+			productName = AmsiLabPhone;
+			productReference = 712BB1F01D7EEB8C4DB5C9D0 /* AmsiLabPhone.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1B54124B35012ED66F8B0BD1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					29477F94CD29F379E3B76D10 = {
+						TestTargetID = C320057A21B1EB6F56D80F1A;
+					};
+				};
+			};
+			buildConfigurationList = F9C128F1353D59C7EC7EE125 /* Build configuration list for PBXProject "AmsiLabPhone" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				nl,
+			);
+			mainGroup = 4CAB92470D2FCB9EFE11A131;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 95889181075F7ECC2EDB51D6 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C320057A21B1EB6F56D80F1A /* AmsiLabPhone */,
+				29477F94CD29F379E3B76D10 /* AmsiLabPhoneUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		310A7BF0C21E211270338312 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2397CEDA18C3BEB437390863 /* Assets.xcassets in Resources */,
+				72012453F873CB55FEF9DAF7 /* InfoPlist.xcstrings in Resources */,
+				D45EB3A3C9A99F1271DB4B72 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1B37A69D82D5C8D6A5798D57 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				914814948DD8A6CA160E5442 /* AmsiLabPhoneUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CFC684E2D8A0AC5DC397FBCC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				71018B9F8F6F8CCE79A171C7 /* AmsiLabPhoneApp.swift in Sources */,
+				6B5AD187D50AC9E95A522685 /* AmsiPhoneWire.swift in Sources */,
+				BEB7BD1060B84F0067A66938 /* AmsiView.swift in Sources */,
+				12D6E31B9E970C96C17F319B /* ChatStore.swift in Sources */,
+				FF16AEC79921AB351E250DE7 /* ChatView.swift in Sources */,
+				77DB0CCB7588656C326CED31 /* Composer.swift in Sources */,
+				F49DAAB6B18CC4D829C006C2 /* CreateView.swift in Sources */,
+				3F54D3D1CAA2989CB9A3C097 /* MCPServerConfig.swift in Sources */,
+				4DC5EE3CEAA012980D05D669 /* Mac.swift in Sources */,
+				81129FEECD291586F13EE521 /* NativAudioClient.swift in Sources */,
+				2FEA524EE3E6D4DA8ADAF118 /* NativChatClient.swift in Sources */,
+				A400F746D24832C1B798AA46 /* NativEmbeddingsClient.swift in Sources */,
+				D100BCF0D52178A321C0991C /* NativGenerationClient.swift in Sources */,
+				0B6E8B7358FF9CE32FA33AF9 /* NativGenerationTypes.swift in Sources */,
+				AD1F2E705D39AB204F71B1E2 /* NativImageClient.swift in Sources */,
+				B68AE0B74912B7F81311D466 /* NativModelTypeRegistry.swift in Sources */,
+				6BE8B792532F099BA0A00547 /* NativPrefillProgress.swift in Sources */,
+				F8B3813FC4E77A79613DCC76 /* NativResponsesClient.swift in Sources */,
+				4A16191FF6ADE249F85CB50C /* NativRuntimeSettingsClient.swift in Sources */,
+				79E5E8E1F0D621D7285B5B63 /* NativServerKit.swift in Sources */,
+				63F77A6379F6CCF759A563B5 /* PairView.swift in Sources */,
+				F461D595C6AA90F653D5A302 /* ServerProcessEnvironment.swift in Sources */,
+				24C05293A975AE519512A1A9 /* SettingsView.swift in Sources */,
+				0FEAA27FA423D36978CCC874 /* Sound.swift in Sources */,
+				E15E510DF197E8D2AA86B0AD /* Theme.swift in Sources */,
+				B87CD43D8B3A5A8C0AC69DB3 /* Vault.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		211F6B7B3C38DD57424D70D4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C320057A21B1EB6F56D80F1A /* AmsiLabPhone */;
+			targetProxy = 87E3E747AD6C3FE5830EFA60 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1B2FFEF888FF50362BD0B370 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.3;
+			};
+			name = Debug;
+		};
+		728BE2C7860F03ECA9A9E4FD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Amsi Lab";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Amsi Lab scans the code on your Mac and takes the photos you send to your models.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Amsi Lab records what you say and sends it to your own Mac.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Amsi Lab saves the pictures and films you make to your library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.charafchnioune.amsilab;
+				PRODUCT_MODULE_NAME = AmsiLabPhone;
+				PRODUCT_NAME = "Amsi Lab";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		85F267C697AD5E643A2DF6B5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Amsi Lab";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Amsi Lab scans the code on your Mac and takes the photos you send to your models.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Amsi Lab records what you say and sends it to your own Mac.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Amsi Lab saves the pictures and films you make to your library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.charafchnioune.amsilab;
+				PRODUCT_MODULE_NAME = AmsiLabPhone;
+				PRODUCT_NAME = "Amsi Lab";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B468AC8EDB930EA2ACA2EC99 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.charafchnioune.amsilab.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = AmsiLabPhone;
+			};
+			name = Release;
+		};
+		F78B57A923CF62155CA5FC2B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.3;
+			};
+			name = Release;
+		};
+		FDD047F39BAD416CCD233176 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.charafchnioune.amsilab.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = AmsiLabPhone;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0ADB352BC80CBF9049AD1BF9 /* Build configuration list for PBXNativeTarget "AmsiLabPhoneUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FDD047F39BAD416CCD233176 /* Debug */,
+				B468AC8EDB930EA2ACA2EC99 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B1CD2B7FA04CF30340537D86 /* Build configuration list for PBXNativeTarget "AmsiLabPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				85F267C697AD5E643A2DF6B5 /* Debug */,
+				728BE2C7860F03ECA9A9E4FD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F9C128F1353D59C7EC7EE125 /* Build configuration list for PBXProject "AmsiLabPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1B2FFEF888FF50362BD0B370 /* Debug */,
+				F78B57A923CF62155CA5FC2B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1B54124B35012ED66F8B0BD1 /* Project object */;
+}

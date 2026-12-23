@@ -33,21 +33,17 @@ final class AmsiPhone {
         /// A new code for the image on the Mac: one use, two minutes. An earlier code stops working.
         mutating func code(now: Date = Date()) -> String {
             let code = Self.random()
-            offer = (Self.hash(code), Self.seal(code), now.addingTimeInterval(120))
+            // The phone app proves the code with this seal and never sends the code: what travels through Tailscale's
+            // forward can be read on the way, and whoever reads a code could pair a key of their own.
+            offer = (Self.hash(code), AmsiPhoneWire.seal(code), now.addingTimeInterval(120))
             return code
-        }
-
-        /// The key the phone app proves the code with. The app never sends the code: what travels through
-        /// Tailscale's forward can be read on the way, and whoever reads a code could pair a key of their own.
-        static func seal(_ code: String) -> SymmetricKey {
-            SymmetricKey(data: SHA256.hash(data: Data(("app\n" + code).utf8)))
         }
 
         /// Uses up the code for the phone app, which proves it read the image by sealing its own signing key
         /// with it. Returns the seal, for the answer, when the proof holds.
         mutating func take(proof: Data, of sign: String, now: Date = Date()) -> SymmetricKey? {
             guard let current = offer, now < current.expires,
-                  HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: Data(("pair\n" + sign).utf8), using: current.seal) else { return nil }
+                  HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: AmsiPhoneWire.offer(sign: sign), using: current.seal) else { return nil }
             offer = nil
             return current.seal
         }
@@ -458,7 +454,8 @@ final class AmsiPhone {
                 // The same seal over the answer tells the phone that this Mac took its key, and not someone on the way.
                 // Under it too: the name of this pairing and this Mac's clock, which the phone signs its requests with.
                 let time = String(Int(Date().timeIntervalSince1970))
-                let sealed = Data(HMAC<SHA256>.authenticationCode(for: Data("paired\n\(sign)\n\(key)\n\(trusted.pairing)\n\(time)".utf8), using: seal))
+                let sealed = Data(HMAC<SHA256>.authenticationCode(
+                    for: AmsiPhoneWire.accepted(sign: sign, key: key, pairing: trusted.pairing, time: time), using: seal))
                 return send(["ok": true, "key": key, "pairing": trusted.pairing, "time": time, "proof": sealed.base64EncodedString()], on: connection)
             }
             guard let key = pairing.redeem(Self.field("code", request) as? String ?? "") else {

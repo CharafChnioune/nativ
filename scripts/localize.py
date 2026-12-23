@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Maintain the fork's String Catalog (Sources/Nativ/Resources/Localizable.xcstrings).
+With --phone: the iPhone app's (Sources/AmsiLabPhone/Localizable.xcstrings).
 
 English source text is the key. The Swift compiler extracts the text it can see and
 `sync` merges it into the catalog. Text it cannot see (an enum raw value, a title from a
@@ -95,7 +96,7 @@ def add(catalog: dict, translations: dict, language: str) -> tuple[list[str], li
 
 
 def sync() -> None:
-    data = sorted(str(path) for path in INTERMEDIATES.glob("*/Nativ.build/Objects-normal/*/*.stringsdata"))
+    data = sorted(str(path) for path in INTERMEDIATES.glob("*/*.build/Objects-normal/*/*.stringsdata"))
     if not data:
         raise SystemExit("No .stringsdata found. Build the app first (make xcode-build).")
     subprocess.run(["xcrun", "xcstringstool", "sync", str(CATALOG), "--stringsdata", *data], check=True)
@@ -106,11 +107,16 @@ def main() -> None:
     parser.add_argument("command", choices=["sync", "missing", "apply", "add", "stats"])
     parser.add_argument("file", nargs="?", type=Path)
     parser.add_argument("--lang", default="nl")
+    parser.add_argument("--phone", action="store_true", help="the iPhone app's catalog (Sources/AmsiLabPhone)")
     args = parser.parse_args()
+    if args.phone:
+        global CATALOG, INTERMEDIATES
+        CATALOG = ROOT / "Sources/AmsiLabPhone/Localizable.xcstrings"
+        INTERMEDIATES = ROOT / "build/PhoneDerivedData/Build/Intermediates.noindex/AmsiLabPhone.build"
     if args.command == "sync":
         sync()
         return
-    catalog = load()
+    catalog = load(CATALOG)
     if args.command == "missing":
         json.dump(missing(catalog, args.lang), sys.stdout, indent=1, ensure_ascii=False)
         print()
@@ -128,7 +134,7 @@ def main() -> None:
                 print(f"Already in the catalog, not changed: {key!r}", file=sys.stderr)
         else:
             rejected = apply(catalog, translations, args.lang)
-        save(catalog)
+        save(catalog, CATALOG)
         if rejected:
             print(f"Rejected {len(rejected)} entries (unknown key, empty text or changed format arguments):",
                   file=sys.stderr)

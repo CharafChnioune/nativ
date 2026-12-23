@@ -97,7 +97,7 @@ Not built: a live camera stream, sound from the Mac on the phone, and a way in w
 
 ### The phone app
 
-The Amsi Lab app for iPhone comes in through the same door and scans the same code. It holds two credentials, for two kinds of trust:
+The Amsi Lab app for iPhone (`Sources/AmsiLabPhone`; how to build it and put it on a phone is in [phone-app.md](../development/phone-app.md)) comes in through the same door and scans the same code. It holds two credentials, for two kinds of trust:
 
 | Credential | Opens | Where the Mac keeps it | How long |
 | --- | --- | --- | --- |

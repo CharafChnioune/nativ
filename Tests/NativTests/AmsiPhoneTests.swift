@@ -1,4 +1,5 @@
 import CryptoKit
+import NativServerKit
 import XCTest
 @testable import Nativ
 
@@ -110,8 +111,8 @@ final class AmsiPhoneTests: XCTestCase {
         func signed(_ method: String, _ path: String, body: String, by key: P256.Signing.PrivateKey = phone, at time: Date = now,
                     nonce: String = UUID().uuidString, sent: String? = nil) throws -> AmsiTaskServer.Request {
             let stamp = String(Int(time.timeIntervalSince1970))
-            let signature = try key.signature(for: AmsiPhoneHands.message(pairing: pairing, method: method, path: path, time: stamp, nonce: nonce,
-                                                                          body: Data(body.utf8)))
+            let signature = try key.signature(for: AmsiPhoneWire.request(pairing: pairing, method: method, path: path, time: stamp, nonce: nonce,
+                                                                         body: Data(body.utf8)))
             let text = "\(method) \(path) HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\nX-Amsi-Time: \(stamp)\r\nX-Amsi-Nonce: \(nonce)\r\n"
                 + "X-Amsi-Sign: \(signature.rawRepresentation.base64EncodedString())\r\nContent-Length: \((sent ?? body).utf8.count)\r\n\r\n\(sent ?? body)"
             return AmsiTaskServer.Request.parse(Data(text.utf8))!.request
@@ -158,6 +159,15 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertFalse(again.signed(task, now: now))
         pairing = again.pairing
         XCTAssertTrue(again.signed(try signed("POST", "/task", body: #"{"text":"tidy up"}"#), now: now))
+    }
+
+    func testTheWordsBetweenThePhoneAndTheMacAreFixed() {
+        // The iPhone app and the door share this code. A phone with an older app must fail here, in a test, and not at pairing.
+        XCTAssertEqual(AmsiPhoneWire.seal("code").withUnsafeBytes { Data($0) }, Data(SHA256.hash(data: Data("app\ncode".utf8))))
+        XCTAssertEqual(String(decoding: AmsiPhoneWire.offer(sign: "S"), as: UTF8.self), "pair\nS")
+        XCTAssertEqual(String(decoding: AmsiPhoneWire.accepted(sign: "S", key: "K", pairing: "P", time: "7"), as: UTF8.self), "paired\nS\nK\nP\n7")
+        XCTAssertEqual(AmsiPhoneWire.request(pairing: "P", method: "POST", path: "/task", time: "7", nonce: "N", body: Data("{}".utf8)),
+                       Data("P\nPOST\n/task\n7\nN\n".utf8) + Data(SHA256.hash(data: Data("{}".utf8))))
     }
 
     func testThePhoneAppSignsEveryRouteOfAmsi() {
@@ -262,7 +272,7 @@ final class AmsiPhoneTests: XCTestCase {
         let start = Date(), code = pairing.code(now: start)
         let sign = P256.Signing.PrivateKey().publicKey.x963Representation.base64EncodedString()
         func proof(_ code: String, _ sign: String) -> Data {
-            Data(HMAC<SHA256>.authenticationCode(for: Data(("pair\n" + sign).utf8), using: AmsiPhone.Pairing.seal(code)))
+            Data(HMAC<SHA256>.authenticationCode(for: AmsiPhoneWire.offer(sign: sign), using: AmsiPhoneWire.seal(code)))
         }
         // Whoever carries the request reads the proof and the key, and can do nothing with them for a key of their own.
         let other = P256.Signing.PrivateKey().publicKey.x963Representation.base64EncodedString()

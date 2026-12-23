@@ -1,0 +1,65 @@
+# The iPhone app. It has its own project so the Mac build does not change: `xcodegen generate --spec AmsiLabPhone.yml`.
+name: AmsiLabPhone
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.3"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  AmsiLabPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/AmsiLabPhone
+      # The clients the Mac app uses for its own server. MCPClient starts programs, which a phone cannot.
+      - path: Sources/NativServerKit
+        excludes:
+          - MCPClient.swift
+    settings:
+      base:
+        PRODUCT_NAME: Amsi Lab
+        PRODUCT_MODULE_NAME: AmsiLabPhone
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.charafchnioune.amsilab
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_CFBundleDisplayName: Amsi Lab
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSCameraUsageDescription: "Amsi Lab scans the code on your Mac and takes the photos you send to your models."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Amsi Lab records what you say and sends it to your own Mac."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Amsi Lab saves the pictures and films you make to your library."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # The texts for the string catalog: `python3 scripts/localize.py --phone sync` reads them after a build.
+        SWIFT_EMIT_LOC_STRINGS: YES
+  # Walks through the app against a real Mac: see Docs/development/phone-app.md.
+  AmsiLabPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/AmsiLabPhoneUITests
+    dependencies:
+      - target: AmsiLabPhone
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.charafchnioune.amsilab.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: AmsiLabPhone
+schemes:
+  AmsiLabPhone:
+    build:
+      targets:
+        AmsiLabPhone: all
+        AmsiLabPhoneUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - AmsiLabPhoneUITests
