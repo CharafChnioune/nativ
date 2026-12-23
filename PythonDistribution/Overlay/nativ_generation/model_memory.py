@@ -11,7 +11,7 @@ import time
 
 from .contracts import GenerationError
 from .memory import (ADMISSION_WAIT_SECONDS, MAX_WAITING_REQUESTS, GIB, MIB, MLX_CACHE_LIMIT_BYTES, NANO_INDEXES,
-                     TEXT_ROW_OVERHEAD_BYTES, MemoryGuard, checkpoint_estimate, local_checkpoint)
+                     TEXT_ROW_OVERHEAD_BYTES, MemoryGuard, checkpoint_estimate, fit_expert_cache, local_checkpoint)
 
 
 _scope = contextvars.ContextVar("nativ_model_memory_scope", default=None)
@@ -320,6 +320,7 @@ class ModelMemory:
             estimate = checkpoint_estimate(model, kind if kind != "auto" else group,
                                            revision=kwargs.get("revision"), context_tokens=1)
             if estimate.get("expert_cache_bytes"):
+                fit_expert_cache(estimate, self.budget.status()["capacity_bytes"] or 0)
                 # mlx-vlm reads the limit here when it loads. Its own default counts the Engram tables as resident,
                 # comes out at 0 and then never evicts an expert.
                 os.environ["EXPERT_CACHE_GB"] = repr(estimate["expert_cache_bytes"] / 1e9)

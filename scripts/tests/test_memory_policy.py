@@ -18,7 +18,7 @@ from nativ_generation import host_admission as host
 from nativ_generation import model_memory
 from nativ_generation.contracts import GenerationError
 from nativ_generation.memory import NANO_MLX_REPO, NANO_REPO, NANO_UNCENSORED_REPO
-from nativ_generation.memory import GIB, IDLE_TIMEOUT_SECONDS, MemoryBudget, MemoryGuard, checkpoint_estimate, media_estimate, memory_budget, model_estimate
+from nativ_generation.memory import GIB, IDLE_TIMEOUT_SECONDS, MemoryBudget, MemoryGuard, checkpoint_estimate, fit_expert_cache, media_estimate, memory_budget, model_estimate
 from nativ_generation.model_memory import ModelMemory, PendingRows, check_loading_memory, guarded
 from nativ_generation.workload_memory import audio_workspace, embedding_workspace
 from nativ_generation.resources import ComputeAdmission
@@ -229,6 +229,16 @@ class MemoryPolicyTests(unittest.TestCase):
         with self.assertRaises(GenerationError) as error:
             checkpoint_estimate(self.root, "text_generation", context_tokens=10)
         self.assertEqual(error.exception.code, "memory_estimate_unknown")
+
+    def test_the_expert_cache_gives_way_until_a_request_fits_beside_it(self):
+        estimate = lambda: dict(estimated_bytes=82 * GIB, weights_bytes=80 * GIB, expert_cache_bytes=64 * GIB)
+        self.assertEqual(fit_expert_cache(estimate(), 100 * GIB), estimate())   # room enough
+        self.assertEqual(fit_expert_cache(estimate(), 84 * GIB),
+                         dict(estimated_bytes=76 * GIB, weights_bytes=74 * GIB, expert_cache_bytes=58 * GIB))
+        # Never below half: the load is then refused as before.
+        self.assertEqual(fit_expert_cache(estimate(), 10 * GIB)["expert_cache_bytes"], 32 * GIB)
+        plain = dict(estimated_bytes=GIB, weights_bytes=GIB)
+        self.assertEqual(fit_expert_cache(dict(plain), 0), plain)
 
     def test_selective_hub_download_is_measured_offline_without_repository_docs(self):
         from fnmatch import fnmatch

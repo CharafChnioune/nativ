@@ -581,7 +581,8 @@ adds what is missing, in `PythonDistribution/Overlay`:
 Take each addition out when a release of mlx-vlm does the same; its test then fails or is skipped.
 
 Admission counts the resident tensors without the Engram tables, plus the expert cache: the size of all
-experts, at most half of the Mac's memory (`expert_offload` in `nativ_generation/memory.py`). On 128 GB
+experts, at most half of the Mac's memory (`expert_offload` in `nativ_generation/memory.py`). When other apps leave
+too little, the cache shrinks, by half at most, until a request has 8 GiB beside it (`fit_expert_cache`). On 128 GB
 that is 11 GB resident and a 64 GiB cache. What the cache holds counts as used memory from the next
 request on. The app shows no "does not fit" label for such a folder, because the folder size says nothing.
 
