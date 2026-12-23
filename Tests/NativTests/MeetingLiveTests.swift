@@ -88,6 +88,12 @@ final class MeetingLiveTests: XCTestCase {
         XCTAssertTrue(mails[1].body.contains("Vergunning aanvragen") && mails[1].body.contains("Sam neemt de vergunning over"))
         XCTAssertTrue(mails[2].body.contains("Hierbij de tekening.") && mails[2].body.hasSuffix("Robin"))
         XCTAssertEqual(mails[2].subject, "Tekening gevel")
+        // A first name counts only when everyone known by it has one address: "Sam" as the invitation's whole name
+        // and another Sam beside it is two people.
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam", in: ["sam": "a@voorbeeld.example", "sam de vries": "a@voorbeeld.example"]), "a@voorbeeld.example")
+        XCTAssertNil(MeetingConcepts.address(of: "Sam", in: ["sam": "a@voorbeeld.example", "sam de vries": "b@voorbeeld.example"]))
+        XCTAssertEqual(MeetingConcepts.address(of: "Sam de Vries", in: ["sam": "a@voorbeeld.example", "sam de vries": "b@voorbeeld.example"]), "b@voorbeeld.example")
+        XCTAssertNil(MeetingConcepts.address(of: "Sam Jansen", in: ["sam de vries": "b@voorbeeld.example"]))
         // A meeting without a name of its own still gets a subject that reads well.
         let unnamed = MeetingConcepts.mails(from: proposals, items: [listed], title: "", date: date, owner: "Robin Visser")
         XCTAssertFalse(unnamed[0].subject.contains("  ") || unnamed[0].body.contains("“”"))

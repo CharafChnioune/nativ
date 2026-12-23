@@ -5753,6 +5753,16 @@
         }
       }
     },
+    "Amsi is paused. The drafts go to Outlook after Resume in the window Amsi's screen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi is gepauzeerd. De concepten gaan naar Outlook na Hervat in het venster Amsi's scherm."
+          }
+        }
+      }
+    },
     "Amsi is speaking. The microphone opens again after the answer." : {
       "localizations" : {
         "nl" : {

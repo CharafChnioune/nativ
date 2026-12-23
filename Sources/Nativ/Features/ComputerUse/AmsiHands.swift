@@ -36,8 +36,8 @@ actor AmsiHands {
     ])
     private let own = ProcessInfo.processInfo.processIdentifier
     private var prepared: Set<pid_t> = []
-    /// The field of a page that the keys are meant for: see `page`.
-    private var aimed: AXUIElement?
+    /// The field of a page that the keys are meant for, and the address bar of its window: see `page`.
+    private var aimed: (field: AXUIElement, bar: AXUIElement)?
 
     // MARK: Accessibility helpers
 
@@ -174,27 +174,34 @@ actor AmsiHands {
         return true
     }
 
-    /// The first page, in this app's windows on Amsi's screen from the front, whose text fields pass `fits`: what its
-    /// fields hold in the order of the page, and what the address bar shows. `focus` raises that window and puts the
+    /// The first page, in this app's windows on Amsi's screen from the front, that passes `fits` with what its text
+    /// fields hold, in the order of the page, and what its address bar shows. `focus` raises that window and puts the
     /// cursor in that field, which `aimedHasKeys` then watches.
-    func page(_ pid: pid_t, in area: CGRect, focus: Int? = nil, where fits: @Sendable ([String]) -> Bool) -> (fields: [String], address: String)? {
+    func page(
+        _ pid: pid_t, in area: CGRect, focus: Int? = nil, where fits: @Sendable (_ fields: [String], _ bar: String) -> Bool
+    ) -> (fields: [String], address: String)? {
         aimed = nil
         for window in windows(pid) where inside(window, area) {
-            var fields: [AXUIElement] = [], address = "", left = 3_000
+            var fields: [AXUIElement] = [], address = "", bar: AXUIElement?, left = 3_000
             func walk(_ element: AXUIElement, page: Bool) {
                 guard left > 0 else { return }
                 left -= 1
                 let role = text(element, kAXRoleAttribute)
                 if Self.fields.contains(role) {
                     // A password field of a page is never read and never aimed at.
-                    if page { if !secure(element) { fields.append(element) } } else if address.isEmpty { address = value(element, kAXValueAttribute) as? String ?? "" }
+                    if page {
+                        if !secure(element) { fields.append(element) }
+                    } else if bar == nil {
+                        bar = element
+                        address = value(element, kAXValueAttribute) as? String ?? ""
+                    }
                     return
                 }
                 for next in children(element) { walk(next, page: page || role == "AXWebArea") }
             }
             walk(window, page: false)
             let texts = fields.map { value($0, kAXValueAttribute) as? String ?? "" }
-            guard fits(texts) else { continue }
+            guard fits(texts, address) else { continue }
             if let focus {
                 // With the user at work in this app, its key window is theirs: taking it would take their typing along.
                 guard fields.indices.contains(focus), NSRunningApplication(processIdentifier: pid)?.isActive != true else { return nil }
@@ -202,18 +209,20 @@ actor AmsiHands {
                 AXUIElementPerformAction(window, kAXRaiseAction as CFString)
                 AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
                 guard AXUIElementSetAttributeValue(fields[focus], kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success else { return nil }
-                aimed = fields[focus]
+                guard let bar else { return nil }
+                aimed = (fields[focus], bar)
             }
             return (texts, address)
         }
         return nil
     }
 
-    /// Whether this app's keys still go to the field of the page that `page` put the cursor in. Anywhere else on a page
-    /// a letter can be a shortcut, such as the one that deletes the selected message in a mail list.
-    func aimedHasKeys(_ pid: pid_t) -> Bool {
-        guard let aimed, let focused = child(application(pid), kAXFocusedUIElementAttribute) else { return false }
-        return CFEqual(aimed, focused)
+    /// Whether this app's keys still go to the field of the page that `page` put the cursor in, and the address bar
+    /// of that window still passes `on`. Anywhere else on a page a letter can be a shortcut, such as the one that
+    /// deletes the selected message in a mail list; and a page that went elsewhere is not the form any more.
+    func aimedHasKeys(_ pid: pid_t, on fits: @Sendable (_ bar: String) -> Bool) -> Bool {
+        guard let aimed, let focused = child(application(pid), kAXFocusedUIElementAttribute), CFEqual(aimed.field, focused) else { return false }
+        return fits(value(aimed.bar, kAXValueAttribute) as? String ?? "")
     }
 
     /// The controls a model can aim at inside a screen area, front window first.
@@ -588,6 +597,8 @@ actor AmsiHands {
         }
         let app: NSRunningApplication
         if let running, let document, identifier.lowercased().contains("chrom") || identifier.contains("brave") || identifier.contains("edgemac") {
+            // An address that carries text of its own, such as a mail, never goes on a command line: other processes can read it there.
+            guard !fresh else { throw AmsiError("The browser gave no window on this screen to type the address into.") }
             // A running Chromium browser only opens a separate window when asked on its command line.
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/open")

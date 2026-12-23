@@ -72,7 +72,7 @@ enum MeetingCalendar {
         let store = EKEventStore()
         let events = store.events(matching: store.predicateForEvents(
             withStart: picked.start.addingTimeInterval(-1), end: picked.end.addingTimeInterval(1), calendars: nil))
-        var result: [String: String] = [:]
+        var found: [String: Set<String>] = [:]
         // The event that was picked and no other: a meeting before or after it has other people with the same first name.
         for event in events where event.startDate == picked.start && event.endDate == picked.end && !event.isAllDay && event.status != .canceled
             && String((event.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)) == picked.title {
@@ -80,9 +80,10 @@ enum MeetingCalendar {
                 guard participant.participantType == .person || participant.participantType == .unknown,
                       let name = participant.name, !name.contains("@"), participant.url.scheme?.lowercased() == "mailto" else { continue }
                 let address = String(participant.url.absoluteString.dropFirst("mailto:".count)).removingPercentEncoding ?? ""
-                if address.contains("@") { result[MeetingConcepts.key(MeetingNameNormalizer.normalize(name)?.name ?? name)] = address }
+                if address.contains("@") { found[MeetingConcepts.key(MeetingNameNormalizer.normalize(name)?.name ?? name), default: []].insert(address.lowercased()) }
             }
         }
-        return result
+        // Two invitees under one name with two addresses: neither is certain, so the user chooses.
+        return found.compactMapValues { $0.count == 1 ? $0.first : nil }
     }
 }

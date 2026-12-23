@@ -10,6 +10,9 @@ final class AmsiScreen {
     var status = ""
     var paused = false
     var stopped = false
+    /// How often Stop was pressed. Work that did not start with the user's go, such as the draft mails of a meeting,
+    /// watches this and leaves `stopped` and `paused` of a run in the chat alone.
+    @ObservationIgnored private(set) var stops = 0
     @ObservationIgnored var target: pid_t?
     @ObservationIgnored private var window: NSWindow?
     @ObservationIgnored private var refresh: Task<Void, Never>?
@@ -39,6 +42,11 @@ final class AmsiScreen {
                 try? await Task.sleep(for: .milliseconds(250))
             }
         }
+    }
+
+    func stop() {
+        stopped = true
+        stops += 1
     }
 
     /// Closing the window ends Amsi's screen. macOS moves the windows that are left there to the user's screen.
@@ -80,7 +88,7 @@ private struct AmsiScreenView: View {
                 Button(screen.paused ? "Resume" : "Pause") { screen.paused.toggle() }
                 Button("Show on my screen") { screen.bringToUser() }
                     .help("Move the window Amsi works in to your screen and pause Amsi.")
-                Button("Stop", role: .destructive) { screen.stopped = true }
+                Button("Stop", role: .destructive) { screen.stop() }
             }
             .padding(8)
         }

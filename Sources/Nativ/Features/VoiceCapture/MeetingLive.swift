@@ -54,6 +54,7 @@ final class MeetingLive: ObservableObject {
     private(set) var listening = false
     private var round: Task<Void, Never>?
     private var soon: Task<Void, Never>?
+    private var placing: Task<Void, Never>?
 
     init(store: MeetingActionStore = .shared) { self.store = store }
 
@@ -72,8 +73,6 @@ final class MeetingLive: ObservableObject {
         turns = 0
         problem = nil
         listening = true
-        // A Stop in Amsi's window holds for the rest of the meeting, not for the next one.
-        if MeetingMailWeb.offered, find != nil { (AmsiScreen.shared.stopped, AmsiScreen.shared.paused) = (false, false) }
         do {
             try await ears.startMeeting(
                 tap: tap, transcribe: transcribe,
@@ -89,6 +88,20 @@ final class MeetingLive: ObservableObject {
             listening = false
             throw error
         }
+        guard find != nil, MeetingMailWeb.offered else { return }
+        // A mail goes to Outlook when it stood unchanged for a minute and a half: the next sentence, a list that is
+        // chosen or an address that is filled in may still change it.
+        placing = Task { [weak self] in
+            var earlier: [[MeetingMail]] = []
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(45))
+                guard let self, !Task.isCancelled, listening, self.recordID == recordID else { return }
+                if earlier.count == 2 {
+                    MeetingMailWeb.update(recordID: recordID, title: title, date: started, owner: owner, steady: earlier[0], store: store)
+                }
+                earlier = Array((earlier + [store.mails(for: recordID, title: title, date: started, owner: owner)]).suffix(2))
+            }
+        }
     }
 
     /// The recording stopped or was thrown away: the last turns are written out, and no round changes the proposals
@@ -103,6 +116,8 @@ final class MeetingLive: ObservableObject {
         }
         round?.cancel()
         round = nil
+        placing?.cancel()
+        placing = nil
         working = false
         recordID = nil
         onTurn = nil
@@ -142,17 +157,6 @@ final class MeetingLive: ObservableObject {
         }
     }
 
-    /// A mail goes to Outlook when it stood unchanged for a minute and a half: the next sentence may still change it.
-    private func placeSoon(_ recordID: String) {
-        guard MeetingMailWeb.offered else { return }
-        let before = store.mails(for: recordID, title: title, date: started, owner: owner)
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(90))
-            guard let self, self.recordID == recordID, listening else { return }
-            MeetingMailWeb.update(recordID: recordID, title: title, date: started, owner: owner, steady: before, store: store)
-        }
-    }
-
     private func run() {
         soon?.cancel()
         soon = nil
@@ -183,7 +187,6 @@ final class MeetingLive: ObservableObject {
                 let live = store.proposals(for: recordID).filter { $0.decision == .pending }
                 store.replacePendingProposals(MeetingConcepts.merged(live, with: new, items: items), for: recordID)
                 problem = nil
-                placeSoon(recordID)
             case .failure(let error):
                 problem = error.localizedDescription
             }

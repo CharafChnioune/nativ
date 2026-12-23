@@ -36,10 +36,10 @@ enum MeetingConcepts {
     /// person has. Never a guess: a mail to the wrong person is worse than a mail without an address.
     static func address(of name: String, in addresses: [String: String]) -> String? {
         let name = key(name)
-        if let exact = addresses[name] { return exact }
-        guard !name.contains(" ") else { return nil }
-        let matches = addresses.filter { first($0.key) == name }
-        return matches.count == 1 ? matches.first?.value : nil
+        guard !name.contains(" ") else { return addresses[name] }
+        // A first name: only when everyone known by it has one and the same address.
+        let matches = Set(addresses.filter { first($0.key) == name }.values)
+        return matches.count == 1 ? matches.first : nil
     }
 
     private static func day(_ iso: String) -> String {
