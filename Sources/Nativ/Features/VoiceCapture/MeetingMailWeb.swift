@@ -62,7 +62,11 @@ enum MeetingMailWeb {
             // A mail that fell away and comes back gets a new window: two dropped drafts hold the same line, so the
             // old window cannot be told from another person's.
             let old = placed[mail.id].flatMap { $0 == MeetingConcepts.dropped && !mail.dropped ? nil : $0 }
-            if old == nil, tried.contains(key) || (shut.contains(recordID) && !closing) { continue }
+            if old == nil, tried.contains(key) || (shut.contains(recordID) && !closing) {
+                // It failed before and is not tried again: the line that says why stays (it was gone a tick later).
+                if problem == nil { problem = store.drafts[recordID]?.problem }
+                continue
+            }
             do {
                 let others = placed.filter { $0.key != mail.id }.map(\.value)
                 guard try await put(mail, over: old, beside: others, key: key, stops: stops) else { continue }
