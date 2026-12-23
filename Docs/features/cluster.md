@@ -41,6 +41,18 @@ The pinned `mlx-vlm` 0.8.6 supplies pipeline implementations for DeepSeek V2, V3
 
 Qwen, Gemma, Llama and Mistral 3 vision have no qualified pipeline in this version. They can still use a single Mac that supports and fits the model. Arbitrary local model directories can likewise be used on one Mac; a split needs a verifiable Hub-style repository and commit. Distributed chat currently targets text prompts. Vision, audio and other large inputs have separate inference and memory requirements.
 
+## Why the fork keeps its own split code
+
+mlx-vlm has its own cluster API since 0.8.5 (`/v1/cluster`, in `mlx_vlm/server/cluster.py` and `distributed*.py`). The owner asked to replace the fork's code with it (2026-12-23). Read in 0.8.6, it cannot serve two Macs of unequal size:
+
+| mlx-vlm 0.8.6 | Where | What it means for a 128 GB and a 16 GB Mac |
+| --- | --- | --- |
+| One worker per Mac: a second node on the same device is refused as `duplicate_device`, and a launch wants one host per worker | `cluster.py` `register_node`, `distributed_launch.py` `validate_hosts` | More workers on the large Mac cannot make up for the equal shares below |
+| Every worker gets the same share: `len(layers) // size` layers, or each weight matrix cut in `N` equal parts | `models/pipeline.py`, `shard` in each model | The small Mac must hold half of the model, so nothing splits that the large Mac does not run alone. The fork gives each Mac a range of layers sized to its free memory (`weighted_split` in `nativ_cluster_plan.py`) |
+| A remote worker needs an SSH destination for weights and launch (`ssh_transport_required`) | `cluster.py` `config` | The fork's pairing needs no SSH between the Macs |
+
+So `nativ_cluster.py`, `nativ_cluster_plan.py`, `nativ_cluster_transport.py` and `nativ_cluster_assets.py` stay. Look again when the library places layers by memory, or when the Macs are of equal size. Its fast link (`jaccl`, RDMA over Thunderbolt) is not available on the M3 Max: `rdma_ctl status` says `disabled` and the ports are Thunderbolt 4.
+
 ## Failure and recovery
 
 The planning API returns a decision with `mode`, `repo`, `revision` and available rank details. Unavailable decisions include an actionable `code` and `reason`. Node routes return typed error details.
