@@ -65,6 +65,19 @@ Create lists the models that are ready on the Mac. After an update of Amsi Lab a
 
 With a free Apple account the app works for seven days and is then installed again. With a paid team it works for a year.
 
+### When another Mac holds the certificate
+
+The Mac you build on needs no Apple account when another Mac of yours has one, with the iPhone or iPad paired in its
+Xcode (Developer Mode on, connected once by cable).
+
+1. `scripts/package_phone_app.sh user@that-mac` builds the app for a real device without a signature and puts it in
+   `~/Library/Caches/amsi-lab-phone` on that Mac, with `sign.sh` (`scripts/phone_sign_install.sh`).
+2. Type `ssh -t user@that-mac '~/Library/Caches/amsi-lab-phone/sign.sh'` and give that Mac's password when it asks.
+   A login over ssh cannot use the keychain without it. The script takes Xcode's development profile for every app
+   name, signs, and installs on each paired device the profile holds, over Wi-Fi or a cable.
+
+The devices must be unlocked and on that Mac's network. Run step 2 again for a device that was not reached.
+
 ## Not in this version
 
 * The Mac's own chats, projects and documents. The phone has its own chats.
