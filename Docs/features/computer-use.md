@@ -74,7 +74,7 @@ What you allowed lasts until Amsi Lab quits and is kept in memory only. A list o
 
 Your own phone can give Amsi a task, watch the screens, answer the brake and stop Amsi. The phone never sends clicks or keys: it talks to Amsi, and Amsi works.
 
-1. Install Tailscale on the phone and sign in with the account of the Mac. Nothing else reaches the page: Amsi Lab listens on `127.0.0.1` and Tailscale Serve forwards port 8443 of the Mac's own `ts.net` name to it, with a real certificate and inside your tailnet only. Funnel is never used.
+1. Install Tailscale on the phone and sign in with the account of the Mac. Nothing else reaches the page: Amsi Lab listens on `127.0.0.1` and Tailscale Serve forwards port 8443 of the Mac's own `ts.net` name to it, with a real certificate and inside your tailnet only. Funnel is never used. The forward lives only as long as Amsi Lab does: it ends when the app quits or crashes.
 2. On the Mac, open the Amsi Lab menu in the menu bar and choose **Connect Phone…**. Scan the code with the phone's camera. The code works once and for two minutes.
 
 | On the phone | Does |
@@ -93,7 +93,7 @@ The phone's key is kept in memory only, on the Mac as a hash. So the phone stays
 
 **What the phone door does not stop.** Tailscale lets every program of your account change its forwards, as Amsi Lab does. While the door is open, a program that already runs under your account can point port 8443 at itself, show the phone its own page, take the phone's key from the next request, and then give Amsi a task and confirm the brake with it. A web page cannot rule this out: whoever answers at the address owns the page and what the phone stores for it. The door for other apps does not have this gap, because the brake of that door is a window on the Mac. So open the phone door when you use it, and choose **Disconnect** when you are done on a Mac that runs software you do not trust.
 
-Not built: a live camera stream, sound from the Mac on the phone, and a way in without Tailscale. If Amsi Lab ends without quitting, Tailscale keeps the forward to a port that no longer answers until the next **Connect Phone…** or `tailscale serve --https=8443 off`.
+Not built: a live camera stream, sound from the Mac on the phone, and a way in without Tailscale.
 
 ## Known limits
 

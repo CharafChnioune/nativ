@@ -20,7 +20,7 @@ import SwiftUI
 final class AmsiPhone {
     static let shared = AmsiPhone()
     /// The port of Tailscale Serve that carries the door.
-    static let port = 8443
+    nonisolated static let port = 8443
 
     /// Who may come in. Holds hashes only, never a code or a key.
     struct Pairing {
@@ -99,6 +99,8 @@ final class AmsiPhone {
     @ObservationIgnored private var spoken: [String] = []
     @ObservationIgnored private var voice: [Int: Data] = [:]
     @ObservationIgnored private var frame: (path: String, at: ContinuousClock.Instant, jpeg: Data)?
+    /// Tailscale's forward: it lives while this process has its input open.
+    @ObservationIgnored private var forward: Process?
     /// A test puts its own work here in place of Amsi's loop.
     @ObservationIgnored var work: (@MainActor (String, Data?, @MainActor (String) async -> Bool) async throws -> String)?
 
@@ -139,8 +141,9 @@ final class AmsiPhone {
                     problem = String(localized: "Amsi Lab could not open the door for the phone.")
                     return
                 }
-                let serve = await Self.tailscale(["serve", "--bg", "--https=\(Self.port)", "http://127.0.0.1:\(port)"])
-                guard serve.ok else {
+                let serve = await Task.detached { Self.forward(to: port) }.value
+                forward = serve.process
+                guard forward != nil else {
                     shut()
                     // Tailscale's own words: when the tailnet has not allowed Serve yet they say where to allow it.
                     problem = serve.output.isEmpty ? String(localized: "Tailscale did not answer.") : serve.output
@@ -166,24 +169,23 @@ final class AmsiPhone {
         }
     }
 
-    /// Forgets the phone and shuts the door. `wait`: the app is quitting, so Tailscale is told before this returns.
-    func disconnect(wait: Bool = false) {
+    /// Forgets the phone and shuts the door.
+    func disconnect() {
         running?.cancel()
         pairing.forget()
         photo = nil
         link = nil
         window?.close()
-        shut(wait: wait)
+        shut()
     }
 
-    /// Shuts the door and takes the forward out of Tailscale, which keeps it until it is told, also when this app is gone.
-    private func shut(wait: Bool = false) {
+    /// Shuts the door. Closing the input of the forward's shell ends the forward.
+    private func shut() {
         host = ""
-        guard listener != nil else { return }
         listener?.cancel()
         listener = nil
-        let off = ["serve", "--https=\(Self.port)", "off"]
-        if wait { _ = Self.command(off, seconds: 3) } else { Task { _ = await Self.tailscale(off) } }
+        try? (forward?.standardInput as? Pipe)?.fileHandleForWriting.close()
+        forward = nil
     }
 
     private func listen() async -> UInt16? {
@@ -222,21 +224,58 @@ final class AmsiPhone {
         await Task.detached { command(arguments, seconds: 15) }.value
     }
 
-    nonisolated static func command(_ arguments: [String], seconds: Double) -> (ok: Bool, output: String) {
-        // The app's own binary first: the command in /usr/local/bin is a script around it, and stopping a script leaves its child running.
-        let paths = ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale"]
-        guard let path = paths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
-            return (false, String(localized: "Install Tailscale on this Mac first."))
+    /// The app's own binary first: the command in /usr/local/bin is a script around it.
+    nonisolated static var binary: String? {
+        ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale"]
+            .first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
+    /// Without a terminal the macOS app would open its window; `TAILSCALE_BE_CLI` makes it answer as a command.
+    nonisolated static var environment: [String: String] { ["PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory(), "TAILSCALE_BE_CLI": "1"] }
+
+    /// Tailscale Serve from the Mac's own name to `port`, for as long as the returned process has its input open.
+    /// A forward set with `--bg` stays in Tailscale when this app is gone, on a port another program can then take.
+    /// This one runs in the foreground behind a shell that stops it when its input closes, and that input closes
+    /// when Amsi Lab ends in any way, a crash included (measured 2026-12-23 with a killed owner).
+    nonisolated static func forward(to port: UInt16) -> (process: Process?, output: String) {
+        guard let binary else { return (nil, String(localized: "Install Tailscale on this Mac first.")) }
+        let process = Process(), hold = Pipe(), output = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", #""$0" serve --https="$1" "http://127.0.0.1:$2" & child=$!; read line; pkill -P $child; kill $child"#,
+                             binary, "\(Self.port)", "\(port)"]
+        process.environment = environment
+        process.standardInput = hold
+        process.standardOutput = output
+        process.standardError = output
+        guard (try? process.run()) != nil else { return (nil, "") }
+        // It waits for the user when the tailnet has not allowed Serve yet; what it printed by then says where to allow it.
+        let late = DispatchWorkItem { try? hold.fileHandleForWriting.close() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 15, execute: late)
+        var text = ""
+        while !text.contains("Available") {
+            let data = output.fileHandleForReading.availableData
+            if data.isEmpty { break }
+            text += String(decoding: data, as: UTF8.self)
         }
+        late.cancel()
+        guard text.contains("Available") else {
+            try? hold.fileHandleForWriting.close()
+            return (nil, text.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        // Nothing reads what it prints from here on; a full pipe would stop it.
+        output.fileHandleForReading.readabilityHandler = { if $0.availableData.isEmpty { $0.readabilityHandler = nil } }
+        return (process, "")
+    }
+
+    nonisolated static func command(_ arguments: [String], seconds: Double) -> (ok: Bool, output: String) {
+        guard let path = binary else { return (false, String(localized: "Install Tailscale on this Mac first.")) }
         let process = Process(), output = Pipe(), errors = Pipe()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
-        // Without a terminal the macOS app would open its window; this makes it answer as a command.
-        process.environment = ["PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory(), "TAILSCALE_BE_CLI": "1"]
+        process.environment = environment
         process.standardOutput = output
         process.standardError = errors
         guard (try? process.run()) != nil else { return (false, "") }
-        // It waits for the user when the tailnet has not allowed Serve yet; what it printed by then says where to allow it.
         DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { if process.isRunning { process.terminate() } }
         let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         let complaint = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
