@@ -40933,6 +40933,16 @@
         }
       }
     },
+    "The list of paired devices could not be saved. Remove the file AmsiPhoneApp.key from Amsi Lab's Application Support folder." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De lijst met gekoppelde toestellen kon niet worden bewaard. Verwijder het bestand AmsiPhoneApp.key uit de map Application Support van Amsi Lab."
+          }
+        }
+      }
+    },
     "The local model server did not become ready in time." : {
       "localizations" : {
         "nl" : {

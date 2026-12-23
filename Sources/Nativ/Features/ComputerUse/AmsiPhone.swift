@@ -269,18 +269,24 @@ final class AmsiPhone {
     /// The Mac's "Disconnect": forgets every phone, the apps included, and shuts the door.
     func disconnect() {
         pairing.forget()
-        appKeys.forget()
+        forget()
         hands = [:]
         link = nil
         window?.close()
         quit()
     }
 
+    /// Forgets a device's key, or all keys. When the file cannot follow, the window says so.
+    private func forget(_ device: String? = nil) {
+        guard !appKeys.forget(device) else { return }
+        problem = String(localized: "The list of paired devices could not be saved. Remove the file AmsiPhoneApp.key from Amsi Lab's Application Support folder.")
+    }
+
     /// Forgets one device's app. The door stays open for the others. Whose work runs is not kept, so it stops.
     func disconnect(device: String) {
         running?.cancel()
         phoneChat?.cancel()
-        appKeys.forget(device)
+        forget(device)
         hands[device] = nil
         if !appKeys.kept, !pairing.paired { disconnect() }
     }
@@ -306,7 +312,7 @@ final class AmsiPhone {
             connections = [connection]
         }
         if let device {
-            appKeys.forget(device)
+            forget(device)
             hands[device] = nil
         } else {
             pairing.forget()
@@ -629,7 +635,7 @@ final class AmsiPhone {
             send(["ok": true], on: connection)
             leave(caller, device: device, on: connection)
         case (_, let path) where path.hasPrefix("/mac/"):
-            mac(request, signed: signed, on: connection)
+            mac(request, device: device, signed: signed, on: connection)
         default:
             send(["ok": false, "error": "Not found."], "404 Not Found", on: connection)
         }

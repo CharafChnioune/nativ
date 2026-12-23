@@ -35,8 +35,17 @@ extension AmsiPhone {
         return phoneChat
     }
 
-    func mac(_ request: AmsiTaskServer.Request, signed: Bool, on connection: NWConnection) {
+    /// True while the device that sent `request` is still paired and, for a signed request, still under the pairing
+    /// that signed it. Asked again after every wait: **Disconnect** in between must stop what was on its way.
+    private func holds(_ request: AmsiTaskServer.Request, device: String?, pairing: String?, signed: Bool) -> Bool {
+        guard let device, appKeys.device(request.key) == device else { return false }
+        return !signed || hands[device].map { $0.known && $0.pairing == pairing } == true
+    }
+
+    func mac(_ request: AmsiTaskServer.Request, device: String?, signed: Bool, on connection: NWConnection) {
         let parts = request.path.split(separator: "/").map(String.init)
+        let pairing = device.flatMap { hands[$0]?.pairing }
+        let gone = { [self] in send(["ok": false, "error": String(localized: "Scan the code on the Mac again.")], "401 Unauthorized", on: connection) }
         guard let model, let chat = chats else {
             return send(["ok": false, "error": String(localized: "Amsi Lab is not ready yet.")], "503 Service Unavailable", on: connection)
         }
@@ -44,6 +53,7 @@ extension AmsiPhone {
         Task {
             // The chats load from disk when the engine is made.
             for _ in 0..<150 where chat.isLoadingSessions { try? await Task.sleep(for: .milliseconds(200)) }
+            guard holds(request, device: device, pairing: pairing, signed: signed) else { return gone() }
             switch (request.method, parts.count > 1 ? parts[1] : "", parts.count) {
             case ("GET", "chats", 2):
                 let chats = chat.sessions.filter { $0.messageCount > 0 }.sorted(by: ChatSessionSummary.recencySort).map {
@@ -82,7 +92,9 @@ extension AmsiPhone {
                 await file(parts[5], of: parts[4], in: parts[2], chat: chat, on: connection)
             case ("POST", "chats", 4) where parts[3] == "send":
                 guard let id = UUID(uuidString: parts[2]) else { return missing() }
-                await turn(request, in: id, signed: signed, chat: chat, model: model, on: connection)
+                await turn(request, in: id, signed: signed, chat: chat, model: model, on: connection) { [self] in
+                    holds(request, device: device, pairing: pairing, signed: signed)
+                }
             case ("POST", "chats", 4) where parts[3] == "stop":
                 if UUID(uuidString: parts[2]).map(chat.isSessionBusy) == true { chat.cancel() }
                 send(["ok": true], on: connection)
@@ -145,7 +157,8 @@ extension AmsiPhone {
     // MARK: A chat turn
 
     /// One turn of a chat of this Mac, run the way a window runs it. Not signed: the model gets no tools.
-    private func turn(_ request: AmsiTaskServer.Request, in id: UUID, signed: Bool, chat: ChatViewModel, model: NativModel, on connection: NWConnection) async {
+    private func turn(_ request: AmsiTaskServer.Request, in id: UUID, signed: Bool, chat: ChatViewModel, model: NativModel, on connection: NWConnection,
+                      holds: () -> Bool) async {
         func refuse(_ message: String, _ status: String = "409 Conflict") { send(["ok": false, "error": message], status, on: connection) }
         guard let text = Self.field("text", request) as? String, text.count <= 100_000 else { return refuse(#"Send {"text": "…"}."#, "400 Bad Request") }
         let files = Self.field("files", request) as? [[String: Any]] ?? []
@@ -206,6 +219,11 @@ extension AmsiPhone {
         }
         // The phone may have left, or another turn may have started, while the Mac read the files.
         guard chat.currentSessionID == id, !chat.isSessionBusy(id) else { drop(); return busy(connection) }
+        // Nor does the turn of a device that was disconnected meanwhile start, least of all with tools. No wait from here to `send`.
+        guard holds() else {
+            drop()
+            return send(["ok": false, "error": String(localized: "Scan the code on the Mac again.")], "401 Unauthorized", on: connection)
+        }
         let tools = Self.offersTools(signed: signed, to: chosen)
         if tools { shared?.mcpHost.reload(servers: model.settings.mcpServers) }
         chat.draft = text

@@ -115,6 +115,26 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertEqual(nextRun.devices.map(\.id), (2..<10).map { "device \($0)" })   // eight at most, the oldest goes
     }
 
+    func testAForgottenDeviceIsOutAlsoWhenTheFileCannotBeWritten() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiPhoneTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let file = folder.appendingPathComponent("AmsiPhoneApp.key")
+        var kept = AmsiPhoneKeys(file: file)
+        let phone = try kept.renew(id: "phone", name: "iPhone"), tablet = try kept.renew(id: "tablet", name: "iPad")
+        // A folder that takes no new file: the shorter list cannot be written beside the old one.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        XCTAssertThrowsError(try kept.renew(id: "third", name: ""))
+        XCTAssertEqual(kept.devices.count, 2)   // a key that could not be kept was never given
+        kept.forget("phone")
+        XCTAssertNil(kept.device(phone))   // out for this run, whatever the disk did
+        XCTAssertEqual(kept.device(tablet), "tablet")
+        XCTAssertNil(AmsiPhoneKeys(file: file).device(phone))   // and not back at the next start
+    }
+
     func testWhatActsOnTheMacIsSignedAndWhatReadsIsNot() {
         let chat = "/mac/chats/0D0FD9B4-2D3F-4C0B-8E66-0B1E3E3B8A10"
         // Reading, a new chat, a turn (without tools unless signed), Stop and the model menus: the kept key.

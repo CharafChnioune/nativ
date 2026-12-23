@@ -46,14 +46,21 @@ struct AmsiPhoneKeys {
         return key
     }
 
-    /// Forgets one device, or all of them.
-    mutating func forget(_ id: String? = nil) {
-        try? write(id.map { id in devices.filter { $0.id != id } } ?? [])
+    /// Forgets one device, or all of them. False when the file could not follow: it would let the device back in
+    /// at the next start.
+    @discardableResult
+    mutating func forget(_ id: String? = nil) -> Bool {
+        // In memory first, whatever the disk does: for this run the device is out.
+        devices = id.map { id in devices.filter { $0.id != id } } ?? []
+        if (try? write(devices)) != nil { return true }
+        // The shorter list cannot be kept, so no list is: at the next start every device pairs again.
+        if (try? FileManager.default.removeItem(at: file)) != nil || (try? Data().write(to: file)) != nil { return true }
+        return !FileManager.default.fileExists(atPath: file.path)
     }
 
     private mutating func write(_ next: [Device]) throws {
         if next.isEmpty {
-            try? FileManager.default.removeItem(at: file)
+            if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
         } else {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(next).write(to: file, options: .atomic)
