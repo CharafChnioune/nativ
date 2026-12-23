@@ -210,8 +210,10 @@ private struct MediaMaker: View {
             guard current.state == .succeeded, let asset = current.assetID else {
                 throw MacError(status: 0, message: current.error?.message ?? String(localized: "The Mac did not finish it."))
             }
-            let name = try await client.asset(id: asset).filename
-            let made = try await client.download(assetID: asset, to: URL.cachesDirectory.appendingPathComponent("Made").appendingPathComponent(name))
+            // The Mac's name for the file is no path on this phone: only its ending is used, when it is a known one.
+            let named = (try await client.asset(id: asset).filename as NSString).pathExtension.lowercased()
+            let ending = ["mp3", "wav", "flac", "m4a", "ogg", "mp4", "mov"].contains(named) ? named : modality == .music ? "wav" : "mp4"
+            let made = try await client.download(assetID: asset, to: URL.cachesDirectory.appendingPathComponent("Made").appendingPathComponent(UUID().uuidString + "." + ending))
             (file, player) = (made, AVPlayer(url: made))
         } catch {
             problem = error.localizedDescription
