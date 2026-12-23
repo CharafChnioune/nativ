@@ -79,27 +79,65 @@ struct AmsiPhoneHands {
 /// Passes one request of the phone app to the model server and the answer back as it comes: a chat streams, and a
 /// phone that goes away ends the generation (the server stops a stream that is dropped, not an answer in one piece).
 final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-    /// The parts of the model server the phone app may reach. Its control routes are not among them: a request
-    /// that comes through this door looks local to the server.
-    static func path(_ path: String) -> String? {
-        guard path.hasPrefix("/api/") else { return nil }
-        let rest = String(path.dropFirst(4))
-        guard !rest.contains(".."), !rest.contains("//"),
-              rest.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) && $0.isASCII || "/_.-".unicodeScalars.contains($0) }) else { return nil }
-        let open = ["/health", "/v1/models", "/v1/chat/completions", "/v1/responses", "/v1/embeddings", "/v1/rerank",
-                    "/v1/audio/", "/v1/images/", "/v1/music/", "/v1/video/"]
-        return open.contains { $0.hasSuffix("/") ? rest.hasPrefix($0) : rest == $0 || rest.hasPrefix($0 + "/") } ? rest : nil
+    /// What of the model server the phone app may ask, route by route. `*` stands for one name.
+    /// Not among them: the server's controls and settings, loading a model by a path, and the media runtimes.
+    /// A request that comes through this door looks local to the server.
+    private static let routes: [(method: String, pattern: String)] = [
+        ("GET", "/health"), ("GET", "/v1/models"), ("POST", "/v1/images/generations"), ("GET", "/v1/images/defaults"),
+    ] + ["music", "video"].flatMap { kind in
+        [("GET", "info"), ("GET", "models"), ("GET", "sessions"), ("POST", "sessions"), ("GET", "generations"), ("POST", "generations"),
+         ("GET", "generations/*"), ("GET", "generations/*/events"), ("POST", "generations/*/cancel"),
+         ("GET", "assets/*"), ("GET", "assets/*/content"), ("GET", "assets/*/poster")].map { ($0.0, "/v1/\(kind)/\($0.1)") }
     }
 
-    /// The request for the server: the phone's own headers that the server reads, and the server's key in place of the phone's.
-    static func request(_ request: AmsiTaskServer.Request, server: URL, key: String) -> URLRequest? {
-        guard let path = path(request.path),
-              request.query.unicodeScalars.allSatisfy({ $0.isASCII && (CharacterSet.alphanumerics.contains($0) || "%&=._~+,:@/-".unicodeScalars.contains($0)) }),
-              let url = URL(string: server.absoluteString + path + (request.query.isEmpty ? "" : "?" + request.query)) else { return nil }
+    /// The server's route for a request to `/api/…`, or nil when the phone app has no business there.
+    static func route(_ method: String, _ path: String) -> String? {
+        guard path.hasPrefix("/api/") else { return nil }
+        let rest = String(path.dropFirst(4)), names = rest.split(separator: "/", omittingEmptySubsequences: false)
+        // A name is letters, digits, "_" and "-", with dots inside only: no "..", no "%", nothing a server could read as another route.
+        guard names.dropFirst().allSatisfy({ name in
+            !name.isEmpty && !name.hasPrefix(".") && !name.hasSuffix(".") && !name.contains("..")
+                && name.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || "_.-".unicodeScalars.contains($0)) }
+        }) else { return nil }
+        let allowed = routes.contains { route in
+            let pattern = route.pattern.split(separator: "/", omittingEmptySubsequences: false)
+            return route.method == method && pattern.count == names.count && zip(pattern, names).allSatisfy { $0 == "*" || $0 == $1 }
+        }
+        return allowed ? rest : nil
+    }
+
+    /// True for a body that brings its media along. The server would fetch an address and open a path by itself,
+    /// on this Mac: the same rule as `allowed_media` for a paired Mac (nativ_routing.py). Only JSON passes.
+    static func inline(_ body: Data) -> Bool {
+        guard !body.isEmpty else { return true }
+        guard let value = try? JSONSerialization.jsonObject(with: body) else { return false }
+        return inline(value)
+    }
+
+    private static func inline(_ value: Any) -> Bool {
+        if let list = value as? [Any] { return list.allSatisfy(inline) }
+        guard let object = value as? [String: Any] else { return true }
+        return object.allSatisfy { name, item in
+            if ["adapter_path", "adapter", "trust_remote_code", "file_id", "file_path", "model_path", "draft_model", "ref_audio_path",
+                "output_path", "prompt_cache_file", "tools_server"].contains(name) { return false }
+            if ["url", "image_url", "audio_url", "video_url", "file_url", "image", "ref_audio", "audio", "video"].contains(name),
+               let text = item as? String, !text.hasPrefix("data:") { return false }
+            return inline(item)
+        }
+    }
+
+    /// The request for `route` of the server: the phone's own headers that the server reads, and the server's key in place of the phone's.
+    static func request(_ request: AmsiTaskServer.Request, route: String, server: URL, key: String) -> URLRequest? {
+        guard request.query.unicodeScalars.allSatisfy({ $0.isASCII && (CharacterSet.alphanumerics.contains($0) || "%&=._~+,:@/-".unicodeScalars.contains($0)) }),
+              let url = URL(string: server.absoluteString + route + (request.query.isEmpty ? "" : "?" + request.query)) else { return nil }
         var forwarded = URLRequest(url: url)
         forwarded.httpMethod = request.method
-        forwarded.httpBody = request.body.isEmpty ? nil : request.body
-        for name in ["content-type", "accept", "x-nativ-store-id", "x-mlx-continuation", "x-apc-tenant", "last-event-id"] {
+        if !request.body.isEmpty {
+            // `inline` let only JSON through; the server must read it as that, whatever the phone called it.
+            forwarded.httpBody = request.body
+            forwarded.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        for name in ["accept", "x-nativ-store-id", "x-mlx-continuation", "x-apc-tenant", "last-event-id"] {
             if let value = request.headers[name] { forwarded.setValue(value, forHTTPHeaderField: name) }
         }
         forwarded.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")

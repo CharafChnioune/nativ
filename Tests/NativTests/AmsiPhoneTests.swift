@@ -140,20 +140,34 @@ final class AmsiPhoneTests: XCTestCase {
     }
 
     func testThePhoneAppReachesTheModelsAndNotTheServersControls() throws {
-        for path in ["/api/health", "/api/v1/models", "/api/v1/models/load", "/api/v1/chat/completions", "/api/v1/responses/input_tokens",
-                     "/api/v1/audio/speech", "/api/v1/images/generations", "/api/v1/music/sessions/A1-b2_c3", "/api/v1/video/info", "/api/v1/embeddings"] {
-            XCTAssertEqual(AmsiPhoneRelay.path(path), String(path.dropFirst(4)), path)
+        for (method, path) in [("GET", "/api/health"), ("GET", "/api/v1/models"), ("POST", "/api/v1/images/generations"), ("GET", "/api/v1/images/defaults"),
+                               ("GET", "/api/v1/music/info"), ("POST", "/api/v1/music/sessions"), ("POST", "/api/v1/video/generations"),
+                               ("GET", "/api/v1/video/generations/A1-b2_c3"), ("GET", "/api/v1/music/generations/job.1/events"),
+                               ("POST", "/api/v1/music/generations/j/cancel"), ("GET", "/api/v1/video/assets/a/content"), ("GET", "/api/v1/video/assets/a/poster")] {
+            XCTAssertEqual(AmsiPhoneRelay.route(method, path), String(path.dropFirst(4)), "\(method) \(path)")
         }
-        for path in ["/api/v1/amsi/configure", "/api/v1/amsi/network", "/api/v1/settings", "/api/v1/routines/x/run", "/api/metrics", "/api/",
-                     "/api/v1/audio/../amsi/configure", "/api/v1/audio/%2e%2e/amsi/configure", "/api/v1/audio//x", "/api/v1/modelsx", "/v1/models", "/api/v1/chat/completionsx"] {
-            XCTAssertNil(AmsiPhoneRelay.path(path), path)
+        for (method, path) in [
+            // The server's controls, its settings, the routines, and loading a model.
+            ("POST", "/api/v1/amsi/configure"), ("GET", "/api/v1/amsi/network"), ("GET", "/api/v1/settings"), ("POST", "/api/v1/routines/x/run"),
+            ("POST", "/api/v1/models/load"), ("POST", "/api/v1/models"), ("GET", "/api/metrics"),
+            // The media runtimes and their configuration.
+            ("POST", "/api/v1/music/prepare-stop"), ("PUT", "/api/v1/video/configuration/p"), ("POST", "/api/v1/music/runtimes/r/install"),
+            ("DELETE", "/api/v1/music/assets/a"), ("POST", "/api/v1/video/inputs"),
+            // The chat route is the Mac's to ask: the app sends its messages to /chat.
+            ("POST", "/api/v1/chat/completions"), ("POST", "/api/v1/responses"),
+            // The right route by another road.
+            ("GET", "/api/v1/audio/../models"), ("GET", "/api/v1/video/assets/%2e%2e/content"), ("GET", "/api/v1/video/assets//content"),
+            ("GET", "/api/v1/video/assets/../content"), ("GET", "/api/v1/video/assets/.hidden/content"), ("GET", "/api/v1/modelsx"),
+            ("GET", "/v1/models"), ("GET", "/api/"), ("GET", "/api/v1/models/"), ("get", "/api/v1/models"),
+        ] {
+            XCTAssertNil(AmsiPhoneRelay.route(method, path), "\(method) \(path)")
         }
 
-        let sent = "POST /api/v1/music/jobs?wait=1&name=a%20b HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\nAuthorization: Bearer phone\r\n"
-            + "Content-Type: application/json\r\nX-Nativ-Store-ID: store\r\nX-Amsi-Control: made-up\r\nContent-Length: 2\r\n\r\n{}"
-        let forwarded = try XCTUnwrap(AmsiPhoneRelay.request(AmsiTaskServer.Request.parse(Data(sent.utf8))!.request,
+        let sent = "POST /api/v1/music/generations?wait=1&name=a%20b HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\nAuthorization: Bearer phone\r\n"
+            + "Content-Type: text/plain\r\nX-Nativ-Store-ID: store\r\nX-Amsi-Control: made-up\r\nContent-Length: 2\r\n\r\n{}"
+        let forwarded = try XCTUnwrap(AmsiPhoneRelay.request(AmsiTaskServer.Request.parse(Data(sent.utf8))!.request, route: "/v1/music/generations",
                                                              server: URL(string: "http://127.0.0.1:8181")!, key: "server"))
-        XCTAssertEqual(forwarded.url?.absoluteString, "http://127.0.0.1:8181/v1/music/jobs?wait=1&name=a%20b")
+        XCTAssertEqual(forwarded.url?.absoluteString, "http://127.0.0.1:8181/v1/music/generations?wait=1&name=a%20b")
         XCTAssertEqual(forwarded.httpMethod, "POST")
         XCTAssertEqual(forwarded.httpBody, Data("{}".utf8))
         XCTAssertEqual(forwarded.value(forHTTPHeaderField: "Authorization"), "Bearer server")   // the server's key, not the phone's
@@ -162,7 +176,47 @@ final class AmsiPhoneTests: XCTestCase {
         XCTAssertNil(forwarded.value(forHTTPHeaderField: "X-Amsi-Control"))   // the server's own controls stay the Mac's
 
         let odd = "GET /api/v1/models?a=<b> HTTP/1.1\r\nHost: mac.tail.ts.net:8443\r\n\r\n"
-        XCTAssertNil(AmsiPhoneRelay.request(AmsiTaskServer.Request.parse(Data(odd.utf8))!.request, server: URL(string: "http://127.0.0.1:8181")!, key: "server"))
+        XCTAssertNil(AmsiPhoneRelay.request(AmsiTaskServer.Request.parse(Data(odd.utf8))!.request, route: "/v1/models",
+                                            server: URL(string: "http://127.0.0.1:8181")!, key: "server"))
+    }
+
+    func testTheServerOpensNoAddressAndNoFileForThePhone() {
+        func inline(_ json: String) -> Bool { AmsiPhoneRelay.inline(Data(json.utf8)) }
+        XCTAssertTrue(AmsiPhoneRelay.inline(Data()))
+        XCTAssertTrue(inline(#"{"prompt":"a red apple","size":"1024x1024"}"#))
+        XCTAssertTrue(inline(#"{"messages":[{"role":"user","content":[{"type":"text","text":"what is this?"},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,AAAA"}}]}]}"#))
+        // An address or a path is something the server would open by itself, on the Mac.
+        XCTAssertFalse(inline(#"{"messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":"file:///Users/me/secret.png"}}]}]}"#))
+        XCTAssertFalse(inline(#"{"messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":"http://127.0.0.1:8181/v1/settings"}}]}]}"#))
+        XCTAssertFalse(inline(#"{"image":"/Users/me/secret.png"}"#))
+        XCTAssertFalse(inline(#"{"input":{"audio":"https://example.com/a.wav"}}"#))
+        for field in ["adapter_path", "adapter", "trust_remote_code", "file_id", "file_path", "model_path", "draft_model", "ref_audio_path", "output_path",
+                      "prompt_cache_file", "tools_server"] {
+            XCTAssertFalse(inline("{\"options\":[{\"\(field)\":\"x\"}]}"), field)
+        }
+        // Only JSON passes: a form could name a file by a field this check cannot see.
+        XCTAssertFalse(inline("--boundary\r\nContent-Disposition: form-data; name=\"ref_audio_path\"\r\n\r\n/Users/me/a.wav\r\n--boundary--"))
+        XCTAssertFalse(inline("not json"))
+    }
+
+    func testThePhoneAppPairsWithoutSendingTheCode() throws {
+        var pairing = AmsiPhone.Pairing()
+        let start = Date(), code = pairing.code(now: start)
+        let sign = P256.Signing.PrivateKey().publicKey.x963Representation.base64EncodedString()
+        func proof(_ code: String, _ sign: String) -> Data {
+            Data(HMAC<SHA256>.authenticationCode(for: Data(("pair\n" + sign).utf8), using: AmsiPhone.Pairing.seal(code)))
+        }
+        // Whoever carries the request reads the proof and the key, and can do nothing with them for a key of their own.
+        let other = P256.Signing.PrivateKey().publicKey.x963Representation.base64EncodedString()
+        XCTAssertNil(pairing.take(proof: proof(code, sign), of: other, now: start))
+        XCTAssertNil(pairing.take(proof: proof("guess", sign), of: sign, now: start))
+        XCTAssertNil(pairing.take(proof: Data(code.utf8), of: sign, now: start))   // the code itself is no proof
+        XCTAssertNil(pairing.take(proof: proof(code, sign), of: sign, now: start.addingTimeInterval(121)))
+
+        XCTAssertNotNil(pairing.take(proof: proof(code, sign), of: sign, now: start.addingTimeInterval(119)))
+        XCTAssertNil(pairing.take(proof: proof(code, sign), of: sign, now: start))   // used
+        XCTAssertNil(pairing.redeem(code, now: start))   // and used for the page too
+        XCTAssertFalse(pairing.paired)   // the app is no page: its key for Amsi is its signature
     }
 
     func testARecordingAndAPictureAreTakenFromAPairedPhoneOnly() {

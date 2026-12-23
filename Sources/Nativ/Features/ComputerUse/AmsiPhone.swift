@@ -24,30 +24,39 @@ final class AmsiPhone {
     /// The port of Tailscale Serve that carries the door.
     nonisolated static let port = 8443
 
-    /// Who may come in. Holds hashes only, never a code or a key.
+    /// Who may come in. Holds what is derived from a code or a key, never the code or the key.
     struct Pairing {
-        private var offer: (hash: Data, expires: Date)?
+        private var offer: (hash: Data, seal: SymmetricKey, expires: Date)?
         private var phone: Data?
         var paired: Bool { phone != nil }
 
         /// A new code for the image on the Mac: one use, two minutes. An earlier code stops working.
         mutating func code(now: Date = Date()) -> String {
             let code = Self.random()
-            offer = (Self.hash(code), now.addingTimeInterval(120))
+            offer = (Self.hash(code), Self.seal(code), now.addingTimeInterval(120))
             return code
         }
 
-        /// Uses up the code on the Mac's screen.
-        mutating func take(_ code: String, now: Date = Date()) -> Bool {
-            // A wrong code changes nothing: the code has 256 bits, and a counter would let anyone end it.
-            guard let current = offer, now < current.expires, Self.same(Self.hash(code), current.hash) else { return false }
+        /// The key the phone app proves the code with. The app never sends the code: what travels through
+        /// Tailscale's forward can be read on the way, and whoever reads a code could pair a key of their own.
+        static func seal(_ code: String) -> SymmetricKey {
+            SymmetricKey(data: SHA256.hash(data: Data(("app\n" + code).utf8)))
+        }
+
+        /// Uses up the code for the phone app, which proves it read the image by sealing its own signing key
+        /// with it. Returns the seal, for the answer, when the proof holds.
+        mutating func take(proof: Data, of sign: String, now: Date = Date()) -> SymmetricKey? {
+            guard let current = offer, now < current.expires,
+                  HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: Data(("pair\n" + sign).utf8), using: current.seal) else { return nil }
             offer = nil
-            return true
+            return current.seal
         }
 
         /// The page's own key for the code the phone scanned. A phone that was paired is replaced: one phone at a time.
         mutating func redeem(_ code: String, now: Date = Date()) -> String? {
-            guard take(code, now: now) else { return nil }
+            // A wrong code changes nothing: the code has 256 bits, and a counter would let anyone end it.
+            guard let current = offer, now < current.expires, Self.same(Self.hash(code), current.hash) else { return nil }
+            offer = nil
             let key = Self.random()
             phone = Self.hash(key)
             return key
@@ -401,10 +410,12 @@ final class AmsiPhone {
             let page = Bundle.main.url(forResource: "AmsiPhone", withExtension: "html").flatMap { try? Data(contentsOf: $0) } ?? Data()
             reply(page, "text/html; charset=utf-8", on: connection)
         case ("POST", "/pair"):
-            let code = Self.field("code", request) as? String ?? "", refused = String(localized: "That code is used or too old.")
+            let refused = String(localized: "That code is used or too old.")
             if let sign = Self.field("sign", request) as? String {
                 // The app: a kept key for the models, and its signing key for Amsi until Amsi Lab quits.
-                guard let trusted = Data(base64Encoded: sign).flatMap(AmsiPhoneHands.init), pairing.take(code) else {
+                guard let trusted = Data(base64Encoded: sign).flatMap(AmsiPhoneHands.init),
+                      let proof = (Self.field("proof", request) as? String).flatMap({ Data(base64Encoded: $0) }),
+                      let seal = pairing.take(proof: proof, of: sign) else {
                     return send(["ok": false, "error": refused], "403 Forbidden", on: connection)
                 }
                 guard let key = try? appKey.renew() else {
@@ -412,9 +423,13 @@ final class AmsiPhone {
                 }
                 hands = trusted
                 link = nil
-                return send(["ok": true, "key": key], on: connection)
+                // The same seal over the answer tells the phone that this Mac took its key, and not someone on the way.
+                let sealed = Data(HMAC<SHA256>.authenticationCode(for: Data("paired\n\(sign)\n\(key)".utf8), using: seal)).base64EncodedString()
+                return send(["ok": true, "key": key, "proof": sealed], on: connection)
             }
-            guard let key = pairing.redeem(code) else { return send(["ok": false, "error": refused], "403 Forbidden", on: connection) }
+            guard let key = pairing.redeem(Self.field("code", request) as? String ?? "") else {
+                return send(["ok": false, "error": refused], "403 Forbidden", on: connection)
+            }
             link = nil
             send(["ok": true, "key": key], on: connection)
         case ("GET", "/app"):
@@ -445,7 +460,10 @@ final class AmsiPhone {
         case ("POST", "/chat/v1/chat/completions"):
             converse(request, on: connection)
         case (_, let path) where path.hasPrefix("/api/"):
-            relay(request, on: connection)
+            guard let route = AmsiPhoneRelay.route(request.method, path), AmsiPhoneRelay.inline(request.body) else {
+                return send(["ok": false, "error": "Not found."], "404 Not Found", on: connection)
+            }
+            relay(request, to: route, on: connection)
         case ("POST", "/hear"):
             guard request.body.prefix(4) == Data("RIFF".utf8) else { return send(["ok": false, "error": "Send a WAV recording."], "400 Bad Request", on: connection) }
             Task {
@@ -559,8 +577,8 @@ final class AmsiPhone {
     /// The phone sends the messages; what it says about the model and the sampling is not used.
     private func converse(_ request: AmsiTaskServer.Request, on connection: NWConnection) {
         struct Asked: Decodable { var messages: [MLXChatMessage] }
-        guard let model, let asked = try? JSONDecoder().decode(Asked.self, from: request.body) else {
-            return send(["ok": false, "error": "Send the messages of the chat."], "400 Bad Request", on: connection)
+        guard let model, AmsiPhoneRelay.inline(request.body), let asked = try? JSONDecoder().decode(Asked.self, from: request.body) else {
+            return send(["ok": false, "error": "Send the messages of the chat, with pictures inside them."], "400 Bad Request", on: connection)
         }
         Task {
             let settings = model.settings.normalized()
@@ -570,20 +588,20 @@ final class AmsiPhone {
             var turn = await ChatGeneration.load(settings: settings).request(settings: settings, modelID: id, messages: asked.messages, tools: nil, stream: true)
             turn.streamOptions = MLXChatStreamOptions(includeUsage: true)
             var forwarded = request
-            forwarded.path = "/api/v1/chat/completions"
+            forwarded.query = ""
             forwarded.body = (try? JSONEncoder().encode(turn)) ?? Data()
-            relay(forwarded, on: connection)
+            relay(forwarded, to: "/v1/chat/completions", on: connection)
         }
     }
 
-    /// Hands one request of the phone app to the model server, which starts first when it is off.
-    private func relay(_ request: AmsiTaskServer.Request, on connection: NWConnection) {
-        guard AmsiPhoneRelay.path(request.path) != nil, let model else { return send(["ok": false, "error": "Not found."], "404 Not Found", on: connection) }
+    /// Hands one request of the phone app to `route` of the model server, which starts first when it is off.
+    private func relay(_ request: AmsiTaskServer.Request, to route: String, on connection: NWConnection) {
+        guard let model else { return send(["ok": false, "error": String(localized: "Amsi Lab is not ready yet.")], "503 Service Unavailable", on: connection) }
         Task {
             if !model.isRunning { model.startServer() }
             for _ in 0..<300 where model.generationConnection() == nil { try? await Task.sleep(for: .milliseconds(200)) }
             guard let server = model.generationConnection(),
-                  let forwarded = AmsiPhoneRelay.request(request, server: server.baseURL, key: server.apiKey) else {
+                  let forwarded = AmsiPhoneRelay.request(request, route: route, server: server.baseURL, key: server.apiKey) else {
                 return send(["ok": false, "error": String(localized: "The Amsi Lab server isn’t running.")], "503 Service Unavailable", on: connection)
             }
             AmsiPhoneRelay(to: connection).start(forwarded)

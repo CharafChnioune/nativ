@@ -106,7 +106,9 @@ The Amsi Lab app for iPhone comes in through the same door and scans the same co
 
 So with a paired app the door opens when Amsi Lab starts, and opens again when Tailscale restarts.
 
-The kept key opens only what every program on this Mac reaches already: the model server. Its control routes stay shut (`/v1/amsi/…`, `/v1/settings`, the routines): the door passes on a fixed list of routes and puts the server's own key in place of the phone's. A chat turn is asked the way the Mac asks its own, with the chosen model's settings; the app sends the messages.
+The app never sends the code it scanned. It sends its signing key with a seal made from the code, and the Mac answers with a seal of its own, so each side knows the other read the image on the Mac's screen. Whoever carries the request cannot pair a key of their own.
+
+The kept key opens only what every program on this Mac reaches already: the model server. The door passes on a fixed list of routes, each with its method (`routes` in `AmsiPhoneApp.swift`), and puts the server's own key in place of the phone's. Not on the list: the server's controls and settings (`/v1/amsi/…`, `/v1/settings`), the routines, loading a model, and the media runtimes. A body must be JSON that brings its media along as `data:`; an address or a file path in it is refused, because the server would open it on the Mac (the rule a paired Mac follows, `allowed_media`). A chat turn is asked the way the Mac asks its own, with the chosen model's settings; the app sends the messages.
 
 Amsi is different, which is why its key is not kept: every place Amsi Lab can write, another program of your account can write too. The app signs each request to Amsi with its body, a time and a number used once, and an answer to the brake names the words the phone showed. A program that takes over Tailscale's forward can therefore read what passes, but cannot give Amsi a task, change one, or turn a yes for one question into a yes for another. This closes, for the app, the gap described above for the page.
 
