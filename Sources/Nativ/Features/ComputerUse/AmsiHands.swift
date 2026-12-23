@@ -191,6 +191,29 @@ actor AmsiHands {
         return true
     }
 
+    /// Selects all the text of a field of a page, and says whether the field then reports all of it as selected.
+    /// With the text markers of web content first: a character range on a text in paragraphs is taken without an
+    /// error and selects nothing, so the new text landed behind the old one (trial of 2026-12-23).
+    private func selectAll(_ field: AXUIElement, holding text: String) -> Bool {
+        func bare(_ text: String) -> String { text.filter { !$0.isWhitespace } }
+        // The browser applies a selection a moment after it takes it.
+        func whole() -> Bool {
+            (0..<12).contains { _ in
+                if bare(self.text(field, kAXSelectedTextAttribute)) == bare(text) { return true }
+                usleep(50_000)
+                return false
+            }
+        }
+        var markers: CFTypeRef?
+        if AXUIElementCopyParameterizedAttributeValue(field, "AXTextMarkerRangeForUIElement" as CFString, field, &markers) == .success,
+           let markers, AXUIElementSetAttributeValue(field, "AXSelectedTextMarkerRange" as CFString, markers) == .success, whole() {
+            return true
+        }
+        var all = CFRange(location: 0, length: (text as NSString).length)
+        guard let range = AXValueCreate(.cfRange, &all) else { return false }
+        return AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, range) == .success && whole()
+    }
+
     /// The first page, in this app's windows on Amsi's screen from the front, that passes `fits` with what its text
     /// fields hold, in the order of the page, and what its address bar shows. `focus` raises that window, puts the
     /// cursor in that field and selects what stands in it; `aimedHasKeys` then watches that field. `front`: only the
@@ -230,11 +253,7 @@ actor AmsiHands {
                 guard AXUIElementSetAttributeValue(fields[focus], kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success else { return nil }
                 // What is typed next takes the place of what stands there. Selected here and not with Command+A:
                 // that key does not reach a browser in the background.
-                var all = CFRange(location: 0, length: (texts[focus] as NSString).length)
-                if all.length > 0 {
-                    guard let range = AXValueCreate(.cfRange, &all),
-                          AXUIElementSetAttributeValue(fields[focus], kAXSelectedTextRangeAttribute as CFString, range) == .success else { return nil }
-                }
+                guard texts[focus].isEmpty || selectAll(fields[focus], holding: texts[focus]) else { return nil }
                 guard let bar else { return nil }
                 aimed = (fields[focus], bar)
             }
