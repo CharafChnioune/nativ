@@ -8,6 +8,9 @@ observe it. Sources:
 
 ## Server and endpoints
 
+The [signed app API](app-api.md) exposes background computer tasks, user review, voice, media
+and workspace operations to local Mac clients under `/v1/amsi/apps/`. See **Developer → Apps**.
+
 The bundled server listens on `http://127.0.0.1:8080` by default. Host and port are set in the
 Developer page (`serverHost` / `serverPort`); the page lists every endpoint and copies URLs
 directly. An optional server API key (`serverAPIKey`) is sent as a bearer token.

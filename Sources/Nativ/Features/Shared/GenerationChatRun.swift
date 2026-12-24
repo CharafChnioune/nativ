@@ -4,6 +4,7 @@ import NativServerKit
 /// Only interactive chat waits here. Studio has its own durable job observer.
 struct GenerationChatRun: Sendable {
     let local: GenerationConnection?
+    var allowsProviderPicker = true
     let submitted: @MainActor @Sendable (String) -> Void
 
     /// A separate cleanup task still runs when the user stops the enclosing chat task.

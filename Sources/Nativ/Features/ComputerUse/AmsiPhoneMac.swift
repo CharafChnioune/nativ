@@ -32,6 +32,7 @@ extension AmsiPhone {
             made.mcpHost = shared.mcpHost
             // The phone is where this chat is looked at: Amsi's screen in a chat works only while someone watches.
             made.computerChatVisible = true
+            made.presentsLocalWindows = !isLocalApp
             phoneChat = made
         }
         return phoneChat

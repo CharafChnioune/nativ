@@ -91,6 +91,7 @@ final class AmsiTaskServer {
     }
 
     private let model: NativModel
+    private let descriptor: URL
     /// The senders the user allowed, each with the time of its last task: a signed task counts once, a copy of it is
     /// an unknown sender. Kept in memory only, so no other program can add itself.
     private var allowed: [String: Int] = [:]
@@ -100,18 +101,26 @@ final class AmsiTaskServer {
     /// From the question about an unknown sender until the task has answered. One for both doors: Amsi has one screen.
     static var busy = false
 
-    init(model: NativModel) { self.model = model }
+    init(model: NativModel, descriptor: URL? = nil) {
+        self.model = model
+        self.descriptor = descriptor ?? Self.file
+    }
 
     func start() {
         // The host of the unit tests is a second copy of the app: its door would replace the file of the app the user runs.
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil || descriptor != Self.file else { return }
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         guard listener == nil, let listener = try? NWListener(using: parameters) else { return }
         self.listener = listener
         listener.newConnectionHandler = { [weak self] connection in
-            Task { @MainActor [weak self] in
+            Task { @MainActor [weak self, connection] in
                 guard let self else { connection.cancel(); return }
+                connection.stateUpdateHandler = { [weak self, weak connection] state in
+                    if case .failed = state { connection?.cancel() }
+                    guard case .cancelled = state, let connection else { return }
+                    Task { @MainActor [weak self] in self?.model.appAPI.finished(connection) }
+                }
                 connection.start(queue: .global(qos: .userInitiated))
                 self.receive(connection, buffered: Data())
             }
@@ -125,18 +134,19 @@ final class AmsiTaskServer {
 
     func stop() {
         running?.cancel()
+        model.appAPI.close()
         guard listener != nil else { return }   // a copy that never opened a door leaves the file of the one that did
         listener?.cancel()
         listener = nil
-        try? FileManager.default.removeItem(at: Self.file)
+        try? FileManager.default.removeItem(at: descriptor)
     }
 
     /// Where the other app finds the port and the key. Written for this account only.
     private func publish() {
         guard let port = listener?.port?.rawValue,
-              let data = try? JSONSerialization.data(withJSONObject: ["port": Int(port), "key": key]) else { return }
-        try? FileManager.default.removeItem(at: Self.file)
-        FileManager.default.createFile(atPath: Self.file.path, contents: data, attributes: [.posixPermissions: 0o600])
+              let data = try? JSONSerialization.data(withJSONObject: ["port": Int(port), "key": key, "apps": AmsiAppAPI.prefix]) else { return }
+        try? FileManager.default.removeItem(at: descriptor)
+        FileManager.default.createFile(atPath: descriptor.path, contents: data, attributes: [.posixPermissions: 0o600])
     }
 
     private func receive(_ connection: NWConnection, buffered: Data) {
@@ -144,17 +154,36 @@ final class AmsiTaskServer {
             Task { @MainActor [weak self] in
                 guard let self else { connection.cancel(); return }
                 let all = buffered + (data ?? Data())
-                guard all.count <= 65_536 else { connection.cancel(); return }
-                guard let parsed = Request.parse(all), parsed.complete else {
-                    if complete || error != nil { connection.cancel() } else { self.receive(connection, buffered: all) }
+                guard let parsed = Request.parse(all) else {
+                    if complete || error != nil || all.count >= 65_536 { connection.cancel() } else { self.receive(connection, buffered: all) }
                     return
                 }
-                self.answer(parsed.request, on: connection)
+                let request = parsed.request
+                let limit = request.path.hasPrefix(AmsiAppAPI.prefix) ? self.model.appAPI.limit(request) : 65_536
+                guard let length = Int(request.headers["content-length"] ?? "0"), (0...limit).contains(length),
+                      all.count - request.body.count <= 65_536, all.count <= limit else {
+                    return self.send(["ok": false, "error": "Too large."], status: "413 Payload Too Large", on: connection)
+                }
+                if parsed.complete { return self.answer(request, on: connection) }
+                guard !complete, error == nil else { connection.cancel(); return }
+                let missing = length - request.body.count
+                let head = request
+                connection.receive(minimumIncompleteLength: missing, maximumLength: missing) { [weak self] rest, _, _, _ in
+                    Task { @MainActor [weak self] in
+                        guard let self, let rest, rest.count == missing else { connection.cancel(); return }
+                        var request = head
+                        request.body.append(rest)
+                        self.answer(request, on: connection)
+                    }
+                }
             }
         }
     }
 
     private func answer(_ request: Request, on connection: NWConnection) {
+        if request.path.hasPrefix(AmsiAppAPI.prefix) {
+            return model.appAPI.handle(request, port: listener?.port?.rawValue ?? 0, bootstrap: key, model: model, on: connection)
+        }
         if let refusal = Self.refusal(request, port: listener?.port?.rawValue ?? 0, key: key, busy: Self.busy) {
             return send(["ok": false, "error": refusal.message], status: refusal.status, on: connection)
         }
@@ -181,6 +210,8 @@ final class AmsiTaskServer {
             }
             if choice == 2, let sender { allowed[sender.key] = sender.time }
         }
+        AmsiScreen.shared.paused = false
+        AmsiScreen.shared.stopped = false
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
             var reply: [String: Any]
@@ -211,7 +242,9 @@ final class AmsiTaskServer {
     /// Amsi's own loop, as in the chat: the chosen chat model, the computer_use tool, a look at the screen before every
     /// request. The chat itself cannot be used: there computer_use runs only while that chat is on screen.
     /// One loop for every door; `confirm` is how that door asks the user about a step that needs the brake.
-    static func run(_ text: String, photo: Data? = nil, model: NativModel, isCurrent: @escaping () -> Bool,
+    static func run(_ text: String, photo: Data? = nil, model: NativModel, showScreen: Bool = true,
+                    redirected: @escaping () -> Bool = { false }, directions: () -> String? = { nil },
+                    isCurrent: @escaping () -> Bool,
                     confirm: (String) async -> Bool) async throws -> String {
         var settings = model.clientSettings
         guard let modelID = settings.languageModelID, !modelID.isEmpty else { throw AmsiError(String(localized: "Choose a chat model in Amsi Lab first.")) }
@@ -227,7 +260,9 @@ final class AmsiTaskServer {
         let client = NativChatClient(baseURL: baseURL, apiKey: settings.serverAPIKey,
                                      idleTimeout: settings.chatResponseTimeout.idleTimeout,
                                      resourceTimeout: settings.chatResponseTimeout.resourceTimeout)
-        let turn = ComputerChatTurn(vision: local.capabilities.contains(.vision), model: modelID, isCurrent: isCurrent)
+        let turn = ComputerChatTurn(vision: local.capabilities.contains(.vision), model: modelID, showScreen: showScreen,
+                                    serverTask: true, isCurrent: isCurrent)
+        turn.redirected = redirected
         var messages = [MLXChatMessage(role: "system", content: ComputerChatTool.prompt), MLXChatMessage(role: "user", content: text)]
         if let photo {
             guard local.capabilities.contains(.vision) else { throw AmsiError(String(localized: "The chat model chosen in Amsi Lab cannot see pictures. Send the task without the photo.")) }
@@ -235,6 +270,11 @@ final class AmsiTaskServer {
         }
         for _ in 0..<ChatToolRoundGate.maximumComputerRounds {
             try Task.checkCancellation()
+            while AmsiScreen.shared.paused {
+                guard isCurrent(), !AmsiScreen.shared.stopped else { throw CancellationError() }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            if let text = directions() { messages.append(MLXChatMessage(role: "user", content: text)) }
             var request = generation.request(settings: settings, modelID: modelID, messages: messages, tools: [ComputerChatTool.definition], stream: true)
             try turn.addObservation(to: &request)
             // Streamed for Stop: the server ends a generation only when a stream is dropped. An answer asked for in one
@@ -247,14 +287,19 @@ final class AmsiTaskServer {
                 if call.type?.isEmpty != false { call.type = "function" }
                 return call
             }
-            guard !calls.isEmpty else { return completion.content }
+            if calls.isEmpty {
+                if redirected() { continue }
+                return completion.content
+            }
             messages.append(MLXChatMessage(role: "assistant", content: completion.content, reasoningContent: completion.reasoningContent, toolCalls: calls))
             for call in calls {
                 try Task.checkCancellation()
                 var result: String
                 do {
+                    if redirected() { throw AmsiError("Superseded by a new user instruction.") }
                     guard call.function?.name == ComputerChatTool.name else { throw AmsiError("Unknown tool. Only computer_use exists here.") }
                     let summary = try await turn.prepare(call, fullAccess: false)
+                    if redirected() { throw AmsiError("Superseded by a new user instruction.") }
                     if turn.asks, !(await confirm(summary)) {
                         turn.decline()
                         return String(localized: "The user declined this step, so Amsi stopped.")

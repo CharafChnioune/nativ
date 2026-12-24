@@ -128,7 +128,33 @@ final class AmsiPhone {
     }
 
     private(set) var pairing = Pairing()
-    private(set) var appKeys = AmsiPhoneKeys(file: AmsiPhone.keyFile)
+    private(set) var appKeys: AmsiPhoneKeys
+    let isLocalApp: Bool
+
+    init(localApp: Bool = false) {
+        isLocalApp = localApp
+        appKeys = AmsiPhoneKeys(file: localApp ? nil : Self.keyFile)
+    }
+
+    /// One in-memory instance per approved app. No phone pairing, Tailscale listener or saved device key.
+    func openLocalApp(_ trusted: AmsiPhoneHands, id: String, name: String, model: NativModel) throws -> String {
+        precondition(isLocalApp && !appKeys.kept && trusted.known)
+        let token = try appKeys.renew(id: id, name: name)
+        hands[id] = trusted
+        self.model = model
+        shared = Self.shared.shared
+        library = Self.shared.library
+        return token
+    }
+
+    func verifyLocalApp(_ request: AmsiTaskServer.Request) -> String? {
+        guard isLocalApp else { return nil }
+        // Unlike the original phone protocol, include the entire external target, even its query.
+        var target = request
+        target.path = AmsiPhoneWire.appTarget(path: request.path, query: request.query) { request.headers[$0] }
+        let proof = Self.proof(target, keys: appKeys, hands: &hands)
+        return proof.signed ? proof.device : nil
+    }
     /// The signing key of each device that paired in this run, by the device's name in `appKeys`.
     private(set) var hands: [String: AmsiPhoneHands] = [:]
     /// What the image on the Mac holds: the page's address with the code behind "#", which a browser never sends.
@@ -149,12 +175,14 @@ final class AmsiPhone {
     @ObservationIgnored var pages: [String: @MainActor (AmsiTaskServer.Request, [String], String?, NWConnection) async -> Void] = [:]
     /// True while a turn from a phone is being prepared: the engine holds one composer, so one turn at a time.
     @ObservationIgnored var turning = false
+    @ObservationIgnored var routineObserver: NSObjectProtocol?
     @ObservationIgnored var consentTimer: Task<Void, Never>?
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var connections: [NWConnection] = []
     @ObservationIgnored private var host = ""
     @ObservationIgnored private var window: NSWindow?
     @ObservationIgnored private var running: Task<Void, Never>?
+    @ObservationIgnored private var directions: [String] = []
     @ObservationIgnored private var photo: Data?
     @ObservationIgnored private var answerText = ""
     @ObservationIgnored private var errorText = ""
@@ -305,6 +333,14 @@ final class AmsiPhone {
     func quit() {
         running?.cancel()
         phoneChat?.cancel()
+        if isLocalApp {
+            consentTimer?.cancel()
+            if let routineObserver { NotificationCenter.default.removeObserver(routineObserver) }
+            routineObserver = nil
+            hands.keys.forEach { Self.sweep($0) }
+            hands = [:]
+            appKeys.forget()
+        }
         photo = nil
         shut()
     }
@@ -482,6 +518,14 @@ final class AmsiPhone {
         if caller == .app, Self.signs(request, known: known), !signed {
             return send(["ok": false, "error": String(localized: "Scan the code on the Mac again."), "hands": known], "403 Forbidden", on: connection)
         }
+        serve(request, caller: caller, device: device, known: known, signed: signed, on: connection)
+    }
+
+    func serve(_ request: AmsiTaskServer.Request, caller: Caller, device: String?, known: Bool, signed: Bool, on connection: NWConnection) {
+        if isLocalApp, ["/task", "/say"].contains(request.path), work == nil,
+           model?.settings.isToolEnabled(ComputerChatTool.name) != true {
+            return send(["ok": false, "error": "Computer use is disabled."], "403 Forbidden", on: connection)
+        }
         switch (request.method, request.path) {
         case ("GET", "/"):
             let page = Bundle.main.url(forResource: "AmsiPhone", withExtension: "html").flatMap { try? Data(contentsOf: $0) } ?? Data()
@@ -576,9 +620,20 @@ final class AmsiPhone {
                 catch { send(["ok": false, "error": error.localizedDescription], "500 Internal Server Error", on: connection) }
             }
         case ("GET", "/state"):
-            send(["ok": true, "busy": AmsiTaskServer.busy, "status": AmsiScreen.shared.status, "answer": answerText, "error": errorText,
+            send(["ok": true, "busy": isLocalApp ? busy : AmsiTaskServer.busy, "status": isLocalApp && !busy ? "" : AmsiScreen.shared.status,
+                  "paused": busy && AmsiScreen.shared.paused, "answer": answerText, "error": errorText,
                   "heard": heard, "voice": spoken.count, "photo": photo != nil,
                   "question": question.map { ["id": $0.id, "text": $0.text] } ?? NSNull()], on: connection)
+        case ("POST", "/pause") where isLocalApp, ("POST", "/resume") where isLocalApp:
+            guard busy else { return send(["ok": false, "error": "No active task."], "409 Conflict", on: connection) }
+            AmsiScreen.shared.paused = request.path == "/pause"
+            send(["ok": true], on: connection)
+        case ("POST", "/steer") where isLocalApp:
+            guard busy, question == nil, directions.count < 8, let text = AmsiTaskServer.text(request) else {
+                return send(["ok": false, "error": "An active task, no pending question and a short instruction are required."], "409 Conflict", on: connection)
+            }
+            directions.append(text)
+            send(["ok": true], on: connection)
         case ("GET", "/frame/amsi"), ("GET", "/frame/mine"):
             Task {
                 // The phone asks for the next picture when it has shown the last one. This holds the Mac's work at ten a second.
@@ -628,13 +683,14 @@ final class AmsiPhone {
             send(["ok": true], on: connection)
         case ("POST", "/answer"):
             // The app says which words it showed: a yes counts for the question the user read, whoever carried it.
-            guard let id = Self.field("id", request) as? String, let question, id == question.id, let ok = Self.field("ok", request) as? Bool,
+            guard let id = Self.field("id", request) as? String, let question, id == question.id, decision == nil, let ok = Self.field("ok", request) as? Bool,
                   caller == .page || Self.field("shown", request) as? String == Self.digest(question.text) else {
                 return send(["ok": false, "error": String(localized: "That question is no longer open.")], "409 Conflict", on: connection)
             }
             decision = ok
             send(["ok": true], on: connection)
         case ("POST", "/stop"):
+            guard !isLocalApp || busy else { return send(["ok": false, "error": "No active task."], "409 Conflict", on: connection) }
             running?.cancel()
             AmsiScreen.shared.stop()
             send(["ok": true], on: connection)
@@ -818,6 +874,9 @@ final class AmsiPhone {
     func begin(_ text: String) -> Bool {
         guard !AmsiTaskServer.busy else { return false }
         AmsiTaskServer.busy = true
+        directions.removeAll()
+        AmsiScreen.shared.paused = false
+        AmsiScreen.shared.stopped = false
         (answerText, errorText, spoken, voice) = ("", "", [], [:])
         let photo = photo
         self.photo = nil
@@ -831,9 +890,12 @@ final class AmsiPhone {
                     answerText = try await work(text, photo, confirm)
                 } else {
                     guard let model else { throw AmsiError(String(localized: "Amsi Lab is not ready yet.")) }
-                    answerText = try await AmsiTaskServer.run(text, photo: photo, model: model,
+                    answerText = try await AmsiTaskServer.run(text, photo: photo, model: model, showScreen: !isLocalApp,
+                                                              redirected: { [weak self] in self?.directions.isEmpty == false },
+                                                              directions: { [weak self] in self?.takeDirections() },
                                                               isCurrent: { [weak self] in self?.running?.isCancelled == false }, confirm: confirm)
                 }
+                try Task.checkCancellation()
                 spoken = Self.pieces(of: answerText)
             } catch is CancellationError {
                 errorText = String(localized: "Stopped.")
@@ -842,10 +904,17 @@ final class AmsiPhone {
             }
             ProcessInfo.processInfo.endActivity(awake)
             running = nil
+            if isLocalApp { AmsiScreen.shared.paused = false }
             AmsiTaskServer.busy = false
             AmsiScreen.shared.status = ""
         }
         return true
+    }
+
+    private func takeDirections() -> String? {
+        guard !directions.isEmpty else { return nil }
+        defer { directions.removeAll() }
+        return directions.joined(separator: "\n")
     }
 
     /// The brake, asked on the phone. No answer within `wait` is a refusal.
@@ -853,7 +922,7 @@ final class AmsiPhone {
         let id = UUID().uuidString
         question = (id, summary)
         decision = nil
-        AmsiScreen.shared.status = String(localized: "Waiting for your answer on the phone")
+        AmsiScreen.shared.status = isLocalApp ? String(localized: "Waiting for your answer in the app") : String(localized: "Waiting for your answer on the phone")
         defer {
             question = nil
             decision = nil

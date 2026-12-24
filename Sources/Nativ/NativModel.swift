@@ -92,6 +92,7 @@ final class NativModel: ChatModelSwitchingSurface {
         }
     }
     let runtimeSettings = NativRuntimeSettingsController()
+    let appAPI = AmsiAppAPI()
 
     var menuIsOpen = false
     var onMenuStateChanged: (() -> Void)?
@@ -436,6 +437,7 @@ final class NativModel: ChatModelSwitchingSurface {
             }
             var launchEnvironment = settings.launchEnvironment
             launchEnvironment["NATIV_PEER_SESSION"] = AmsiNetwork.shared.session
+            launchEnvironment["NATIV_APP_DESCRIPTOR"] = AmsiTaskServer.file.path
             launchEnvironment["MLX_PLATFORM_ANALYTICS_DB_PATH"] = currentAnalyticsDatabaseURL().path
             let generationKey = ServerAPIAuthentication.generateToken()
             launchEnvironment["NATIV_GENERATION_API_KEY"] = generationKey

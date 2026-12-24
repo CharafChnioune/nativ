@@ -1846,6 +1846,8 @@ nativ_cluster.install(base, base_generation)
 
 # Outermost: never reserve a whole local model for a forwarded request.
 if not (os.environ.get("NATIV_SPLIT_CHILD") == "1" or os.environ.get("NATIV_PRIVATE_TRANSLATION_RUNTIME") == "1"):
+    from nativ_generation import apps
+    apps.install(base.app)
     import nativ_peers
     nativ_peers.install(base.app)
 

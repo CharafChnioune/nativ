@@ -310,6 +310,15 @@ struct DeveloperView: View {
                 .padding(.bottom, 10)
             }
 
+            if selectedEndpointCategory == .apps {
+                Label("Local apps only. Approve the app’s code once per session. Each request after connecting needs a signature.",
+                      systemImage: "signature")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 10)
+            }
+
             Divider()
 
             LazyVGrid(
@@ -1605,8 +1614,26 @@ private struct ServerEndpoint: Identifiable {
         .init(method: .get, path: "/v1/cache/stats", category: .metrics),
         .init(method: .post, path: "/v1/cache/reset", category: .metrics),
         .init(method: .post, path: "/unload", category: .metrics),
-    ] + generationEndpoints(category: .music, modality: "music")
+    ] + appEndpoints()
+      + generationEndpoints(category: .music, modality: "music")
       + generationEndpoints(category: .video, modality: "video")
+
+    private static func appEndpoints() -> [ServerEndpoint] {
+        let routes: [(ServerEndpointMethod, String)] = [
+            (.get, "capabilities"), (.post, "connect"), (.post, "disconnect"),
+            (.post, "computer/task"), (.post, "computer/say"), (.post, "computer/photo"),
+            (.get, "computer/state"), (.get, "computer/frame/amsi"), (.get, "computer/frame/mine"),
+            (.post, "computer/pause"), (.post, "computer/resume"), (.post, "computer/steer"),
+            (.post, "computer/answer"), (.post, "computer/stop"), (.get, "computer/voice/{index}"),
+            (.get, "app"), (.post, "model"), (.post, "hear"), (.post, "speak"), (.post, "chat/v1/chat/completions"),
+            (.post, "api/v1/images/generations"), (.post, "api/v1/images/edits"),
+            (.get, "api/v1/music/info"), (.get, "api/v1/video/info"), (.get, "mac/status"), (.get, "mac/models"),
+            (.get, "mac/chats"), (.post, "mac/chats"), (.post, "mac/chats/{id}/send"), (.get, "mac/chats/{id}"),
+            (.get, "mac/recordings"), (.get, "mac/documents"), (.get, "mac/routines"), (.get, "mac/teams"),
+            (.get, "mac/files"), (.get, "mac/knowledge")
+        ]
+        return routes.map { .init(method: $0.0, path: AmsiAppAPI.prefix + $0.1, category: .apps) }
+    }
 
     private static func generationEndpoints(category: ServerEndpointCategory, modality: String) -> [ServerEndpoint] {
         let prefix = "/v1/" + modality
@@ -1635,6 +1662,7 @@ private struct ServerEndpoint: Identifiable {
 
 private enum ServerEndpointCategory: String, CaseIterable, Identifiable {
     case openAI
+    case apps
     case anthropic
     case music
     case video
@@ -1645,6 +1673,7 @@ private enum ServerEndpointCategory: String, CaseIterable, Identifiable {
     var shortTitle: String {
         switch self {
         case .openAI: "OpenAI"
+        case .apps: String(localized: "Apps")
         case .anthropic: "Anthropic"
         case .music: String(localized: "Music")
         case .video: String(localized: "Video")

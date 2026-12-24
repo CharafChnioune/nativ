@@ -160,6 +160,7 @@ struct ChatPastedTextDraft: Equatable {
 final class ChatViewModel: ObservableObject {
     /// MCP tool host, set by ChatView. Provides MCP tool definitions + execution.
     weak var mcpHost: MCPHostManager?
+    var presentsLocalWindows = true
     var computerChatVisible = false {
         didSet { if !computerChatVisible { leaveComputerChat() } }
     }
@@ -3077,6 +3078,7 @@ final class ChatViewModel: ObservableObject {
         let computer = ComputerChatTurn(
             vision: queuedRequest.languageModelSupportsVision,
             model: queuedRequest.settings.languageModelID ?? "",
+            showScreen: presentsLocalWindows,
             isCurrent: { [weak self] in
                 guard let self, self.ownsActiveRequest(queuedRequest.id),
                       self.computerChatVisible, self.computerChatID == visibleChat,
@@ -3503,7 +3505,8 @@ final class ChatViewModel: ObservableObject {
                         throw ChatGitWorktreeError(message: "The chat worktree is unavailable. Restore its folder before running tools.")
                     }
                     let local = appModel?.generationConnection()
-                    let mediaRun = GenerationChatRun(local: local?.baseURL == activeSettings.serverBaseURL ? local : nil) { [weak self] reference in
+                    let mediaRun = GenerationChatRun(local: local?.baseURL == activeSettings.serverBaseURL ? local : nil,
+                                                     allowsProviderPicker: presentsLocalWindows) { [weak self] reference in
                         guard let self, self.ownsActiveRequest(queuedRequest.id) else { return }
                         self.updateToolMessage(toolMessageID, in: queuedRequest.sessionID,
                                                status: .running, content: reference, attachments: [])

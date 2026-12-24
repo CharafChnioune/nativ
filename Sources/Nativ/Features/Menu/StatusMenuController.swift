@@ -515,6 +515,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         AmsiPhone.shared.connect(model)
     }
 
+    @objc private func disconnectApp(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? String { model.appAPI.disconnect(id) }
+    }
+
     @objc private func localModelLibraryDidChange(_ notification: Notification) {
         refreshLocalModels()
     }
@@ -657,6 +661,13 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         phoneMenuItem.target = self
         phoneMenuItem.image = menuIcon("iphone", description: "Connect phone")
         menu.addItem(phoneMenuItem)
+
+        for app in model.appAPI.connected {
+            let item = NSMenuItem(title: String(localized: "Disconnect \(app.label)"), action: #selector(disconnectApp(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = app.id
+            menu.addItem(item)
+        }
 
         menu.addItem(.separator())
 

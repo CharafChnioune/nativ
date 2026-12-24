@@ -23,12 +23,13 @@ struct AmsiPhoneKeys {
         var hash: Data
     }
 
-    let file: URL
+    // Local app sessions keep their own credentials in memory, separate from paired devices.
+    let file: URL?
     private(set) var devices: [Device]
 
-    init(file: URL) {
+    init(file: URL?) {
         self.file = file
-        devices = (try? JSONDecoder().decode([Device].self, from: Data(contentsOf: file))) ?? []
+        devices = file.flatMap { try? JSONDecoder().decode([Device].self, from: Data(contentsOf: $0)) } ?? []
     }
 
     var kept: Bool { !devices.isEmpty }
@@ -53,6 +54,7 @@ struct AmsiPhoneKeys {
     mutating func forget(_ id: String? = nil) -> Bool {
         // In memory first, whatever the disk does: for this run the device is out.
         devices = id.map { id in devices.filter { $0.id != id } } ?? []
+        guard let file else { return true }
         if (try? write(devices)) != nil { return true }
         // The shorter list cannot be kept, so no list is: at the next start every device pairs again.
         if (try? FileManager.default.removeItem(at: file)) != nil || (try? Data().write(to: file)) != nil { return true }
@@ -60,6 +62,7 @@ struct AmsiPhoneKeys {
     }
 
     private mutating func write(_ next: [Device]) throws {
+        guard let file else { devices = next; return }
         if next.isEmpty {
             if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
         } else {

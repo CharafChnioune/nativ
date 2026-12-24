@@ -55,6 +55,9 @@ The project folder must lie inside your home folder, by its real path. Hidden fo
 
 ## Tasks from other apps
 
+For an app with its own screen preview, progress, stop button and signed confirmations, use the
+[app API](app-api.md). The simpler integration below keeps its confirmation window on the Mac.
+
 Another app on the same Mac can hand Amsi a task and get the answer back; Amsi XR does this for "let Amsi do this on the Mac".
 
 Amsi Lab listens on `127.0.0.1` only, on a port of its own, and writes that port and a random key to `AmsiTask.json` in its Application Support folder, readable by your account only. The file goes away when the app quits.

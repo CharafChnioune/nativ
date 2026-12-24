@@ -197,17 +197,27 @@ final class ComputerChatTurn {
     private(set) var declined = false
     var hasVerifiedObservation: Bool { controls != nil }
 
-    init(vision: Bool, model: String, isCurrent: @escaping () -> Bool) {
+    private let showScreen: Bool
+    private let serverTask: Bool
+    var redirected: () -> Bool = { false }
+
+    init(vision: Bool, model: String, showScreen: Bool = true, serverTask: Bool = false, isCurrent: @escaping () -> Bool) {
         self.vision = vision
+        self.showScreen = showScreen
+        self.serverTask = serverTask
         thousandths = ComputerChatTool.usesThousandths(model)
         self.isCurrent = isCurrent
-        AmsiScreen.shared.stopped = false
-        AmsiScreen.shared.paused = false
+        // Every chat constructs a turn, even when it never controls the computer.
+        if !AmsiTaskServer.busy {
+            AmsiScreen.shared.stopped = false
+            AmsiScreen.shared.paused = false
+        }
     }
 
     private func check() throws {
         try Task.checkCancellation()
         guard isCurrent(), !AmsiScreen.shared.stopped else { throw CancellationError() }
+        guard serverTask || !AmsiTaskServer.busy else { throw AmsiError("Amsi is busy with another task.") }
         guard !declined else { throw ComputerActionError.blocked }
     }
 
@@ -250,7 +260,7 @@ final class ComputerChatTurn {
             throw AmsiError("Amsi Lab has no Accessibility permission. Ask the user to allow it in System Settings > Privacy & Security > Accessibility.")
         }
         _ = try await AmsiDisplay.shared.open()
-        AmsiScreen.shared.show()
+        if showScreen { AmsiScreen.shared.show() }
         let area = try screenArea(user: command.user)
         var reasons: [String] = []
         for action in command.actions {
@@ -322,6 +332,11 @@ final class ComputerChatTurn {
                 try await Task.sleep(for: .milliseconds(200))
             }
             try check()
+            if redirected() {
+                results.append("Stopped remaining actions because the user gave new instructions.")
+                failed = true
+                break
+            }
             AmsiScreen.shared.status = action.summary
             let front = NSWorkspace.shared.frontmostApplication
             do {

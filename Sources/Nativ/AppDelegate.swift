@@ -53,6 +53,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @MainActor UNUserNotif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         ComputerActions.trackApplications()
+        model.appAPI.configure = { client, scope in
+            if scope == .workspace { client.attachPages() }
+        }
         amsiTasks.start()
         let audio = voiceDictationExtension.audioCaptureLibrary, documents = DocumentStudioStore.shared
         AmsiPhone.shared.resume(model, shared: controlPanelDependencies, library: AmsiPhoneLibrary(

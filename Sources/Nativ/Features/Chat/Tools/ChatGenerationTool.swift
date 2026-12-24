@@ -171,6 +171,7 @@ struct ChatGenerationToolExecutor {
             guard existing.storeID == info.storeID, existing.connectionID == identity else { throw GenerationJournalError.identityMismatch }
             request = try JSONDecoder().decode([String: GenerationJSONValue].self, from: existing.request)
             if studio, request["allow_remote"]?.boolValue != false { throw GenerationJournalError.identityMismatch }
+            if chat?.allowsProviderPicker == false, request["allow_remote"]?.boolValue != false { throw GenerationJournalError.identityMismatch }
         } else {
             let profiles = try await client.models().filter { $0.modality == modality && $0.readiness == "ready" && (!studio || $0.deployment == "local") && (chat == nil || arguments.supports($0)) }
             guard !profiles.isEmpty else { throw GenerationAPIError(code: "model_unavailable", message: "Set up a compatible model in the \(modality.rawValue.capitalized) workspace first.") }
@@ -183,6 +184,8 @@ struct ChatGenerationToolExecutor {
             } else if let chat, chat.local == connection, let automatic = Self.localProfile(profiles, modality: modality,
                 preferred: UserDefaults.standard.string(forKey: "nativ.generation.\(modality.rawValue).profile")) {
                 chosen = automatic
+            } else if chat?.allowsProviderPicker == false {
+                throw GenerationAPIError(code: "local_model_required", message: "API chat requires a ready local media model.")
             } else {
                 chosen = try studio && profiles.count == 1 ? profiles[0] : choose(profiles, modality: modality)
             }
