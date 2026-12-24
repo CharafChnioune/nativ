@@ -142,7 +142,7 @@ class GenerationWorkspaceModel: ObservableObject {
         )
     }
     /// Fast local models that make good first choices; any other local model is the fallback.
-    private static let defaultProfileIDs = ["ace-music-v1-flash-local", "acestep-v15-xl-turbo-local", "stable-audio-3-medium-local", "ltx-2.5-distilled-local", "wan2.2-ti2v-5b-q8-local"]
+    static let defaultProfileIDs = ["ace-music-v1-flash-local", "acestep-v15-xl-turbo-local", "stable-audio-3-medium-local", "ltx-2.5-distilled-local", "wan2.2-ti2v-5b-q8-local"]
     private var lastProfileKey: String { "nativ.generation.\(modality.rawValue).profile" }
     func newDraft() { selectedSessionID = nil; prompt = ""; lyrics = ""; firstFrame = nil; lastFrame = nil; errorMessage = nil }
     func animate(image: Data, filename: String) {

@@ -134,7 +134,7 @@ final class GenerationLibraryObserver: ObservableObject {
             changed(\.assets, observedAssets)
             let notice = try await journal.rejectionNotice(storeID: storeID, connectionID: connectionID ?? "", modality: modality.rawValue)
             changed(\.errorMessage, notice)
-            do { try await chatReferences?.reconcile(library: self); try await reconcileReferences() }
+            do { try await chatReferences?.reconcile(library: self, client: client); try await reconcileReferences() }
             catch { errorMessage = error.localizedDescription }
             guard epoch == token else { return }
             saveSnapshot()

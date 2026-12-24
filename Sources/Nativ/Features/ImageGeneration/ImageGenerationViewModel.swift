@@ -42,9 +42,10 @@ struct ImageGenerationExecutor {
         prompt: String,
         references: [ChatImageAttachment],
         settings: ImageRequestSettings,
-        seed: Int?
+        seed: Int?,
+        chatHandoff: Bool = false
     ) async throws -> [GeneratedImage] {
-        let client = NativImageClient(baseURL: baseURL, apiKey: apiKey)
+        let client = NativImageClient(baseURL: baseURL, apiKey: apiKey, chatHandoff: chatHandoff)
         let response: MLXImageResponse
         if references.isEmpty {
             response = try await client.generate(MLXImageGenerationRequest(

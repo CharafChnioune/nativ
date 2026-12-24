@@ -996,6 +996,7 @@ private struct ChatTranscriptView: View {
             onCancelImageModelSelection: chat.cancelImageModelSelection,
             onExploreImageModels: onExploreImageModels,
             onPreviewAttachment: onPreviewAttachment,
+            mediaPlanning: chat.mediaPlanning?.messageID == message.id ? chat.mediaPlanning?.kind : nil,
             prefillProgress: message.role == .assistant && message.isStreaming
                 ? model.prefillProgress : .init()
         )
@@ -1167,6 +1168,7 @@ private struct ChatMessageRow: View, @MainActor Equatable {
     let onPreviewAttachment: (ChatImageAttachment) -> Void
     var displaysModelTitle = true
     var displaysActivity = true
+    var mediaPlanning: GenerationChatPlan?
     var prefillProgress = NativPrefillProgressState()
     @State private var didCopyMessage = false
     @State private var isHoveringMessage = false
@@ -1182,6 +1184,7 @@ private struct ChatMessageRow: View, @MainActor Equatable {
             && lhs.canForkAssistantResponse == rhs.canForkAssistantResponse
             && lhs.displaysModelTitle == rhs.displaysModelTitle
             && lhs.displaysActivity == rhs.displaysActivity
+            && lhs.mediaPlanning == rhs.mediaPlanning
             && lhs.prefillProgress == rhs.prefillProgress
     }
 
@@ -1200,6 +1203,13 @@ private struct ChatMessageRow: View, @MainActor Equatable {
 
             if displaysActivity {
                 ChatCompactionNotice(message: message)
+                if let mediaPlanning, message.isStreaming {
+                    switch mediaPlanning {
+                    case .music: ChatThinkingShimmerText(String(localized: "Planning the track…"))
+                    case .video: ChatThinkingShimmerText(String(localized: "Planning the shot…"))
+                    case .image: ChatThinkingShimmerText(String(localized: "Planning the composition…"))
+                    }
+                }
             }
 
             if message.role == .tool {
@@ -1212,6 +1222,9 @@ private struct ChatMessageRow: View, @MainActor Equatable {
                     onCancelImageModelSelection: onCancelImageModelSelection,
                     onExploreImageModels: onExploreImageModels
                 )
+                if let reference = message.mediaJob {
+                    GenerationChatJobCard(reference: reference, running: message.toolStatus == .running)
+                }
             }
 
             VStack(alignment: contentStackAlignment, spacing: 6) {
@@ -1434,7 +1447,7 @@ private struct ChatMessageRow: View, @MainActor Equatable {
     }
 
     private var showsTextContent: Bool {
-        if message.role == .tool {
+        if message.role == .tool || mediaPlanning != nil {
             return false
         }
         return !message.content.isEmpty
@@ -1616,6 +1629,19 @@ private struct ChatCompactionNotice: View {
     }
 }
 
+private extension ChatTranscriptMessage {
+    var mediaJob: GenerationChatJobReference? {
+        guard let modality = ChatGenerationToolRegistry.modality(for: toolName),
+              let reference = GenerationChatJobReference.parse(content),
+              reference.modality == modality else { return nil }
+        return reference
+    }
+
+    var isImageGeneration: Bool {
+        toolName == ChatImageToolRegistry.generateToolName || toolName == ChatImageToolRegistry.editToolName
+    }
+}
+
 private struct ChatAgentTurnRow: View {
     let turn: ChatAgentTurnPresentation
     var prefillProgress = NativPrefillProgressState()
@@ -1651,6 +1677,19 @@ private struct ChatAgentTurnRow: View {
                     onExploreImageModels: onExploreImageModels,
                     onPreviewAttachment: onPreviewAttachment
                 )
+                // The playable result stays in the conversation when activity collapses.
+                ForEach(turn.toolMessages) { message in
+                    if let reference = message.mediaJob {
+                        GenerationChatJobCard(reference: reference, running: message.toolStatus == .running)
+                    } else if message.isImageGeneration, !message.imageAttachments.isEmpty {
+                        ChatImageAttachmentStack(
+                            attachments: message.imageAttachments,
+                            isUserMessage: false,
+                            showsSaveButton: true,
+                            onPreview: onPreviewAttachment
+                        )
+                    }
+                }
             }
 
             if let finalAssistantMessage = turn.finalAssistantMessage,
@@ -1763,7 +1802,7 @@ private struct ChatAgentActivityRow: View {
                                 onCancelImageModelSelection: onCancelImageModelSelection,
                                 onExploreImageModels: onExploreImageModels
                             )
-                            if !message.imageAttachments.isEmpty {
+                            if !message.isImageGeneration, !message.imageAttachments.isEmpty {
                                 ChatImageAttachmentStack(
                                     attachments: message.imageAttachments,
                                     isUserMessage: false,
@@ -1879,9 +1918,6 @@ private struct ChatAgentStepCell: View {
             .help(showsDetails ? "Hide call details" : "Show call details")
             .disabled(isAwaitingConsent || isAwaitingImageModelSelection)
 
-            if let reference = GenerationChatJobReference.parse(message.content), message.toolStatus == .succeeded, ChatGenerationToolRegistry.modality(for: message.toolName) != nil {
-                GenerationChatJobCard(reference: reference)
-            }
             if isAwaitingImageModelSelection {
                 Divider()
                     .padding(.top, 7)

@@ -326,6 +326,7 @@ final class ChatViewModel: ObservableObject {
     }
     @Published private(set) var imageModelSelectionRequests:
         [UUID: ChatImageModelSelectionRequest] = [:]
+    @Published private(set) var mediaPlanning: (messageID: UUID, kind: GenerationChatPlan)?
 
     @Published private(set) var preparingWorktreeSessionIDs: Set<UUID> = []
     @Published private(set) var worktreeSetupProgress: [UUID: ChatWorktreeSetupProgress] = [:]
@@ -3055,6 +3056,11 @@ final class ChatViewModel: ObservableObject {
         )
         var assistantMessageID = queuedRequest.assistantMessageID
         var toolRounds = 0
+        let mediaPrompt = message(request.userMessageID, in: request.sessionID)
+        let creative = request.resumingResponse == nil && mediaPrompt?.imageAttachments.isEmpty == true
+            && mediaPrompt?.generationAssets.isEmpty == true
+            ? GenerationChatPlan.intent(mediaPrompt?.content ?? "") : nil
+        var presentingMedia = false
         var researchContinuations = 0
         var tracksWorkSaves = workState(for: request.sessionID)?.items.contains(where: \.canEdit) == true
         var savedWorkFiles: [UUID: String] = [:]
@@ -3108,7 +3114,7 @@ final class ChatViewModel: ObservableObject {
 
         while true {
             try Task.checkCancellation()
-            let advertisesTools = !computer.declined
+            let advertisesTools = !presentingMedia && !computer.declined
                 && ChatToolRoundGate.advertisesTools(atRound: toolRounds, computer: computer.hasVerifiedObservation)
             documentContext = try await fittedDocumentContext(
                 documentContext,
@@ -3148,6 +3154,17 @@ final class ChatViewModel: ObservableObject {
                 ].compactMap { $0 }.joined(separator: "\n\n")
             }
 
+            if presentingMedia {
+                request.completionInstruction = GenerationChatPlan.present
+                request.responseFormat = nil
+            } else if toolRounds == 0, let creative, request.tools?.contains(where: { $0.function.name == creative.rawValue }) != true {
+                request.completionInstruction = """
+                    \(creative.rawValue) is unavailable for this turn. Nothing was generated. Briefly explain in \
+                    the user's language that they need a ready model on the Mac and enabled tools in this chat. \
+                    Do not simulate a result or use other tools as a substitute.
+                    """
+                request.tools = nil
+            }
             try computer.addObservation(to: &request)
             let streamingMessageID = assistantMessageID
             let streamingSessionID = queuedRequest.sessionID
@@ -3162,8 +3179,23 @@ final class ChatViewModel: ObservableObject {
             }
             let eventRelay = ChatStreamEventRelay(delivery: appendEvent)
             let completion: MLXChatCompletion
+            var planned: MLXChatToolCall?
             do {
-                if request.continuation?.responses ?? queuedRequest.settings.compactionEnabled {
+                if toolRounds == 0, advertisesTools, let creative, let user = mediaPrompt?.content,
+                   let definition = request.tools?.first(where: { $0.function.name == creative.rawValue }),
+                   ChatToolRegistry.definitions(canEditImage: false).contains(definition) {
+                    // Plan only with tools already offered on this turn, including the phone's signature gate.
+                    mediaPlanning = (streamingMessageID, creative)
+                    defer { if mediaPlanning?.messageID == streamingMessageID { mediaPlanning = nil } }
+                    let result = try await creative.plan(request: request, definition: definition, user: user,
+                        profile: creative.planningProfile(text: user), imageModelID: activeImageModelID) {
+                        try await client.completeChat($0)
+                    }
+                    request.tools = [definition]
+                    completion = result.0
+                    planned = result.1
+                    presentingMedia = true
+                } else if request.continuation?.responses ?? queuedRequest.settings.compactionEnabled {
                     var contextLimit = try await responsesClient.contextLimit(for: request.model)
                     for path in activeSettings.localModelSearchPaths.all {
                         let metadata = await LocalModelDiscovery.configurationMetadata(
@@ -3222,15 +3254,15 @@ final class ChatViewModel: ObservableObject {
                 eventRelay.cancel()
                 throw error
             }
-            let toolCalls = normalizedToolCalls(completion.toolCalls)
+            let toolCalls = normalizedToolCalls(planned.map { [$0] } ?? completion.toolCalls)
             #if DEBUG
             try pdfQualification?.validate(toolCalls, round: toolRounds, advertised: request.tools)
             #endif
             finishAssistantMessage(
                 assistantMessageID,
                 in: queuedRequest.sessionID,
-                fallbackContent: completion.content,
-                fallbackReasoningContent: completion.reasoningContent,
+                fallbackContent: planned == nil ? completion.content : "",
+                fallbackReasoningContent: planned == nil ? completion.reasoningContent : nil,
                 responseMetrics: ChatResponseMetrics(completion: completion),
                 toolCalls: toolCalls,
                 savedWorkFiles: toolCalls.isEmpty && tracksWorkSaves ? savedWorkFiles.values.sorted() : nil,
@@ -3470,6 +3502,12 @@ final class ChatViewModel: ObservableObject {
                        worktree.availableRootPath != queuedRequest.toolScope.rootPath || worktree.availableRootPath == nil {
                         throw ChatGitWorktreeError(message: "The chat worktree is unavailable. Restore its folder before running tools.")
                     }
+                    let local = appModel?.generationConnection()
+                    let mediaRun = GenerationChatRun(local: local?.baseURL == activeSettings.serverBaseURL ? local : nil) { [weak self] reference in
+                        guard let self, self.ownsActiveRequest(queuedRequest.id) else { return }
+                        self.updateToolMessage(toolMessageID, in: queuedRequest.sessionID,
+                                               status: .running, content: reference, attachments: [])
+                    }
                     let context = ChatToolExecutionContext(
                         imageGenerationModelID: activeImageModelID,
                         baseURL: queuedRequest.settings.serverBaseURL,
@@ -3488,6 +3526,7 @@ final class ChatViewModel: ObservableObject {
                         generationConnection: appModel.flatMap { GenerationConnectionProfiles.shared.connection(using: $0) },
                         generationConnectionIdentity: appModel.flatMap { GenerationConnectionProfiles.shared.connection(using: $0) }.map { GenerationConnectionProfiles.shared.selectedID + ":" + $0.baseURL.absoluteString },
                         generationIntentID: queuedRequest.sessionID.uuidString + ":" + (toolCall.id ?? toolMessageID.uuidString),
+                        mediaRun: mediaRun,
                         fileReadRootPath: queuedRequest.toolScope.isProject
                             ? queuedRequest.toolScope.fileReadRootPath
                             : queuedRequest.settings.fileReadRootPath,
@@ -3637,6 +3676,14 @@ final class ChatViewModel: ObservableObject {
                             fileWriteApprovalGranted: fileWriteApprovalGranted
                         )
                         outcome = ChatToolExecutionOutcome(content: result, attachments: [])
+                    } else if let toolName, GenerationChatPlan(rawValue: toolName) != nil || toolName == ChatImageToolRegistry.editToolName {
+                        presentingMedia = true
+                        let latest = appModel?.settings ?? activeSettings
+                        guard toolIsAvailable(toolName, settings: latest,
+                            scope: toolScope(for: queuedRequest.sessionID, settings: latest)) else { throw StudioToolFailure.disabled }
+                        outcome = try await GenerationChatRun.swapping(release: { try await mediaRun.releaseModels() }) {
+                            try await ChatToolDispatcher.execute(call: toolCall, context: context)
+                        }
                     } else {
                         outcome = try await ChatToolDispatcher.execute(
                             call: toolCall, context: context)
@@ -4138,7 +4185,13 @@ final class ChatViewModel: ObservableObject {
         attachments: [ChatImageAttachment]
     ) {
         updateMessage(id, in: sessionID) { message in
-            message.content = content
+            if (status == .failed || status == .cancelled),
+               let reference = GenerationChatJobReference.parse(message.content),
+               reference.modality == ChatGenerationToolRegistry.modality(for: message.toolName) {
+                message.content = reference.includingFailure(content)
+            } else {
+                message.content = content
+            }
             message.imageAttachments = attachments
             message.toolStatus = status
             message.isStreaming = false

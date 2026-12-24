@@ -22,6 +22,7 @@ struct ChatToolExecutionContext: Sendable {
     var generationConnection: GenerationConnection? = nil
     var generationConnectionIdentity: String? = nil
     var generationIntentID: String? = nil
+    var mediaRun: GenerationChatRun? = nil
     var imageToolDependencies = ChatImageToolDependencies.live
     var fileReadRootPath: String? = nil
     var fileReadTracker: ChatReadFileTracker? = nil
@@ -157,7 +158,7 @@ enum ChatToolRegistry {
             )
         }
         tools += ChatGenerationToolRegistry.definitions().map {
-            ChatNativeToolDescriptor(definition: $0, displayDescription: String(localized: "Create media with a deliberately selected configured provider."), configuration: nil)
+            ChatNativeToolDescriptor(definition: $0, displayDescription: String(localized: "Create media in chat with a ready local model. External providers require confirmation."), configuration: nil)
         }
         tools += ChatModelLibraryToolRegistry.definitions().map {
             ChatNativeToolDescriptor(
@@ -293,11 +294,11 @@ enum ChatToolDispatcher {
 
     private static let handlers: [String: Handler] = [
         ChatGenerationToolRegistry.music: { call, context in
-            let content = try await ChatGenerationToolExecutor().execute(call: call, connection: context.generationConnection, connectionIdentity: context.generationConnectionIdentity, intentID: context.generationIntentID)
+            let content = try await ChatGenerationToolExecutor().execute(call: call, connection: context.generationConnection, connectionIdentity: context.generationConnectionIdentity, intentID: context.generationIntentID, chat: context.mediaRun)
             return ChatToolExecutionOutcome(content: content, attachments: [])
         },
         ChatGenerationToolRegistry.video: { call, context in
-            let content = try await ChatGenerationToolExecutor().execute(call: call, connection: context.generationConnection, connectionIdentity: context.generationConnectionIdentity, intentID: context.generationIntentID)
+            let content = try await ChatGenerationToolExecutor().execute(call: call, connection: context.generationConnection, connectionIdentity: context.generationConnectionIdentity, intentID: context.generationIntentID, chat: context.mediaRun)
             return ChatToolExecutionOutcome(content: content, attachments: [])
         },
         ChatCodingAgentTool.toolName: { call, context in
@@ -765,9 +766,9 @@ enum ChatToolPresentation {
     static func title(toolName: String?, status: ChatTranscriptMessage.ToolStatus?) -> String {
         switch toolName {
         case ChatGenerationToolRegistry.music:
-            return status == .succeeded ? String(localized: "Music job submitted") : String(localized: "Generate music")
+            return status == .succeeded ? String(localized: "Music generated") : String(localized: "Generate music")
         case ChatGenerationToolRegistry.video:
-            return status == .succeeded ? String(localized: "Video job submitted") : String(localized: "Generate video")
+            return status == .succeeded ? String(localized: "Video generated") : String(localized: "Generate video")
         case ChatImageToolRegistry.generateToolName:
             return imageTitle(isEdit: false, status: status)
         case ChatImageToolRegistry.editToolName:

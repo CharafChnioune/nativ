@@ -183,6 +183,7 @@ public struct MLXImageResponseData: Decodable, Equatable, Sendable {
 public final class NativImageClient {
     private let baseURL: URL
     private let apiKey: String?
+    private let chatHandoff: Bool
     private let session: URLSession
     private let timeout: TimeInterval
     private let decoder = JSONDecoder()
@@ -191,11 +192,13 @@ public final class NativImageClient {
     public init(
         baseURL: URL = URL(string: "http://127.0.0.1:8080")!,
         apiKey: String? = nil,
-        timeout: TimeInterval = 1_800
+        timeout: TimeInterval = 1_800,
+        chatHandoff: Bool = false
     ) {
         self.baseURL = baseURL
         self.apiKey = apiKey
         self.timeout = timeout
+        self.chatHandoff = chatHandoff
 
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = timeout
@@ -306,6 +309,7 @@ public final class NativImageClient {
         request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if chatHandoff { request.setValue("1", forHTTPHeaderField: "X-Amsi-Chat-Image") }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         NativServerAuthorization.authorize(&request, apiKey: apiKey)
         request.httpBody = try encoder.encode(payload)

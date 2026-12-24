@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 import threading
 from nativ_generation.contracts import GenerationError
-from nativ_generation.host_admission import exclusive_owner, image_memory
+from nativ_generation.host_admission import chat_image, exclusive_owner, image_memory
 from nativ_generation.resources import ComputeAdmission
 
 _executor=None
@@ -48,7 +48,7 @@ def _infrastructure():
         return _executor,_admission
 
 
-def _invoke(function,args,lease=None):
+def _invoke(function,args,lease=None,handoff=False):
     global _stream,_active_work
     mx=None
     # Every image-thread job runs under the process's exclusive lease (its own, or the unloading scheduler's).
@@ -56,7 +56,7 @@ def _invoke(function,args,lease=None):
     try:
         mx=_mlx()
         if _stream is None:_stream=mx.new_stream(mx.default_device())
-        with image_memory(args) if lease is not None else nullcontext():
+        with image_memory(args,handoff=handoff) if lease is not None else nullcontext():
             try:
                 with mx.stream(_stream):return function(*args)
             finally:
@@ -88,7 +88,7 @@ async def run_image(function,*args):
     lease=admission.try_acquire('images')
     if lease is None:raise GenerationError('inference_busy','Local inference is busy. Wait for it to finish before generating or editing an image.',status=409,retryable=True)
     with _mutex:_active_work+=1
-    try:future=executor.submit(_invoke,function,args,lease)
+    try:future=executor.submit(_invoke,function,args,lease,chat_image.get())
     except BaseException:
         lease.close()
         with _mutex:_active_work-=1

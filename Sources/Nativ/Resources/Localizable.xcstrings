@@ -17750,6 +17750,16 @@
         }
       }
     },
+    "Generation in progress…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezig met genereren…"
+          }
+        }
+      }
+    },
     "Generation saved · reconnect to its original server to view this job." : {
       "localizations" : {
         "nl" : {
@@ -24421,6 +24431,16 @@
         }
       }
     },
+    "Music generated" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muziek gegenereerd"
+          }
+        }
+      }
+    },
     "Music job submitted" : {
       "localizations" : {
         "nl" : {
@@ -29414,6 +29434,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Planning actief"
+          }
+        }
+      }
+    },
+    "Planning the composition…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compositie uitwerken…"
+          }
+        }
+      }
+    },
+    "Planning the shot…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scène uitwerken…"
+          }
+        }
+      }
+    },
+    "Planning the track…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nummer uitwerken…"
           }
         }
       }
@@ -48385,6 +48435,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Video"
+          }
+        }
+      }
+    },
+    "Video generated" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video gegenereerd"
           }
         }
       }

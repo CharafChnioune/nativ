@@ -59,6 +59,9 @@ enum ChatImageToolRegistry {
 
 struct ChatImageToolArguments: Decodable {
     let prompt: String
+    let composition: String?
+    let lighting: String?
+    let style: String?
     let width: Int?
     let height: Int?
     let count: Int?
@@ -93,7 +96,9 @@ struct ChatImageToolRequest: Equatable, Sendable {
             throw ChatImageToolError.missingReference
         }
 
-        self.prompt = prompt
+        self.prompt = [prompt, arguments.composition, arguments.lighting, arguments.style]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }.joined(separator: "\n")
         width = arguments.width
         height = arguments.height
         count = arguments.count
@@ -216,8 +221,8 @@ struct ChatImageToolExecutor {
             : nil
         let settings = ImageRequestSettings(
             count: min(max(request.count ?? 1, 1), 4),
-            width: boundedDimension(request.width ?? sourceSize?.width ?? 512),
-            height: boundedDimension(request.height ?? sourceSize?.height ?? 512),
+            width: boundedDimension(request.width ?? sourceSize?.width ?? 1024),
+            height: boundedDimension(request.height ?? sourceSize?.height ?? 1024),
             seedText: request.seed.map(String.init) ?? ""
         )
         let outputs = try await ImageGenerationExecutor().run(
@@ -227,7 +232,8 @@ struct ChatImageToolExecutor {
             prompt: request.prompt,
             references: request.operation == .edit ? references : [],
             settings: settings,
-            seed: request.seed
+            seed: request.seed,
+            chatHandoff: true
         )
         let attachments = outputs.map { output in
             var attachment = output.attachment

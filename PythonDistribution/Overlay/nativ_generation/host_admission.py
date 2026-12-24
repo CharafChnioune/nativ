@@ -27,6 +27,7 @@ from .workload_memory import install_embeddings, protect_audio
 _request_host=contextvars.ContextVar('nativ_host_admission',default=None)
 # Set on a thread that already owns the exclusive lease (the Images executor); nested host calls reuse it.
 exclusive_owner=contextvars.ContextVar('nativ_exclusive_owner',default=False)
+chat_image=contextvars.ContextVar('nativ_chat_image',default=False)
 _original_to_thread=asyncio.to_thread
 _MANAGER=None
 # Set by nativ_server when install() fails; local generation then refuses work.
@@ -108,6 +109,10 @@ class HostAdmissionMiddleware:
         if path.startswith(('/v1/music/','/v1/video/','/images','/v1/images','/routines/','/v1/routines/','/v1/cluster/','/v1/amsi/')) or path=='/v1/generation/prepare-compute':return False
         return scope['type']=='websocket' or (scope['type']=='http' and scope.get('method') in ('POST','PUT','PATCH','DELETE'))
     async def __call__(self,scope,receive,send):
+        if scope.get('path') in ('/v1/images/generations','/v1/images/edits') and scope.get('method') == 'POST':
+            token = chat_image.set((b'x-amsi-chat-image', b'1') in scope.get('headers', ()))
+            try: return await self.app(scope,receive,send)
+            finally: chat_image.reset(token)
         if scope['type'] not in ('http','websocket') or not self.heavy(scope):return await self.app(scope,receive,send)
         try:
             if scope.get('path')=='/unload':
@@ -196,7 +201,7 @@ def notify_translation(resident):
                 models.changed.set()
 
 @contextmanager
-def image_memory(args):
+def image_memory(args, *, handoff=False):
     """Runs on the Images worker for the entire synchronized operation."""
     host=_MANAGER
     if host is None:
@@ -209,8 +214,19 @@ def image_memory(args):
         raise GenerationError('memory_estimate_unknown','Positive image dimensions and count are required.',status=409)
     # The pinned handler generates sequentially, then retains all encoded results.
     size=max(64*MIB,pixels*(1024+8*count))
-    with host.models.scope(),host.models._reserve('image-request',size),guarded(host.models.guard()):
-        yield
+    # A paired Mac may own both models. Retire only on the executing Mac, inside the image lease.
+    if handoff:
+        host.models.retire('text_generation')
+        with host.models.lock:
+            if 'text_generation' in host.models.models:
+                raise GenerationError('compute_busy','The chat model is still in use.',status=409)
+    try:
+        with host.models.scope(),host.models._reserve('image-request',size),guarded(host.models.guard()):
+            yield
+    finally:
+        if handoff:
+            for group in ('image_generation','image_edit'):
+                host.models.retire(group)
 
 class _AudioCleanup:
     def __init__(self, models, group, cutoff):

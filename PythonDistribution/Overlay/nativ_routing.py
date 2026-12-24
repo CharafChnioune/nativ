@@ -335,6 +335,8 @@ async def backend(decision):
 
 async def forward(request, send, call, decision):
     headers = {k: v for k, v in request.scope["headers"] if k.lower() in PASSTHROUGH}
+    if request.scope["path"] in ("/v1/images/generations", "/v1/images/edits") and request.headers.get("x-amsi-chat-image") == "1":
+        headers[b"x-amsi-chat-image"] = b"1"
     started = False
     try:
         async with backend(decision) as (endpoint, key):

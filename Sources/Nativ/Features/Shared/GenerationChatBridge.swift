@@ -23,6 +23,13 @@ struct GenerationChatJobReference: Codable, Equatable, Sendable {
         guard let data = content.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(Self.self, from: data)
     }
+    func includingFailure(_ payload: String) -> String {
+        guard let data = try? JSONEncoder().encode(self),
+              var receipt = try? JSONDecoder().decode([String: String].self, from: data) else { return payload }
+        receipt["state"] = "unconfirmed"
+        receipt["error"] = (try? JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any])?["error"] as? String ?? payload
+        return (try? String(decoding: JSONEncoder().encode(receipt), as: UTF8.self)) ?? payload
+    }
 }
 
 @MainActor
@@ -42,11 +49,16 @@ extension Notification.Name { static let openGenerationSession = Notification.Na
 
 struct GenerationChatJobCard: View {
     let reference: GenerationChatJobReference
+    var running = false
     @EnvironmentObject private var hub: GenerationChatLibraryHub
     var body: some View {
         let library = hub.library(reference.modality)
-        if library.storeID == reference.storeID, let job = library.jobs.first(where: { $0.jobID == reference.jobID }) {
+        if library.storeID == reference.storeID, let job = library.jobs.first(where: {
+            $0.jobID == reference.jobID && $0.sessionID == reference.sessionID && $0.modality == reference.modality
+        }) {
             GenerationChatJobContent(job: job, library: library)
+        } else if running, library.isConnected, library.storeID == reference.storeID {
+            ProgressView("Generation in progress…").controlSize(.small).padding(.vertical, 8)
         } else {
             Label("Generation saved · reconnect to its original server to view this job.", systemImage: reference.modality == .music ? "waveform" : "film")
                 .font(.callout).foregroundStyle(.secondary).padding(.vertical, 8)

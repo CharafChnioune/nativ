@@ -26,6 +26,40 @@ class ImageExecutionPatchTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(file.is_file(),'Images need a dedicated MLX execution owner')
         return module('image_execution_fixture',file)
 
+    async def test_chat_image_handoff_releases_on_worker_even_after_failure(self):
+        from types import SimpleNamespace
+        from nativ_generation import host_admission as host
+        helper = self.helper()
+        observed = []
+        def record(name):
+            observed.append((name, threading.get_ident()))
+        def render(*args):
+            record('execute')
+            raise RuntimeError('fixture')
+        models = SimpleNamespace(lock=threading.Lock(), models={}, retire=record,
+                                 scope=contextlib.nullcontext, guard=lambda: None,
+                                 _reserve=lambda *_: contextlib.nullcontext())
+        mlx = SimpleNamespace(default_device=lambda: 'gpu', new_stream=lambda _: 'image',
+                              stream=contextlib.nullcontext, synchronize=lambda _: record('sync'))
+        async def app(*args):
+            await helper.run_image(render, SimpleNamespace(n=1), 1024, 1024)
+        middleware = host.HostAdmissionMiddleware(app, None)
+        with tempfile.TemporaryDirectory() as directory:
+            helper.configure_admission(ComputeAdmission(Path(directory) / 'compute.lock'))
+            with patch.object(host, '_MANAGER', SimpleNamespace(models=models)), patch.object(helper, '_mlx', return_value=mlx):
+                try:
+                    for headers in ([(b'x-amsi-chat-image', b'1')], []):
+                        with self.assertRaisesRegex(RuntimeError, 'fixture'):
+                            await middleware(dict(type='http', method='POST', path='/v1/images/generations',
+                                                  headers=headers), None, None)
+                        self.assertFalse(host.chat_image.get())
+                finally:
+                    await helper.shutdown()
+        self.assertEqual([x for x, _ in observed],
+                         ['text_generation', 'execute', 'sync', 'image_generation', 'image_edit', 'execute', 'sync'])
+        self.assertEqual(len({thread for _, thread in observed}), 1)
+        self.assertNotEqual(observed[0][1], threading.get_ident())
+
     async def test_controls_remain_responsive_and_cancel_keeps_worker_lease(self):
         helper=self.helper()
         with tempfile.TemporaryDirectory() as directory:
