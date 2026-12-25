@@ -3881,6 +3881,16 @@
         }
       }
     },
+    "Access to models" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegang tot modellen"
+          }
+        }
+      }
+    },
     "All model requests run on %@." : {
       "localizations" : {
         "nl" : {
@@ -7809,6 +7819,16 @@
         }
       }
     },
+    "Check that the code matches the one in the other app. Only allow an app you trust." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergelijk de code met die in de andere app. Geef alleen toegang als de codes gelijk zijn en je de app vertrouwt."
+          }
+        }
+      }
+    },
     "Checking the preferred Mac." : {
       "localizations" : {
         "nl" : {
@@ -10647,6 +10667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voor computerbediening is de lokale server van Amsi Lab nodig."
+          }
+        }
+      }
+    },
+    "Computer control" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computerbediening"
           }
         }
       }
@@ -17253,6 +17283,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volledige toegang"
+          }
+        }
+      }
+    },
+    "Full access including both screens, computer control, models, tools, files, chats, recordings and schedules. The app can change or delete data and confirm sensitive steps." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze app kan beide schermen bekijken en je Mac bedienen. Ze krijgt toegang tot modellen, tools, bestanden, chats, opnames en geplande taken. Ze kan gegevens wijzigen of verwijderen en gevoelige handelingen bevestigen."
+          }
+        }
+      }
+    },
+    "Full workspace access" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volledige toegang tot je werkruimte"
           }
         }
       }
@@ -33191,6 +33241,16 @@
         }
       }
     },
+    "Requests access until Amsi Lab quits." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraagt toegang totdat je Amsi Lab afsluit."
+          }
+        }
+      }
+    },
     "Requests and generated interactions are stored by the configured Google account for retrieval; provider retention terms apply." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -47869,6 +47929,16 @@
         }
       }
     },
+    "Use chat, voice and image models and read or create music and video in your media library." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze app kan chat-, spraak- en beeldmodellen gebruiken en muziek en video’s in je mediabibliotheek lezen en maken."
+          }
+        }
+      }
+    },
     "Use distributed chat?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48788,6 +48858,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bekijk annotatiedetails"
+          }
+        }
+      }
+    },
+    "View both screens, control your Mac and confirm sensitive steps in the other app." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze app kan beide schermen bekijken, je Mac bedienen en gevoelige handelingen bevestigen."
           }
         }
       }

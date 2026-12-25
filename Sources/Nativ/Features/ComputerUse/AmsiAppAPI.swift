@@ -13,6 +13,14 @@ final class AmsiAppAPI {
     enum Scope: String, Codable, CaseIterable {
         case models, computer, workspace
 
+        var title: String {
+            switch self {
+            case .models: String(localized: "Access to models")
+            case .computer: String(localized: "Computer control")
+            case .workspace: String(localized: "Full workspace access")
+            }
+        }
+
         var warning: String {
             switch self {
             case .models:
@@ -83,19 +91,25 @@ final class AmsiAppAPI {
     }
 
     private var sessions: [String: Session] = [:]
-    private var asking = false
+    private var pending: AmsiPairingPanel?
     private var epoch = UUID()
     var configure: (AmsiPhone, Scope) -> Void = { _, _ in }
-    var consent: (Offer) -> Bool = { offer in
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Allow an app to use Amsi Lab until it quits?")
-        alert.informativeText = "\(offer.name)\n\(offer.mark)\n\n" + offer.scope.warning + "\n\n"
-            + String(localized: "Check that the code matches the one in the other app. Only allow an app you trust.")
-        alert.addButton(withTitle: String(localized: "Deny"))
-        alert.addButton(withTitle: String(localized: "Allow"))
-        alert.window.level = .floating
-        AmsiHands.giveFront(.current)
-        return alert.runModal() == .alertSecondButtonReturn
+    var consent: ((Offer) -> Bool)?
+    var present: (AmsiPairingPanel) -> Void = { $0.show() }
+
+    private func ask(_ offer: Offer, on connection: NWConnection, reply: @escaping (Bool) -> Void) {
+        if let consent { return reply(consent(offer)) }
+        let panel = AmsiPairingPanel(name: offer.name, mark: offer.mark, scope: offer.scope.title,
+                                     warning: offer.scope.warning) { [weak self] accepted in
+            self?.pending = nil
+            reply(accepted)
+        }
+        pending = panel
+        // Pairing is one request per connection. Never keep a stale code on screen after the caller leaves.
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak panel] _, _, _, _ in
+            Task { @MainActor in panel?.finish() }
+        }
+        present(panel)
     }
 
     var connected: [(id: String, label: String)] {
@@ -110,6 +124,7 @@ final class AmsiAppAPI {
 
     func close() {
         epoch = UUID()
+        pending?.finish()
         for id in Array(sessions.keys) { disconnect(id) }
     }
 
@@ -153,20 +168,20 @@ final class AmsiAppAPI {
         }
         if request.path == Self.prefix + "connect", request.method == "POST" {
             guard !bootstrap.isEmpty, request.key == bootstrap else { return fail("Missing application access key.", "401 Unauthorized") }
-            guard !asking, sessions.count < 8 else { return fail("Finish pairing or disconnect another app.", "409 Conflict") }
+            guard pending == nil, sessions.count < 8 else { return fail("Finish pairing or disconnect another app.", "409 Conflict") }
             guard let (offer, trusted) = Offer.parse(request.body) else { return fail("Send name, scope and a P-256 public key in sign.", "400 Bad Request") }
             let started = epoch
-            asking = true
-            defer { asking = false }
-            guard consent(offer), epoch == started else { return fail("Access declined.") }
-            let client = AmsiPhone(localApp: true)
-            let id = UUID().uuidString
-            guard let key = try? client.openLocalApp(trusted, id: id, name: offer.name, model: model) else {
-                return fail("Could not open session.", "500 Internal Server Error")
+            return ask(offer, on: connection) { [weak self, weak model] allowed in
+                guard let self, let model, allowed, self.epoch == started else { return fail("Access declined.") }
+                let client = AmsiPhone(localApp: true)
+                let id = UUID().uuidString
+                guard let key = try? client.openLocalApp(trusted, id: id, name: offer.name, model: model) else {
+                    return fail("Could not open session.", "500 Internal Server Error")
+                }
+                self.configure(client, offer.scope)
+                self.sessions[id] = Session(name: offer.name, scope: offer.scope, client: client)
+                return send(["ok": true, "key": key, "pairing": trusted.pairing, "scope": offer.scope.rawValue, "mark": offer.mark])
             }
-            configure(client, offer.scope)
-            sessions[id] = Session(name: offer.name, scope: offer.scope, client: client)
-            return send(["ok": true, "key": key, "pairing": trusted.pairing, "scope": offer.scope.rawValue, "mark": offer.mark])
         }
         guard let id = sessionID(request.key), let session = sessions[id] else { return fail("Connect this app first.", "401 Unauthorized") }
         guard session.client.verifyLocalApp(request) == id else { return fail("Invalid or expired request signature.") }

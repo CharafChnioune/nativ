@@ -27,6 +27,8 @@ let state = try await session.state()
 // Roep try await session.disconnect() aan als de gebruiker klaar is.
 ```
 
+Het koppelvenster toont de appnaam, de gevraagde toegang en een unieke controlecode. Bestaande sessies blijven actief tijdens je keuze. Weigeren, het venster sluiten en het koppelverzoek afbreken geven geen toegang. Heeft een ander verzoek al een venster open, dan krijgt de nieuwe aanvrager HTTP 409.
+
 Elke sessie heeft een eigen sleutelpaar, taak en bevestigingen. Een sessie stopt bij `disconnect`, via **Disconnect** in het Mac-menubalkmenu of als Amsi Lab afsluit. Verbroken netwerkverbindingen tijdens een taak beëindigen de sessie niet automatisch. Er zijn maximaal acht actieve apps. Een stop of intrekking kan een uitgevoerde handeling niet terugdraaien.
 
 ## Toegang kiezen

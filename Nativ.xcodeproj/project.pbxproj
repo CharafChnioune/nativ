@@ -420,6 +420,7 @@
 		54B0738299776E5CEAEE6CC6 /* FileSyntaxValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 846F6324EA769406B747062D /* FileSyntaxValidator.swift */; };
 		54D53CD1A2BA96B2336C2406 /* KitsSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B1B970F41F1B5612B791ABE /* KitsSectionView.swift */; };
 		5530B5D5FA569174C6D27888 /* GenerationProviderCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1038292D7F95EB368C9E1C8 /* GenerationProviderCredentials.swift */; };
+		555FAA5DCA776494891E09C6 /* AmsiPairingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00728B06DE0E904E23FAD7B6 /* AmsiPairingPanel.swift */; };
 		5600D2D98441096BB4CA79F1 /* ChatAnnotationActionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87D1C65C1EB54C135A37646A /* ChatAnnotationActionsTests.swift */; };
 		560FBB561D5A1F2141DFD999 /* TranslationSegmentBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAFA47C4707056318701C491 /* TranslationSegmentBuffer.swift */; };
 		5620EDCF472DEF4388E8E526 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CDD9C3FE179B2E8D76FC769 /* SettingsView.swift */; };
@@ -447,6 +448,7 @@
 		5BA95DA067DA56BBAC83EC14 /* ChatAttachmentValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42683FE576BB34517A487B0 /* ChatAttachmentValidatorTests.swift */; };
 		5C5D2B5B04A05F5137955F1B /* TranslationVoiceActivityDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C655F7DFE8807A4B53829BB /* TranslationVoiceActivityDetector.swift */; };
 		5C64F06C8BE83F8E0E589B78 /* NativBulkSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6964F9653F9E59196C2EDACB /* NativBulkSelectionTests.swift */; };
+		5D020A68801D575568E71895 /* AmsiPairingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00728B06DE0E904E23FAD7B6 /* AmsiPairingPanel.swift */; };
 		5DD093567BA5EFF33F68C302 /* ChatArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F299F04205B8F438A9A9FF12 /* ChatArchiveTests.swift */; };
 		5EE99710A57A2413EAEA93A7 /* ChatFileWriteToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC9BAAC27515691F6C7950B4 /* ChatFileWriteToolTests.swift */; };
 		5FAB8159D1D05E7CD75F56D2 /* WebSearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADB3FA30F4803017685118E3 /* WebSearchService.swift */; };
@@ -1374,6 +1376,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		00728B06DE0E904E23FAD7B6 /* AmsiPairingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmsiPairingPanel.swift; sourceTree = "<group>"; };
 		00C1B8178D1132E8A36B900F /* StudioManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioManagerTests.swift; sourceTree = "<group>"; };
 		010AF13B94E7002368CE346C /* DocumentAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentAgent.swift; sourceTree = "<group>"; };
 		01EBF91CFF303E436F487684 /* MeetingSpeakerFusion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingSpeakerFusion.swift; sourceTree = "<group>"; };
@@ -2629,6 +2632,7 @@
 				7F29ED6029258502A140B238 /* AmsiAppAPI.swift */,
 				2D81358CCE2D6F154CAABE57 /* AmsiDisplay.swift */,
 				0B994798EF4C7CBDBC324AA5 /* AmsiHands.swift */,
+				00728B06DE0E904E23FAD7B6 /* AmsiPairingPanel.swift */,
 				1F2C349DF677CAC8336D518A /* AmsiPhone.swift */,
 				5C5073AC3563B95B099818F6 /* AmsiPhoneApp.swift */,
 				8BB0FFBAEB39849BAEEC04A9 /* AmsiPhoneMac.swift */,
@@ -4059,6 +4063,7 @@
 				C0DE10BFCB27E9BC0D4AAEDB /* AmsiAppAPI.swift in Sources */,
 				1BA2388FEABCB86868C591B3 /* AmsiDisplay.swift in Sources */,
 				2B1609CC7860D50B101D188D /* AmsiHands.swift in Sources */,
+				5D020A68801D575568E71895 /* AmsiPairingPanel.swift in Sources */,
 				A980C6C153714A6E5C6E0E47 /* AmsiPhone.swift in Sources */,
 				0EFD972D84DCE595318362E7 /* AmsiPhoneApp.swift in Sources */,
 				F9AFC1B7D388A2F6C528C39C /* AmsiPhoneDocuments.swift in Sources */,
@@ -4560,6 +4565,7 @@
 				F033B0355CFEE5A42725149B /* AmsiAppAPITests.swift in Sources */,
 				EC38E54F8F472EDA17B9B1D5 /* AmsiDisplay.swift in Sources */,
 				0BCF81533416E994D1EB492E /* AmsiHands.swift in Sources */,
+				555FAA5DCA776494891E09C6 /* AmsiPairingPanel.swift in Sources */,
 				0B7AACBD00723A22CE858DBF /* AmsiPhone.swift in Sources */,
 				91AA8F5286A82F6DE5C204F7 /* AmsiPhoneApp.swift in Sources */,
 				0A7682BBBA8B4E3CA77E58C5 /* AmsiPhoneMac.swift in Sources */,

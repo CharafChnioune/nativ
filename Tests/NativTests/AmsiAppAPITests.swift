@@ -56,6 +56,57 @@ final class AmsiAppAPITests: XCTestCase {
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, expected, line: line)
     }
 
+    func testPendingPairingLeavesSignedRequestsResponsiveAndResetsAfterDenial() async throws {
+        try await local { model, file, url in
+            model.appAPI.consent = { $0.scope == .computer }
+            let existing = try await AmsiAppClient(name: "Existing", scope: .computer, descriptor: file).connect()
+            model.appAPI.consent = nil
+            var presented: AmsiPairingPanel?
+            model.appAPI.present = { presented = $0 }
+            for attempt in 0..<3 {
+                presented = nil
+                let client = try AmsiAppClient(name: "Model Test", scope: .models, descriptor: file)
+                let waiting = Task { try await client.connect() }
+                defer { waiting.cancel() }
+                for _ in 0..<100 where presented == nil { try await Task.sleep(for: .milliseconds(20)) }
+                let panel = try XCTUnwrap(presented)
+                XCTAssertGreaterThan(panel.window.frame.height, 220)
+                XCTAssertTrue(panel.deny.isEnabled && panel.allow.isEnabled)
+                XCTAssertEqual(model.appAPI.connected.count, 1)
+                try await status(existing.request("GET", "computer/state"), 200)
+                try await status(URLRequest(url: url.appendingPathComponent("capabilities")), 200)
+                do {
+                    _ = try await client.connect()
+                    XCTFail("Another request cannot replace a visible code")
+                } catch let failure as AmsiAppClient.Failure { XCTAssertEqual(failure.status, 409) }
+                if attempt == 0 {
+                    panel.deny.performClick(nil)
+                } else if attempt == 1 {
+                    panel.window.close()
+                } else {
+                    waiting.cancel()
+                }
+                do {
+                    _ = try await waiting.value
+                    XCTFail("Declined, closed or cancelled pairing must not grant access")
+                } catch let failure as AmsiAppClient.Failure {
+                    XCTAssertEqual(failure.status, 403)
+                } catch {
+                    XCTAssertEqual(attempt, 2)
+                }
+                if attempt == 2 {
+                    for _ in 0..<100 where panel.window.delegate != nil { try await Task.sleep(for: .milliseconds(20)) }
+                    XCTAssertNil(panel.window.delegate)
+                }
+                // A stale event from an old window must never grant the next request.
+                panel.allow.performClick(nil)
+                XCTAssertEqual(model.appAPI.connected.count, 1)
+            }
+            try await existing.disconnect()
+            XCTAssertTrue(model.appAPI.connected.isEmpty)
+        }
+    }
+
     func testConsentReplayBindingRevocationAndNoPhoneKey() async throws {
         try await local { model, file, url in
             var request = URLRequest(url: url.appendingPathComponent("capabilities"))
@@ -293,11 +344,23 @@ final class AmsiAppAPITests: XCTestCase {
             XCTAssertEqual(session["model_running"] as? Bool, false)
             let host = try XCTUnwrap(session["host"] as? [String: Any])
             XCTAssertEqual(host["route"] as? String, "local")
+            model.appAPI.consent = nil
+            var prompt: AmsiPairingPanel?
+            model.appAPI.present = { prompt = $0 }
+            let incoming = Task { try await AmsiAppClient(name: "New App", scope: .models, server: url, apiKey: key).connect() }
+            defer { incoming.cancel() }
+            for _ in 0..<100 where prompt == nil { try await Task.sleep(for: .milliseconds(20)) }
+            let pending = try XCTUnwrap(prompt)
             let close = try JSONEncoder().encode(["session_id": id, "type": "session.close"])
             try await status(other.request("POST", "realtime/events", body: close), 404)
             let item = #"{"type":"conversation.item.create","item":{"type":"message","role":"user","content":[{"type":"input_text","text":"Zeg hallo."}]}}"#
             try await owner.event(Data(item.utf8), sessionID: id)
             try await owner.event(Data(#"{"type":"response.create"}"#.utf8), sessionID: id)
+            incoming.cancel()
+            _ = await incoming.result
+            for _ in 0..<150 where pending.window.delegate != nil { try await Task.sleep(for: .milliseconds(20)) }
+            XCTAssertNil(pending.window.delegate, "The proxy must dismiss a cancelled app's pairing request")
+            XCTAssertEqual(model.appAPI.connected.count, 2)
             var running = false, spoken = false
             while let line = try await lines.next() {
                 let event = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])

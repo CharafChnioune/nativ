@@ -1,4 +1,5 @@
 """Loopback transport to the Mac's signed app API. No model or peer credentials cross this boundary."""
+import asyncio
 import hmac
 import ipaddress
 import json
@@ -85,7 +86,23 @@ async def forward(request: Request):
     client = httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=httpx.Timeout(3600, connect=3))
     try:
         outgoing = client.build_request(request.method, url, headers=headers, content=bytes(body))
-        response = await client.send(outgoing, stream=True)
+        if connect:
+            # The native consent panel must disappear when the requesting app leaves, even
+            # before any HTTP response headers arrive. The request body is fully consumed.
+            pairing = asyncio.create_task(client.send(outgoing, stream=True))
+            disconnected = asyncio.create_task(request.receive())
+            try:
+                await asyncio.wait((pairing, disconnected), return_when=asyncio.FIRST_COMPLETED)
+                if disconnected.done() and disconnected.result()["type"] == "http.disconnect":
+                    await client.aclose()
+                    return _error(499, "Pairing cancelled.")
+                response = await pairing
+            finally:
+                disconnected.cancel()
+                pairing.cancel()
+                await asyncio.gather(disconnected, pairing, return_exceptions=True)
+        else:
+            response = await client.send(outgoing, stream=True)
     except httpx.HTTPError:
         await client.aclose()
         return _error(502, "Amsi Lab did not answer.")
