@@ -246,7 +246,7 @@ targets:
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
         # The fork's Dutch UI: the compiler lists every localizable string for scripts/localize.py.
         SWIFT_EMIT_LOC_STRINGS: YES
-        MARKETING_VERSION: 1.0.0
+        MARKETING_VERSION: 1.1.0
         NATIV_RELEASE_VERSION: $(MARKETING_VERSION)
         CURRENT_PROJECT_VERSION: 1
   VoiceDictationExtensionRuntime:
@@ -269,7 +269,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(NATIV_VOICE_EXTENSION_BUNDLE_IDENTIFIER)
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Configuration/AudioExtension-Info.plist
-        MARKETING_VERSION: 1.0.0
+        MARKETING_VERSION: 1.1.0
         CURRENT_PROJECT_VERSION: 1
         SKIP_INSTALL: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks"
@@ -293,7 +293,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(NATIV_TRANSLATION_EXTENSION_BUNDLE_IDENTIFIER)
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Configuration/LiveTranslationExtension-Info.plist
-        MARKETING_VERSION: 1.0.0
+        MARKETING_VERSION: 1.1.0
         CURRENT_PROJECT_VERSION: 1
         SKIP_INSTALL: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks"

@@ -77,6 +77,8 @@ final class ChatResponseSpeech {
     /// Synthesized pieces waiting for their turn, and the pieces of the response not yet played to the end.
     @ObservationIgnored private var queued: [(key: CacheKey, data: Data)] = []
     @ObservationIgnored private var unplayed = 0
+    @ObservationIgnored private var receivingSentences = false
+    @ObservationIgnored private weak var conversationAudio: LiveConversationAudio?
     @ObservationIgnored private let synthesize: @MainActor (String, String?, NativSettings) async throws -> Data
     @ObservationIgnored private let makePlayback: @MainActor (Data) throws -> any ChatSpeechPlayback
     @ObservationIgnored private var audioCache: [CacheKey: CachedAudio] = [:]
@@ -134,7 +136,8 @@ final class ChatResponseSpeech {
 
     func toggle(
         messageID: UUID, text: String, settings: NativSettings,
-        preparation: ChatSpeechPreparation? = nil
+        preparation: ChatSpeechPreparation? = nil,
+        remainingSentences: AsyncStream<String>? = nil, conversationAudio: LiveConversationAudio? = nil
     ) {
         if self.messageID == messageID {
             stop()
@@ -152,9 +155,11 @@ final class ChatResponseSpeech {
 
         let requestID = UUID()
         self.requestID = requestID
+        self.conversationAudio = conversationAudio
+        self.receivingSentences = remainingSentences != nil
         self.messageID = messageID
         phase = preparation == nil ? .generating : .preparing
-        task = Task { [weak self, synthesize] in
+        task = Task { [weak self, synthesize, weak conversationAudio] in
             var cacheKey: CacheKey?
             do {
                 var settings = settings
@@ -184,7 +189,7 @@ final class ChatResponseSpeech {
                     self?.stop()
                     return
                 }
-                if let preparation, let selectedModel, keys.contains(where: { self?.cachedAudio(for: $0) == nil }) {
+                if let preparation, let selectedModel, remainingSentences != nil || keys.contains(where: { self?.cachedAudio(for: $0) == nil }) {
                     if !selectedModel.isInstalled {
                         self?.phase = .downloading
                         try await preparation.downloadModel(selectedModel, settings)
@@ -203,27 +208,50 @@ final class ChatResponseSpeech {
                     guard self?.requestID == requestID else { return }
                 }
                 self?.phase = .generating
-                self?.unplayed = keys.count
-                for key in keys {
-                    cacheKey = key
-                    var data = self?.cachedAudio(for: key)
-                    if data == nil {
-                        let synthesized = try await synthesize(key.text, language, settings)
-                        try Task.checkCancellation()
-                        guard self?.requestID == requestID else { return }
-                        self?.cacheAudio(synthesized, for: key)
-                        data = synthesized
-                    }
-                    guard let self, self.requestID == requestID, let data else { return }
-                    if self.audioLease == nil {
-                        let lease = try await AudioSessionCoordinator.shared.acquire(owner: self.audioOwner, resources: [.playback])
-                        guard self.requestID == requestID, !Task.isCancelled else {
-                            AudioSessionCoordinator.shared.release(lease)
-                            return
+                @MainActor func enqueue(_ keys: [CacheKey]) async throws {
+                    guard self?.requestID == requestID else { throw CancellationError() }
+                    self?.unplayed += keys.count
+                    for key in keys {
+                        // Keep at most two synthesized sentences ahead of a live caller.
+                        while remainingSentences != nil, let count = self?.queued.count, count >= 2 {
+                            try await Task.sleep(for: .milliseconds(50))
                         }
-                        self.audioLease = lease
+                        try Task.checkCancellation()
+                        guard self?.requestID == requestID else { throw CancellationError() }
+                        cacheKey = key
+                        var data = self?.cachedAudio(for: key)
+                        if data == nil {
+                            let synthesized = try await synthesize(key.text, language, settings)
+                            try Task.checkCancellation()
+                            guard self?.requestID == requestID else { return }
+                            self?.cacheAudio(synthesized, for: key)
+                            data = synthesized
+                        }
+                        guard let self, self.requestID == requestID, let data else { return }
+                        if self.audioLease == nil && conversationAudio == nil {
+                            let lease = try await AudioSessionCoordinator.shared.acquire(owner: self.audioOwner, resources: [.playback])
+                            guard self.requestID == requestID, !Task.isCancelled else {
+                                AudioSessionCoordinator.shared.release(lease)
+                                return
+                            }
+                            self.audioLease = lease
+                        }
+                        self.queued.append((key, data))
+                        self.playNext(requestID)
                     }
-                    self.queued.append((key, data))
+                }
+                try await enqueue(keys)
+                if let remainingSentences {
+                    for await sentence in remainingSentences {
+                        try Task.checkCancellation()
+                        let next = Self.chunks(of: sentence, language: language).map {
+                            CacheKey(messageID: messageID, text: $0, modelID: modelID,
+                                     serverURL: settings.serverBaseURL, apiKey: settings.serverAPIKey)
+                        }
+                        try await enqueue(next)
+                    }
+                    guard let self, self.requestID == requestID else { return }
+                    self.receivingSentences = false
                     self.playNext(requestID)
                 }
             } catch {
@@ -241,12 +269,12 @@ final class ChatResponseSpeech {
     private func playNext(_ requestID: UUID) {
         guard self.requestID == requestID, playback == nil else { return }
         guard !queued.isEmpty else {
-            if unplayed == 0 { stop() } else { phase = .generating }
+            if unplayed == 0 && !receivingSentences { stop() } else { phase = .generating }
             return
         }
         let (key, data) = queued.removeFirst()
         do {
-            let playback = try makePlayback(data)
+            let playback = try conversationAudio?.playback(for: data) ?? makePlayback(data)
             playback.onFinish = { [weak self] error in
                 guard let self, self.requestID == requestID else { return }
                 if let error { return self.fail(error, evicting: key) }
@@ -277,6 +305,8 @@ final class ChatResponseSpeech {
         playback = nil
         queued.removeAll()
         unplayed = 0
+        receivingSentences = false
+        conversationAudio = nil
         if let audioLease { AudioSessionCoordinator.shared.release(audioLease) }
         audioLease = nil
         messageID = nil

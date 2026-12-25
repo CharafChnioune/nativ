@@ -80,6 +80,48 @@ final class ComputerSpeech {
         }
     }
 
+    /// A live call detects the end of the utterance on the Mac. Open the recognition
+    /// channel only for that clip, leaving the server's audio queue free for Phonon.
+    func transcribe(_ pcm: Data, endpoint: URL, apiKey: String?, model: String, peer: String?,
+                    partial: @escaping @MainActor (String) -> Void) async throws -> String {
+        guard !pcm.isEmpty, pcm.count <= 30 * 32_000, pcm.count.isMultiple(of: 2) else {
+            throw ComputerSpeechFailure.invalidResponse
+        }
+        try Task.checkCancellation()
+        cancel()
+        let channel = connect(try Self.request(endpoint: endpoint, apiKey: apiKey, control: control, model: model, peer: peer))
+        socket = channel
+        var succeeded = false
+        timeout(after: 90, on: channel, failure: .init(String(localized: "Speech recognition timed out.")))
+        defer { if socket === channel { close(cancelled: !succeeded) } }
+        return try await withTaskCancellationHandler {
+            let ready = try await Self.next(channel)
+            try checkActive(channel)
+            if case .error(let message) = ready { throw ComputerSpeechFailure(message) }
+            guard ready == .ready else { throw ComputerSpeechFailure.invalidResponse }
+            for start in stride(from: 0, to: pcm.count, by: 32_000) {
+                try checkActive(channel)
+                try await channel.send(.data(pcm.subdata(in: start..<min(start + 32_000, pcm.count))))
+            }
+            try checkActive(channel)
+            try await channel.send(.string("finish"))
+            while true {
+                let event = try await Self.next(channel)
+                try checkActive(channel)
+                switch event {
+                case .partial(let text, _): partial(text)
+                case .final(let text): succeeded = true; return text
+                case .error(let message): throw ComputerSpeechFailure(message)
+                default: throw ComputerSpeechFailure.invalidResponse
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                if self?.socket === channel { self?.cancel() }
+            }
+        }
+    }
+
     private func checkActive(_ channel: any ComputerSpeechTransport) throws {
         try Task.checkCancellation()
         guard socket === channel else { throw CancellationError() }
@@ -248,12 +290,16 @@ struct ComputerSpeechAudio {
     private var quiet = 0
     private(set) var ended = false
 
-    init(detector: (any TranslationVoiceActivityDetecting)?) { self.detector = detector }
+    private let live: Bool
+    init(detector: (any TranslationVoiceActivityDetecting)?, live: Bool = false) {
+        self.detector = detector
+        self.live = live
+    }
 
     mutating func append(_ bytes: Data) throws -> Data {
         guard !ended else { return Data() }
         guard bytes.count.isMultiple(of: 2) else { throw VoiceAudioRecorderError.couldNotConvert }
-        byteCount += bytes.count
+        if !live || speaking { byteCount += bytes.count }
         guard byteCount <= 30 * 16_000 * 2 else { throw ComputerSpeechFailure.tooLong }
         guard let detector else { return bytes }
 
@@ -275,12 +321,13 @@ struct ComputerSpeechAudio {
                 // A fresh libfvad can mark the first five windows of room noise as speech.
                 guard onset.count(where: { $0 }) >= 10 else { continue }
                 speaking = true
+                if live { byteCount = preRoll.count + pending.count }
                 output.append(preRoll)
                 preRoll.removeAll()
             } else {
                 output.append(frame)
                 quiet = speech ? 0 : quiet + 1
-                if quiet == 35 { ended = true; break }
+                if quiet == (live ? 24 : 35) { ended = true; break }
             }
         }
         return output

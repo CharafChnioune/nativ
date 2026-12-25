@@ -2167,9 +2167,10 @@ final class ChatViewModel: ObservableObject {
     func send(
         using appModel: NativModel,
         languageModelSupportsTools: Bool,
-        languageModelSupportsVision: Bool
+        languageModelSupportsVision: Bool,
+        spokenConversation: Bool = false
     ) {
-        guard let settings = try? submissionSettings(using: appModel),
+        guard var settings = try? submissionSettings(using: appModel),
             canSend(isRunning: appModel.isRunning, selectedModelID: settings.languageModelID),
             languageModelSupportsVision || !hasPendingImageAttachments,
             let modelID = settings.languageModelID,
@@ -2203,6 +2204,9 @@ final class ChatViewModel: ObservableObject {
                 } catch { attachmentImportError = error.localizedDescription }
             }
             return
+        }
+        if spokenConversation {
+            settings = ComputerChatVoice.spokenSettings(settings)
         }
         let untrimmedPrompt = draft
         let prompt = untrimmedPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2522,6 +2526,19 @@ final class ChatViewModel: ObservableObject {
                 }
             }
         }
+    }
+
+    var voiceDecisionPending: Bool {
+        visibleToolConsentID != nil || visibleImageModelSelectionID != nil
+    }
+
+    /// Interrupt only a turn started by this conversation. Another window may own the active slot.
+    @discardableResult
+    func interruptConversation(session: UUID, submission: UUID, user: UUID) -> Bool {
+        guard currentSessionID == session, transcriptSubmissionID == submission,
+              latestUserMessageID == user, !voiceDecisionPending else { return false }
+        cancelRequests(for: session)
+        return true
     }
 
     func cancel() {

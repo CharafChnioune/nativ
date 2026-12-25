@@ -200,6 +200,61 @@ final class ComputerSpeechTests: XCTestCase {
         }
     }
 
+    func testConversationSilenceDoesNotUseTheUtteranceBudget() throws {
+        var audio = ComputerSpeechAudio(detector: SpeechTestDetector(), live: true)
+        let silence = Data(count: 640)
+        let speech = Data(repeating: 1, count: 640)
+        for _ in 0..<32 { XCTAssertTrue(try audio.append(Data(count: 32_000)).isEmpty) }
+        var utterance = Data()
+        for _ in 0..<20 { utterance.append(try audio.append(speech)) }
+        for _ in 0..<23 { utterance.append(try audio.append(silence)) }
+        XCTAssertFalse(audio.ended)
+        utterance.append(try audio.append(silence))
+        XCTAssertTrue(audio.ended)
+        XCTAssertEqual(utterance.count, (20 + 20 + 24) * 640)
+        XCTAssertEqual(utterance.dropFirst(20 * 640).prefix(640), speech)
+    }
+
+    func testCapturedSpeechUsesTheSelectedMacAndReturnsOnlyAFinalTranscript() async throws {
+        let socket = SpeechTestSocket()
+        let speech = ComputerSpeech(control: "test", microphone: { XCTFail("Already captured"); return nil }, connect: {
+            XCTAssertEqual($0.value(forHTTPHeaderField: "X-Amsi-Computer-Peer"), "pro")
+            return socket
+        })
+        let pcm = Data(repeating: 5, count: 96_020)
+        socket.emit(#"{"type":"ready"}"#)
+        socket.emit(#"{"type":"partial","text":"Hoe"}"#)
+        socket.emit(#"{"type":"final","text":"Hoe laat is het?"}"#)
+        var partials = [String]()
+        let result = try await speech.transcribe(pcm, endpoint: endpoint, apiKey: nil, model: "test", peer: "pro") { partials.append($0) }
+        XCTAssertEqual(result, "Hoe laat is het?")
+        XCTAssertEqual(partials, ["Hoe"])
+        XCTAssertEqual(socket.audio, pcm)
+        XCTAssertEqual(socket.finishCount, 1)
+        XCTAssertEqual(socket.cancelled, false)
+    }
+
+    func testLeavingConversationCancelsOutstandingRecognition() async throws {
+        let socket = SpeechTestSocket()
+        let speech = ComputerSpeech(control: "test", connect: { _ in socket })
+        let task = Task { try await speech.transcribe(Data(count: 16_000), endpoint: endpoint, apiKey: nil, model: "test", peer: nil) { _ in XCTFail() } }
+        try await waitUntil { socket.waiting }
+        task.cancel()
+        do { _ = try await task.value; XCTFail() } catch is CancellationError {}
+        XCTAssertTrue(socket.audio.isEmpty)
+        XCTAssertEqual(socket.cancelled, true)
+    }
+
+    func testDuplexPCMPlaybackRejectsTruncation() throws {
+        let wav = VoiceWakeWordAudio(samples: [-1, 0, 0.5]).wavData
+        let buffer = try LiveConversationAudio.decode(wav)
+        XCTAssertEqual(buffer.frameLength, 3)
+        XCTAssertEqual(buffer.format.sampleRate, 16_000)
+        XCTAssertEqual(buffer.floatChannelData![0][2], 0.5, accuracy: 0.001)
+        XCTAssertThrowsError(try LiveConversationAudio.decode(Data(wav.dropLast())))
+        XCTAssertThrowsError(try LiveConversationAudio.decode(Data()))
+    }
+
     private func waitUntil(_ condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(3)
         while !condition() {

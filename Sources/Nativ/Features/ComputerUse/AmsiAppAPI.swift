@@ -136,6 +136,7 @@ final class AmsiAppAPI {
         if request.path == Self.prefix + "capabilities", request.method == "GET" {
             return send(["ok": true, "version": 1, "prefix": Self.prefix, "signature": "P-256/SHA-256",
                          "scopes": Scope.allCases.map(\.rawValue),
+                         "conversation": ["field": "conversation", "turns": 6, "idle_seconds": 900],
                          "computer": ["task", "say", "photo", "state", "frame/amsi", "frame/mine", "steer", "pause", "resume", "answer", "stop", "voice"],
                          "models": ["chat", "images", "music", "video", "hear", "speak"],
                          "workspace": ["chats", "models", "voice", "recordings", "documents", "routines", "teams", "files", "knowledge", "status", "video"]])

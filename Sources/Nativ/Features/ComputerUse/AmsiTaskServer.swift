@@ -243,6 +243,7 @@ final class AmsiTaskServer {
     /// request. The chat itself cannot be used: there computer_use runs only while that chat is on screen.
     /// One loop for every door; `confirm` is how that door asks the user about a step that needs the brake.
     static func run(_ text: String, photo: Data? = nil, model: NativModel, showScreen: Bool = true,
+                    dialogue: AmsiPhone.Dialogue? = nil,
                     redirected: @escaping () -> Bool = { false }, directions: () -> String? = { nil },
                     isCurrent: @escaping () -> Bool,
                     confirm: (String) async -> Bool) async throws -> String {
@@ -256,6 +257,7 @@ final class AmsiTaskServer {
         for _ in 0..<300 where model.activeServerBaseURL == nil { try await Task.sleep(for: .milliseconds(200)) }
         guard let baseURL = model.activeServerBaseURL else { throw AmsiError(String(localized: "The Amsi Lab server isn’t running.")) }
         settings = model.clientSettings
+        if dialogue != nil { settings = ComputerChatVoice.spokenSettings(settings) }
         let generation = await ChatGeneration.load(settings: settings)
         let client = NativChatClient(baseURL: baseURL, apiKey: settings.serverAPIKey,
                                      idleTimeout: settings.chatResponseTimeout.idleTimeout,
@@ -263,10 +265,14 @@ final class AmsiTaskServer {
         let turn = ComputerChatTurn(vision: local.capabilities.contains(.vision), model: modelID, showScreen: showScreen,
                                     serverTask: true, isCurrent: isCurrent)
         turn.redirected = redirected
-        var messages = [MLXChatMessage(role: "system", content: ComputerChatTool.prompt), MLXChatMessage(role: "user", content: text)]
+        let prompt = dialogue == nil ? ComputerChatTool.prompt : ComputerChatTool.prompt + "\n\n" + ComputerChatVoice.conversationPrompt
+        var messages = [MLXChatMessage(role: "system", content: prompt)]
+        messages.append(contentsOf: dialogue?.messages ?? [])
         if let photo {
             guard local.capabilities.contains(.vision) else { throw AmsiError(String(localized: "The chat model chosen in Amsi Lab cannot see pictures. Send the task without the photo.")) }
-            messages[1] = MLXChatMessage(role: "user", content: .parts([.init(text: text), .init(imageURL: "data:image/jpeg;base64," + photo.base64EncodedString())]))
+            messages.append(MLXChatMessage(role: "user", content: .parts([.init(text: text), .init(imageURL: "data:image/jpeg;base64," + photo.base64EncodedString())])))
+        } else {
+            messages.append(MLXChatMessage(role: "user", content: text))
         }
         for _ in 0..<ChatToolRoundGate.maximumComputerRounds {
             try Task.checkCancellation()

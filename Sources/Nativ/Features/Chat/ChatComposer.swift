@@ -325,7 +325,7 @@ struct ChatComposer<ContextHeader: View>: View {
     let onSelectWorkspaceMode: (ChatWorkspaceMode) -> Void
     let onFindDraftModels: (String) -> Void
     let onAttachmentDropTargetChange: (Bool) -> Void
-    let onSend: (Bool, Bool) -> Void
+    let onSend: (Bool, Bool, Bool) -> Void
     let onBackdropHeightChange: (CGFloat) -> Void
     let contextHeader: ContextHeader
     @State private var editorContentHeight: CGFloat = 0
@@ -1317,7 +1317,7 @@ struct ChatComposer<ContextHeader: View>: View {
         guard effectiveCanSend else { return }
         onSend(
             selectedLocalModel?.capabilities.contains(.tools) == true,
-            !modelLacksVision
+            !modelLacksVision, false
         )
     }
 

@@ -619,6 +619,8 @@ final class ChatResponseSpeechTests: XCTestCase {
                        .init(id: "gradium/phonon-40m-nl", isInstalled: true))
         XCTAssertEqual(ChatSpeechPreparation.conversationModel(for: english, readAloud: readAloud, installedModels: both),
                        .init(id: "gradium/phonon-40m-en", isInstalled: true))
+        XCTAssertEqual(ChatSpeechPreparation.conversationModel(for: "15.", readAloud: readAloud,
+                                                              installedModels: both, utterance: dutch).id, "gradium/phonon-40m-nl")
         // No Phonon voice for the language, or the model is not on this Mac: the read-aloud voice speaks.
         XCTAssertEqual(ChatSpeechPreparation.conversationModel(for: french, readAloud: readAloud, installedModels: both), readAloud)
         XCTAssertEqual(ChatSpeechPreparation.conversationModel(for: dutch, readAloud: readAloud, installedModels: [voice(readAloud.id)]), readAloud)
@@ -721,6 +723,50 @@ final class ChatResponseSpeechTests: XCTestCase {
         await playResponse(speech, playback: playback, id: id, text: text)
         XCTAssertEqual(synthesized, 4)
         speech.stop()
+    }
+
+    func testStreamingSpeechWaitsAcrossSentenceGapsAndStopsAtTheEnd() async {
+        let stream = AsyncStream<String>.makeStream()
+        var chunks = [String]()
+        let playback = TestSpeechPlayback()
+        let first = expectation(description: "First sentence audible before end")
+        let second = expectation(description: "Next sentence audible")
+        let speech = ChatResponseSpeech(synthesize: { text, _, _ in
+            chunks.append(text)
+            return Data([1])
+        }, makePlayback: { _ in playback })
+        let id = UUID()
+        playback.onPlay = { first.fulfill() }
+        speech.toggle(messageID: id, text: "Ik luister.", settings: settings, remainingSentences: stream.stream)
+        await fulfillment(of: [first], timeout: 2)
+        playback.onFinish?(nil)
+        XCTAssertEqual(speech.messageID, id)
+        playback.onPlay = { second.fulfill() }
+        stream.continuation.yield("Ga verder.")
+        stream.continuation.finish()
+        await fulfillment(of: [second], timeout: 2)
+        playback.onFinish?(nil)
+        XCTAssertEqual(speech.phase, .idle)
+        XCTAssertEqual(chunks, ["Ik luister.", "Ga verder."])
+    }
+
+    func testInterruptionDiscardsBufferedAndFutureSentences() async {
+        let stream = AsyncStream<String>.makeStream()
+        let playing = expectation(description: "First sentence")
+        let playback = TestSpeechPlayback { playing.fulfill() }
+        let speech = ChatResponseSpeech(synthesize: { text, _, _ in
+            XCTAssertEqual(text, "Begin.")
+            return Data([1])
+        }, makePlayback: { _ in playback })
+        speech.toggle(messageID: UUID(), text: "Begin.", settings: settings, remainingSentences: stream.stream)
+        await fulfillment(of: [playing], timeout: 2)
+        stream.continuation.yield("Tweede zin.")
+        speech.stop()
+        stream.continuation.yield("Derde zin.")
+        stream.continuation.finish()
+        await Task.yield()
+        XCTAssertEqual(playback.stopCount, 1)
+        XCTAssertNil(speech.messageID)
     }
 
     func testMarkdownIsReadAsProseWithoutCode() async {

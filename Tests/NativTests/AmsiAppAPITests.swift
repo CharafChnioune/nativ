@@ -90,6 +90,54 @@ final class AmsiAppAPITests: XCTestCase {
         }
     }
 
+    func testAppConversationIsBoundedAndIsolatedByConnection() async throws {
+        try await local { model, file, _ in
+            model.appAPI.consent = { _ in true }
+            var clients: [AmsiPhone] = []
+            model.appAPI.configure = { app, _ in
+                clients.append(app)
+                app.work = { text, _, _ in "Answer to " + text }
+            }
+            let one = try await AmsiAppClient(name: "One", scope: .computer, descriptor: file).connect()
+            let two = try await AmsiAppClient(name: "Two", scope: .workspace, descriptor: file).connect()
+            let shared = UUID()
+            @MainActor func finish() async throws {
+                for _ in 0..<100 where AmsiTaskServer.busy { try await Task.sleep(for: .milliseconds(10)) }
+                XCTAssertFalse(AmsiTaskServer.busy)
+            }
+            for index in 1...8 {
+                try await one.start("turn \(index)", conversation: shared)
+                try await finish()
+            }
+            XCTAssertEqual(clients[0].dialogue?.messages.count, 12)
+            XCTAssertEqual(clients[0].dialogue?.exchanges.first?.user, "turn 3")
+            try await two.start("private", conversation: shared)
+            try await finish()
+            XCTAssertEqual(clients[1].dialogue?.exchanges.count, 1)
+            XCTAssertEqual(clients[0].dialogue?.exchanges.last?.answer, "Answer to turn 8")
+            let invalid = Data(#"{"text":"do nothing","conversation":"invalid"}"#.utf8)
+            try await status(one.request("POST", "computer/task", body: invalid), 400)
+            XCTAssertEqual(clients[0].dialogue?.exchanges.count, 6)
+            try await one.start("next", conversation: UUID())
+            try await finish()
+            XCTAssertEqual(clients[0].dialogue?.exchanges.count, 1)
+            try await one.start("one-off")
+            try await finish()
+            XCTAssertNil(clients[0].dialogue)
+            try await two.disconnect()
+            XCTAssertNil(clients[1].dialogue)
+        }
+    }
+
+    func testAppConversationPrunesLongExchangesInPairs() {
+        var dialogue = AmsiPhone.Dialogue(id: UUID())
+        dialogue.record(String(repeating: "A", count: 4_000), answer: String(repeating: "B", count: 6_000))
+        XCTAssertEqual(dialogue.exchanges.first?.answer.count, 2_000)
+        dialogue.record(String(repeating: "C", count: 4_000), answer: "D")
+        XCTAssertEqual(dialogue.messages.count, 2)
+        XCTAssertEqual(dialogue.exchanges.first?.answer, "D")
+    }
+
     func testSeparateClientsAndExplicitSignedReviewOverHTTP() async throws {
         try await local { model, file, _ in
             model.appAPI.consent = { _ in true }

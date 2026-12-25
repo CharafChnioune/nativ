@@ -184,6 +184,27 @@ final class AmsiPhone {
     @ObservationIgnored private var running: Task<Void, Never>?
     @ObservationIgnored private var directions: [String] = []
     @ObservationIgnored private var photo: Data?
+    /// Only the signed local app can opt in. Each approved session owns its own instance.
+    struct Dialogue {
+        var id: UUID
+        var exchanges: [(user: String, answer: String)] = []
+
+        mutating func record(_ text: String, answer: String) {
+            guard !answer.isEmpty else { return }
+            exchanges.append((text, String(answer.prefix(2_000))))
+            while exchanges.count > 6 || exchanges.reduce(0, { $0 + $1.user.count + $1.answer.count }) > 8_000 {
+                exchanges.removeFirst()
+            }
+        }
+
+        var messages: [MLXChatMessage] {
+            exchanges.flatMap { [MLXChatMessage(role: "user", content: $0.user),
+                                 MLXChatMessage(role: "assistant", content: $0.answer)] }
+        }
+    }
+
+    @ObservationIgnored private(set) var dialogue: Dialogue?
+    @ObservationIgnored private var dialogueExpiry: Task<Void, Never>?
     @ObservationIgnored private var answerText = ""
     @ObservationIgnored private var errorText = ""
     @ObservationIgnored private var heard = ""
@@ -331,6 +352,8 @@ final class AmsiPhone {
 
     /// Amsi Lab ends: the phone's task stops and the door shuts. A phone app stays paired for the next run.
     func quit() {
+        dialogueExpiry?.cancel()
+        dialogue = nil
         running?.cancel()
         phoneChat?.cancel()
         if isLocalApp {
@@ -652,8 +675,15 @@ final class AmsiPhone {
             guard let text = AmsiTaskServer.text(request) else {
                 return send(["ok": false, "error": String(localized: "A task has at most 4000 characters.")], "400 Bad Request", on: connection)
             }
+            var conversation: UUID?
+            if isLocalApp, let value = Self.field("conversation", request) {
+                guard let string = value as? String, let id = UUID(uuidString: string) else {
+                    return send(["ok": false, "error": "Use a UUID for conversation."], "400 Bad Request", on: connection)
+                }
+                conversation = id
+            }
+            guard begin(text, conversation: conversation) else { return send(["ok": false, "error": String(localized: "Amsi is busy with another task.")], "409 Conflict", on: connection) }
             heard = ""
-            guard begin(text) else { return send(["ok": false, "error": String(localized: "Amsi is busy with another task.")], "409 Conflict", on: connection) }
             send(["ok": true], on: connection)
         case ("POST", "/say"):
             // The page records plain WAV itself, so the same bytes come from every browser.
@@ -871,9 +901,15 @@ final class AmsiPhone {
 
     /// Starts a task and returns at once. It runs on whether or not the phone stays connected.
     @discardableResult
-    func begin(_ text: String) -> Bool {
+    func begin(_ text: String, conversation: UUID? = nil) -> Bool {
         guard !AmsiTaskServer.busy else { return false }
         AmsiTaskServer.busy = true
+        dialogueExpiry?.cancel()
+        if let conversation, isLocalApp {
+            if dialogue?.id != conversation { dialogue = Dialogue(id: conversation) }
+        } else {
+            dialogue = nil
+        }
         directions.removeAll()
         AmsiScreen.shared.paused = false
         AmsiScreen.shared.stopped = false
@@ -891,16 +927,24 @@ final class AmsiPhone {
                 } else {
                     guard let model else { throw AmsiError(String(localized: "Amsi Lab is not ready yet.")) }
                     answerText = try await AmsiTaskServer.run(text, photo: photo, model: model, showScreen: !isLocalApp,
+                                                              dialogue: dialogue,
                                                               redirected: { [weak self] in self?.directions.isEmpty == false },
                                                               directions: { [weak self] in self?.takeDirections() },
                                                               isCurrent: { [weak self] in self?.running?.isCancelled == false }, confirm: confirm)
                 }
                 try Task.checkCancellation()
+                dialogue?.record(text, answer: answerText)
                 spoken = Self.pieces(of: answerText)
             } catch is CancellationError {
                 errorText = String(localized: "Stopped.")
             } catch {
                 errorText = error.localizedDescription
+            }
+            if dialogue != nil {
+                dialogueExpiry = Task { [weak self] in
+                    do { try await Task.sleep(for: .seconds(900)) } catch { return }
+                    self?.dialogue = nil
+                }
             }
             ProcessInfo.processInfo.endActivity(awake)
             running = nil
@@ -964,15 +1008,15 @@ final class AmsiPhone {
         if let made = voice[index] { return made }
         guard spoken.indices.contains(index) else { throw AmsiError(String(localized: "Amsi Lab is not ready yet.")) }
         let text = spoken[index]
-        let data = try await say(text, within: spoken.joined(separator: " "))
+        let data = try await say(text, within: spoken.joined(separator: " "), utterance: dialogue?.exchanges.last?.user)
         if spoken.indices.contains(index), spoken[index] == text { voice[index] = data }
         return data
     }
 
     /// `text` in Amsi's voice. `whole` is the text it is a piece of, which decides the language and the voice.
-    private func say(_ text: String, within whole: String) async throws -> Data {
+    private func say(_ text: String, within whole: String, utterance: String? = nil) async throws -> Data {
         guard let model else { throw AmsiError(String(localized: "Amsi Lab is not ready yet.")) }
-        let preparation = ChatSpeechPreparation.automatic(using: model).speaking(whole)
+        let preparation = ChatSpeechPreparation.automatic(using: model).speaking(whole, utterance: utterance)
         var settings = model.clientSettings
         let chosen = try await preparation.resolveModel(settings)
         if !chosen.isInstalled { try await preparation.downloadModel(chosen, settings) }

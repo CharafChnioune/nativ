@@ -147,6 +147,23 @@ public struct AmsiAppClient: Sendable {
             _ = try await send("POST", "computer/task", body: JSONEncoder().encode(["text": text]))
         }
 
+        /// Reuse an ID for spoken follow-ups. A different ID or a one-off task clears the context.
+        public func start(_ text: String, conversation: UUID) async throws {
+            let body = try JSONEncoder().encode(["text": text, "conversation": conversation.uuidString])
+            _ = try await send("POST", "computer/task", body: body)
+        }
+
+        /// Transcription alone never performs a computer action.
+        public func hear(_ wav: Data) async throws -> String {
+            struct Transcript: Decodable { let text: String }
+            let result = try await send("POST", "hear", body: wav, type: "audio/wav")
+            return try JSONDecoder().decode(Transcript.self, from: result).text
+        }
+
+        public func voice(part: Int) async throws -> Data {
+            try await send("GET", "computer/voice/\(part)")
+        }
+
         public func state() async throws -> State {
             try JSONDecoder().decode(State.self, from: await send("GET", "computer/state"))
         }

@@ -1117,12 +1117,13 @@ private struct ChatComposerContainer: View {
             onSelectWorkspaceMode: onSelectWorkspaceMode,
             onFindDraftModels: onFindDraftModels,
             onAttachmentDropTargetChange: onAttachmentDropTargetChange,
-            onSend: { languageModelSupportsTools, languageModelSupportsVision in
+            onSend: { languageModelSupportsTools, languageModelSupportsVision, spoken in
                 if StudioStore.shared.routeChat(chat) { return }
                 chat.send(
                     using: model,
                     languageModelSupportsTools: languageModelSupportsTools,
-                    languageModelSupportsVision: languageModelSupportsVision
+                    languageModelSupportsVision: languageModelSupportsVision,
+                    spokenConversation: spoken
                 )
             },
             onBackdropHeightChange: onBackdropHeightChange,

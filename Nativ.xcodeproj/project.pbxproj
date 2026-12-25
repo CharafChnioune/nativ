@@ -80,6 +80,7 @@
 		0EAEB211E120889766B777B7 /* AudioPlaybackState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF373AF6FED0CAC5F36F995 /* AudioPlaybackState.swift */; };
 		0EDED3C2BF718E1CE5FA224B /* StudioDownload.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E8AA5531DF11975783C472 /* StudioDownload.swift */; };
 		0EFD972D84DCE595318362E7 /* AmsiPhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5073AC3563B95B099818F6 /* AmsiPhoneApp.swift */; };
+		0F43F73E2779E51C2D1C5145 /* LiveConversationAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16FBE78A3ED11F660B5090E5 /* LiveConversationAudio.swift */; };
 		0F60537F74F247DC68B18CED /* ChatGitHubPullRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E03D8A56F9599760BFA6E2 /* ChatGitHubPullRequest.swift */; };
 		0F60E87BC41F29381BD81F73 /* TextDocumentTextExtractors.swift in Sources */ = {isa = PBXBuildFile; fileRef = A91D4332044DCC5DCE4B27F6 /* TextDocumentTextExtractors.swift */; };
 		0F6B875201BCB3195D8E4020 /* HuggingFaceModelSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5734696DFCC890B33C2FC661 /* HuggingFaceModelSupport.swift */; };
@@ -193,6 +194,7 @@
 		278EFC79A70C838483244612 /* KnowledgeRecordingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D3B397AF41250B2770A05F9 /* KnowledgeRecordingsSync.swift */; };
 		27DCEA26AFAC448AD0FBC782 /* ComputerAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF2F1399AB15BA3E3E75272B /* ComputerAccessibility.swift */; };
 		28197A70541BE1F1F482BCF4 /* PDFDocumentTextExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCB2C50E190D5DBA2E237FB2 /* PDFDocumentTextExtractor.swift */; };
+		287B9A539FCFC9A6F64EE2F3 /* LiveConversationAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16FBE78A3ED11F660B5090E5 /* LiveConversationAudio.swift */; };
 		28D58D219608C4DF5D68356D /* StudioFileDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D64A2B128C61DD492E0AAA2 /* StudioFileDelivery.swift */; };
 		28FA870CA6BE85C4BC41F77B /* FirecrawlBrowsingProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 195075F70CCB0E7DE02934DF /* FirecrawlBrowsingProvider.swift */; };
 		290E09A7AB40D3D4755EAE40 /* ControlPanelDependencyOwnershipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D567A929D30844940A94F4 /* ControlPanelDependencyOwnershipTests.swift */; };
@@ -421,6 +423,7 @@
 		5600D2D98441096BB4CA79F1 /* ChatAnnotationActionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87D1C65C1EB54C135A37646A /* ChatAnnotationActionsTests.swift */; };
 		560FBB561D5A1F2141DFD999 /* TranslationSegmentBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAFA47C4707056318701C491 /* TranslationSegmentBuffer.swift */; };
 		5620EDCF472DEF4388E8E526 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CDD9C3FE179B2E8D76FC769 /* SettingsView.swift */; };
+		562F8268C2565C797D7BD779 /* LiveConversationReply.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF369E703683ED32DF51C9F4 /* LiveConversationReply.swift */; };
 		568E56D5E41898A4D61F9041 /* vad_gmm.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = D9BF106EB16D7E6E9BC04C98 /* vad_gmm.h */; };
 		56B6A9EF8A305C95F9E81D06 /* Routine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06F067B3DB861CF232820136 /* Routine.swift */; };
 		56D0E3D130B4DF4003811E6D /* VoiceDictationExtensionRuntime.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 37408935D4EAA2CA89CC0A4C /* VoiceDictationExtensionRuntime.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -600,6 +603,7 @@
 		7CB1962717373DB9E3EC58A2 /* WebReadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C695753548A6C1F2F37C602 /* WebReadService.swift */; };
 		7CBAB6DA0F1FB81208ED41FD /* ChatProjectStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11A25CB7C798C39A206FACC /* ChatProjectStore.swift */; };
 		7CD7E1292B8061E1FEE34376 /* TranslationContentGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38E9D74B11AAD8031A654A7 /* TranslationContentGuardTests.swift */; };
+		7CED1F13461BC4F00334A9D3 /* LiveConversationReply.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF369E703683ED32DF51C9F4 /* LiveConversationReply.swift */; };
 		7D41A13AACBB3DF8F4BF5D9E /* StudioKnowledge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD3731C47FC56A379DC53966 /* StudioKnowledge.swift */; };
 		7D7FA31991F50B58C2AC85B0 /* TranslationSpeechModel.json in Resources */ = {isa = PBXBuildFile; fileRef = 7D3BC1D86B3FE32FBE6C2E66 /* TranslationSpeechModel.json */; };
 		7E97FB0705D3B540A9251865 /* FileWriteAccessPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 833184CF67354776A01A808B /* FileWriteAccessPolicy.swift */; };
@@ -1425,6 +1429,7 @@
 		15917D98CA703BC9594DF937 /* ChatSpeechPreparation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSpeechPreparation.swift; sourceTree = "<group>"; };
 		15D6531BF0A3931F328F3231 /* ExcelWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExcelWriter.swift; sourceTree = "<group>"; };
 		162D5690E13E867C805450F2 /* StudioTeam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioTeam.swift; sourceTree = "<group>"; };
+		16FBE78A3ED11F660B5090E5 /* LiveConversationAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveConversationAudio.swift; sourceTree = "<group>"; };
 		181EA9D6503818DB3CFB122B /* MeetingConcepts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingConcepts.swift; sourceTree = "<group>"; };
 		1859B252C2022CFC27667639 /* PublicSourceToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicSourceToolTests.swift; sourceTree = "<group>"; };
 		18D567A929D30844940A94F4 /* ControlPanelDependencyOwnershipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanelDependencyOwnershipTests.swift; sourceTree = "<group>"; };
@@ -1990,6 +1995,7 @@
 		CE84950D9E1B131009F58F7E /* KnowledgeArtifactSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeArtifactSearch.swift; sourceTree = "<group>"; };
 		CEA69108342C4C8E4CEAE25E /* MeetingActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingActions.swift; sourceTree = "<group>"; };
 		CED9687BBB943F7D98506574 /* LiveTranslationExtensionRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTranslationExtensionRuntime.swift; sourceTree = "<group>"; };
+		CF369E703683ED32DF51C9F4 /* LiveConversationReply.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveConversationReply.swift; sourceTree = "<group>"; };
 		CFA5C785716081D2811DFD2D /* TextShimmerWave.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextShimmerWave.swift; sourceTree = "<group>"; };
 		CFE1E0447C34082130CC4E2D /* ArtifactIndexFingerprintTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactIndexFingerprintTests.swift; sourceTree = "<group>"; };
 		CFEF4B12C58A216C41C9B3F0 /* GenerationConnectionProfiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationConnectionProfiles.swift; sourceTree = "<group>"; };
@@ -2637,6 +2643,8 @@
 				FEA3291DE008FDC5A2AE98E9 /* ComputerChatVoice.swift */,
 				92304300863AB3A31368EC5F /* ComputerHotKey.swift */,
 				280304CDEF44FF08FC1F8782 /* ComputerSpeech.swift */,
+				16FBE78A3ED11F660B5090E5 /* LiveConversationAudio.swift */,
+				CF369E703683ED32DF51C9F4 /* LiveConversationReply.swift */,
 			);
 			path = ComputerUse;
 			sourceTree = "<group>";
@@ -4295,6 +4303,8 @@
 				BE712AD5A19F62157BB8535C /* LaunchAtLoginController.swift in Sources */,
 				5B3B51CB0BA8A49688890283 /* LaunchSplashPreferences.swift in Sources */,
 				B97EAE5782503DB2559278A5 /* LaunchSplashView.swift in Sources */,
+				0F43F73E2779E51C2D1C5145 /* LiveConversationAudio.swift in Sources */,
+				562F8268C2565C797D7BD779 /* LiveConversationReply.swift in Sources */,
 				A235176784291B6E2A77B2BA /* LiveTranslationCoordinator.swift in Sources */,
 				A83DDF0DFE7EC6AFE74DB671 /* LiveTranslationExtension.swift in Sources */,
 				4F9D079A2A450ADE75640409 /* LiveTranslationOverlay.swift in Sources */,
@@ -4829,6 +4839,8 @@
 				4D68ADCC4BD23950C9E8F6FD /* LaunchAtLoginController.swift in Sources */,
 				486C3304E9F8D8EB1B44F7F9 /* LaunchSplashPreferences.swift in Sources */,
 				BDC47F2DC6505C9A89BAC5F7 /* LaunchSplashPreferencesTests.swift in Sources */,
+				287B9A539FCFC9A6F64EE2F3 /* LiveConversationAudio.swift in Sources */,
+				7CED1F13461BC4F00334A9D3 /* LiveConversationReply.swift in Sources */,
 				4AECCEB2C5E88473AF9E253F /* LiveTranslationIntegrationTests.swift in Sources */,
 				D8BCDE1808A9129A50AAF77A /* LiveTranslationSettings.swift in Sources */,
 				48F987D5F85CD815B3C4FD3C /* LocalForkUpdater.swift in Sources */,
@@ -5451,7 +5463,7 @@
 				INFOPLIST_FILE = "Configuration/LiveTranslationExtension-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(NATIV_TRANSLATION_EXTENSION_BUNDLE_IDENTIFIER)";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -5480,7 +5492,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				NATIV_RELEASE_VERSION = "$(MARKETING_VERSION)";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
@@ -5505,7 +5517,7 @@
 				INFOPLIST_FILE = "Configuration/AudioExtension-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(NATIV_VOICE_EXTENSION_BUNDLE_IDENTIFIER)";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -5534,7 +5546,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				NATIV_RELEASE_VERSION = "$(MARKETING_VERSION)";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
@@ -5619,7 +5631,7 @@
 				INFOPLIST_FILE = "Configuration/LiveTranslationExtension-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(NATIV_TRANSLATION_EXTENSION_BUNDLE_IDENTIFIER)";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -5657,7 +5669,7 @@
 				INFOPLIST_FILE = "Configuration/AudioExtension-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(NATIV_VOICE_EXTENSION_BUNDLE_IDENTIFIER)";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;

@@ -16,6 +16,23 @@ upstream SHA above. No candidate, PR or release was created. This later success
 supersedes the two earlier HTTP503 discovery attempts; it does not establish
 that a live candidate publication or merge has been exercised.
 
+## Amsi Lab 1.1.0
+
+The official [Nativ 1.1.0 tag](https://github.com/Neywa-Labs/nativ/tree/cf31526ac4c88bd12b577eb0abe3a73b87af17e5)
+is an ancestor of the integrated upstream commit `8d75c1b0`. The app and runtime trees at that tag
+match those at v0.4.8. The [release notes](https://github.com/Neywa-Labs/nativ/releases/tag/v1.1.0)
+describe a binary with features absent from those public sources. Compare again when new sources land.
+
+```sh
+git diff --stat 2ddea92fbfecaa9a69f2dd59349290c33fc79bb6 cf31526ac4c88bd12b577eb0abe3a73b87af17e5 -- Sources PythonDistribution Extensions
+```
+
+The version of this fork is independent. Amsi Lab already uses MLX-VLM 0.8.6. Keep the
+[weighted placement and peer pairing](../features/cluster.md) until there is an upstream implementation
+that supports Macs with very different memory capacities. Amsi Lab 1.1.0 adds
+[live voice interaction](../features/computer-use.md#speaking) and optional conversational context
+in the [signed app API](../features/app-api.md).
+
 ## Source synchronization
 
 `fork-upstream-sync.yml` runs daily at 05:17 UTC (and on demand). It merges

@@ -56,6 +56,21 @@ Alle paden hieronder volgen op `/v1/amsi/apps/`. Kies een chatmodel met tools en
 | `POST computer/stop` | Breek de eigen taak af. |
 | `GET computer/voice/{index}` | WAV van een antwoorddeel, vanaf index nul tot en met `voice - 1`. |
 
+## Praten met Amsi vanuit je eigen app
+
+Controleer of `GET /v1/amsi/apps/capabilities` een veld `conversation` teruggeeft. Kies toegang `computer` of `workspace`. Gebruik voor iedere nieuwe dialoog één UUID en hergebruik die bij vervolgvragen. Stuur per beurt een ondertekende `POST computer/task` met bijvoorbeeld `{"text":"Welke kleur noemde ik?","conversation":"4B0EEEE9-35FF-46F2-963D-AEA33E85DBDC"}`. Laat de gebruiker zelf een gesprek starten en stoppen. De app beheert de microfoon en speelt het geluid af.
+
+```swift
+let conversation = UUID() // Bewaar deze waarde tot het gesprek eindigt.
+let words = try await session.hear(wav) // Alleen transcriptie.
+// Verwerk lokale stopwoorden eerst. Start pas daarna een bedoelde opdracht.
+try await session.start(words, conversation: conversation)
+```
+
+Volg daarna `session.state()`. Toon elke vraag volledig en stuur alleen de keuze van de gebruiker met `session.answer(_:allow:)`. Is de taak klaar en is `error` leeg, speel dan `try await session.voice(part: index)` af voor elke index in `0..<state.voice`. Stop bij onderbreking eerst het geluid en een eventueel lopende taak via `computer/stop`. Wacht tot `busy` onwaar is voor de volgende beurt. De losse WAV-route `computer/say` blijft een eenmalige opdracht.
+
+Elke gekoppelde app heeft één eigen gespreksgeheugen in RAM. Het bevat maximaal zes afgeronde vraag-antwoordparen en 8.000 tekens, met maximaal 2.000 tekens per antwoord. Een ander gesprek, een losse opdracht, een kwartier inactiviteit of ontkoppelen wist die context. De laatste taak blijft zoals voorheen beschikbaar via `computer/state` totdat een nieuwe taak begint of de sessie eindigt. Foto’s, schermbeelden en bevestigingen maken geen deel uit van de gesprekscontext.
+
 ## Chat, media en werkruimte
 
 Met `session.send("GET", "app")` lees je de gekozen modellen. Gebruik `session.request(...)` met een streaming client voor grote bestanden en SSE. De server stuurt de gegevens door zonder dat een app een lokaal pad hoeft te kennen. Volg geen HTTP-omleidingen met ondertekende verzoeken.

@@ -5833,6 +5833,28 @@
         }
       }
     },
+    "Amsi is speaking. You can interrupt." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi praat. Je kunt onderbreken."
+          }
+        }
+      }
+    },
+    "Amsi is working. You can interrupt." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amsi is bezig. Je kunt onderbreken."
+          }
+        }
+      }
+    },
     "Amsi operates apps on its own screen while you keep working." : {
       "localizations" : {
         "nl" : {
@@ -6569,6 +6591,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio-opname mislukt."
+          }
+        }
+      }
+    },
+    "Audio device changed. Start the conversation again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audioapparaat gewijzigd. Start het gesprek opnieuw."
           }
         }
       }
@@ -11187,6 +11220,17 @@
         }
       }
     },
+    "Conversation paused after 90 seconds of silence." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesprek gepauzeerd na 90 seconden stilte."
+          }
+        }
+      }
+    },
     "Conversation style" : {
       "localizations" : {
         "nl" : {
@@ -15122,6 +15166,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "End"
+          }
+        }
+      }
+    },
+    "End conversation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesprek beëindigen"
           }
         }
       }
@@ -21842,6 +21897,17 @@
         }
       }
     },
+    "Listening. Say “stop” to end the conversation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ik luister. Zeg ‘stop’ om het gesprek te beëindigen."
+          }
+        }
+      }
+    },
     "Listening. What is found appears here." : {
       "localizations" : {
         "nl" : {
@@ -21899,6 +21965,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live vertaling"
+          }
+        }
+      }
+    },
+    "Live conversation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livegesprek"
+          }
+        }
+      }
+    },
+    "Live conversation (⌥⌘J). Speak to interrupt Amsi." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livegesprek (⌥⌘J). Praat om Amsi te onderbreken."
           }
         }
       }
@@ -23484,6 +23572,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invoerniveau van microfoon"
+          }
+        }
+      }
+    },
+    "Microphone muted. Review the action on screen." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microfoon uit. Controleer de actie op het scherm."
           }
         }
       }
@@ -29438,6 +29537,16 @@
         }
       }
     },
+    "Planning as Project…" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planning als Project…"
+          }
+        }
+      }
+    },
     "Planning the composition…" : {
       "localizations" : {
         "nl" : {
@@ -29464,16 +29573,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nummer uitwerken…"
-          }
-        }
-      }
-    },
-    "Planning as Project…" : {
-      "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planning als Project…"
           }
         }
       }
@@ -41343,6 +41442,17 @@
         }
       }
     },
+    "The microphone stays on while Amsi speaks. Use the system microphone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De microfoon blijft aan terwijl Amsi praat. Gebruik de standaardmicrofoon van je Mac."
+          }
+        }
+      }
+    },
     "The missing pinned model files exceed free disk space on this Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -46323,6 +46433,17 @@
         }
       }
     },
+    "Try a turn-by-turn conversation from the microphone menu." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probeer via het microfoonmenu een gesprek om de beurt."
+          }
+        }
+      }
+    },
     "Try another model type, capability, or access filter, or continue to the next page." : {
       "localizations" : {
         "nl" : {
@@ -46470,6 +46591,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zet de extensie Dicteren aan om een overleg op te nemen."
+          }
+        }
+      }
+    },
+    "Turn-by-turn conversation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om de beurt praten"
           }
         }
       }

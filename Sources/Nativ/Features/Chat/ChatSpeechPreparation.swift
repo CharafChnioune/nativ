@@ -37,20 +37,28 @@ struct ChatSpeechPreparation {
 
     /// The voice for a spoken answer: Phonon when the answer is in one of its languages and that model is
     /// installed (its licence is accepted per account, so the app never downloads it), else the read-aloud voice.
-    static func conversationModel(for text: String, readAloud: Model, installedModels: [LocalModel]) -> Model {
-        guard let language = NLLanguageRecognizer.dominantLanguage(for: text), let voice = conversationVoices[language],
+    static func conversationModel(for text: String, readAloud: Model, installedModels: [LocalModel],
+                                  utterance: String? = nil) -> Model {
+        // A short answer such as “Ja.”, “15” or “Oké!” alone is ambiguous.
+        let reference = text.filter(\.isLetter).count < 18 ? utterance ?? text : text
+        let inferred = NLLanguageRecognizer.dominantLanguage(for: reference)
+        let language = reference.filter(\.isLetter).count < 6 && utterance != nil
+            ? NLLanguage(rawValue: Locale.current.language.languageCode?.identifier ?? "nl") : inferred
+        guard let language, let voice = conversationVoices[language],
               installedModels.contains(where: { $0.repoID == voice && $0.capabilities.contains(.textToSpeech) })
         else { return readAloud }
         return Model(id: voice, isInstalled: true)
     }
 
     /// This preparation, with Amsi's own voice for the text.
-    func speaking(_ text: String) -> Self {
+    func speaking(_ text: String, utterance: String? = nil) -> Self {
         var copy = self
         copy.resolveModel = { settings in
-            let readAloud = try await resolveModel(settings)
             let installed = (try? await LocalModelLibrary.availableModels(searchPaths: settings.localModelSearchPaths)) ?? []
-            return Self.conversationModel(for: text, readAloud: readAloud, installedModels: installed)
+            let fallback = Self.Model(id: "", isInstalled: false)
+            let voice = Self.conversationModel(for: text, readAloud: fallback, installedModels: installed, utterance: utterance)
+            if voice != fallback { return voice }
+            return try await resolveModel(settings)
         }
         return copy
     }
