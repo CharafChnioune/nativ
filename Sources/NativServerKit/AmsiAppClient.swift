@@ -160,6 +160,50 @@ public struct AmsiAppClient: Sendable {
             return try JSONDecoder().decode(Transcript.self, from: result).text
         }
 
+        /// Raw 24 kHz mono PCM, signed 16-bit little-endian. Cancel bytes.task to stop synthesis.
+        public func speakStream(_ text: String, model: String = "gradium/phonon-40m-nl",
+                                requireMacBookPro: Bool = false, allowLocalFallback: Bool = true) async throws -> URLSession.AsyncBytes {
+            let body = try JSONSerialization.data(withJSONObject: [
+                "text": text, "model": model, "stream": true,
+                "require_macbook_pro": requireMacBookPro, "allow_local_fallback": allowLocalFallback
+            ])
+            return try await stream("speak", body: body, audio: true)
+        }
+
+        /// Read bytes.lines while posting signed events. The first line carries the session ID and host.
+        public func realtime(_ settings: Data = Data("{}".utf8)) async throws -> URLSession.AsyncBytes {
+            try await stream("realtime", body: settings, audio: false)
+        }
+
+        public func event(_ data: Data, sessionID: String) async throws {
+            guard var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw Failure(0, "Send a JSON event.")
+            }
+            object["session_id"] = sessionID
+            _ = try await send("POST", "realtime/events", body: JSONSerialization.data(withJSONObject: object))
+        }
+
+        private func stream(_ path: String, body: Data, audio: Bool) async throws -> URLSession.AsyncBytes {
+            let request = try request("POST", path, body: body)
+            let (bytes, response) = try await AmsiAppClient.http.bytes(for: request)
+            if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+                defer { bytes.task.cancel() }
+                var data = Data()
+                for try await byte in bytes.prefix(8192) { data.append(byte) }
+                let error = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+                throw Failure(http.statusCode, (error?["error"] as? String) ?? "Amsi Lab returned HTTP \(http.statusCode).")
+            }
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  http.mimeType == (audio ? "audio/pcm" : "application/x-ndjson"),
+                  !audio || (http.value(forHTTPHeaderField: "X-Amsi-Audio-Format") == "pcm_s16le"
+                    && http.value(forHTTPHeaderField: "X-Amsi-Sample-Rate") == "24000"
+                    && http.value(forHTTPHeaderField: "X-Amsi-Channels") == "1") else {
+                bytes.task.cancel()
+                throw Failure((response as? HTTPURLResponse)?.statusCode ?? 0, "Amsi Lab could not open the voice stream.")
+            }
+            return bytes
+        }
+
         public func voice(part: Int) async throws -> Data {
             try await send("GET", "computer/voice/\(part)")
         }

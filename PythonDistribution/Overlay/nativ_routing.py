@@ -485,6 +485,11 @@ class Router:
     async def __call__(self, scope, receive, send):
         network = self.network
         path = scope.get("path", "")
+        if scope.get("amsi_voice_local"):
+            return await self.app(scope, receive, send)
+        if scope["type"] == "http" and path.startswith("/v1/amsi/voice/"):
+            from nativ_generation import live_voice
+            return await live_voice.dispatch(network, scope, receive, send)
         preferred = getattr(network, "preferred", None)
         starting = getattr(network, "starting", False)
         # mlx-vlm also exposes unversioned aliases. Apply the same placement to both.

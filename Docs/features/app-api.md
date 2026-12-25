@@ -71,6 +71,82 @@ Volg daarna `session.state()`. Toon elke vraag volledig en stuur alleen de keuze
 
 Elke gekoppelde app heeft één eigen gespreksgeheugen in RAM. Het bevat maximaal zes afgeronde vraag-antwoordparen en 8.000 tekens, met maximaal 2.000 tekens per antwoord. Een ander gesprek, een losse opdracht, een kwartier inactiviteit of ontkoppelen wist die context. De laatste taak blijft zoals voorheen beschikbaar via `computer/state` totdat een nieuwe taak begint of de sessie eindigt. Foto’s, schermbeelden en bevestigingen maken geen deel uit van de gesprekscontext.
 
+## Nederlandse spraak streamen
+
+Alle paden hieronder beginnen met `/v1/amsi/apps/`. Onderteken elk verzoek zoals bij de andere app-routes. Met elke toegang kun je `POST speak` gebruiken. Met `models` of `workspace` kun je ook `POST api/v1/audio/speech` gebruiken voor dezelfde stream, met `input` in plaats van `text`.
+
+```json
+{"text":"Goedemorgen. Wat gaan we vandaag doen?","model":"gradium/phonon-40m-nl","stream":true,"response_format":"pcm","require_macbook_pro":true,"allow_local_fallback":false}
+```
+
+De stream bevat **ruwe PCM zonder WAV-header**, één kanaal, 24.000 Hz, signed 16-bit little-endian. De headers zijn `Content-Type: audio/pcm`, `X-Amsi-Audio-Format: pcm_s16le`, `X-Amsi-Sample-Rate: 24000` en `X-Amsi-Channels: 1`. Bewaar een eventueel oneven laatste byte voor de volgende leesactie. `X-Amsi-Route` is `local` of `peer` en `X-Amsi-Hardware` bevat de modelcode van de uitvoerende Mac. Stuur maximaal 4.000 tekens. De standaardstem is `gradium/phonon-40m-nl`. Je kunt ook `gradium/phonon-40m-en` kiezen als die is geïnstalleerd.
+
+Swift geeft met `let bytes = try await session.speakStream("Goedemorgen", requireMacBookPro: true)` direct de audiostream. Stop hem met `bytes.task.cancel()`. Het bestaande `POST speak` met `text` en `part` zonder streaming blijft WAV per deel teruggeven.
+
+## Livegesprek met Omni
+
+Kies `models` of `workspace`. Lees `GET capabilities` voor de ondersteunde opties. De [realtime-gebeurtenissen](https://developers.openai.com/api/docs/guides/realtime-conversations) zijn hier een subset via ondertekende HTTP-verzoeken. Houd `POST realtime` open en lees de respons als NDJSON, één JSON-object per regel. Stuur invoer en opdrachten via afzonderlijk ondertekende `POST realtime/events` op een tweede verbinding. De app beheert opname, spraakdetectie en afspelen.
+
+```swift
+let settings = Data(#"{"require_macbook_pro":true,"allow_local_fallback":false}"#.utf8)
+let stream = try await session.realtime(settings)
+defer { stream.task.cancel() }
+for try await line in stream.lines {
+    guard let event = try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any] else { continue }
+    if event["type"] as? String == "session.created",
+       let info = event["session"] as? [String: Any], let id = info["id"] as? String {
+        let message = #"{"type":"conversation.item.create","item":{"type":"message","role":"user","content":[{"type":"input_text","text":"Hoe gaat het?"}]}}"#
+        try await session.event(Data(message.utf8), sessionID: id)
+        try await session.event(Data(#"{"type":"response.create"}"#.utf8), sessionID: id)
+    }
+    // Speel de base64-gedecodeerde delta van response.output_audio.delta direct af.
+    // Stuur session.close via session.event wanneer de gebruiker het gesprek beëindigt.
+}
+```
+
+Standaard draait `abliter8-ai/lfm3-2b-omni-abliter8-mlx`. Kies met `model` eventueel `LiquidAI/LFM3-Omni-2B`. Met `voice: "omni"` maakt het model zelf spraak en tekst. Kies `voice: "gradium/phonon-40m-nl"` om de antwoordtekst door Phonon te laten uitspreken. Bij functies bepaalt het model eerst of een aanroep nodig is. Het leest de argumenten niet voor. Optioneel zijn `instructions` en `max_output_tokens` (1–512, standaard 384).
+
+**Controleer de uitvoerende Mac.** `session.created` geeft `session.id`, `model`, `voice`, `audio` en `host`. Het veld `session.model_running` is bij het openen nog onwaar. Wacht voor bewijs van laden op `response.model_running` met `model`, `response_id` en `host`. Gebruik `host.is_macbook_pro`, `hardware`, `identifier`, `device_id` en `route`. De aanpasbare naam bepaalt het apparaattype niet. De sessie blijft op één Mac. Bij verbindingsverlies open je een nieuwe sessie.
+
+- `allow_local_fallback: false` weigert lokaal starten als de ingestelde voorkeurs-Mac wegvalt (HTTP 409, `fallback_disabled`).
+- `require_macbook_pro: true` weigert elke andere of onbekende hardware (409, `macbook_pro_required`). Combineer beide voor alleen de Pro. Deze opties werken ook bij streaming via `speak`.
+- Een ontbrekend model geeft 409 met `model_unavailable`. De API haalt geen modellen op. Een app kan één livegesprek tegelijk voeren. De afgelopen zes afgeronde beurten blijven in RAM tot het gesprek sluit, de stream verbreekt of de app 15 minuten geen invoer stuurt.
+
+### Beurten en onderbrekingen
+
+Stuur bij HTTP elk event met `session_id` van dezelfde gekoppelde app. De Swift-methode `session.event` voegt dit toe. Wacht steeds op de ontvangstbevestiging voor je het volgende event verstuurt.
+
+| Event naar de server | Gedrag |
+| --- | --- |
+| `input_audio_buffer.append` | `audio` is standaard base64 van **16.000 Hz mono PCM S16LE**. Stuur bijvoorbeeld 100 ms per bericht, maximaal 30 seconden per beurt en 256 KiB per verzoek. Begin zodra je spraak detecteert. |
+| `input_audio_buffer.commit` of `input_audio_buffer.clear` | Maak van de opname een beurt of gooi de invoer weg. Tekst kan ook via `conversation.item.create` zoals hierboven. |
+| `response.create` | Start het antwoord. Volg `response.created`, `response.model_running`, `response.output_text.delta` en `response.output_audio.delta`. Elke audiodelta is afzonderlijk base64-gecodeerde **24.000 Hz mono PCM S16LE**. |
+| `response.cancel` | Geef bij voorkeur `response_id` mee. De eerste nieuwe audio-invoer of een nieuw tekstbericht onderbreekt ook een lopend antwoord. Stop meteen je lokale speler, wis de afspeelbuffer en negeer late delen van de oude ID. De server meldt `output_audio_buffer.cleared` en `response.done` met status `cancelled`. |
+| `conversation.item.truncate` | Stuur `item_id` als een afgerond antwoord nog speelde toen de gebruiker onderbrak. Zonder woordtijdstempels verwijdert de server de hele laatste beurt uit het geheugen. |
+| `session.update` | Wijzig `session.instructions` of `session.tools` tussen beurten. |
+| `session.close` | Sluit het gesprek. De app kan gekoppeld blijven. |
+
+`response.output_audio.done` bevat het aantal samples. Controleer `response.done.response.status` op `completed`, `cancelled`, `incomplete` (tokenlimiet) of `failed`. Een event `error` bevat `error.code`. De server stuurt tijdens stilte `session.ping`.
+
+### Functies in de gekoppelde app
+
+Geef bij het openen of bij een update een lijst `tools` mee. Dit voorbeeld gebruikt één functie.
+
+```json
+{"tools":[{"type":"function","name":"get_weather","description":"Vraag het weer op voor een stad","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}]}
+```
+
+Lees `response.function_call_arguments.done`. Controleer `name`, ontleed de JSON-string `arguments` en valideer de argumenten en bevoegdheden zelf. Vraag expliciete bevestiging bij gevoelige acties. Alleen je app voert de functie uit. Antwoord voor elke `call_id` precies één keer met een ondertekend resultaat. Vraag vervolgens een nieuw antwoord aan. Vervang de voorbeeld-ID's door de ontvangen waarden.
+
+```json
+{"session_id":"session_…","type":"conversation.item.create","item":{"type":"function_call_output","call_id":"call_…","output":"{\"celsius\":18}"}}
+```
+```json
+{"session_id":"session_…","type":"response.create","response":{"tool_choice":"none"}}
+```
+
+Gebruik `tool_choice: "auto"` voor eventuele vervolgoproepen. Een functieaanroep verleent geen computerrechten. De bestaande ondertekende bevestigingen voor computerbediening blijven gelden.
+
 ## Chat, media en werkruimte
 
 Met `session.send("GET", "app")` lees je de gekozen modellen. Gebruik `session.request(...)` met een streaming client voor grote bestanden en SSE. De server stuurt de gegevens door zonder dat een app een lokaal pad hoeft te kennen. Volg geen HTTP-omleidingen met ondertekende verzoeken.

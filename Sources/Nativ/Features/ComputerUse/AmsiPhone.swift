@@ -115,6 +115,8 @@ final class AmsiPhone {
         switch caller {
         case .nobody: return 65_536
         // A recording to write out, a picture to edit, a file for a chat.
+        case .app where path == "/realtime/events": return 262_144
+        case .app where path == "/api/v1/audio/speech": return 65_536
         case .app where path.hasPrefix("/api/") || path.hasPrefix("/chat/") || path.hasPrefix("/mac/") || path == "/hear": return 33_554_432
         default: return ["/say": 8_388_608, "/photo": 2_097_152][path] ?? 65_536
         }
@@ -217,6 +219,8 @@ final class AmsiPhone {
     @ObservationIgnored private var reopening: Task<Void, Never>?
     /// A test puts its own work here in place of Amsi's loop.
     @ObservationIgnored var work: (@MainActor (String, Data?, @MainActor (String) async -> Bool) async throws -> String)?
+    /// A signed client may use a separately managed loopback voice worker.
+    @ObservationIgnored var voiceConnection: GenerationConnection?
 
     var busy: Bool { running != nil }
     var answer: (text: String, error: String) { (answerText, errorText) }
@@ -545,6 +549,14 @@ final class AmsiPhone {
     }
 
     func serve(_ request: AmsiTaskServer.Request, caller: Caller, device: String?, known: Bool, signed: Bool, on connection: NWConnection) {
+        if isLocalApp, signed, let device, request.method == "POST" {
+            let operations = ["/realtime": "realtime", "/realtime/events": "events", "/api/v1/audio/speech": "speak"]
+            let streaming = request.path == "/speak" && Self.field("stream", request) as? Bool == true
+            if let operation = streaming ? "speak" : operations[request.path] {
+                guard request.query.isEmpty else { return send(["ok": false], "400 Bad Request", on: connection) }
+                return relay(request, to: "/v1/amsi/voice/" + operation, on: connection, liveOwner: device)
+            }
+        }
         if isLocalApp, ["/task", "/say"].contains(request.path), work == nil,
            model?.settings.isToolEnabled(ComputerChatTool.name) != true {
             return send(["ok": false, "error": "Computer use is disabled."], "403 Forbidden", on: connection)
@@ -856,18 +868,29 @@ final class AmsiPhone {
 
     /// Hands one request of the phone app to `route` of the model server, which starts first when it is off.
     /// `after` runs once, when the answer has ended or could not begin.
-    private func relay(_ request: AmsiTaskServer.Request, to route: String, on connection: NWConnection, after: (@Sendable () -> Void)? = nil) {
+    private func relay(_ request: AmsiTaskServer.Request, to route: String, on connection: NWConnection,
+                       liveOwner: String? = nil, after: (@Sendable () -> Void)? = nil) {
         guard let model else {
             after?()
             return send(["ok": false, "error": String(localized: "Amsi Lab is not ready yet.")], "503 Service Unavailable", on: connection)
         }
         Task {
-            if !model.isRunning { model.startServer() }
-            for _ in 0..<300 where model.generationConnection() == nil { try? await Task.sleep(for: .milliseconds(200)) }
-            guard let server = model.generationConnection(),
-                  let forwarded = AmsiPhoneRelay.request(request, route: route, server: server.baseURL, key: server.apiKey) else {
+            let voice = liveOwner == nil ? nil : voiceConnection
+            if voice == nil {
+                if !model.isRunning { model.startServer() }
+                for _ in 0..<300 where model.generationConnection() == nil { try? await Task.sleep(for: .milliseconds(200)) }
+            }
+            guard let server = voice ?? model.generationConnection(),
+                  var forwarded = AmsiPhoneRelay.request(request, route: route, server: server.baseURL, key: server.apiKey) else {
                 after?()
                 return send(["ok": false, "error": String(localized: "The Amsi Lab server isn’t running.")], "503 Service Unavailable", on: connection)
+            }
+            if let liveOwner {
+                guard let host = server.baseURL.host, ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host) else {
+                    return send(["ok": false], "403 Forbidden", on: connection)
+                }
+                forwarded.setValue(AmsiNetwork.shared.session, forHTTPHeaderField: "X-Amsi-Control")
+                forwarded.setValue(liveOwner, forHTTPHeaderField: "X-Amsi-Live-Client")
             }
             let passing = AmsiPhoneRelay(to: connection)
             passing.done = after

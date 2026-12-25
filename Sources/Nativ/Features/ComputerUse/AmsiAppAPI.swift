@@ -42,6 +42,9 @@ final class AmsiAppAPI {
             }
             if method == "POST", ["/hear", "/speak"].contains(name) { return name }
             if self != .computer {
+                if method == "POST", ["/realtime", "/realtime/events", "/api/v1/audio/speech"].contains(name) {
+                    return name
+                }
                 if method == "GET", name == "/app" { return name }
                 if method == "POST", ["/chat/v1/chat/completions", "/api/v1/images/generations", "/api/v1/images/edits"].contains(name) {
                     return name
@@ -138,7 +141,14 @@ final class AmsiAppAPI {
                          "scopes": Scope.allCases.map(\.rawValue),
                          "conversation": ["field": "conversation", "turns": 6, "idle_seconds": 900],
                          "computer": ["task", "say", "photo", "state", "frame/amsi", "frame/mine", "steer", "pause", "resume", "answer", "stop", "voice"],
-                         "models": ["chat", "images", "music", "video", "hear", "speak"],
+                         "models": ["chat", "images", "music", "video", "hear", "speak", "realtime"],
+                         "speak": ["stream": true, "format": "pcm_s16le", "sample_rate": 24000, "channels": 1],
+                         "realtime": ["transport": "ndjson", "events": "realtime/events",
+                                      "input_rate": 16000, "output_rate": 24000, "format": "pcm_s16le", "channels": 1,
+                                      "tools": true, "interrupt": "response.cancel", "allow_local_fallback": true,
+                                      "require_macbook_pro": true,
+                                      "default_model": "abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+                                      "models": ["abliter8-ai/lfm3-2b-omni-abliter8-mlx", "LiquidAI/LFM3-Omni-2B"]],
                          "workspace": ["chats", "models", "voice", "recordings", "documents", "routines", "teams", "files", "knowledge", "status", "video"]])
         }
         if request.path == Self.prefix + "connect", request.method == "POST" {

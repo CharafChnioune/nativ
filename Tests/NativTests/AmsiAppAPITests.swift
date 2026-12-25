@@ -16,6 +16,11 @@ final class AmsiAppAPITests: XCTestCase {
             ("POST", "api/v1/images/generations", ["models", "workspace"]),
             ("POST", "chat/v1/chat/completions", ["models", "workspace"]),
             ("POST", "hear", ["models", "workspace", "computer"]),
+            ("POST", "speak", ["models", "workspace", "computer"]),
+            ("POST", "api/v1/audio/speech", ["models", "workspace"]),
+            ("POST", "realtime", ["models", "workspace"]),
+            ("POST", "realtime/events", ["models", "workspace"]),
+            ("GET", "realtime/events", []), ("POST", "api/v1/amsi/voice/events", []),
             ("POST", "mac/chats", ["workspace"]),
             ("GET", "mac/files", ["workspace"]),
             ("POST", "model", ["workspace"]),
@@ -209,6 +214,108 @@ final class AmsiAppAPITests: XCTestCase {
             for _ in 0..<100 where AmsiTaskServer.busy { try await Task.sleep(for: .milliseconds(10)) }
             XCTAssertFalse(AmsiTaskServer.busy)
             try await status(session.request("GET", "computer/state"), 401)
+        }
+    }
+
+    func testSignedVoiceWithInstalledMLXModels() async throws {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let hub = home.appendingPathComponent(".cache/huggingface/hub")
+        guard let python = try? Nativ.distributionURL().appendingPathComponent("python/bin/python3"),
+              FileManager.default.isExecutableFile(atPath: python.path),
+              FileManager.default.fileExists(atPath: hub.appendingPathComponent("models--gradium--phonon-40m-nl/refs/main").path),
+              FileManager.default.fileExists(atPath: hub.appendingPathComponent("nativ-translation/abliter8-ai--lfm3-2b-omni-abliter8-mlx").path)
+        else { throw XCTSkip("Requires the packaged runtime and both voice models locally") }
+        try await local { model, file, _ in
+            let root = file.deletingPathExtension(), portFile = root.appendingPathComponent("port")
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let key = UUID().uuidString
+            let server = Process()
+            server.executableURL = python
+            server.environment = ProcessInfo.processInfo.environment.merging([
+                "NATIV_APP_DESCRIPTOR": file.path, "NATIV_PEER_SESSION": AmsiNetwork.shared.session,
+                "NATIV_GENERATION_API_KEY": key, "MLX_VLM_SERVER_API_KEY": key,
+                "NATIV_GENERATION_ROOT": root.appendingPathComponent("library").path,
+                "NATIV_COMPUTE_LEASE_PATH": root.appendingPathComponent("compute.lock").path,
+                "MLX_PLATFORM_ANALYTICS_DB_PATH": root.appendingPathComponent("analytics.db").path,
+                "HF_HUB_CACHE": hub.path, "HF_HUB_OFFLINE": "1", "PYTHONDONTWRITEBYTECODE": "1"
+            ]) { _, new in new }
+            server.arguments = ["-I", "-B", "-c", """
+            import runpy, socket, sys
+            from pathlib import Path
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                port = str(sock.getsockname()[1])
+            Path(sys.argv[1]).write_text(port)
+            sys.argv = ["nativ_server", "--host", "127.0.0.1", "--port", port, "--max-tokens", "2048"]
+            runpy.run_module("nativ_server", run_name="__main__")
+            """, portFile.path]
+            try server.run()
+            defer { if server.isRunning { server.terminate() } }
+            for _ in 0..<200 where server.isRunning && !FileManager.default.fileExists(atPath: portFile.path) {
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            let port = try XCTUnwrap(UInt16(String(contentsOf: portFile, encoding: .utf8)))
+            let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)"))
+            var health = URLRequest(url: url.appendingPathComponent("health"))
+            health.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+            for _ in 0..<200 where server.isRunning {
+                if let (_, reply) = try? await URLSession.shared.data(for: health),
+                   (reply as? HTTPURLResponse)?.statusCode == 200 { break }
+                try await Task.sleep(for: .milliseconds(200))
+            }
+            model.appAPI.consent = { $0.scope == .models }
+            model.appAPI.configure = { app, _ in app.voiceConnection = GenerationConnection(baseURL: url, apiKey: key) }
+            let owner = try await AmsiAppClient(name: "Voice", scope: .models, server: url, apiKey: key).connect()
+            let other = try await AmsiAppClient(name: "Other", scope: .models, server: url, apiKey: key).connect()
+            let audio = try await owner.speakStream("Vandaag is het mooi weer.")
+            var bytes = Data()
+            for try await byte in audio { bytes.append(byte) }
+            XCTAssertGreaterThan(bytes.count, 8000)
+            XCTAssertTrue(bytes.count.isMultiple(of: 2))
+            XCTAssertFalse(bytes.starts(with: Data("RIFF".utf8)))
+            let alias = try await owner.send("POST", "api/v1/audio/speech", body: Data(#"{"input":"Goedemorgen.","stream":true}"#.utf8))
+            XCTAssertGreaterThan(alias.count, 1000)
+            let stream = try await owner.realtime()
+            defer { stream.task.cancel() }
+            let timeout = Task {
+                try await Task.sleep(for: .seconds(45))
+                stream.task.cancel()
+            }
+            defer { timeout.cancel() }
+            var lines = stream.lines.makeAsyncIterator()
+            let first = try await lines.next()
+            let info = try XCTUnwrap(JSONSerialization.jsonObject(with: Data((first ?? "").utf8)) as? [String: Any])
+            XCTAssertEqual(info["type"] as? String, "session.created")
+            let session = try XCTUnwrap(info["session"] as? [String: Any])
+            let id = try XCTUnwrap(session["id"] as? String)
+            XCTAssertEqual(session["model"] as? String, "abliter8-ai/lfm3-2b-omni-abliter8-mlx")
+            XCTAssertEqual(session["model_running"] as? Bool, false)
+            let host = try XCTUnwrap(session["host"] as? [String: Any])
+            XCTAssertEqual(host["route"] as? String, "local")
+            let close = try JSONEncoder().encode(["session_id": id, "type": "session.close"])
+            try await status(other.request("POST", "realtime/events", body: close), 404)
+            let item = #"{"type":"conversation.item.create","item":{"type":"message","role":"user","content":[{"type":"input_text","text":"Zeg hallo."}]}}"#
+            try await owner.event(Data(item.utf8), sessionID: id)
+            try await owner.event(Data(#"{"type":"response.create"}"#.utf8), sessionID: id)
+            var running = false, spoken = false
+            while let line = try await lines.next() {
+                let event = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+                switch event["type"] as? String {
+                case "response.model_running":
+                    running = true
+                    XCTAssertEqual((event["host"] as? [String: Any])?["identifier"] as? String, host["identifier"] as? String)
+                case "response.output_audio.delta":
+                    spoken = true
+                    XCTAssertTrue(running)
+                case "response.done":
+                    try await owner.event(close, sessionID: id)
+                default: break
+                }
+            }
+            XCTAssertTrue(spoken)
+            try await owner.disconnect()
+            try await other.disconnect()
         }
     }
 

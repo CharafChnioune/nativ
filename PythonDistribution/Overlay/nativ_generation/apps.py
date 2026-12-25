@@ -18,6 +18,7 @@ REQUEST_HEADERS = (
 RESPONSE_HEADERS = (
     "content-type", "content-length", "content-disposition", "x-amsi-parts",
     "x-amsi-name", "x-nativ-store-id", "x-mlx-continuation",
+    "x-amsi-audio-format", "x-amsi-sample-rate", "x-amsi-channels", "x-amsi-route", "x-amsi-hardware",
 )
 
 
@@ -112,7 +113,8 @@ def install(app):
                 "computer/voice/{index}", "mac/{page:path}", "api/{resource:path}"),
         "POST": ("connect", "disconnect", "computer/task", "computer/say", "computer/photo", "computer/answer",
                  "computer/steer", "computer/pause", "computer/resume", "computer/stop", "hear", "speak",
-                 "model", "chat/v1/chat/completions", "mac/{page:path}", "api/{resource:path}"),
+                 "model", "chat/v1/chat/completions", "realtime", "realtime/events", "api/v1/audio/speech",
+                 "mac/{page:path}", "api/{resource:path}"),
         "DELETE": ("mac/{page:path}",),
     }
     for method, paths in routes.items():

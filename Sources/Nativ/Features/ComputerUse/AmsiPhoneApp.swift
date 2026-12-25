@@ -249,11 +249,19 @@ final class AmsiPhoneRelay: NSObject, URLSessionDataDelegate, @unchecked Sendabl
         task.resume()
     }
 
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        // Never forward the private control header or app identity to a redirect target.
+        completionHandler(task.originalRequest?.value(forHTTPHeaderField: "X-Amsi-Control") == nil ? request : nil)
+    }
+
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
                     completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void) {
         let http = response as? HTTPURLResponse
         var head = "HTTP/1.1 \(http?.statusCode ?? 502) Relayed\r\n"
-        for name in ["Content-Type", "Content-Length", "Content-Disposition", "X-MLX-Continuation", "X-Nativ-Store-ID"] {
+        for name in ["Content-Type", "Content-Length", "Content-Disposition", "X-MLX-Continuation", "X-Nativ-Store-ID",
+                     "X-Amsi-Audio-Format", "X-Amsi-Sample-Rate", "X-Amsi-Channels", "X-Amsi-Route", "X-Amsi-Hardware"] {
             if let value = http?.value(forHTTPHeaderField: name) { head += "\(name): \(value)\r\n" }
         }
         head += "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"

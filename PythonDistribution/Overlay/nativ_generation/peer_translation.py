@@ -154,6 +154,12 @@ def _local_service(folder):
     return app
 
 
+def conversation_worker(folder):
+    """Translate and live app conversations share the same resident, lease and MLX thread."""
+    _local_service(folder)
+    return _WORKER, _APPS[folder][1]
+
+
 def unload_idle(*, force=False):
     """Maintenance takes a nonblocking exclusive lease before touching the speech executor."""
     from . import host_admission

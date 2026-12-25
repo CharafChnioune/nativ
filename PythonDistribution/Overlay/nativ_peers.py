@@ -453,6 +453,9 @@ class Network:
                             if scope["type"] == "websocket":
                                 return await send({"type": "websocket.close", "code": 1008})
                             return await forbidden()(scope, receive, send)
+                        if method == "POST" and path.startswith("/v1/amsi/voice/"):
+                            from nativ_generation import live_voice
+                            return await live_voice.dispatch(self, scope, receive, send, incoming=True)
                         if scope["type"] == "websocket" and path == routing.REALTIME:
                             return await routing.realtime(self, scope, receive, send, incoming=True)
                         if scope["type"] == "websocket" and path == "/v1/amsi/computer/speech":

@@ -133,9 +133,11 @@ class Engine:
         """
         return clip.size > 0 and bool(self.vad.get_speech_timestamps(clip, sample_rate=INPUT_RATE))
 
-    def _prompt(self, messages, clip=None):
-        text = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        inputs = dict(self.processor(text=text, audio=None if clip is None else [clip]))
+    def _prompt(self, messages, clip=None, *, tools=None):
+        options = {"tools": tools} if tools else {}
+        text = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, **options)
+        clips = clip if isinstance(clip, list) or clip is None else [clip]
+        inputs = dict(self.processor(text=text, audio=clips or None))
         ids = inputs.pop("input_ids")
         inputs.pop("attention_mask", None)
         return ids, {name: value for name, value in inputs.items() if value is not None}
@@ -144,6 +146,16 @@ class Engine:
         """One interpreted utterance: ("text", piece) and ("audio", samples), then ("done", completed)."""
         messages = [{"role": "system", "content": instructions}] if instructions else []
         ids, inputs = self._prompt([*messages, {"role": "user", "content": [{"type": "audio"}]}], clip)
+        yield from self._generate(ids, inputs, speak, limit, stop)
+
+    def conversation(self, messages, clips, tools, speak, limit, stop):
+        """Use the installed Omni template, preserving the order of earlier user audio."""
+        ids, inputs = self._prompt(messages, clips, tools=tools)
+        if ids.size > 32768:
+            raise GenerationError("context_limit", "Start a shorter voice conversation.", status=413)
+        yield from self._generate(ids, inputs, speak, limit, stop)
+
+    def _generate(self, ids, inputs, speak, limit, stop):
         mx.random.seed(SEED)
         decoder, tokens, sent, last = SpeechDecoder(self.codec), [], "", None
         for last, codes in self.model.stream_slots(
