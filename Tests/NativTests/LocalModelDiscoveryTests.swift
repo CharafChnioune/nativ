@@ -1398,6 +1398,34 @@ final class LocalModelDiscoveryTests: XCTestCase {
         XCTAssertNil(model().memoryEstimate(totalMemoryBytes: memory))
     }
 
+    @MainActor
+    func testPreferredHostPublishesOnlyItsModelsAndRestoresDiskModels() {
+        defer { LocalModelLibrary.setPeerModels([]) }
+        let local = makeModel(repoID: "test/local", capabilities: [.text])
+        let remote = LocalModel.peer(repoID: "test/remote", capabilities: [.text, .vision])
+        LocalModelLibrary.setPeerModels([remote], exclusive: true)
+        XCTAssertEqual(LocalModelLibrary.includingPeers([local]).map(\.repoID), ["test/remote"])
+        LocalModelLibrary.setPeerModels([], exclusive: true)
+        XCTAssertTrue(LocalModelLibrary.includingPeers([local]).isEmpty)
+        LocalModelLibrary.setPeerModels([])
+        XCTAssertEqual(LocalModelLibrary.includingPeers([local]), [local])
+    }
+
+    @MainActor
+    func testOfflineChatKeepsInstalledSelectionAndIgnoresRemoteOrSpecialistModels() {
+        let local = makeModel(repoID: "test/chat", capabilities: [.text])
+        let other = makeModel(repoID: "test/other", capabilities: [.text])
+        let models = [
+            LocalModel.peer(repoID: "test/remote", capabilities: [.text]),
+            makeModel(repoID: "test/embedding", capabilities: [.text, .embeddings]),
+            other, local
+        ]
+        XCTAssertEqual(AmsiNetwork.offlineModel(models, selected: local.repoID, choice: other.repoID), local)
+        XCTAssertEqual(AmsiNetwork.offlineModel(models, selected: "test/remote", choice: other.repoID), other)
+        XCTAssertEqual(AmsiNetwork.offlineModel(models, selected: "test/remote", choice: ""), local)
+        XCTAssertNil(AmsiNetwork.offlineModel(Array(models.prefix(2)), selected: "test/remote", choice: ""))
+    }
+
     private func makeModel(
         repoID: String,
         capabilities: Set<LocalModelCapability>,

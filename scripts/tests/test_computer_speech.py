@@ -371,6 +371,15 @@ class PairedSpeechTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(self.cancelled.wait(), 3)
         self.assertFalse(self.air.calls)
 
+    async def test_preferred_host_receives_speech_even_without_a_manual_peer_header(self):
+        self.air.target = "prefer:pro"
+        self.scope["headers"] = [h for h in self.scope["headers"] if h[0] != b"x-amsi-computer-peer"]
+        await self.open_stream()
+        self.assertEqual(self.received_headers[b"authorization"], b"Bearer pair-key")
+        await self.from_app.put(dict(type="websocket.disconnect"))
+        await asyncio.wait_for(self.client, 3)
+        await asyncio.wait_for(self.cancelled.wait(), 3)
+
     async def test_remote_memory_refusal_is_actionable_without_private_error_details(self):
         await self.open_stream()
         failure = speech.GenerationError("insufficient_memory", "internal details")

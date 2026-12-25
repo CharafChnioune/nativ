@@ -811,7 +811,7 @@ private struct ChatTranscriptView: View {
     }
 
     private var selectedModelID: String? {
-        model.settings.normalized().languageModelID
+        model.clientSettings.languageModelID
     }
 
     var body: some View {
@@ -1094,7 +1094,7 @@ private struct ChatComposerContainer: View {
     let onBackdropHeightChange: (CGFloat) -> Void
 
     private var selectedModelID: String? {
-        model.settings.normalized().languageModelID
+        model.clientSettings.languageModelID
     }
 
     var body: some View {

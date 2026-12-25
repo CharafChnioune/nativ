@@ -59,7 +59,8 @@ struct ImageGenerationExecutor {
                 guidance: settings.guidance
             ))
         } else {
-            let paths = try references.map(Self.materializeReference).map(\.path)
+            let inline = await MainActor.run { AmsiNetwork.shared.preferredID != nil }
+            let paths = try inline ? references.map(\.dataURL) : references.map(Self.materializeReference).map(\.path)
             response = try await client.edit(MLXImageEditRequest(
                 model: modelID,
                 prompt: prompt,

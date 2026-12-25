@@ -588,7 +588,7 @@ struct ChatComposer<ContextHeader: View>: View {
             localLibrary.scan(searchPaths: model.settings.localModelSearchPaths)
         }
         .onChange(of: selectedLocalModel, initial: true) { _, selected in
-            guard let selected else { return }
+            guard let selected, selectedModelID == model.settings.normalized().languageModelID else { return }
             var settings = model.settings
             let profile = modelPickerProfile(for: selected.repoID)
             settings.thinkingEnabled = ChatReasoning(model: selected, profile: profile).enabled
@@ -596,7 +596,7 @@ struct ChatComposer<ContextHeader: View>: View {
             if settings != model.settings { model.settings = settings }
         }
         .onChange(of: model.settings.currentModelProfile) { _, profile in
-            guard let modelID = selectedModelID else { return }
+            guard let modelID = selectedModelID, modelID == model.settings.normalized().languageModelID else { return }
             var updated = model.settings
             if let target = selectedLocalModel {
                 updated.thinkingEnabled = ChatReasoning(model: target, profile: profile).enabled
@@ -798,7 +798,7 @@ struct ChatComposer<ContextHeader: View>: View {
     }
 
     private var selectedModelID: String? {
-        model.settings.normalized().languageModelID
+        model.clientSettings.languageModelID
     }
 
     private var selectedModelLabel: String {

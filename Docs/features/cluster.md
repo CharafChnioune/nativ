@@ -11,6 +11,16 @@ Amsi Lab can use one Mac as the client and another as the inference server, or d
 
 The paired gateway listens on the Mac's Tailscale address, on TCP port 32490. Both the control requests and file transfers use the credential for that particular pair. The ring uses a dynamically allocated TCP port on each participating Mac's Tailscale address. Tailnet ACLs and host firewalls must permit connections between those Macs. The global server API key can remain different on each machine.
 
+## Always use one Mac while connected
+
+On the client, open **Developer → MLX over Tailscale → Run inference on** and choose the paired Mac with **local when offline**. Keep sharing on at both ends. The setting follows the approved device ID across restarts and address changes. A plain device name still pins the connection without fallback.
+
+The authenticated model catalogue determines the destination for each new request. The client shows the host's models and sends chat, Studio, speech, translation, embeddings, ranking, images, music and video inference there. The client still handles its own permissions, microphone, display, files, job records and playback. It cannot serve as a worker for another Mac in this mode. Direct-only upstream mesh and distributed worker jobs must be started on the compute Mac.
+
+If the connection drops, the client uses installed models only. Choose **Offline chat model** to provide a local substitute when your normal chat model is missing. The default is the smallest installed chat model. This substitution applies to the selected chat model only. Tasks such as indexing need the matching model. Once pairing recovers, the next request goes back to the host and the client releases idle models. The host being busy or missing a model returns an error. Requests that might have reached the host are never replayed automatically.
+
+For a local API check, inspect the `X-Amsi-Route` response header on a chat request. Expect `peer` with the host online, `local` after closing its app and waiting for discovery, then `peer` again after restarting it.
+
 ## Find a model that fits
 
 Open **Models → Discover**. The catalog requires evidence of an MLX release and model weights. A Safetensors tag alone is insufficient. Choose a quantization to narrow the results to a specific bit width. Each build is checked separately.

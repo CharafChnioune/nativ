@@ -229,6 +229,9 @@ async def speech(network, scope, receive, send, *, from_gateway=False):
     elif not authorized(network, ws):
         return await ws.close(code=1008)
     else:
+        if getattr(network, "preferred", None):
+            target = network.target
+            targets = [] if target == "local" else [target]
         identity = targets[0] if targets else None
     pair = network.speech_pair(identity) if identity is not None else None
     if identity is not None and not pair:
@@ -237,6 +240,8 @@ async def speech(network, scope, receive, send, *, from_gateway=False):
         pair = {"key": pair["key"], "url": pair["url"]}
 
     def check_pair():
+        if not from_gateway and getattr(network, "preferred", None) and network.target != (identity or "local"):
+            raise ConnectionError("Speech destination changed")
         # Periodic catalog refresh replaces the dict even for a healthy pair.
         if pair:
             current = network.speech_pair(identity)

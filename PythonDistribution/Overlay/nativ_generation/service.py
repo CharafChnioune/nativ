@@ -119,7 +119,7 @@ class GenerationService:
             if host_admission.UNAVAILABLE:reason=host_admission.UNAVAILABLE
             elif not cfg.get('license_accepted'):reason='Review and accept the model license before installing or executing it.'
             elif p['provider']=='minimax_h3_mlx' and (not cfg.get('separate_license_approved') or self.runtimes is None or not self.runtimes.manifests.get(p['id'],{}).get('manifest',{}).get('qualified_hardware')):reason='MiniMax H3 execution is blocked until separate license eligibility and reviewed hardware qualification are established.'
-            elif not local_only and peer_media.network() and peer_media.network().enabled:
+            elif not local_only and peer_media.network() and (peer_media.network().enabled or getattr(peer_media.network(), 'starting', False)):
                 local=self.readiness(p,local_only=True)
                 try:device=peer_media.select(p,local['readiness']=='ready')
                 except GenerationError as error:return {'readiness':'unavailable','unavailable_reason':error.message}
@@ -259,6 +259,10 @@ class GenerationService:
             if not reconcile:
                 readiness=self.readiness(job['profile'])
                 if readiness['readiness']!='ready':raise GenerationError('provider_unavailable',readiness['unavailable_reason'],status=409)
+                state = peer_media.network()
+                if (job['profile']['deployment'] == 'local' and getattr(state, 'preferred', None)
+                        and readiness.get('device') != (job['configuration_identity'] or {}).get('_amsi_device')):
+                    raise GenerationError('route_changed', 'The selected Mac changed while queued. Submit a new request.', status=409)
             if lease:
                 try:from nativ_image_execution import unload_idle_images
                 except ImportError:pass

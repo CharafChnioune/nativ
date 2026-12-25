@@ -79,13 +79,15 @@ final class ComputerChatVoice {
     var live: Bool { source == .live }
     private var network: AmsiNetwork { .shared }
     var peers: [AmsiDevice] {
-        network.devices.filter { network.enabled && $0.online && $0.catalog != nil && network.paired[$0.id] != nil }
+        network.computeDevices.filter { network.enabled && ($0.online || network.preferredID == $0.id)
+            && $0.catalog != nil && network.paired[$0.id] != nil }
     }
 
     /// Follow a specifically selected Mac unless the user chooses a separate speech destination.
     /// Automatic and distributed chat routes never choose a microphone destination on their own.
     var peer: String {
         get {
+            if let preferred = network.preferredID { return network.target == "local" ? "" : preferred }
             if let selectedPeer { return selectedPeer }
             return network.enabled && network.paired[network.target] != nil ? network.target : ""
         }
@@ -143,7 +145,7 @@ final class ComputerChatVoice {
         let model = input.model
         let target = network.enabled ? network.target : "local"
         let route = Route(session: chat.currentSessionID, project: chat.currentProjectID, access: chat.currentAccessMode,
-                          connection: model.generationConnection(), model: model.settings.normalized().languageModelID,
+                          connection: model.generationConnection(), model: model.clientSettings.languageModelID,
                           target: target, microphone: peer, recognizer: recognizer)
         let available = model.isRunning && route.connection != nil && route.model?.isEmpty == false && route.session != nil
             && !chat.isLoadingSessions && !chat.isPreparingCurrentWorktree && !chat.isDeletingCurrentSession
@@ -611,7 +613,7 @@ struct ComputerChatVoiceControls: View {
                         Text("Mac offline").tag(voice.peer)
                     }
                     ForEach(voice.peers) { peer in Text(verbatim: peer.name).tag(peer.id) }
-                }.pickerStyle(.inline).disabled(voice.active)
+                }.pickerStyle(.inline).disabled(voice.active || AmsiNetwork.shared.preferredID != nil)
                 Picker("Speech", selection: $voice.recognizer) {
                     ForEach(CommandRecognizer.allCases) { option in
                         Text(verbatim: option.title + " · " + option.size).tag(option)

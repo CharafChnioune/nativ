@@ -331,6 +331,118 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(answer.json(), payload)
             self.assertEqual(len(self.calls), 1)
 
+    async def test_preferred_host_uses_authenticated_pair_for_every_model_and_returns_after_outage(self):
+        state = self.network
+        config = dict(enabled=True, target="prefer:b", paired=["b"], sequence=1,
+                      models=[dict(id="local/test", path=self.path, capabilities=["text"])],
+                      offlineChat=dict(selected="remote/test", path=self.path))
+        with patch.object(state, "refresh"):
+            with self.assertRaises(ValueError):
+                await state.configure(dict(config, target="prefer:unknown"))
+            await state.configure(config)
+        pair = state.connected["b"]
+        pair["catalog"]["memory"]["capacity_bytes"] = 0
+        state.models["local/test"]["revision"] = "a" * 40
+        pair["catalog"]["models"].append(dict(id="local/test", revision="b" * 40))
+        routes = routing.INFERENCE | {routing.REALTIME, "/v1/amsi/translate/tts", "/v1/amsi/translate/realtime"}
+        for path in routes:
+            selected = routing.choose(state, "local/test", path, 8192, manual=True)
+            self.assertEqual((selected["mode"], selected["device"]), ("peer", "b"), path)
+        profile = dict(id="music-id", deployment="local")
+        self.assertEqual(peer_media.select(profile, True), "b")
+        pair["catalog"]["models"].pop()
+        with self.assertRaises(ClusterError):
+            routing.choose(state, "local/test", "/v1/chat/completions", 128)
+        with self.assertRaises(GenerationError):
+            peer_media.select(dict(profile, id="absent"), True)
+        state.connected["another"] = state.connected.pop("b")
+        for path in routes:
+            self.assertEqual(routing.choose(state, "local/test", path, 0)["mode"], "local")
+        self.assertIsNone(peer_media.select(profile, True))
+        self.assertEqual(routing.choose(state, "remote/test", "/v1/chat/completions", 128)["repo"], "local/test")
+        for route in ["/v1/embeddings", "/v1/audio/speech", "/v1/images/edits"]:
+            with self.assertRaises(ClusterError):
+                routing.choose(state, "remote/test", route, 128)
+        state.connected["b"] = pair
+        self.assertEqual(routing.choose(state, "remote/test", "/v1/chat/completions", 128)["device"], "b")
+        self.assertEqual(peer_media.select(profile, True), "b")
+
+    async def test_preference_blocks_local_overrides_early_launch_and_busy_fallback(self):
+        state = self.network
+        state.target = "prefer:b"
+        state.starting = True
+        router = routing.Router(self.echo, state)
+        payload = {"model": "remote/test"}
+        path = "/v1/chat/completions"
+        headers = {"x-amsi-computer-route": "local", "x-amsi-control": "control"}
+        async with self.client(router, "127.0.0.1", "server-only") as client:
+            self.assertEqual((await client.post(path, json=payload)).status_code, 503)
+            state.starting = False
+            with patch.object(routing.Invocation, "context", return_value=128), patch.object(
+                    routing, "forward", side_effect=ClusterError("busy", "busy", status=429)) as forward:
+                for endpoint in [path, "/chat/completions", "/v1/audio/speech"]:
+                    response = await client.post(endpoint, json=payload, headers=headers if endpoint == path else {})
+                    self.assertEqual(response.status_code, 429)
+                    self.assertEqual(forward.await_args.args[-1]["device"], "b")
+                self.assertEqual((await client.post(path, json=payload, headers={"origin": "http://example.test"})).status_code, 403)
+                self.assertEqual((await client.post(path, json=payload, headers=dict(headers, **{"x-amsi-computer-route": "draft"}))).status_code, 403)
+        self.assertFalse(self.calls)
+
+    async def test_host_inventory_is_available_only_to_authorized_local_apps(self):
+        state = self.network
+        state.target = "prefer:b"
+        router = routing.Router(self.echo, state)
+        async with self.client(router, "127.0.0.1", "server-only") as client:
+            response = await client.get("/v1/models")
+            self.assertEqual(response.headers["x-amsi-route"], "peer")
+            self.assertEqual([item["id"] for item in response.json()["data"]], ["remote/test"])
+            self.assertNotIn(self.path, response.text)
+            for path in ["/v1/cluster/start", "/v1/meshes", "/internal/distributed/session"]:
+                self.assertEqual((await client.post(path, json={})).status_code, 409)
+        for address, token in [("127.0.0.1", "wrong"), ("100.64.10.2", "server-only")]:
+            async with self.client(router, address, token) as client:
+                self.assertEqual((await client.get("/v1/models")).status_code, 403)
+        self.assertFalse(self.calls)
+
+    async def test_only_a_failure_before_sending_can_use_an_installed_offline_chat_model(self):
+        state = self.network
+        state.target = "prefer:b"
+        state.offline_chat = ("remote/test", "local/test")
+        router = routing.Router(self.echo, state)
+        path = "/v1/chat/completions"
+        async def offline():
+            state.connected.clear()
+        async with self.client(router, "127.0.0.1", "server-only") as client:
+            with patch.object(routing.Invocation, "context", return_value=128), patch.object(
+                    state, "refresh", side_effect=offline), patch.object(httpx, "AsyncClient") as transport:
+                stream = Mock()
+                transport.return_value.__aenter__.return_value.stream = stream
+                stream.side_effect = httpx.ReadError("already accepted")
+                response = await client.post(path, json={"model": "remote/test"})
+                self.assertEqual(response.status_code, 503)
+                self.assertFalse(self.calls)
+                stream.side_effect = httpx.ConnectError("unreachable")
+                response = await client.post(path, json={"model": "remote/test", "messages": []})
+                self.assertEqual(response.headers["x-amsi-route"], "local")
+                self.assertEqual(response.json(), {"model": "local/test", "messages": []})
+                self.assertEqual((await client.post(path, json={"model": "other/unknown"})).status_code, 409)
+                self.assertEqual(len(self.calls), 1)
+
+    def test_only_inline_pictures_are_materialized_on_the_host(self):
+        import base64
+        import io
+        from PIL import Image
+        image = io.BytesIO()
+        Image.new("RGB", (4, 3)).save(image, format="PNG")
+        inline = "data:image/png;base64," + base64.b64encode(image.getvalue()).decode()
+        payload = routing.stage_pictures(json.dumps(dict(image=[inline])), self.path)
+        file = Path(json.loads(payload)["image"][0])
+        self.assertEqual(file.parent, Path(self.path))
+        self.assertEqual(file.read_bytes(), image.getvalue())
+        for invalid in [str(file), "https://example.test/photo", "data:image/png;base64,QQ=="]:
+            with self.assertRaises(ValueError):
+                routing.stage_pictures(json.dumps(dict(image=invalid)), self.path)
+
     def test_auto_and_explicit_routing(self):
         for path in routing.INFERENCE:
             self.assertEqual(routing.choose(self.network, "local/test", path, 128)["mode"], "local")

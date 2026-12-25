@@ -202,7 +202,9 @@ class Network:
     def __init__(self, app, session):
         self.app, self.session = app, session
         self.enabled = False
-        self.target = "auto"
+        self.selection = "auto"
+        self.starting = False
+        self.offline_chat = None
         self.me, self.nodes = {}, {}
         self.models, self.grants = {}, {}
         self.private, self.connected, self.pending = {}, {}, {}
@@ -213,14 +215,31 @@ class Network:
         self.sequence = 0
         self.mutex = asyncio.Lock()
 
+    @property
+    def preferred(self):
+        return self.selection.removeprefix("prefer:") if self.enabled and self.selection.startswith("prefer:") else None
+
+    @property
+    def target(self):
+        # Decide per invocation from the authenticated session, independently of the UI poll.
+        identity = self.preferred
+        if identity:
+            return identity if self.active_pair(identity) else "local"
+        return self.selection
+
+    @target.setter
+    def target(self, selection):
+        self.selection = selection
+
     def catalog(self):
         from nativ_generation.peer_media import profiles
         service = getattr(self.app.state, "nativ_generations", None)
         status = memory(include_models=True)
-        models = public_models(self.models, status)
+        # A client with a dedicated compute host must never become its worker.
+        models = [] if self.preferred else public_models(self.models, status)
         status.pop("loaded_models", None)
         return dict(protocol=1, id=self.me.get("id"), models=models, memory=status,
-                    media=profiles(service) if service else [], version=os.getenv("NATIV_APP_VERSION", ""))
+                    media=profiles(service) if service and not self.preferred else [], version=os.getenv("NATIV_APP_VERSION", ""))
 
     async def configure(self, data):
         from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
@@ -235,9 +254,16 @@ class Network:
         if not enabled:
             paired = []
         target = data.get("target", "auto")
-        if target not in {"auto", "local", "split", *paired}:
+        if target not in {"auto", "local", "split", *paired, *("prefer:" + k for k in paired)}:
             raise ValueError("Unknown device")
         models = await asyncio.to_thread(inventory, data.get("models", [])) if enabled else {}
+        offline = data.get("offlineChat")
+        if offline is not None:
+            if not isinstance(offline, dict) or not isinstance(offline.get("selected"), str):
+                raise ValueError("Invalid offline chat selection")
+            local = next((m for m in models.values() if offline.get("path") == m["path"]
+                          and "text" in m["capabilities"]), None)
+            offline = (offline["selected"], local["id"]) if local else None
         grants = {k: v for k, v in data.get("grants", {}).items()
                   if REPO.fullmatch(k) and re.fullmatch("[0-9a-f]{40}", v)}
         async with self.mutex:
@@ -253,12 +279,14 @@ class Network:
             for identity in revoked:
                 self.revoke(identity)
             self.sequence = sequence
-            self.enabled, self.target, self.private = enabled, target, keys
+            self.enabled, self.selection, self.private = enabled, target, keys
+            self.offline_chat = offline
             self.models, self.grants = models, grants
             if revoked:
                 import nativ_cluster
                 await asyncio.gather(*(asyncio.to_thread(nativ_cluster.revoke, k) for k in revoked))
             await self.refresh(discovery=True)
+            self.starting = False
 
     def revoke(self, identity):
         self.studio_publication = None
@@ -421,6 +449,12 @@ class Network:
                             from nativ_generation import peer_studio
                             response = peer_studio.read_publication(self, request)
                             return await response(scope, receive, send)
+                        if self.preferred:
+                            if scope["type"] == "websocket":
+                                return await send({"type": "websocket.close", "code": 1008})
+                            return await forbidden()(scope, receive, send)
+                        if scope["type"] == "websocket" and path == routing.REALTIME:
+                            return await routing.realtime(self, scope, receive, send, incoming=True)
                         if scope["type"] == "websocket" and path == "/v1/amsi/computer/speech":
                             from nativ_generation import computer
                             return await computer.speech(self, scope, receive, send, from_gateway=True)
@@ -480,6 +514,7 @@ def install(app):
     global _network
     import nativ_routing
     network = _network = Network(app, os.environ.pop("NATIV_PEER_SESSION", ""))
+    network.starting = bool(os.environ.pop("NATIV_PREFERRED_PEER", ""))
     original = app.router.lifespan_context
 
     @contextlib.asynccontextmanager

@@ -144,6 +144,9 @@ final class AmsiNetwork {
     }
 
     struct Configuration: Encodable {
+        struct OfflineChat: Encodable, Equatable {
+            let selected, path: String
+        }
         struct Model: Encodable, Equatable {
             let id, path: String
             let bytes: Int64?
@@ -182,15 +185,17 @@ final class AmsiNetwork {
         let paired: [String]
         let grants: [String: String]
         let models: [Model]
+        let offlineChat: OfflineChat?
 
         init(enabled: Bool, sequence: Int, target: String = "auto", paired: [String: String] = [:],
-             grants: [String: String] = [:], models: [Model] = []) {
+             grants: [String: String] = [:], models: [Model] = [], offlineChat: OfflineChat? = nil) {
             self.enabled = enabled
             self.sequence = sequence
             self.target = enabled ? target : "auto"
             self.paired = enabled ? paired.keys.sorted() : []
             self.grants = enabled ? grants : [:]
             self.models = enabled ? models : []
+            self.offlineChat = enabled && target.hasPrefix("prefer:") ? offlineChat : nil
         }
     }
 
@@ -211,7 +216,46 @@ final class AmsiNetwork {
     private(set) var enabled = UserDefaults.standard.bool(forKey: "amsi.sharing")
     private(set) var paired = UserDefaults.standard.dictionary(forKey: "amsi.devices") as? [String: String] ?? [:]
     private(set) var grants = UserDefaults.standard.dictionary(forKey: "amsi.grants") as? [String: String] ?? [:]
-    private(set) var target = UserDefaults.standard.string(forKey: "amsi.target") ?? "auto"
+    private(set) var selection = UserDefaults.standard.string(forKey: "amsi.target") ?? "auto"
+    private(set) var offlineModels: [LocalModel] = []
+    private(set) var offlineChoice = UserDefaults.standard.string(forKey: "amsi.offlineChat") ?? ""
+    private(set) var checkedDestination = false
+    var preferredID: String? {
+        guard enabled, selection.hasPrefix("prefer:") else { return nil }
+        let id = String(selection.dropFirst("prefer:".count))
+        return paired[id] == nil ? nil : id
+    }
+
+    var computeDevices: [AmsiDevice] {
+        guard let preferredID else { return devices }
+        return devices.filter { $0.id == preferredID && $0.catalog != nil }
+    }
+
+    var target: String {
+        guard let preferredID else { return selection }
+        return checkedDestination && computeDevices.isEmpty ? "local" : preferredID
+    }
+
+    static func offlineModel(_ models: [LocalModel], selected: String?, choice: String) -> LocalModel? {
+        let chat = models.filter { $0.isEligibleForLanguageModelPicker && $0.source != .peer }
+        return chat.first { $0.represents(selected) } ?? chat.first { $0.represents(choice) }
+            ?? chat.min { ($0.sizeBytes ?? .max, $0.repoID) < ($1.sizeBytes ?? .max, $1.repoID) }
+    }
+
+    func effectiveSettings(_ settings: NativSettings) -> NativSettings {
+        guard preferredID != nil, target == "local", settings.languageModelID != nil,
+              let local = Self.offlineModel(offlineModels, selected: settings.languageModelID, choice: offlineChoice)
+        else { return settings }
+        var result = settings
+        result.setModelID(local.repoID, for: .language)
+        return result
+    }
+
+    func chooseOfflineChat(_ id: String, on model: NativModel) {
+        offlineChoice = id
+        UserDefaults.standard.set(id, forKey: "amsi.offlineChat")
+        refresh(model, configure: true)
+    }
     private(set) var generation = 0
 
     @ObservationIgnored private var sequence = 0
@@ -244,7 +288,8 @@ final class AmsiNetwork {
     }
 
     func select(_ value: String, on model: NativModel) {
-        target = value
+        selection = value
+        checkedDestination = false
         UserDefaults.standard.set(value, forKey: "amsi.target")
         refresh(model, configure: true)
     }
@@ -283,7 +328,7 @@ final class AmsiNetwork {
         UserDefaults.standard.removeObject(forKey: "amsi.command.image." + id)
         paired[id] = nil
         UserDefaults.standard.set(paired, forKey: "amsi.devices")
-        if target == id {
+        if selection == id || selection == "prefer:" + id {
             select("auto", on: model)
         } else {
             refresh(model, configure: true)
@@ -304,6 +349,8 @@ final class AmsiNetwork {
         resetCardRefresh()
         current = nil
         devices = []
+        checkedDestination = false
+        offlineModels = []
         memory = nil
         listening = false
         lastInventory = .distantPast
@@ -361,10 +408,18 @@ final class AmsiNetwork {
                     }
                     try Task.checkCancellation()
                     sequence += 1
-                    let data = Configuration(enabled: enabled, sequence: sequence, target: target,
-                                             paired: paired, grants: grants, models: records)
+                    let chats = local.filter(\.isEligibleForLanguageModelPicker)
+                    var fallback: Configuration.OfflineChat?
+                    if preferredID != nil, let selected = model.settings.languageModelID,
+                       let offline = Self.offlineModel(chats, selected: selected, choice: offlineChoice),
+                       let path = offline.snapshotURL?.path {
+                        fallback = .init(selected: selected, path: path)
+                    }
+                    let data = Configuration(enabled: enabled, sequence: sequence, target: selection,
+                                             paired: paired, grants: grants, models: records, offlineChat: fallback)
                     snapshot = try await request("configure", body: JSONEncoder().encode(data))
                     try Task.checkCancellation()
+                    offlineModels = chats
                     lastInventory = Date()
                     refreshSharedDefaults(local, records: records)
                 } else {
@@ -372,7 +427,10 @@ final class AmsiNetwork {
                 }
                 try Task.checkCancellation()
                 let changed = devices != snapshot.devices || configure || initial
+                let wasOffline = preferredID != nil && target == "local"
                 devices = snapshot.devices
+                checkedDestination = true
+                if wasOffline && target != "local" { model.unloadIdleModels() }
                 memory = snapshot.memory
                 listening = snapshot.listening
                 switch snapshot.issue {
@@ -382,11 +440,11 @@ final class AmsiNetwork {
                 }
                 if changed {
                     generation += 1
-                    var remote = devices.flatMap { $0.catalog?.models ?? [] }.map(\.peerModel)
-                    if enabled {
+                    var remote = computeDevices.flatMap { $0.catalog?.models ?? [] }.map(\.peerModel)
+                    if enabled && preferredID == nil {
                         remote += grants.keys.map { LocalModel.peer(repoID: $0, capabilities: [.text]) }
                     }
-                    LocalModelLibrary.setPeerModels(remote)
+                    LocalModelLibrary.setPeerModels(remote, exclusive: preferredID != nil && target != "local")
                 }
             } catch {
                 if !Task.isCancelled {

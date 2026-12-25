@@ -29,16 +29,19 @@ def network():
 
 def select(profile, ready):
     state = network()
+    if getattr(state, "starting", False) and profile["deployment"] == "local":
+        raise GenerationError("peer_starting", "Checking the preferred Mac.", status=503)
     if not state or not state.enabled or profile["deployment"] != "local":
         return None
-    if state.target == "local" or (ready and state.target in {"auto", "split"}):
+    target = state.target
+    if target == "local" or (ready and target in {"auto", "split"}):
         return None
     options = [(d["catalog"]["memory"].get("capacity_bytes") or 0, k)
-               for k, d in list(state.connected.items()) if state.target in {"auto", "split", k}
+               for k, d in list(state.connected.items()) if target in {"auto", "split", k}
                and profile["id"] in d["catalog"]["media"]]
     if options:
         return max(options)[1]
-    if state.target not in {"auto", "split"}:
+    if target not in {"auto", "split"}:
         raise GenerationError("peer_unavailable", "This profile is unavailable on the chosen Mac.", status=409)
     return None
 

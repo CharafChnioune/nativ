@@ -23,6 +23,7 @@ extension StudioSync {
 
     static func preferredInference(for modelID: String, localTakeover: Bool = false) -> NativChatClient.PairedRoute? {
         let network = AmsiNetwork.shared
+        if network.preferredID != nil { return nil } // The server resolves this policy for every request.
         let offersModel = network.devices.contains { device in
             device.id == primaryPeerID && device.online && network.paired[device.id] != nil
                 && device.catalog?.models.contains(where: { $0.id == modelID }) == true
@@ -100,12 +101,14 @@ extension StudioStore {
             throw StudioProblem("Start de lokale MLX-server van Amsi.")
         }
         var settings = model.clientSettings
-        guard let id = modelID.isEmpty ? settings.languageModelID : modelID, !id.isEmpty else {
+        let followsChat = modelID.isEmpty || modelID == model.settings.languageModelID
+        guard let id = followsChat ? settings.languageModelID : modelID, !id.isEmpty else {
             throw StudioProblem("Kies eerst een lokaal taalmodel in Amsi.")
         }
         let available = try await LocalModelLibrary.availableModels(searchPaths: settings.localModelSearchPaths)
         guard let local = available.first(where: {
-            $0.isEligibleForLanguageModelPicker && $0.represents(id) && (!localTakeover || $0.source != .peer)
+            $0.isEligibleForLanguageModelPicker && $0.represents(id)
+                && (!localTakeover || AmsiNetwork.shared.preferredID != nil || $0.source != .peer)
         }) else {
             throw StudioProblem("Wacht op een Mac met model \(id).")
         }

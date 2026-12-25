@@ -2180,7 +2180,9 @@ final class LocalModelLibrary: ObservableObject {
         peerSubscription = Self.peers.sink { [weak self] _ in self?.publishModels() }
     }
 
-    static func setPeerModels(_ models: [LocalModel]) {
+    private static var exclusivePeer = false
+
+    static func setPeerModels(_ models: [LocalModel], exclusive: Bool = false) {
         // A split-model grant may repeat a live catalog ID with only a text capability.
         // Preserve the advertised limits and defaults when combining these entries.
         let grouped = Dictionary(grouping: models.filter { $0.source == .peer && !$0.repoID.isEmpty }, by: \.repoID)
@@ -2199,7 +2201,8 @@ final class LocalModelLibrary: ObservableObject {
             peer.peerDefaultsWithoutThinking = copies.compactMap(\.peerDefaultsWithoutThinking).first
             return peer
         }
-        guard next != peers.value else { return }
+        guard next != peers.value || exclusive != exclusivePeer else { return }
+        exclusivePeer = exclusive
         peers.send(next)
         NotificationCenter.default.post(name: .localModelLibraryDidChange, object: nil)
     }
@@ -2209,11 +2212,13 @@ final class LocalModelLibrary: ObservableObject {
     }
 
     static func includingPeers(_ local: [LocalModel]) -> [LocalModel] {
+        if exclusivePeer { return peers.value }
         let localIDs = Set(local.map(\.repoID))
         return local + peers.value.filter { !localIDs.contains($0.repoID) }
     }
 
     static func availableModels(searchPaths: LocalModelSearchPaths) async throws -> [LocalModel] {
+        if exclusivePeer { return peers.value }
         do {
             return includingPeers(try await LocalModelDiscovery.scan(searchPaths: searchPaths))
         } catch LocalModelDiscoveryError.pathNotFound where !peers.value.isEmpty {

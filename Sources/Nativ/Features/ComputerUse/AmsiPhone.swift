@@ -588,15 +588,16 @@ final class AmsiPhone {
         case ("GET", "/app"):
             Task {
                 // The chat models as this Mac's own menu lists them.
-                guard let settings = model?.settings.normalized() else {
+                guard let settings = model?.clientSettings else {
                     return send(["ok": false, "error": String(localized: "Amsi Lab is not ready yet.")], "503 Service Unavailable", on: connection)
                 }
                 let installed = (try? await LocalModelLibrary.availableModels(searchPaths: settings.localModelSearchPaths)) ?? []
                 let models = installed.filter(\.isEligibleForLanguageModelPicker).map {
                     ["id": $0.repoID, "name": $0.displayName, "vision": $0.capabilities.contains(.vision)] as [String: Any]
                 }
+                let inline = AmsiNetwork.shared.preferredID != nil
                 let pictures = installed.filter { $0.capabilities.contains(.imageGeneration) }.map {
-                    ["id": $0.repoID, "name": $0.displayName, "edits": $0.source != .peer && $0.capabilities.contains(.imageEditing)] as [String: Any]
+                    ["id": $0.repoID, "name": $0.displayName, "edits": (inline || $0.source != .peer) && $0.capabilities.contains(.imageEditing)] as [String: Any]
                 }
                 send(["ok": true, "mac": Host.current().localizedName ?? "Mac", "hands": known,
                       "model": settings.languageModelID ?? "", "models": models,
@@ -813,13 +814,21 @@ final class AmsiPhone {
             guard let model, let asked = await Task.detached(operation: { AmsiPhoneRelay.edit(body) }).value else {
                 return send(["ok": false, "error": String(localized: "Send what to change and the picture itself, as JPEG or PNG.")], "400 Bad Request", on: connection)
             }
+            let inline = AmsiNetwork.shared.preferredID != nil
             guard let installed = try? await LocalModelLibrary.availableModels(searchPaths: model.settings.normalized().localModelSearchPaths),
-                  installed.contains(where: { $0.source != .peer && $0.repoID == asked.asked.model && $0.capabilities.contains(.imageEditing) }) else {
+                  installed.contains(where: { (inline || $0.source != .peer) && $0.repoID == asked.asked.model && $0.capabilities.contains(.imageEditing) }) else {
                 return send(["ok": false, "error": String(localized: "This image model cannot change a picture. Choose one that can, or take the photo away.")],
                             "400 Bad Request", on: connection)
             }
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiPhoneEdit-\(UUID().uuidString)")
             var made = asked.asked
+            if inline {
+                made.image = asked.pictures.map { "data:image/\($0.ending == "jpg" ? "jpeg" : "png");base64," + $0.data.base64EncodedString() }
+                var forwarded = request
+                forwarded.query = ""
+                forwarded.body = (try? JSONEncoder().encode(made)) ?? Data()
+                return relay(forwarded, to: "/v1/images/edits", on: connection)
+            }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AmsiPhoneEdit-\(UUID().uuidString)")
             let written = await Task.detached {
                 Result {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])

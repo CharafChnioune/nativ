@@ -140,7 +140,8 @@ final class LiveTranslationCoordinator: ObservableObject {
     }
 
     var peerModels: [AmsiCatalog.Model] {
-        AmsiNetwork.shared.devices.filter(\.online).flatMap { $0.catalog?.models ?? [] }
+        AmsiNetwork.shared.computeDevices.filter { $0.online || AmsiNetwork.shared.preferredID == $0.id }
+            .flatMap { $0.catalog?.models ?? [] }
             .filter { $0.capabilities.contains("translation") }
     }
 
@@ -237,7 +238,7 @@ final class LiveTranslationCoordinator: ObservableObject {
     private func prepareOmniRuntime(values: LiveTranslationSettings.Value, id: UUID) async throws -> LFMRuntimeEndpoint {
         try check(id)
         guard let modelID = selectedModelID, let prepareServer else { throw TranslationModelStoreError.missingInstallation }
-        if !selectedPeerIsAvailable {
+        if !selectedPeerIsAvailable && AmsiNetwork.shared.preferredID == nil {
             guard values.peerModelID == nil else { throw TranslationModelStoreError.missingInstallation }
             _ = try await modelStore.prepare(manifest: try selectedManifest(), cache: modelCacheURL,
                                              quantization: values.quantization, download: false)

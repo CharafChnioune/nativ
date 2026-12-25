@@ -288,6 +288,16 @@
         }
       }
     },
+    "%@ is offline. Using models on this Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is offline. Je gebruikt modellen op deze Mac."
+          }
+        }
+      }
+    },
     "%@ Selecting it enables %@ in Extensions." : {
       "localizations" : {
         "en" : {
@@ -1036,6 +1046,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · canoniek"
+          }
+        }
+      }
+    },
+    "%@ · local when offline" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · lokaal bij verbindingsverlies"
           }
         }
       }
@@ -3857,6 +3877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pairprogrammeren met AI in je terminal"
+          }
+        }
+      }
+    },
+    "All model requests run on %@." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle modelaanvragen draaien op %@."
           }
         }
       }
@@ -7775,6 +7805,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bytes per seconde"
+          }
+        }
+      }
+    },
+    "Checking the preferred Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinding met de gekozen Mac controleren…"
           }
         }
       }
@@ -19236,6 +19276,16 @@
         }
       }
     },
+    "If the selected chat model is missing here, use this model until the preferred Mac reconnects." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je gekozen chatmodel hier ontbreekt, gebruik je dit model tot je voorkeurs-Mac weer verbinding heeft."
+          }
+        }
+      }
+    },
     "Ignored files excluded" : {
       "localizations" : {
         "nl" : {
@@ -20081,6 +20131,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installeer eerst Tailscale op deze Mac."
+          }
+        }
+      }
+    },
+    "Install this model on the preferred Mac." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer dit model op de gekozen Mac."
           }
         }
       }
@@ -27169,6 +27229,16 @@
         }
       }
     },
+    "Offline chat model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chatmodel voor offline gebruik"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "nl" : {
@@ -31757,6 +31827,16 @@
         }
       }
     },
+    "Reconnect to the preferred Mac and retry." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak opnieuw verbinding met de gekozen Mac en probeer het nog eens."
+          }
+        }
+      }
+    },
     "Reconnect to this attachment's original Amsi Lab server before attaching it." : {
       "localizations" : {
         "nl" : {
@@ -34294,6 +34374,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Russisch"
+          }
+        }
+      }
+    },
+    "Smallest installed model" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleinste geïnstalleerde model"
           }
         }
       }
@@ -38976,6 +39066,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Systeem…"
+          }
+        }
+      }
+    },
+    "The preferred Mac is offline. Install this model locally to use it offline." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gekozen Mac is offline. Installeer dit model lokaal om het offline te gebruiken."
+          }
+        }
+      }
+    },
+    "The preferred Mac reconnected. Retry this request." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gekozen Mac is weer verbonden. Probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "The selected Mac changed while queued. Submit a new request." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gekozen Mac is veranderd tijdens het wachten. Dien een nieuwe aanvraag in."
           }
         }
       }

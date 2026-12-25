@@ -170,17 +170,41 @@ struct ClusterPanel: View {
     private var destination: some View {
         VStack(alignment: .leading, spacing: 6) {
             Picker("Run inference on", selection: Binding(
-                get: { network.target }, set: { network.select($0, on: model) }
+                get: { network.selection }, set: { network.select($0, on: model) }
             )) {
                 Text("Automatic").tag("auto")
                 Text("This Mac").tag("local")
                 ForEach(network.paired.keys.sorted(), id: \.self) { id in
                     Text(verbatim: network.paired[id] ?? id).tag(id)
+                    Text("\(network.paired[id] ?? id) · local when offline").tag("prefer:" + id)
                 }
                 Text("Distributed chat").tag("split")
             }
-            Text("Automatic tries this Mac, then a paired Mac, then a layer split. Only supported chat models can split. Other tasks run on one Mac.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if let id = network.preferredID {
+                let name = network.paired[id] ?? id
+                Group {
+                    if !network.checkedDestination {
+                        Label("Checking Macs…", systemImage: "network")
+                    } else if network.target == "local" {
+                        Label("\(name) is offline. Using models on this Mac.", systemImage: "laptopcomputer")
+                    } else {
+                        Label("All model requests run on \(name).", systemImage: "checkmark.circle")
+                    }
+                }.font(.caption).foregroundStyle(.secondary)
+                Picker("Offline chat model", selection: Binding(
+                    get: { network.offlineChoice }, set: { network.chooseOfflineChat($0, on: model) }
+                )) {
+                    Text("Smallest installed model").tag("")
+                    ForEach(network.offlineModels, id: \.repoID) { entry in
+                        Text(verbatim: entry.displayName).tag(entry.repoID)
+                    }
+                }
+                Text("If the selected chat model is missing here, use this model until the preferred Mac reconnects.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Automatic tries this Mac, then a paired Mac, then a layer split. Only supported chat models can split. Other tasks run on one Mac.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

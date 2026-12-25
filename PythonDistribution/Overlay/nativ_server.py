@@ -1512,6 +1512,8 @@ def install_metrics_overlay() -> None:
         except Exception as error:
             raise HTTPException(status_code=500, detail=f"Failed to load model: {error}") from error
 
+        if request.scope.get("amsi_peer"):
+            return {"status": "loaded", "model": model, "loaded_models": {}}
         snapshot = current_runtime_snapshot()
         return {
             "status": "loaded",

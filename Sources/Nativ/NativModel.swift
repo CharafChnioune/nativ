@@ -362,7 +362,7 @@ final class NativModel: ChatModelSwitchingSurface {
 
     /// Use current feature preferences with the address and credential of the actual process.
     var clientSettings: NativSettings {
-        var result = settings.normalized()
+        var result = AmsiNetwork.shared.effectiveSettings(settings.normalized())
         if let activeServerHost, let activeServerPort {
             result.serverHost = activeServerHost
             result.serverPort = activeServerPort
@@ -437,6 +437,7 @@ final class NativModel: ChatModelSwitchingSurface {
             }
             var launchEnvironment = settings.launchEnvironment
             launchEnvironment["NATIV_PEER_SESSION"] = AmsiNetwork.shared.session
+            launchEnvironment["NATIV_PREFERRED_PEER"] = AmsiNetwork.shared.preferredID
             launchEnvironment["NATIV_APP_DESCRIPTOR"] = AmsiTaskServer.file.path
             launchEnvironment["MLX_PLATFORM_ANALYTICS_DB_PATH"] = currentAnalyticsDatabaseURL().path
             let generationKey = ServerAPIAuthentication.generateToken()
@@ -648,10 +649,18 @@ final class NativModel: ChatModelSwitchingSurface {
 
     /// Requests already in flight use the selection captured when they were submitted.
     func selectModel(_ modelID: String?, for slot: ModelPreloadSlot) {
+        let network = AmsiNetwork.shared
+        if slot == .language, let modelID, network.preferredID != nil, network.target == "local",
+           settings.languageModelID != nil, !network.offlineModels.contains(where: { $0.represents(settings.languageModelID) }),
+           network.offlineModels.contains(where: { $0.represents(modelID) }) {
+            network.chooseOfflineChat(modelID, on: self)
+            return
+        }
         var next = settings
         next.setModelID(modelID, for: slot)
         guard next != settings else { return }
         settings = next
+        if slot == .language && network.preferredID != nil { network.refresh(self, configure: true) }
         clearModelLoadFailure()
         notifyMenuStateChanged()
     }

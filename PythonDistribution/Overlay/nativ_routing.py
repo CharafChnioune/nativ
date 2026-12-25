@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import hashlib
 import hmac
@@ -12,7 +13,7 @@ import re
 import tempfile
 import threading
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 import httpx
 from starlette.requests import Request
@@ -26,7 +27,8 @@ CHAT = {"/v1/chat/completions", "/v1/responses", "/v1/messages", "/v1/responses/
         "/v1/messages/count_tokens", "/v1/responses/input_tokens"}
 INFERENCE = CHAT | {"/v1/embeddings", "/v1/rerank", "/v1/images/generations", "/v1/images/edits",
                     "/v1/audio/speech", "/v1/audio/transcriptions", "/v1/audio/translations",
-                    "/v1/audio/diarizations", "/v1/audio/speaker_embeddings", "/v1/decisions"}
+                    "/v1/audio/diarizations", "/v1/audio/speaker_embeddings", "/v1/decisions", "/v1/models/load"}
+REALTIME = "/v1/audio/transcriptions/realtime"
 PASSTHROUGH = {b"content-type", b"accept", b"anthropic-version", b"anthropic-beta"}
 MODEL_FIELD = re.compile(br'(?i)Content-Disposition: form-data; name="model"\r\n\r\n([^\r\n]+)\r\n')
 MAX_BODY = 128 * 1024**2
@@ -160,6 +162,45 @@ def allowed_media(value):
     return True
 
 
+def stage_pictures(body, folder):
+    """Only materialize inline bytes on the machine that runs the image model."""
+    import io
+    from PIL import Image
+    data = json.loads(body)
+    images = data.get("image")
+    if isinstance(images, str):
+        images = [images]
+    if not isinstance(images, list) or not 1 <= len(images) <= 16:
+        raise ValueError()
+    paths = []
+    for index, value in enumerate(images):
+        if not isinstance(value, str) or not value.startswith("data:"):
+            raise ValueError()
+        header, _, encoded = value.partition(",")
+        if not header.endswith(";base64"):
+            raise ValueError()
+        raw = base64.b64decode(encoded, validate=True)
+        try:
+            with Image.open(io.BytesIO(raw), formats=("JPEG", "PNG", "WEBP")) as image:
+                if max(image.size) > 8192:
+                    raise ValueError()
+                path = Path(folder) / f"{index}.{image.format.lower()}"
+                image.verify()
+        except (OSError, SyntaxError, Image.DecompressionBombError) as error:
+            raise ValueError() from error
+        path.write_bytes(raw)
+        paths.append(str(path))
+    return json.dumps(dict(data, image=paths)).encode()
+
+
+async def run_model(app, request, send, body):
+    if request.scope["path"] == "/v1/images/edits":
+        with tempfile.TemporaryDirectory(prefix="amsi-edit-") as folder:
+            body = await asyncio.to_thread(stage_pictures, body, folder)
+            return await replay(app, request, send, body)
+    return await replay(app, request, send, body)
+
+
 async def incoming(network, request, send):
     try:
         call = Invocation(await read_body(request), request.headers.get("content-type", ""))
@@ -205,7 +246,7 @@ async def incoming(network, request, send):
                 for private, public in private_names.items():
                     message["body"] = message["body"].replace(private.encode(), public.encode())
             await send(message)
-        return await replay(network.app, request, public_response, body)
+        return await run_model(network.app, request, public_response, body)
     except (ValueError, ClusterError) as error:
         return await failure(request.scope, request.receive, send, error)
 
@@ -240,6 +281,17 @@ def choose(network, model, path, context, *, manual=False, flexible=False):
     local = network.models.get(repo)
     revision = network.grants.get(repo) or (local or {}).get("revision")
     target = network.target
+    preferred = getattr(network, "preferred", None)
+    if preferred:
+        # A local copy or split grant must never constrain the host's installed revision.
+        revision = None
+        manual = False
+        if target == "local" and not local:
+            fallback = network.offline_chat
+            if (path in CHAT or path == "/v1/models/load") and fallback and model == fallback[0] and fallback[1] in network.models:
+                repo = fallback[1]
+            else:
+                raise ClusterError("model_unavailable", "The preferred Mac is offline. Install this model locally to use it offline.", status=409)
     split = path in CHAT and (target == "split" or manual)
     result = dict(mode="local", repo=repo, ranks=[])
     if not network.enabled or (target == "local" and not manual):
@@ -252,7 +304,7 @@ def choose(network, model, path, context, *, manual=False, flexible=False):
     # For automatic output the target host sizes the row after tokenization.
     # Routing by the entire model window would reject a perfectly usable host.
     probe = min(context, 4096) if flexible else context
-    need = estimate(local, path, probe) if local else 0
+    need = estimate(local, path, probe) if local and not preferred else 0
     if not split:
         if local and target in ("auto", "split"):
             status = nativ_peers.memory(include_models=True)
@@ -273,6 +325,8 @@ def choose(network, model, path, context, *, manual=False, flexible=False):
             _, identity, endpoint = max(candidates)
             return dict(result, mode="peer", device=identity, endpoint=endpoint)
         if target not in ("auto", "split"):
+            if preferred:
+                raise ClusterError("model_unavailable", "Install this model on the preferred Mac.", status=409)
             raise ClusterError("peer_unavailable", "The chosen Mac or model is unavailable.")
         if path not in CHAT or not network.connected:
             return result
@@ -333,7 +387,11 @@ async def backend(decision):
         await asyncio.shield(asyncio.to_thread(cm.__exit__, None, None, None))
 
 
-async def forward(request, send, call, decision):
+class ConnectionNotOpened(Exception):
+    """No request bytes were sent. An interrupted or refused generation never qualifies."""
+
+
+async def forward(request, send, call, decision, *, report_connect_failure=False):
     headers = {k: v for k, v in request.scope["headers"] if k.lower() in PASSTHROUGH}
     if request.scope["path"] in ("/v1/images/generations", "/v1/images/edits") and request.headers.get("x-amsi-chat-image") == "1":
         headers[b"x-amsi-chat-image"] = b"1"
@@ -355,9 +413,11 @@ async def forward(request, send, call, decision):
                     async for chunk in response.aiter_bytes():
                         await send({"type": "http.response.body", "body": chunk, "more_body": True})
                     await send({"type": "http.response.body", "body": b"", "more_body": False})
-    except httpx.HTTPError:
+    except httpx.HTTPError as error:
         if started:
             raise  # An interrupted stream must never appear to be a completed answer.
+        if report_connect_failure and isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout)):
+            raise ConnectionNotOpened from None
         raise ClusterError("peer_unavailable", "The selected Mac disconnected.", status=503) from None
 
 
@@ -387,11 +447,57 @@ async def failure(scope, receive, send, error):
     return await response(scope, receive, send)
 
 
+async def realtime(network, scope, receive, send, *, incoming=False, local_app=None):
+    from starlette.websockets import WebSocket
+    from nativ_generation import peer_translation
+    ws = WebSocket(scope, receive, send)
+    if incoming:
+        model = ws.headers.get("x-amsi-model")
+        record = network.models.get(model)
+        if not record or scope.get("query_string") or "speechToText" not in record["capabilities"]:
+            return await ws.close(code=1008)
+        query = urlencode({"model": local_model_argument(model, record, REALTIME)})
+        scope = dict(scope, query_string=query.encode())
+        local_auth(scope)
+        return await network.app(scope, receive, send)
+    model = ws.query_params.get("model")
+    if (not model or ws.query_params.multi_items() != [("model", model)] or "origin" in ws.headers
+            or not peer_translation._local_auth(scope, ws.headers)):
+        return await ws.close(code=1008)
+    try:
+        mode = choose(network, model, REALTIME, 0)
+        if mode["mode"] == "local":
+            return await local_app(scope, receive, send)
+        pair = network.active_pair(mode["device"])
+        if not pair:
+            return await ws.close(code=1013)
+        headers = {"authorization": "Bearer " + pair["key"], "x-amsi-model": mode["repo"]}
+        await peer_translation._forward_ws(scope, receive, send, pair, headers)
+    except (ClusterError, OSError, peer_translation.aiohttp.ClientError):
+        with contextlib.suppress(RuntimeError):
+            await ws.close(code=1013)
+
+
 class Router:
     def __init__(self, app, network):
         self.app, self.network = app, network
 
     async def __call__(self, scope, receive, send):
+        network = self.network
+        path = scope.get("path", "")
+        preferred = getattr(network, "preferred", None)
+        starting = getattr(network, "starting", False)
+        # mlx-vlm also exposes unversioned aliases. Apply the same placement to both.
+        if (preferred or starting) and "/v1" + path in INFERENCE:
+            path = "/v1" + path
+            scope = dict(scope, path=path, raw_path=path.encode())
+        if starting and (path in INFERENCE or path == REALTIME or path == "/v1/amsi/computer/speech"
+                         or path.startswith("/v1/amsi/translate/")):
+            if scope["type"] == "websocket":
+                return await send({"type": "websocket.close", "code": 1013})
+            return await JSONResponse({"detail": "Checking the preferred Mac."}, 503)(scope, receive, send)
+        if preferred and not scope.get("amsi_peer") and scope["type"] == "websocket" and path == REALTIME:
+            return await realtime(network, scope, receive, send, local_app=self.app)
         if scope["type"] == "websocket" and scope["path"] == "/v1/amsi/computer/speech":
             from nativ_generation.computer import speech
             return await speech(self.network, scope, receive, send)
@@ -403,7 +509,22 @@ class Router:
             return await self.app(scope, receive, send)
         path, method = scope["path"], scope["method"]
         request = Request(scope, receive)
-        network = self.network
+        if preferred and method == "GET" and path in ("/models", "/v1/models"):
+            # Only local clients can see the host's public catalogue. Keep paths and credentials private.
+            key = os.environ.get("MLX_VLM_SERVER_API_KEY")
+            if (not request.client or not ipaddress.ip_address(request.client.host).is_loopback
+                    or request.headers.get("origin") or (key and not hmac.compare_digest(
+                        request.headers.get("authorization", "").encode(), ("Bearer " + key).encode()))):
+                return await nativ_peers.forbidden()(scope, receive, send)
+            pair = network.active_pair(preferred)
+            if pair:
+                data = [dict(id=m["id"], object="model", created=0, loaded=bool(m.get("resident")),
+                             reasoning_efforts=m.get("reasoningEfforts", [])) for m in pair["catalog"]["models"]]
+                return await JSONResponse(dict(object="list", data=data), headers={"x-amsi-route": "peer"})(scope, receive, send)
+        if (starting or (preferred and network.target != "local")) and method == "POST" and path in {
+                "/v1/meshes", "/v1/cluster/start", "/v1/cluster/models/prepare", "/internal/distributed/session"}:
+            return await JSONResponse({"detail": "This local-only operation requires a direct connection to the compute Mac."},
+                                      409)(scope, receive, send)
         if (path, method) in {("/v1/amsi/network", "GET"), ("/v1/amsi/configure", "POST"),
                               ("/v1/amsi/studio-sync", "POST"), ("/v1/amsi/studio-file", "POST"),
                               ("/v1/amsi/preview", "POST"), ("/v1/amsi/discover-fit", "POST")}:
@@ -418,6 +539,12 @@ class Router:
             from nativ_generation.computer import authorized
             if not authorized(network, request) or path != "/v1/chat/completions" or method != "POST":
                 return await nativ_peers.forbidden()(scope, receive, send)
+            if preferred:
+                # The draft optimization may only run on a resident local model.
+                if command == "draft" and network.target != "local":
+                    return await nativ_peers.forbidden()(scope, receive, send)
+                if command != "draft":
+                    command = None
             if command == "local":
                 return await self.app(scope, receive, send)
             if command == "draft":
@@ -434,15 +561,17 @@ class Router:
                         if eligible:
                             return await replay(self.app, request, send, raw)
                 return await nativ_peers.forbidden()(scope, receive, send)
-            if not network.enabled or not command or command not in network.connected:
+            if command is not None and (not network.enabled or not command or command not in network.connected):
                 return await JSONResponse({"detail": "Selected Mac disconnected."}, 503)(scope, receive, send)
         # A phone edit uses a file staged by the Mac app. The path only has meaning on this machine.
-        if path == "/v1/images/edits" and request.headers.get("x-amsi-image-route") == "local":
+        if not preferred and path == "/v1/images/edits" and request.headers.get("x-amsi-image-route") == "local":
             return await self.app(scope, receive, send)
         if not (network.enabled and method == "POST" and path in INFERENCE):
             return await self.app(scope, receive, send)
         # Other network clients cannot use this server as a relay into the tailnet.
         if not request.client or not ipaddress.ip_address(request.client.host).is_loopback or request.headers.get("origin"):
+            if preferred:
+                return await nativ_peers.forbidden()(scope, receive, send)
             return await self.app(scope, receive, send)
         key = os.environ.get("MLX_VLM_SERVER_API_KEY")
         if key and not hmac.compare_digest(request.headers.get("authorization", "").encode(), ("Bearer " + key).encode()):
@@ -466,15 +595,38 @@ class Router:
                 decision = await asyncio.to_thread(choose, network, call.model, path, call.context(), flexible=flexible)
             if decision["mode"] == "unavailable":
                 raise ClusterError(decision.get("code", "unavailable"), decision["reason"])
+            async def local(decision):
+                if not preferred:
+                    return await replay(self.app, request, send, raw)
+                record = network.models.get(decision["repo"])
+                if network.target != "local" or not record:
+                    raise ClusterError("route_changed", "The preferred Mac reconnected. Retry this request.", status=409)
+                # Never hand a remote-only repository ID to the local Hub downloader.
+                name = decision["repo"]
+                if name.startswith("external/") or path.startswith("/v1/audio/"):
+                    name = local_model_argument(name, record, path)
+                async def offline(message):
+                    if message["type"] == "http.response.start":
+                        message.setdefault("headers", []).append((b"x-amsi-route", b"local"))
+                    await send(message)
+                return await run_model(self.app, request, offline, call.with_model(name))
             if decision["mode"] == "local":
-                return await replay(self.app, request, send, raw)
+                return await local(decision)
             if (decision["mode"] == "split" and decision.get("download_bytes") and
                     not nativ_peers.approved(decision["repo"], decision["revision"])):
                 raise ClusterError("cluster_approval_required", "Approve missing files for this revision in MLX over Tailscale.")
-            task = asyncio.create_task(forward(request, send, call, decision))
+            task = asyncio.create_task(forward(request, send, call, decision, report_connect_failure=bool(preferred)))
             network.calls[task] = decision.get("device")
             try:
                 return await until_disconnect(request, task)
+            except ConnectionNotOpened:
+                # Recheck both addresses. Never retry a request that may have reached the server.
+                async with network.mutex:
+                    if preferred == network.preferred and network.active_pair(preferred):
+                        await network.refresh()
+                if preferred != network.preferred or network.target != "local":
+                    raise ClusterError("peer_unavailable", "Reconnect to the preferred Mac and retry.", status=503)
+                return await local(choose(network, call.model, path, 0))
             finally:
                 network.calls.pop(task, None)
         except (ClusterError, GenerationError, ValueError) as error:
