@@ -1,12 +1,14 @@
 """Private voice operations, paired placement and interruption, without downloading a model."""
 import asyncio
 import base64
+import importlib.util
 import io
 import json
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 import uuid
 import wave
 
@@ -134,6 +136,11 @@ class PlacementTests(unittest.IsolatedAsyncioTestCase):
 
 class ConversationTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        # Linux exercises the same queue and tool contracts without importing Metal.
+        # The packaged Mac suite uses the actual pacing code and Qwen parser.
+        if importlib.util.find_spec("mlx") is None:
+            speech = SimpleNamespace(Pace=lambda: SimpleNamespace(wait=AsyncMock()))
+            self.enterContext(patch.dict(sys.modules, {"nativ_speech_helper": speech}))
         self.live = Conversation(None, {}, {"route": "peer"})
         self.addAsyncCleanup(self.live.close)
 
@@ -184,6 +191,13 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
         definition = dict(type="function", name="get_weather",
                           parameters=dict(type="object", properties={"city": {"type": "string"}}))
         markup = "<tool_call>\n<function=get_weather>\n<parameter=city>Amsterdam</parameter>\n</function>\n</tool_call>"
+        if importlib.util.find_spec("mlx_vlm") is None:
+            def parse(block, tools):
+                self.assertEqual(block, markup.split("\n", 1)[1].rsplit("\n", 1)[0])
+                return {"name": "get_weather", "arguments": {"city": "Amsterdam"}}
+            self.enterContext(patch.dict(sys.modules, {
+                "mlx_vlm.tools.parsers.qwen3_coder": SimpleNamespace(parse_tool_call=parse),
+            }))
         with self.assertRaises(GenerationError):
             functions([definition, definition])
         with self.assertRaises(GenerationError):
