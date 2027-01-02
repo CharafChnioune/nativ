@@ -95,6 +95,7 @@ class MemoryPolicyTests(unittest.TestCase):
                    "/usr/sbin/sysctl": "vm.swapusage: total = 1024.00M  used = 0.25M  free = 1023.75M\nhw.memsize: 137438953472\n",
                    "/usr/bin/vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 100.\nPages inactive: 10.\nFile-backed pages: 300.\n"}
         with patch.object(memory.sys, "platform", "darwin"), \
+                patch("nativ_generation.darwin_memory.sample", side_effect=OSError), \
                 patch.object(memory.subprocess, "check_output", side_effect=lambda command, **_: outputs[command[0]]):
             self.assertEqual(memory.snapshot()["available_bytes"], 400 * 16384)
 
@@ -351,6 +352,18 @@ class MemoryPolicyTests(unittest.TestCase):
         self.assertGreater(embedding_workspace(model,processor,["x"*10000]),one)
         self.assertEqual(embedding_workspace(model,processor,["x"*10000]),128*1024*16)
 
+    def test_qwen_image_processor_reports_an_area_while_other_processors_use_an_edge(self):
+        area = 1_310_720
+        image = SimpleNamespace(size={"longest_edge":area, "shortest_edge":4096}, max_pixels=area)
+        processor = SimpleNamespace(image_processor=image)
+        self.assertEqual(embedding_workspace(None,processor,["image"],images=True), area*128)
+        self.assertEqual(embedding_workspace(None,processor,["a","b"],images=True), 2*area*128)
+        image.size = {"longest_edge":2048}
+        self.assertEqual(embedding_workspace(None,processor,["image"],images=True), 2048**2*128)
+        image.size = {"longest_edge":512}
+        del image.max_pixels
+        self.assertEqual(embedding_workspace(None,processor,["image"],images=True), 1024**2*128)
+
     def test_auth_requires_known_launch_key_including_when_global_inference_is_open(self):
         try:
             import fastapi
@@ -388,6 +401,28 @@ class ModelLifecycleTests(unittest.TestCase):
         self.policy.models[group] = dict(lease=lease, identity=("model",), touched=touched,
                                          estimate={"kv_bytes": 64, "weights_bytes": GIB})
         self.addCleanup(lease.close)
+
+    def test_authenticated_metrics_keep_upstream_fields_and_follow_unload(self):
+        app = SimpleNamespace(_server_runtime_snapshot=lambda: {"queue_depth": 7})
+        host._install_provider_metrics(app)
+        with patch.object(host, "_MANAGER", self.host):
+            self.add("stt")
+            self.policy.models["stt"]["provider"] = "mlx-audio"
+            self.assertEqual(app._server_runtime_snapshot(),
+                             {"queue_depth": 7, "loaded_providers": {"stt": "mlx-audio"}})
+            self.policy.retire("stt")
+            self.assertEqual(app._server_runtime_snapshot()["loaded_providers"], {})
+
+    def test_cancellation_retires_only_new_audio_weights(self):
+        request = SimpleNamespace(cancel_event=threading.Event())
+        self.add("stt")
+        with self.policy.scope(audio_request=request):
+            self.policy.pin("stt")
+            self.add("tts")
+            self.policy.pin("tts")
+            model_memory._scope.get().new_audio_groups.add("tts")
+            request.cancel_event.set()
+        self.assertEqual(set(self.policy.models), {"stt"})
 
     def test_auto_output_reserves_only_safe_tokens_including_prompt_and_media(self):
         from nativ_generation.memory import MIB, TEXT_ROW_OVERHEAD_BYTES
@@ -660,6 +695,9 @@ class ModelLifecycleTests(unittest.TestCase):
         with patch.object(PendingRows,"reject") as reject:
             waiting.defer(refused,None,GenerationError("memory_estimate_unknown","Too large",status=409),paused=[kept])
             reject.assert_called_once()
+            with patch.object(model_memory, "MAX_WAITING_REQUESTS", 1):
+                waiting.defer(refused, None, short, paused=[kept])
+            self.assertEqual(reject.call_count, 2)
             waiting.close()
         kept.dispose.assert_not_called()
         self.assertEqual(self.policy.waiting,0)

@@ -89,16 +89,19 @@ public final class NativAudioClient: Sendable {
         session.finishTasksAndInvalidate()
     }
 
-    public func transcribe(
-        fileURL: URL,
-        model: String
-    ) async throws -> NativAudioTranscription {
+    public func transcribe(fileURL: URL, model: String) async throws -> NativAudioTranscription {
+        try await transcribe(fileURL: fileURL, model: model, dictation: false)
+    }
+
+    public func transcribe(fileURL: URL, model: String, dictation: Bool) async throws -> NativAudioTranscription {
         let audioData = try Data(contentsOf: fileURL, options: .mappedIfSafe)
-        return try await transcribe(
+        let request = makeURLRequest(
             audioData: audioData,
             fileName: fileURL.lastPathComponent,
-            model: model
+            model: model,
+            dictation: dictation
         )
+        return try await performTranscription(request)
     }
 
     public func transcribe(
@@ -113,6 +116,10 @@ public final class NativAudioClient: Sendable {
             model: model,
             language: language
         )
+        return try await performTranscription(request)
+    }
+
+    private func performTranscription(_ request: URLRequest) async throws -> NativAudioTranscription {
         let (data, response) = try await session.data(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -175,12 +182,18 @@ public final class NativAudioClient: Sendable {
         fileName: String,
         model: String,
         language: String? = nil,
+        dictation: Bool = false,
         boundary: String = "NativBoundary-\(UUID().uuidString)"
     ) -> URLRequest {
         var request = URLRequest(
             url: baseURL.appendingPathComponent("v1/audio/transcriptions")
         )
         request.httpMethod = "POST"
+        // Only the local gateway forwards the workload to the serving Mac.
+        if dictation, let host = baseURL.host?.lowercased(),
+           ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host) {
+            request.setValue("dictation", forHTTPHeaderField: "X-Amsi-Workload")
+        }
         request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue(

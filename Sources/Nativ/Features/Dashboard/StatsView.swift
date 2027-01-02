@@ -22,6 +22,7 @@ private struct DashboardModelState: Equatable {
     let modelSearchPaths: LocalModelSearchPaths
     let analyticsDatabaseURL: URL
     let loadedModelID: String?
+    let loadedEngines: String
     let historicalMetricsRevision: DashboardMetricsRevision?
 
     @MainActor
@@ -30,6 +31,22 @@ private struct DashboardModelState: Equatable {
         modelSearchPaths = model.settings.localModelSearchPaths
         analyticsDatabaseURL = model.analyticsDatabaseURL
         loadedModelID = model.metrics?.server.loadedModel
+        let providers = model.metrics?.server.loadedProviders ?? [:]
+        let tasks = [
+            ("text_generation", String(localized: "Chat")),
+            ("stt", String(localized: "Speech to text")),
+            ("tts", String(localized: "Text to speech")),
+            ("audio_diarization", String(localized: "Speaker diarization")),
+            ("audio_speaker_embedding", String(localized: "Speaker recognition")),
+            ("omni", "Omni"),
+            ("embedding", String(localized: "Embeddings")),
+            ("reranker", String(localized: "Reranking")),
+            ("image_generation", String(localized: "Image generation")),
+            ("image_edit", String(localized: "Image editing")),
+        ]
+        loadedEngines = tasks.compactMap { kind, label in
+            providers[kind].map { "\(label) (\($0))" }
+        }.joined(separator: "  ·  ")
         historicalMetricsRevision = model.metrics.map {
             DashboardMetricsRevision(
                 completedRequests: $0.summary.requestsCompleted,
@@ -118,6 +135,13 @@ private struct DashboardContentView: View, @MainActor Equatable {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if modelState.isRunning && !modelState.loadedEngines.isEmpty {
+                    Label(modelState.loadedEngines, systemImage: "cpu")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .help("Engines currently loaded on this server")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

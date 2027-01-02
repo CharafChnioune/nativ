@@ -8,16 +8,15 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import contextvars
-import hashlib
 import hmac
 import ipaddress
 import json
 import queue
 import time
-from functools import lru_cache
 from pathlib import Path
 
 from .contracts import GenerationError
+from .inference import file_digest
 
 MODELS = json.loads(Path(__file__).with_name("command_models.json").read_text())
 EARLYBIRD = "sahilmahendrakar/Earlybird-29M"
@@ -35,12 +34,6 @@ def authorized(network, client):
                 and hmac.compare_digest(client.headers.get("x-amsi-control", "").encode(), network.session.encode()))
 
 
-@lru_cache(maxsize=96)
-def _digest(path, identity):
-    with open(path, "rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
-
-
 def snapshot(repo):
     from huggingface_hub import snapshot_download
     spec = MODELS[repo]
@@ -52,12 +45,45 @@ def snapshot(repo):
             raise FileNotFoundError()
     except (OSError, ValueError):
         folder = Path(snapshot_download(**options))
+    return _verified_folder(folder, files)
+
+
+def _verified_folder(folder, files):
     for name, expected in files.items():
         path = folder / name
-        info = path.stat()
-        if _digest(path, (info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)) != expected:
+        if file_digest(path) != expected:
             raise ValueError(f"Invalid command model file: {name}")
     return str(folder)
+
+
+def installed_transcriber(repo):
+    """The Hub's generic audio allowlist requires a chat template that Cohere STT never reads."""
+    path = Path(repo)
+    if path.is_absolute():
+        # A paired Mac passes a local alias. Verify the exact selected snapshot, even
+        # if the Hub's current main revision points at another installed version.
+        folder = path.resolve()
+        if (folder.parent.name != "snapshots"
+                or not folder.parent.parent.name.startswith("models--mlx-community--cohere-transcribe-")):
+            return None
+        name = folder.parent.parent.name.removeprefix("models--").replace("--", "/", 1)
+        spec = MODELS.get(name)
+        if spec and folder.name == spec["revision"]:
+            return _verified_folder(folder, spec["sha256"])
+        return None
+    spec = MODELS.get(repo)
+    if not spec or not repo.startswith("mlx-community/cohere-transcribe-"):
+        return None
+    from huggingface_hub import snapshot_download
+    try:
+        # Follow the same cached main revision as the user's selection, never an older pin.
+        folder = Path(snapshot_download(repo_id=repo, local_files_only=True, token=False,
+                                        allow_patterns=list(spec["sha256"])))
+    except (OSError, ValueError):
+        return None
+    if folder.name != spec["revision"]:
+        return None
+    return _verified_folder(folder, spec["sha256"])
 
 
 class CommandInput(queue.Queue):
@@ -187,6 +213,10 @@ def install(base):
                 return Earlybird.from_pretrained(path)
             from mlx_audio.stt import load as load_stt
             return load_stt(path)
+        installed = installed_transcriber(path)
+        if installed:
+            from mlx_audio.stt import load as load_stt
+            return load_stt(installed)
         return original_load(path)
 
     realtime.run_request = run

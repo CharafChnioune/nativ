@@ -127,7 +127,7 @@ def _local_service(folder):
                     speech.set_allocator_limits(self.budget)
                 try:
                     engine = super().ready()
-                    host_admission.notify_translation(True)
+                    host_admission.notify_translation(True, engine)
                     yield engine
                 finally:
                     self.finish()
@@ -144,9 +144,9 @@ def _local_service(folder):
             with self.admitted() as engine:
                 yield from engine.speak(*args)
 
-        def respond(self, *args):
+        def respond(self, *args, task=None):
             with self.admitted() as engine:
-                yield from engine.respond(*args)
+                yield from self.interpret(engine, *args, task=task)
 
     resident = AdmittedSpeech(folder)
     app = speech.create_app(resident, _WORKER, _SECRET)
@@ -281,7 +281,7 @@ async def dispatch(network, scope, receive, send, *, incoming=False):
         if (not complete(folder) or (precision != "auto" and precision_of(folder) != precision)):
             return await _reject(scope, receive, send, 404, "The selected translation precision is unavailable on this Mac.")
         path = "/v1/realtime" if scope["type"] == "websocket" else "/tts"
-        local = dict(scope, path=path, raw_path=path.encode(), headers=[
+        local = dict(scope, path=path, raw_path=path.encode(), amsi_translation_route="peer" if incoming else "local", headers=[
             (b"authorization", ("Bearer " + _SECRET).encode()), (b"content-type", b"application/json")])
         return await _local_service(folder)(local, receive, send)
     except ClusterError as error:

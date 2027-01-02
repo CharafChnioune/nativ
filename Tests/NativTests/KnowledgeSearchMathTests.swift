@@ -96,6 +96,25 @@ final class KnowledgeSearchMathTests: XCTestCase {
         XCTAssertEqual(bySource.top(5, for: [1, 0], sources: [8]).map(\.id), [2])
     }
 
+    func testShortlistMatchesStableFullSortWithTiesFiltersAndSparseMatches() {
+        var matrix = KnowledgeMatrix(dimensions: 2)
+        for i in 0..<3072 {
+            let score = Float((i * 13) % 37 - 18) / 20
+            matrix.append(id: Int64(4000 - i), source: Int64(i % 7), vector: [score, 1])
+        }
+        let query: [Float] = [1, 0]
+        for sources: Set<Int64>? in [nil, [], [2, 5]] {
+            for floor: Float in [-1, 0.9, 1] {
+                let all = matrix.top(matrix.count, for: query, floor: floor, sources: sources)
+                for count in [1, 20, 50, 100, 101] {
+                    let top = matrix.top(count, for: query, floor: floor, sources: sources)
+                    XCTAssertEqual(top.map(\.id), all.prefix(count).map(\.id))
+                    XCTAssertEqual(top.map(\.score), all.prefix(count).map(\.score))
+                }
+            }
+        }
+    }
+
     func testSelectionSpreadsOverSourcesAndMergesNeighbours() {
         let ranked = ["a1", "a2", "a3", "a4", "b1", "a5", "c1"]
         XCTAssertEqual(KnowledgeSelection.diversify(ranked, limit: 6, perSource: 3) { String($0.prefix(1)) },

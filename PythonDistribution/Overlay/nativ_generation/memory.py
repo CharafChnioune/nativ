@@ -15,6 +15,7 @@ import threading
 import time
 import zipfile
 
+from . import inference
 from .contracts import GenerationError
 
 GIB = 1024**3
@@ -42,6 +43,24 @@ def system_reserve(physical):
 def snapshot():
     if sys.platform != "darwin":
         return None
+    try:
+        from . import darwin_memory
+        value = darwin_memory.sample()
+    except (ImportError, OSError, AttributeError, ValueError):
+        value = _command_snapshot()
+    if value is None:
+        return None
+    try:
+        import mlx.core as mx
+        value["device_limit_bytes"] = int(mx.device_info()["max_recommended_working_set_size"])
+        value["active_mlx_bytes"] = int(mx.get_active_memory())
+        value["cache_bytes"] = int(mx.get_cache_memory())
+    except (ImportError, AttributeError, KeyError, RuntimeError, TypeError, ValueError):
+        pass
+    return value
+
+
+def _command_snapshot():
     env = dict(os.environ, LC_ALL="C")
 
     def read(*command):
@@ -75,13 +94,6 @@ def snapshot():
             pass
         if int(free[1]) < 5:
             value["pressure"] = "critical"
-        try:
-            import mlx.core as mx
-            value["device_limit_bytes"] = int(mx.device_info()["max_recommended_working_set_size"])
-            value["active_mlx_bytes"] = int(mx.get_active_memory())
-            value["cache_bytes"] = int(mx.get_cache_memory())
-        except (ImportError, AttributeError, KeyError, RuntimeError, TypeError, ValueError):
-            pass
         return value
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
@@ -281,6 +293,11 @@ def fit_expert_cache(estimate, capacity, room=EXPERT_REQUEST_ROOM):
     return estimate
 
 
+class CheckpointEstimate(dict):
+    """Keep local identity out of the byte counters serialized by the memory API."""
+    snapshot = None
+
+
 def checkpoint_estimate(model, kind, *, revision=None, context_tokens=None):
     folder = local_checkpoint(model, revision)
     offload = None
@@ -315,7 +332,9 @@ def checkpoint_estimate(model, kind, *, revision=None, context_tokens=None):
                 raise _unknown("The local checkpoint is incomplete. Download all indexed shards before loading it.")
     except (AttributeError, KeyError, ValueError, TypeError, OSError, zipfile.BadZipFile, struct.error):
         raise _unknown("The local checkpoint inventory could not be read.") from None
-    estimate = model_estimate(weights, config, kind, context_tokens)
+    estimate = CheckpointEstimate(model_estimate(weights, config, kind, context_tokens))
+    if not offload and not nano_index and kind in ("text_generation", "audio_stt", "translation"):
+        estimate.snapshot = inference.checkpoint(folder, config, weights)
     if offload:
         # The cache fills while the model answers. It is weights; the workspace is sized on the resident part.
         estimate["expert_cache_bytes"] = offload[1]

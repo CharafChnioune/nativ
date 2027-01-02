@@ -495,11 +495,33 @@ final class VoiceCaptureCoordinator {
                         )
                     }
                     try Task.checkCancellation()
-                    try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(
-                        modelID, cachePath: configuration.modelSearchPath
-                    )
+                    if let selected = configuration.selectedModelID, !selected.isEmpty,
+                       wakeWordModelID == nil, modelID != selected {
+                        self.finishOverlayTranscription(overlayTranscriptionID)
+                        self.showTranscriptionError(
+                            title: String(localized: "Transcription unavailable"),
+                            message: String(localized: "The selected model \(selected) cannot transcribe speech.")
+                        )
+                        return
+                    }
+                    let cache = configuration.modelSearchPath
+                    let searchPaths = [cache] + configuration.additionalModelSearchPaths
+                    if !LocalModelLibrary.hasPeerOffering(modelID), searchPaths.allSatisfy({
+                        MeetingDiarizer.transcriptionModelIsMissing(modelID, cachePath: $0)
+                    }) {
+                        guard HuggingFaceDownloadManager.shared.isDownloading(modelID)
+                                || self.confirmDictationDownload(modelID) else {
+                            self.finishOverlayTranscription(overlayTranscriptionID)
+                            return
+                        }
+                        try Task.checkCancellation()
+                        try await MeetingDiarizer.downloadTranscriptionModelIfNeeded(modelID, cachePath: cache)
+                    }
+                    try Task.checkCancellation()
                     let client = NativAudioClient(baseURL: configuration.serverBaseURL, apiKey: configuration.serverAPIKey)
-                    result = try await client.transcribe(fileURL: recordingURL, model: modelID)
+                    result = try await client.transcribe(
+                        fileURL: recordingURL, model: modelID, dictation: !wakeWord && wakeWordModelID == nil
+                    )
                 }
                 guard !Task.isCancelled else {
                     return
@@ -631,6 +653,22 @@ final class VoiceCaptureCoordinator {
             \(preferences.retryShortcut.displayName) before the audio expires.
             """)
         )
+    }
+
+    private func confirmDictationDownload(_ modelID: String) -> Bool {
+        guard !isPresentingAlert else { return false }
+        isPresentingAlert = true
+        defer {
+            isPresentingAlert = false
+            shortcutMonitor.resynchronizeAfterModalInteraction()
+        }
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Download the dictation model?")
+        alert.informativeText = String(localized: "Amsi Lab needs \(modelID) to transcribe this recording on this Mac.")
+        alert.addButton(withTitle: String(localized: "Download"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     private func showTranscriptionError(title: String, message: String) {

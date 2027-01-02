@@ -9,6 +9,11 @@ and enabled by default; disable, remove, and restore are supported — see
 [`Sources/Nativ/Features/VoiceCapture/`](../../Sources/Nativ/Features/VoiceCapture/) and
 [`Extensions/VoiceDictation/`](../../Extensions/VoiceDictation/).
 
+The server can load the verified local Cohere Transcribe 2.0 and Nano snapshots without a chat
+template. See the [dictation trials](../development/inference/dictation.md) for the revisions and
+limitations. If the client disconnects while a submitted audio request is waiting for results, the
+server signals cancellation and keeps its compute reservation until the worker finishes.
+
 ## Capture flow
 
 A global shortcut starts capture anywhere. On release/stop, the recording is transcribed and the

@@ -26,5 +26,7 @@ class GenerationMemoryTests(unittest.TestCase):
             if args[0].endswith('memory_pressure'):return 'System-wide memory free percentage: 63%'
             used='619.69M' if (env or {}).get('LC_ALL')=='C' else '619,69M'
             return f'vm.swapusage: total = 2048.00M  used = {used}  free = 1428.31M  (encrypted)\nhw.memsize: 137438953472'
-        with patch.object(memory.sys,'platform','darwin'),patch.object(memory.subprocess,'check_output',side_effect=sysctl):
+        with patch.object(memory.sys,'platform','darwin'), \
+                patch('nativ_generation.darwin_memory.sample', side_effect=OSError), \
+                patch.object(memory.subprocess,'check_output',side_effect=sysctl):
             self.assertEqual(memory.snapshot()['system_swap_bytes'],int(619.69*1024**2))

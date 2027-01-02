@@ -5,6 +5,8 @@ from contextlib import contextmanager
 import contextvars
 import functools
 
+from . import inference
+
 
 def audio_workspace(request):
     payload = request.payload
@@ -28,7 +30,10 @@ def embedding_workspace(model, processor, items, *, images=False):
         size = getattr(image_processor, "size", {}) or {}
         size = size if isinstance(size, dict) else {}
         edge = int(size.get("longest_edge") or size.get("height") or size.get("width") or 1536)
-        return len(items) * max(edge * edge, 1024**2) * 128
+        # Qwen3VLImageProcessor aliases longest_edge to max_pixels, already an area.
+        pixel_limit = getattr(image_processor, "max_pixels", None)
+        pixels = edge if edge > 0 and size.get("longest_edge") == pixel_limit == edge else edge * edge
+        return len(items) * max(pixels, 1024**2) * 128
     config = getattr(model, "config", None)
     config = getattr(config, "text_config", config)
     width = getattr(config, "hidden_size", 4096) or 4096
@@ -51,10 +56,25 @@ def temporary(models, owner, size):
             _synchronize()
 
 
+def install_dictation_task(audio):
+    # Attach the task to this upload before enqueueing. Request context does not cross the audio queue.
+    parse = audio._parse_transcription_request
+
+    @functools.wraps(parse)
+    async def parsed(request, *, translate):
+        payload = await parse(request, translate=translate)
+        if not translate and request.headers.get("x-amsi-workload") == "dictation":
+            payload.nativ_task = inference.dictation_task(payload)
+        return payload
+
+    audio._parse_transcription_request = parsed
+
+
 def protect_audio(original, models):
     @functools.wraps(original)
     def run(request, *args, **kwargs):
-        with temporary(models, "audio-request", audio_workspace(request)):
+        task = getattr(request.payload, "nativ_task", None)
+        with inference.request_task(task), temporary(models, "audio-request", audio_workspace(request)):
             return original(request, *args, **kwargs)
     return run
 

@@ -80,19 +80,26 @@ extension TranslationRuntimeTests {
       )
     }
     let root = URL(fileURLWithPath: path)
-    let controller = TranslationRuntimeController()
+    let controller = TranslationRuntimeController(leaseURL: root.appendingPathComponent("compute.lock"))
     do {
       let executable = try TranslationRuntimeController.bundledExecutable()
       let model = root.appendingPathComponent("model")
       let endpoint = try await controller.start(executable: executable, model: model)
       let again = try await controller.start(executable: executable, model: model)
       XCTAssertEqual(endpoint.baseURL, again.baseURL)
-      let bytes = try Self.fixturePCM(root.appendingPathComponent("probe.wav"))
-      for mode in [LFM3RealtimeBackend.Mode.direct, .twoPass] {
+      var pairs = [("nl", "en", "probe.wav")]
+      if FileManager.default.fileExists(atPath: root.appendingPathComponent("probe-es.wav").path) {
+        pairs += [("nl", "es", "probe.wav"), ("es", "nl", "probe-es.wav")]
+      }
+      let trials = pairs.flatMap { source, target, file in
+        [LFM3RealtimeBackend.Mode.direct, .twoPass].map { (source, target, file, $0) }
+      }
+      for (source, target, file, mode) in trials {
+        let bytes = try Self.fixturePCM(root.appendingPathComponent(file))
         let backend = LFM3RealtimeBackend(endpoint: endpoint, mode: mode)
         let caps = try await backend.prepare(
           configuration: .init(
-            languagePair: .init(source: "nl", target: "en"), outputMode: .speechAndCaptions,
+            languagePair: .init(source: source, target: target), outputMode: .speechAndCaptions,
             provider: mode == .direct ? .lfm3OmniDirect : .lfm3OmniTwoPass))
         XCTAssertEqual(caps.inputFormat?.sampleRate, 16000)
         XCTAssertTrue(caps.qualifiedTranslationPairs.isEmpty)
@@ -131,7 +138,7 @@ extension TranslationRuntimeTests {
         XCTAssertTrue(completed)
         XCTAssertGreaterThan(audioBytes, 0)
         print(
-          "LFM Swift technical integration mode=\(mode) receivedAudioBytes=\(audioBytes) commitToFirstReceivedAudio=\(String(describing: firstAudio)); not acoustic latency or quality qualification"
+          "LFM Swift technical integration mode=\(mode) pair=\(source)-\(target) receivedAudioBytes=\(audioBytes) commitToFirstReceivedAudio=\(String(describing: firstAudio))"
         )
         await backend.stop()
         let warm = await controller.isRunning

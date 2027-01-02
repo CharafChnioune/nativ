@@ -118,6 +118,27 @@ class InputTests(unittest.TestCase):
         self.assertTrue({"LICENSE", "NOTICE", "earlybird.safetensors", "tokenizer.json"}
                         <= speech.MODELS[speech.EARLYBIRD]["sha256"].keys())
 
+    def test_installed_transcriber_verifies_current_snapshot_without_downloading(self):
+        revision = "3" * 40
+        files = {"model.safetensors": hashlib.sha256(b"weights").hexdigest()}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / revision
+            root.mkdir()
+            weights = root / "model.safetensors"
+            weights.write_bytes(b"weights")
+            fetch = Mock(return_value=str(root))
+            with patch.dict(sys.modules, {"huggingface_hub": SimpleNamespace(snapshot_download=fetch)}), \
+                    patch.dict(speech.MODELS, {COHERE: dict(revision=revision, sha256=files)}):
+                self.assertIsNone(speech.installed_transcriber("someone/other-model"))
+                self.assertEqual(speech.installed_transcriber(COHERE), str(root))
+                fetch.assert_called_once_with(repo_id=COHERE, local_files_only=True, token=False,
+                                              allow_patterns=list(files))
+                weights.write_bytes(b"wrong")
+                with self.assertRaises(ValueError):
+                    speech.installed_transcriber(COHERE)
+                fetch.return_value = str(Path(tmp) / ("4" * 40))
+                self.assertIsNone(speech.installed_transcriber(COHERE))
+
     def test_missing_files_retry_with_pinned_allowlist_and_changed_file_fails(self):
         files = {"model.safetensors": hashlib.sha256(b"weights").hexdigest()}
         spec = {"revision": "a" * 40, "sha256": files}

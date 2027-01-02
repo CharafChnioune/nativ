@@ -99,9 +99,11 @@ final class GenerationChatTests: XCTestCase {
     /// Opt in with an installed model on the Mac. Only the text planner runs.
     func testLocalModelProducesAnImageBrief() async throws {
         guard let model = ProcessInfo.processInfo.environment["NATIV_MEDIA_PLANNER_TEST_MODEL"] else {
-            throw XCTSkip("Requires an explicitly selected local chat model on port 8181")
+            throw XCTSkip("Requires an explicitly selected local chat model")
         }
-        let client = NativChatClient(baseURL: URL(string: "http://127.0.0.1:8181")!)
+        let environment = ProcessInfo.processInfo.environment
+        let client = NativChatClient(baseURL: URL(string: environment["NATIV_MEDIA_PLANNER_TEST_URL"] ?? "http://127.0.0.1:8181")!,
+                                     apiKey: environment["NATIV_INFERENCE_TEST_KEY"])
         let definition = try XCTUnwrap(ChatImageToolRegistry.definitions(canEdit: false).first)
         let user = "Genereer een liggende afbeelding van een rode zeilboot tijdens zonsopkomst."
         let (_, call) = try await GenerationChatPlan.image.plan(request: request(user, model: model),

@@ -5,6 +5,12 @@ How to build, test, sign and release is in [Docs/development/fork-maintenance.md
 
 ## Local models: MLX only, on the libraries of Nativ's founder
 
+For the owner's approved [inference comparison](Docs/development/inference/README.md), other
+local engines may compete and ship for a workload and Mac that pass the documented quality,
+performance and compatibility checks. Keep explicit choices, require approval for downloads
+or migrations and retain the current provider when evidence is missing. The usual rules below
+continue to apply outside this project.
+
 1. **MLX only.** No GGUF and no llama.cpp, PyTorch or other engine for a local model, whatever it
    does: chat, vision, speech, translation, music, video, images or embeddings.
 2. **Use the MLX libraries of Nativ's founder (Prince Canuma, GitHub `Blaizzy` and `Neywa-Labs`)

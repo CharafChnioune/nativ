@@ -9,6 +9,7 @@ import os
 import threading
 import time
 
+from . import inference
 from .contracts import GenerationError
 from .memory import (ADMISSION_WAIT_SECONDS, MAX_WAITING_REQUESTS, GIB, MIB, MLX_CACHE_LIMIT_BYTES, NANO_INDEXES,
                      EXPERT_REQUEST_ROOM, TEXT_ROW_OVERHEAD_BYTES, MemoryGuard, checkpoint_estimate, fit_expert_cache,
@@ -17,6 +18,14 @@ from .memory import (ADMISSION_WAIT_SECONDS, MAX_WAITING_REQUESTS, GIB, MIB, MLX
 
 _scope = contextvars.ContextVar("nativ_model_memory_scope", default=None)
 _pressure_guard = contextvars.ContextVar("nativ_worker_memory_guard", default=None)
+
+
+def loaded_provider(result):
+    """Report the library that supplied the resident model, never a request's claimed provider."""
+    if not isinstance(result, tuple) or not result:
+        return None
+    package = type(result[0]).__module__.partition(".")[0]
+    return {"mlx_audio": "mlx-audio", "mlx_vlm": "mlx-vlm", "nativ_earlybird": "nativ-earlybird"}.get(package)
 
 
 def check_loading_memory():
@@ -68,17 +77,18 @@ class PendingRows:
     def defer(self, request, deadline, error, paused=()):
         # A stopped answer is kept two minutes so it can go on, with the memory for all it could still write.
         # A request that waits for memory gets it: the stopped answer must then be asked again.
-        if getattr(error, "can_wait", False):
-            for session in paused:
-                session.dispose("The stopped answer was let go to make room for a new request. Regenerate the response.")
         now = self.clock()
         deadline = deadline if deadline is not None else now + ADMISSION_WAIT_SECONDS
         with self.models.lock:
-            if getattr(error, "can_wait", False) and self.models.waiting < MAX_WAITING_REQUESTS and deadline > now:
+            accepted = getattr(error, "can_wait", False) and self.models.waiting < MAX_WAITING_REQUESTS and deadline > now
+            if accepted:
                 self.items.append((request, deadline, now + .25, error))
                 self.models.waiting += 1
-                return
-        self.reject(request, error)
+        if not accepted:
+            self.reject(request, error)
+            return
+        for session in paused:
+            session.dispose("The stopped answer was let go to make room for a new request. Regenerate the response.")
 
     def close(self):
         for request, _, _, _ in self.items:
@@ -91,8 +101,10 @@ class PendingRows:
 class Work:
     """A detached executor retains its caller's model pins until the work actually finishes."""
 
-    def __init__(self, models):
+    def __init__(self, models, audio_request=None):
         self.models = models
+        self.audio_request = audio_request
+        self.new_audio_groups = set()
         self.references = 1
         self.groups = set()
         self.workspace = {}
@@ -127,6 +139,7 @@ class ModelMemory:
         self.unload = None
         self.changed = threading.Event()
         self.translation_resident = False
+        self.translation_provider = None
         self.trim_lock = threading.Lock()
         self.retire_on_owner = None
         self.capacity_changed = threading.Condition(self.lock)
@@ -154,11 +167,11 @@ class ModelMemory:
                     self.models[group]["touched"] = self.last_used
 
     @contextlib.contextmanager
-    def scope(self):
+    def scope(self, *, audio_request=None):
         if _scope.get() is not None:
             yield
             return
-        work = Work(self)
+        work = Work(self, audio_request)
         with self.lock:
             if not self.work and self.models:
                 self.changed.set()
@@ -167,8 +180,15 @@ class ModelMemory:
         try:
             yield
         finally:
-            _scope.reset(token)
-            work.close()
+            try:
+                # The worker has synchronized. Drop only weights loaded by this cancelled job.
+                # Previously warm models and weights pinned by other users remain available.
+                if audio_request is not None and audio_request.cancel_event.is_set():
+                    for group in work.new_audio_groups:
+                        self.retire(group)
+            finally:
+                _scope.reset(token)
+                work.close()
 
     def retain_work(self):
         work = _scope.get()
@@ -257,9 +277,18 @@ class ModelMemory:
             if isinstance(model, str) and model.lower() in NANO_INDEXES:
                 model = str(local_checkpoint(model, kwargs.get("revision")))
             group = self.cache_group(app, model, kwargs.get("model_kind", "auto"))
+            work = _scope.get()
+            audio = work.audio_request if work is not None and group in ("stt", "tts") else None
             while True:
                 try:
-                    return self._cached(app, original, model, group, args, kwargs)
+                    if audio is not None and audio.cancel_event.is_set():
+                        raise HTTPException(499, "Audio analysis cancelled")
+                    result = self._cached(app, original, model, group, args, kwargs)
+                    if audio is not None and audio.cancel_event.is_set():
+                        # A disconnect during loading must not start a fresh generation.
+                        del result
+                        raise HTTPException(499, "Audio analysis cancelled")
+                    return result
                 except GenerationError as error:
                     if error.code == "insufficient_memory" and self._trim(group):
                         continue
@@ -309,14 +338,26 @@ class ModelMemory:
                 adapter = key[1] if key and key[0] == model else None
             fingerprint = app.runtime.config.fingerprint(kinds={group if kind == "auto" else kind})
             identity = (model, adapter, kwargs.get("revision"), fingerprint)
+            draft = None
+            if group == "text_generation":
+                draft = app.runtime.config.draft_model or os.environ.get("MLX_VLM_DRAFT_MODEL")
+            task = inference.model_task(group, adapter=adapter, draft=draft,
+                                        distributed=getattr(app.runtime, "distributed_worker", None) is not None)
             with self.lock:
                 entry = self.models.get(group)
             if cache and entry and entry["identity"] == identity:
                 self.budget.validate(self.budget.status(), 0)
-                self.pin(group)
-                self._overlapping_work(group, entry)
-                entry["touched"] = self.clock()
-                return original(model, *args, **kwargs)
+                selected = inference.for_model(task, entry["estimate"], fingerprint)
+                current = entry.get("implementation")
+                # Never evict an active incumbent to promote a newly eligible loader.
+                # An incompatible resident must drain before the normal unload path below.
+                if current is selected or (current is None and self.in_use(group)):
+                    self.pin(group)
+                    self._overlapping_work(group, entry)
+                    entry["touched"] = self.clock()
+                    entry["selection"] = inference.diagnostics(task, entry["estimate"], current,
+                                                                busy=current is not selected)
+                    return inference.load_model(current, original, entry["estimate"], model, args, kwargs)
             if cache:
                 if self.in_use(group):
                     raise GenerationError("model_in_use", "This model is serving a request. Wait for it to finish before changing models.", status=409, retryable=True)
@@ -328,11 +369,9 @@ class ModelMemory:
             extra = 0
             if adapter:
                 extra += checkpoint_estimate(adapter, "adapter")["estimated_bytes"]
-            if group == "text_generation":
-                draft = app.runtime.config.draft_model or os.environ.get("MLX_VLM_DRAFT_MODEL")
-                if draft:
-                    extra += checkpoint_estimate(draft, "text_generation",
-                                                 context_tokens=app.get_configured_context_limit())["estimated_bytes"]
+            if draft:
+                extra += checkpoint_estimate(draft, "text_generation",
+                                             context_tokens=app.get_configured_context_limit())["estimated_bytes"]
             if estimate.get("expert_cache_bytes"):
                 capacity = (self.budget.status()["capacity_bytes"] or 0) - extra
                 # Idle models of another kind go first, as they do for any model that does not fit.
@@ -356,12 +395,13 @@ class ModelMemory:
             lease = self.budget.reserve(group, size)
             self.pin(group)
             try:
+                selected = inference.for_model(task, estimate, fingerprint)
                 with self.lock:
                     self.allocation_epoch += 1
                     epoch = self.allocation_epoch
                     isolated = not self.rows and not any(item.groups - {group} for item in self.work)
                 before = mlx_usage()["active_mlx_bytes"]
-                result = original(model, *args, **kwargs)
+                result = inference.load_model(selected, original, estimate, model, args, kwargs)
                 after = mlx_usage()["active_mlx_bytes"]
                 with self.lock:
                     isolated = isolated and epoch == self.allocation_epoch and not self.rows
@@ -382,7 +422,12 @@ class ModelMemory:
                 with self.lock:
                     first = not self.models
                     self.models[group] = dict(lease=lease, identity=identity, estimate=estimate, materialized=materialized,
+                                              provider=loaded_provider(result), implementation=selected,
+                                              selection=inference.diagnostics(task, estimate, selected),
                                               apc=apc, cache_budget_bytes=apc_limit, touched=self.clock())
+                    work = _scope.get()
+                    if work is not None and work.audio_request is not None and group in ("stt", "tts"):
+                        work.new_audio_groups.add(group)
                     if first:
                         self.changed.set()
                 return result

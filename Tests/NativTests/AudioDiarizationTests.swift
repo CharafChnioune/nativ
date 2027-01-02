@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import XCTest
 @testable import NativServerKit
@@ -137,7 +138,25 @@ final class AudioDiarizationTests: XCTestCase {
               let model = environment["NATIV_DIARIZED_TEXT_ONLY_MODEL"] else {
             throw XCTSkip("Set NATIV_DIARIZED_TEXT_ONLY_AUDIO and NATIV_DIARIZED_TEXT_ONLY_MODEL for live validation.")
         }
-        let client = NativAudioClient(baseURL: URL(string: environment["NATIV_AUDIO_TEST_SERVER"] ?? "http://127.0.0.1:8080")!)
+        try await checkDiarizedServer(path: path, model: model, alignedWordLimit: nil)
+    }
+
+    func testDiarizedWordAlignmentWithRealServer() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["NATIV_DIARIZED_ALIGNED_AUDIO"],
+              let model = environment["NATIV_DIARIZED_ALIGNED_MODEL"] else {
+            throw XCTSkip("Set NATIV_DIARIZED_ALIGNED_AUDIO and NATIV_DIARIZED_ALIGNED_MODEL for aligned ASR.")
+        }
+        let file = try AVAudioFile(forReading: URL(fileURLWithPath: path))
+        // An ASR word can finish after the last speaker boundary. It must still fit in the recording.
+        let duration = Double(file.length) / file.processingFormat.sampleRate
+        try await checkDiarizedServer(path: path, model: model, alignedWordLimit: duration + 1.0 / 16000)
+    }
+
+    private func checkDiarizedServer(path: String, model: String, alignedWordLimit: Double?) async throws {
+        let environment = ProcessInfo.processInfo.environment
+        let client = NativAudioClient(baseURL: URL(string: environment["NATIV_AUDIO_TEST_SERVER"] ?? "http://127.0.0.1:8080")!,
+                                      apiKey: environment["NATIV_INFERENCE_TEST_KEY"])
         var diarizationCount = 0
         var streamedEnds: [Double] = []
         let result = try await MeetingDiarizer.transcribe(URL(fileURLWithPath: path), client: client, model: model) {
@@ -151,7 +170,8 @@ final class AudioDiarizationTests: XCTestCase {
         let segments = try XCTUnwrap(result.diarization.transcriptSegments)
         XCTAssertFalse(segments.isEmpty)
         XCTAssertEqual(streamedEnds, segments.map(\.end))
-        let duration = try XCTUnwrap(result.diarization.segments.map(\.end).max())
+        let lastSpeakerEnd = try XCTUnwrap(result.diarization.segments.map(\.end).max())
+        let duration = alignedWordLimit ?? lastSpeakerEnd
         for segment in segments {
             XCTAssertGreaterThanOrEqual(segment.start, 0)
             XCTAssertLessThanOrEqual(segment.end, duration)

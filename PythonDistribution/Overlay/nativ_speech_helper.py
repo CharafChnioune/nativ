@@ -33,6 +33,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
 
+from nativ_generation import inference
 from nativ_generation.contracts import GenerationError
 from nativ_generation.memory import IDLE_TIMEOUT_SECONDS, MemoryGuard, checkpoint_estimate, memory_budget
 from nativ_generation.model_memory import set_allocator_limits
@@ -209,7 +210,7 @@ class SpeechResident:
         self.factory = factory
         self.clock = clock
         self.last_used = clock()
-        self.engine = self.reservation = None
+        self.engine = self.reservation = self.estimate = None
 
     def ready(self):
         guard = MemoryGuard(read=self.budget.read, strict=True)
@@ -230,7 +231,7 @@ class SpeechResident:
             except BaseException:
                 reserved.close()
                 raise
-            self.engine, self.reservation = engine, reserved
+            self.engine, self.reservation, self.estimate = engine, reserved, estimate
         else:
             self.budget.validate(self.budget.status(), 0)
         self.engine.memory_guard = guard
@@ -247,9 +248,18 @@ class SpeechResident:
         finally:
             self.finish()
 
-    def respond(self, *args):
+    def interpret(self, engine, instructions, clip, speak, limit, stop, *, task=None):
+        # Both routes call this on the speech worker, after VAD and RAM admission.
+        # Fixed voice retains its separate /tts step and the user's chosen voice.
+        selected = inference.for_translation(task, self.estimate, instructions, limit)
+        if selected is None:
+            yield from engine.respond(instructions, clip, speak, limit, stop)
+        else:
+            yield from selected.run(engine, instructions, clip, speak, limit, stop)
+
+    def respond(self, *args, task=None):
         try:
-            yield from self.ready().respond(*args)
+            yield from self.interpret(self.ready(), *args, task=task)
         finally:
             self.finish()
 
@@ -266,7 +276,7 @@ class SpeechResident:
             gc.collect()
             mx.clear_cache()
             self.reservation.close()
-            self.reservation = None
+            self.reservation = self.estimate = None
 
 
 def stream(worker, produce):
@@ -347,6 +357,7 @@ def create_app(engine, worker, key):
                       "output": {"format": {"type": "audio/pcm", "rate": OUTPUT_RATE}}},
         }
         heard, committed = bytearray(), False
+        task = None
 
         async def fail(message, kind="invalid_request_error"):
             await websocket.send_json({"type": "error", "error": {"type": kind, "message": message}})
@@ -362,6 +373,9 @@ def create_app(engine, worker, key):
                     continue
                 if kind == "session.update":
                     update = event.get("session") or {}
+                    if not isinstance(update, dict):
+                        await fail("session.update: unsupported session")
+                        continue
                     instructions = update.get("instructions", session["instructions"])
                     modalities = update.get("output_modalities", session["output_modalities"])
                     limit = update.get("max_output_tokens", session["max_output_tokens"])
@@ -373,6 +387,8 @@ def create_app(engine, worker, key):
                         await fail("session.update: unsupported session")
                         continue
                     session.update(instructions=instructions, output_modalities=modalities, max_output_tokens=limit)
+                    task = inference.translation_task(update.get("nativ_translation"), modalities,
+                                                      websocket.scope.get("amsi_translation_route", "helper"))
                     await websocket.send_json({"type": "session.updated", "session": session})
                 elif kind == "input_audio_buffer.append":
                     try:
@@ -411,9 +427,9 @@ def create_app(engine, worker, key):
                             "status_details": {"type": "completed", "reason": "no_speech"}}})
                         continue
                     try:
-                        async for what, value in stream(
-                            worker, lambda stop: engine.respond(instructions, clip, speak, limit, stop)
-                        ):
+                        options = {"task": task} if isinstance(engine, SpeechResident) else {}
+                        async for what, value in stream(worker, lambda stop: engine.respond(
+                                instructions, clip, speak, limit, stop, **options)):
                             if what == "text":
                                 text += value
                                 await websocket.send_json(

@@ -481,6 +481,7 @@ public struct NativLatestRequest: Decodable {
 
 public struct NativRuntimeSnapshot: Decodable {
     public let loadedModel: String?
+    public let loadedProviders: [String: String]
     public let loadedAdapter: String?
     public let loadedContextSize: Int?
     public let configuredContextLimit: Int?
@@ -497,6 +498,7 @@ public struct NativRuntimeSnapshot: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case loadedModel = "loaded_model"
+        case loadedProviders = "loaded_providers"
         case loadedAdapter = "loaded_adapter"
         case loadedContextSize = "loaded_context_size"
         case configuredContextLimit = "configured_context_limit"
@@ -510,6 +512,7 @@ public struct NativRuntimeSnapshot: Decodable {
 
     public init() {
         loadedModel = nil
+        loadedProviders = [:]
         loadedAdapter = nil
         loadedContextSize = nil
         configuredContextLimit = nil
@@ -524,6 +527,7 @@ public struct NativRuntimeSnapshot: Decodable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         loadedModel = try container.decodeIfPresent(String.self, forKey: .loadedModel)
+        loadedProviders = (try? container.decode([String: String].self, forKey: .loadedProviders)) ?? [:]
         loadedAdapter = try container.decodeIfPresent(String.self, forKey: .loadedAdapter)
         loadedContextSize = try container.decodeIfPresent(Int.self, forKey: .loadedContextSize)
         configuredContextLimit = try container.decodeIfPresent(Int.self, forKey: .configuredContextLimit)

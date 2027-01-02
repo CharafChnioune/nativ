@@ -20,11 +20,12 @@ import threading
 from .contracts import GenerationError
 from . import automatic_output
 from .memory import IDLE_TIMEOUT_SECONDS, MIB, memory_budget
-from .model_memory import ModelMemory, PendingRows, check_loading_memory, guarded, mlx_usage, set_allocator_limits
+from .model_memory import ModelMemory, PendingRows, check_loading_memory, guarded, loaded_provider, mlx_usage, set_allocator_limits
 from .resources import ComputeAdmission
-from .workload_memory import install_embeddings, protect_audio
+from .workload_memory import install_dictation_task, install_embeddings, protect_audio
 
 _request_host=contextvars.ContextVar('nativ_host_admission',default=None)
+_audio_receive = contextvars.ContextVar("nativ_audio_receive", default=None)
 # Set on a thread that already owns the exclusive lease (the Images executor); nested host calls reuse it.
 exclusive_owner=contextvars.ContextVar('nativ_exclusive_owner',default=False)
 chat_image=contextvars.ContextVar('nativ_chat_image',default=False)
@@ -125,10 +126,51 @@ class HostAdmissionMiddleware:
             await send({'type':'http.response.start','status':409,'headers':[(b'content-type',b'application/json'),(b'retry-after',b'1'),(b'content-length',str(len(data)).encode())]})
             return await send({'type':'http.response.body','body':data})
         token=_request_host.set(self.host)
+        audio_token = None
+        if scope["type"] == "http" and scope.get("path", "").startswith(("/v1/audio/", "/audio/")):
+            audio_token = _audio_receive.set(receive)
         try:
             with self.host.models.scope() if self.host.models else nullcontext():
                 return await self.app(scope,receive,send)
-        finally:_request_host.reset(token);claim.close()
+        finally:
+            if audio_token is not None:
+                _audio_receive.reset(audio_token)
+            _request_host.reset(token)
+            claim.close()
+
+
+def _install_audio_cancellation(audio):
+    """mlx-vlm 0.8.6 only observes disconnects after streaming starts, not during queue waits."""
+    async def watch(receive, handle):
+        # Both call sites have consumed the entire upload. Stop before StreamingResponse takes over.
+        try:
+            message = await receive()
+        except OSError:
+            handle.cancel()
+        else:
+            if message["type"] == "http.disconnect":
+                handle.cancel()
+
+    def observe(original):
+        @functools.wraps(original)
+        async def wait(handle):
+            receive = _audio_receive.get()
+            listener = asyncio.create_task(watch(receive, handle)) if receive is not None else None
+            try:
+                try:
+                    return await original(handle)
+                finally:
+                    if listener is not None:
+                        listener.cancel()
+                        await asyncio.gather(listener, return_exceptions=True)
+            except asyncio.CancelledError:
+                # The worker retains its own claim until its current MLX operation finishes.
+                handle.cancel()
+                raise
+        return wait
+
+    audio._collect_audio_handle = observe(audio._collect_audio_handle)
+    audio._wait_until_ready = observe(audio._wait_until_ready)
 
 def _synchronize():
     try:
@@ -136,11 +178,13 @@ def _synchronize():
         mx.synchronize()
     except ImportError:pass
 
-def _sync_wrapper(original,host):
+def _sync_wrapper(original,host,*,audio=False):
     @functools.wraps(original)
     def wrapped(*args,**kwargs):
         if exclusive_owner.get():return original(*args,**kwargs)
-        with host.acquire(), host.models.scope() if host.models else nullcontext(), guarded(host.models.guard()) if host.models else nullcontext():
+        options = {"audio_request": args[0] if args else kwargs.get("request")} if audio else {}
+        scope = host.models.scope(**options) if host.models else nullcontext()
+        with host.acquire(), scope, guarded(host.models.guard()) if host.models else nullcontext():
             try:return original(*args,**kwargs)
             finally:_synchronize()
     return wrapped
@@ -155,6 +199,28 @@ def unload_idle_host_models():
     _synchronize()
     return bool(unloaded)
 
+def loaded_providers():
+    """Cheap dashboard snapshot. Only expose observed library names, never request metadata."""
+    models = _MANAGER.models if _MANAGER else None
+    if models is None:
+        return {}
+    with models.lock:
+        result = {kind: item["provider"] for kind, item in models.models.items() if item.get("provider")}
+        if models.translation_provider:
+            result["omni"] = models.translation_provider
+        return result
+
+
+def _install_provider_metrics(app):
+    # mlx-vlm registers its authenticated /metrics handlers before the overlay's routes.
+    original = app._server_runtime_snapshot
+
+    def snapshot(*args, **kwargs):
+        return {**original(*args, **kwargs), "loaded_providers": loaded_providers()}
+
+    app._server_runtime_snapshot = snapshot
+
+
 def memory_status():
     host=_MANAGER
     models=host.models if host else None
@@ -166,6 +232,8 @@ def memory_status():
             status['active_count']=max(sum(bool(work.groups) for work in models.work),len(models.rows))
             status['waiting_count']=models.waiting
             status['loaded_models']=[dict(kind=group,model=Path(str(entry['identity'][0])).name,
+                                           provider=entry.get('provider'),
+                                           selection=entry.get('selection'),
                                            idle_seconds=max(0,int(models.clock()-entry['touched'])),
                                            cache_budget_bytes=entry.get('cache_budget_bytes',0),
                                            **entry['estimate']) for group,entry in models.models.items()]
@@ -192,10 +260,14 @@ def command_draft(model):
         yield eligible
 
 
-def notify_translation(resident):
+def notify_translation(resident, engine=None):
     models=_MANAGER.models if _MANAGER else None
     if models:
         with models.lock:
+            if not resident:
+                models.translation_provider = None
+            elif engine is not None:
+                models.translation_provider = loaded_provider((getattr(engine, "model", None),))
             if models.translation_resident != resident:
                 models.translation_resident=resident
                 models.changed.set()
@@ -499,9 +571,12 @@ def install(base):
         module=importlib.import_module('mlx_vlm.server.'+module_name)
         for name in names:
             if not hasattr(module,name):raise RuntimeError('Pinned host inference contract changed: '+module_name+'.'+name)
-            setattr(module,name,_sync_wrapper(protect_audio(getattr(module,name),host.models),host))
+            setattr(module,name,_sync_wrapper(protect_audio(getattr(module,name),host.models),host,
+                                              audio=module_name == "audio"))
     install_embeddings(importlib.import_module('mlx_vlm.server.embeddings'),host.models)
     audio=importlib.import_module('mlx_vlm.server.audio')
+    install_dictation_task(audio)
+    _install_audio_cancellation(audio)
     for name in ('check_cancelled','emit_data'):
         original=getattr(audio.AudioInferenceRequest,name)
         @functools.wraps(original)
@@ -523,6 +598,7 @@ def install(base):
     mesh_class._run=_sync_wrapper(mesh_class._run,host)
     app=importlib.import_module('mlx_vlm.server.app')
     host.models.install(app)
+    _install_provider_metrics(app)
     set_allocator_limits(host.models.budget)
     original_cached=app.get_cached_model
     app.get_cached_model=_sync_wrapper(original_cached,host)

@@ -129,6 +129,30 @@ struct KnowledgeMatrix: Sendable {
         guard !ids.isEmpty, query.count == dimensions, limit > 0 else { return [] }
         var scores = [Float](repeating: 0, count: ids.count)
         vDSP_mmul(values, 1, query, 1, &scores, 1, vDSP_Length(ids.count), 1, vDSP_Length(dimensions))
+        // Knowledge needs only 20 pictures or 50 passages. Keep a bounded, stable shortlist
+        // instead of sorting thousands of discarded matches. The dot products are unchanged.
+        if limit <= 100, scores.count >= 1024 {
+            var best = [Int]()
+            best.reserveCapacity(limit)
+            for row in scores.indices {
+                let score = scores[row]
+                guard score >= floor else { continue }
+                if best.count == limit, score <= scores[best[limit - 1]] { continue }
+                if let allowed, !allowed.contains(sources[row]) { continue }
+                var low = 0, high = best.count
+                while low < high {
+                    let middle = (low + high) / 2
+                    if scores[best[middle]] >= score {
+                        low = middle + 1  // Keep the earlier row first on ties.
+                    } else {
+                        high = middle
+                    }
+                }
+                if best.count == limit { best.removeLast() }
+                best.insert(row, at: low)
+            }
+            return best.map { (id: ids[$0], score: scores[$0]) }
+        }
         return scores.indices
             .filter { scores[$0] >= floor && (allowed?.contains(sources[$0]) ?? true) }
             .sorted { scores[$0] > scores[$1] }

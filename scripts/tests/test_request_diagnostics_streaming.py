@@ -4,11 +4,14 @@ import ast
 import asyncio
 import contextvars
 import json
+import sys
 import time
 import types
 import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "PythonDistribution/Overlay"))
 
 
 class StreamingRequestDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
@@ -31,7 +34,9 @@ class StreamingRequestDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             return register
         app.middleware = middleware
         app.get = app.post = lambda *args, **kwargs: lambda handler: handler
-        observation = types.SimpleNamespace(model='test-model', start_time=time.perf_counter(), first_token_at=None)
+        observation = types.SimpleNamespace(model='test-model', start_time=time.perf_counter(), first_token_at=None,
+                                            endpoint=path, stream=True, image_count=0, audio_count=0,
+                                            structured_output=False, thinking_enabled=False)
         tracker = Mock()
         namespace = dict(
             asyncio=asyncio, json=json, time=time, Request=object,

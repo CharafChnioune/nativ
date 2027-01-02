@@ -59,6 +59,15 @@ that is searched but not shown.
 
 ## Search
 
+Vector search scores every row. For collections of at least 1,024 vectors and requests for up
+to 100 matches, it keeps only the best rows as it scans the scores. Ties keep their original
+order. The [comparison](../development/inference/README.md) checks row IDs and exact score bits.
+Existing indexes need no migration.
+
+For Qwen3-VL image embeddings the processor reports a maximum pixel count in its size
+settings. Knowledge counts that area once when reserving memory for each picture.
+This fixes a rejected indexing request for the installed 8B model.
+
 1. Word search (SQLite FTS5, accents ignored) and vector search run side by side.
 2. A word match is added to the vector results only when the passage holds at least half of the
    question, weighted by how rare each word is. Fusing every word match cost 2 to 12 points on

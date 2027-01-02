@@ -1049,6 +1049,30 @@ final class NativAudioClientTests: XCTestCase {
     }
 
 
+    func testDictationIsMarkedOnlyOnTheLocalGateway() throws {
+        for host in ["localhost", "127.0.0.1", "[::1]", "speech-runtime.local"] {
+            let client = NativAudioClient(baseURL: try XCTUnwrap(URL(string: "http://\(host):49152")))
+            func request(_ dictation: Bool) -> URLRequest {
+                client.makeURLRequest(audioData: Data(), fileName: "voice.wav", model: "owner/model",
+                                      dictation: dictation, boundary: "Same")
+            }
+            let recording = request(false)
+            let voice = request(true)
+            XCTAssertEqual(voice.httpBody, recording.httpBody)
+            XCTAssertNil(recording.value(forHTTPHeaderField: "X-Amsi-Workload"))
+            XCTAssertEqual(voice.value(forHTTPHeaderField: "X-Amsi-Workload"),
+                           host == "speech-runtime.local" ? nil : "dictation")
+        }
+    }
+
+    func testRuntimeReportsOnlyObservedProvidersAndSupportsOlderServers() throws {
+        let json = #"{"loaded_providers":{"stt":"mlx-audio","text_generation":"mlx-vlm"}}"#
+        let current = try JSONDecoder().decode(NativRuntimeSnapshot.self, from: Data(json.utf8))
+        XCTAssertEqual(current.loadedProviders, ["stt": "mlx-audio", "text_generation": "mlx-vlm"])
+        let legacy = try JSONDecoder().decode(NativRuntimeSnapshot.self, from: Data("{}".utf8))
+        XCTAssertTrue(legacy.loadedProviders.isEmpty)
+    }
+
     func testTranscriptionRequestUsesExpectedMultipartFields() throws {
         let serverURL = try XCTUnwrap(URL(string: "http://speech-runtime.local:49152"))
         let client = NativAudioClient(

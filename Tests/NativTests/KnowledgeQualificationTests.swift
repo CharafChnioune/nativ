@@ -52,7 +52,7 @@ final class KnowledgeQualificationTests: XCTestCase {
             }
         }
 
-        let client = KnowledgeServer(baseURL: server)
+        let client = KnowledgeServer(baseURL: server, apiKey: environment["NATIV_INFERENCE_TEST_KEY"])
         let models = KnowledgeModelSelection(embedding: embedding, reranker: environment["NATIV_KNOWLEDGE_RERANKER"], speech: speech)
         let store = try KnowledgeStore(root: root.appendingPathComponent("index"))
         let indexer = KnowledgeIndexer(store: store)

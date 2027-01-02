@@ -987,6 +987,7 @@ def current_runtime_snapshot() -> dict[str, Any]:
 
     return {
         "loaded_model": base.model_cache.get("model_path") if isinstance(base.model_cache, dict) else None,
+        "loaded_providers": host_admission.loaded_providers(),
         "loaded_adapter": base.model_cache.get("adapter_path") if isinstance(base.model_cache, dict) else None,
         "loaded_context_size": loaded_context_size,
         "configured_context_limit": configured_context_limit,
@@ -1390,11 +1391,12 @@ def install_metrics_overlay() -> None:
         capture_token = _BASE_METRICS_CAPTURE.set(metrics_capture)
 
         try:
-            if isinstance(payload, dict) and payload.get("nativ_max_output") is True:
-                from nativ_generation import automatic_output
-                response = await automatic_output.forward(request, call_next, payload.get("nativ_context_limit"))
-            else:
-                response = await call_next(request)
+            from nativ_generation import automatic_output, inference
+            with inference.request_task(inference.chat_task(payload, observation)):
+                if isinstance(payload, dict) and payload.get("nativ_max_output") is True:
+                    response = await automatic_output.forward(request, call_next, payload.get("nativ_context_limit"))
+                else:
+                    response = await call_next(request)
         except asyncio.CancelledError:
             TRACKER.record_failed(observation, cancelled=True)
             raise

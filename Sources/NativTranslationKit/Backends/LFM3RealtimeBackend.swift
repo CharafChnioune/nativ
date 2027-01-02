@@ -270,10 +270,20 @@ public actor LFM3RealtimeBackend: TranslationBackend {
         sourceLanguage: configuration.languagePair.source,
         targetLanguage: configuration.languagePair.target, spokenOutput: speech,
         voice: configuration.speakingVoice)
+      // The helper can distinguish fixed-voice turns from caption-only turns without
+      // interpreting the prompt. The selected model, precision and route stay on the endpoint.
+      let translation = [
+        "source": configuration.languagePair.source,
+        "target": configuration.languagePair.target,
+        "input": configuration.source.rawValue,
+        "mode": configuration.outputMode == .captions ? "captions" : (speech ? "direct" : "fixed"),
+        "voice": configuration.speakingVoice?.rawValue ?? "default",
+      ]
       let update = try lfmJSON([
         "type": "session.update",
         "session": [
           "type": "realtime", "instructions": prompt,
+          "nativ_translation": translation,
           "output_modalities": speech ? ["text", "audio"] : ["text"], "tools": [],
           "tool_choice": "none", "max_output_tokens": 512,
         ],

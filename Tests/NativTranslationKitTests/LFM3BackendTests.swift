@@ -242,6 +242,9 @@ extension LFM3BackendTests {
     let sent = await direct.sent
     let session = try XCTUnwrap((JSONSerialization.jsonObject(with: XCTUnwrap(sent.first)) as? [String: Any])?["session"] as? [String: Any])
     XCTAssertTrue((session["instructions"] as? String)?.hasSuffix("in English, using a male voice.") == true)
+    XCTAssertEqual(session["nativ_translation"] as? [String: String], [
+      "source": "nl", "target": "en", "voice": "male", "input": "microphone", "mode": "direct",
+    ])
     await fast.stop()
     // Two passes: the English speaker is a woman; her voice and a fixed seed go to /tts.
     let socket = ScriptedLFMSocket()
@@ -251,6 +254,12 @@ extension LFM3BackendTests {
     _ = try await backend.prepare(configuration: .init(
       languagePair: .init(source: "en", target: "nl"), outputMode: .speechAndCaptions,
       provider: .lfm3OmniTwoPass, speakerVoices: voices))
+    let fixed = await socket.sent
+    let message = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(fixed.first)) as? [String: Any])
+    let fixedSession = try XCTUnwrap(message["session"] as? [String: Any])
+    XCTAssertEqual(fixedSession["nativ_translation"] as? [String: String], [
+      "source": "en", "target": "nl", "voice": "female", "input": "microphone", "mode": "fixed",
+    ])
     let stream = try await backend.start(sessionID: sid, generation: generation)
     let consumer = Task { await events.consume(stream) }
     try await backend.send(frame: frame())
