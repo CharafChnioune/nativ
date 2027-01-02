@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "suite": "tts",
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "profile": "m3_max_128gb",
+  "model": "gradium/phonon-40m-nl",
+  "probe_sha256": "6d3ba50e2f7a01e4cdb71875c22866c294997898b467281173c209049117e6ca",
+  "repetitions": 3,
+  "timestamp": "2027-01-02T13:25:17.856544+00:00",
+  "model_files": {
+    "revision": "27a534c826221d7edb2a947d17ee94c994f54f04",
+    "weights_bytes": 121969536,
+    "dtype": "bfloat16",
+    "quantization": {},
+    "file_sha256": {
+      "chat_template.jinja": "7dbe65d426b02c082cdbb61e7db1d58a7a1f6152328dc929d971e3ce3ad932cc",
+      "config.json": "0383c82aa3a78fdef52139dae55ea63150da3f09fc52f0fa52cb3b66de740026",
+      "default-voice.safetensors": "5ee0a158f794a2046a64d40e32ba8cbc43f28f18a8407583f4905d2564599c30",
+      "generation_config.json": "380acf066969ea9f862fd942e6791651adfce2cce3927f38ac55b02271b45c3b",
+      "model.safetensors": "533a53d8e32177272be86508cec466d7ece293788df379b9ed56565fabf8c3ec",
+      "processor_config.json": "1ba08d75f0aba95fb494e8264e65e6b3e6b0b50981e1d49f183cb70eed58cfee",
+      "tokenizer.5.0.0.json": "a9b061361f14bd7361cc75dbdca335342a7c0c2a3a593779dc81c925ae4add06",
+      "tokenizer.json": "8a2c0be76c0f651bdb25f82ecd2c1c6f3fdc5d529fcd724dab1c87967f628ea6",
+      "tokenizer.model": "c22433710d520ded342534b73843576603d6b58d0c638849fe96071b48998059",
+      "tokenizer_config.json": "17d12cf8dee2891506648bb1d5657e26fb165263686d0e2ef311513488d6446f"
+    }
+  },
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-vlm": "0.8.6",
+    "mlx-audio": "0.6.13",
+    "numpy": "2.4.4"
+  },
+  "scope": "packaged ASGI service in process, no network, UI or playback",
+  "runs": [
+    {
+      "case": "tts",
+      "phase": "first",
+      "ok": true,
+      "input_sha256": "b746b87293b45a7ed55f05781ff2f85b293a4fa9b3f55319a9ac0fa19f34c15b",
+      "ms": 8881.447,
+      "process_cpu_ms": 410.056,
+      "status": 200,
+      "peak_mlx_bytes": 1167544628,
+      "process_maxrss_bytes": 359366656,
+      "route": null,
+      "provider": null,
+      "first_pcm_ms": 8827.127,
+      "seconds": 3.12,
+      "chunks": 8,
+      "rtf": 2.846617628205128
+    },
+    {
+      "case": "tts",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "b746b87293b45a7ed55f05781ff2f85b293a4fa9b3f55319a9ac0fa19f34c15b",
+      "ms": 154.748,
+      "process_cpu_ms": 137.329,
+      "status": 200,
+      "peak_mlx_bytes": 1167573276,
+      "process_maxrss_bytes": 360022016,
+      "route": null,
+      "provider": null,
+      "first_pcm_ms": 102.181,
+      "seconds": 3.12,
+      "chunks": 8,
+      "rtf": 0.049598717948717945
+    },
+    {
+      "case": "tts",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "b746b87293b45a7ed55f05781ff2f85b293a4fa9b3f55319a9ac0fa19f34c15b",
+      "ms": 154.558,
+      "process_cpu_ms": 135.707,
+      "status": 200,
+      "peak_mlx_bytes": 1165463702,
+      "process_maxrss_bytes": 360022016,
+      "route": null,
+      "provider": null,
+      "first_pcm_ms": 103.272,
+      "seconds": 3.12,
+      "chunks": 8,
+      "rtf": 0.04953782051282051
+    },
+    {
+      "case": "tts",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "b746b87293b45a7ed55f05781ff2f85b293a4fa9b3f55319a9ac0fa19f34c15b",
+      "ms": 151.129,
+      "process_cpu_ms": 136.318,
+      "status": 200,
+      "peak_mlx_bytes": 1165437120,
+      "process_maxrss_bytes": 360185856,
+      "route": null,
+      "provider": null,
+      "first_pcm_ms": 99.779,
+      "seconds": 3.2800000000000002,
+      "chunks": 9,
+      "rtf": 0.046075914634146335
+    }
+  ],
+  "server_sha256": "8a554f21b801ce9861227d61de4f862b2887b9615beb76be600d985f06c82a0e",
+  "initial_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 94,
+    "system_swap_bytes": 224395264,
+    "available_bytes": 109358579712,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 1032,
+    "cache_bytes": 0
+  },
+  "overlay": {
+    "nativ_generation.computer": "654be6fa463b7807c56b4b7b32280dee107202c12862d5fd14d9dcb6c0f3d2ef",
+    "nativ_generation.host_admission": "33e4e41b3d11db599d1e5b6bb9dcec5e268ff36f9c0743d36016df0e13b24e71",
+    "nativ_generation.memory": "e8d0b60a8e86d650e1951559d91bb726f908765f3594d70bed5a191501061636",
+    "nativ_generation.model_memory": "2539718738cd81744c4a49fa041f5dca8d4fa13d3b2ee150ce1975d2d278a6f9",
+    "nativ_generation.workload_memory": "e8caba9c8e853fcb55fdcd59d298ca92bfc177ed913015cc33a44c80cd45af78"
+  },
+  "settings": {
+    "cases": [
+      "tts"
+    ],
+    "cache": "fresh process, files read for hashing"
+  },
+  "resident": [
+    {
+      "kind": "tts",
+      "model": "phonon-40m-nl",
+      "provider": null,
+      "estimated_bytes": 1195711360,
+      "selection": null
+    }
+  ],
+  "final_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 94,
+    "system_swap_bytes": 224395264,
+    "available_bytes": 107768889344,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 201727598,
+    "cache_bytes": 0
+  },
+  "unload": {
+    "status": 200,
+    "remaining": 0,
+    "active": 0
+  },
+  "summary": {
+    "tts": {
+      "warm_n": 3,
+      "median_ms": 154.558,
+      "p95_ms": 154.748,
+      "stdev_ms": 2.037
+    }
+  }
+}

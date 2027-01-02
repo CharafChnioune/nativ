@@ -1,0 +1,582 @@
+[
+  {
+    "lowPowerMode" : false,
+    "seconds" : 0.00071520834171678871,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 1.0108031666750321,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 2.0174760416703066,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 3.0274984166608192,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 4.0375217916734982,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 5.0424756666616304,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 6.0525074583274545,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 7.0625328750029439,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 8.0674692500033416,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 9.0757930416730233,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 10.084126791669405,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 11.094159500004025,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 12.100793499994325,
+    "thermal" : "fair"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 13.101079791667871,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 14.11110991667374,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 15.117448500008322,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 16.125803250004537,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 17.128239958328777,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 18.138261000000057,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 19.144978374999482,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 20.153975666660699,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 21.163999458338367,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 22.174031874994398,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 23.18406641666661,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 24.194102916662814,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 25.204120291673462,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 26.214141624994227,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 27.222968208341626,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 28.225774208331131,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 29.235800083333743,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 30.245820041673142,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 31.249168333335547,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 32.250765500008129,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 33.25910341666895,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 34.262293416672037,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 35.272321625001496,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 36.282357749994844,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 37.285620291673695,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 38.292429166671354,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 39.30248012499942,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 40.312502708329703,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 41.322532458332716,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 42.332213708330528,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 43.3422453749954,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 44.352276874997187,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 45.359742958331481,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 46.367419083340792,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 47.3774534999975,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 48.386340249999193,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 49.386450083329692,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 50.39648083334032,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 51.400749166670721,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 52.409083916674717,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 53.419115875003627,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 54.428964708335116,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 55.439000166661572,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 56.442805208338541,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 57.452823041661759,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 58.458990083337994,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 59.469016791670583,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 60.478752291674027,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 61.484087500008172,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 62.494113833337906,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 63.499949541670503,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 64.500729374994989,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 65.509067291670362,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 66.519098583332379,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 67.529119083337719,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 68.537057249995996,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 69.544884125003591,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 70.550746416673064,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 71.558171583339572,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 72.568190999998478,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 73.572624041669769,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 74.575724249996711,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 75.575965166673996,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 76.585993166663684,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 77.59490091666521,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 78.604922791666468,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 79.609058000001824,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 80.618116083336645,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 81.625716624999768,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 82.634019333330798,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 83.644040166662307,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 84.654070666671032,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 85.66410249999899,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 86.667370541661512,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 87.677417583341594,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 88.687434374995064,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 89.692369833341218,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 90.700698625005316,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 91.710751000005985,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 92.717358916663215,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 93.717717249994166,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 94.7277534166642,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 95.737781083327718,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 96.742356750008184,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 97.75238204166817,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 98.76240950000647,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 99.767345875006868,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 100.77736754166835,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 101.77758479166368,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 102.78401837499405,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 103.79405591667455,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 104.80408558333875,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 105.81044625000504,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 106.81600908334076,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 107.81734137500462,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 108.82736141666828,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 109.83728183333005,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 110.84731087500404,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 111.85733870833064,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 112.86347337500774,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 113.87350583334046,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 114.87786541666719,
+    "thermal" : "nominal"
+  },
+  {
+    "lowPowerMode" : false,
+    "seconds" : 115.88399662499432,
+    "thermal" : "nominal"
+  }
+]

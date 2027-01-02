@@ -1,0 +1,29 @@
+{
+  "tool": "Instruments Metal System Trace",
+  "scope": "Launched packaged Python process. Model load, four image embedding requests and unload.",
+  "devices": [
+    "M3 Max"
+  ],
+  "command_buffers": 281,
+  "encoders_per_submission": {
+    "0": 101,
+    "1": 180
+  },
+  "matched_buffers": 180,
+  "active_intervals_by_channel": {
+    "Compute": 187
+  },
+  "active_gpu_union_ms": 666.398499,
+  "first_to_last_active_ms": 1203.2125,
+  "duration": {
+    "median_ms": 4.269125,
+    "p95_ms": 6.171209,
+    "maximum_ms": 10.978042
+  },
+  "cpu_to_gpu_latency": {
+    "median_ms": 47.275875,
+    "p95_ms": 51.028792,
+    "maximum_ms": 58.76625
+  },
+  "peak_current_allocated_size_bytes": 3289169920
+}

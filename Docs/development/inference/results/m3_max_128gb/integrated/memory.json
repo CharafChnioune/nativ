@@ -1,0 +1,19 @@
+{
+  "pairs": 101,
+  "max_absolute_difference": {
+    "available_bytes": 13254656,
+    "system_swap_bytes": 0,
+    "system_free_percent": 0
+  },
+  "pressure": "normal",
+  "milliseconds": {
+    "commands": {
+      "median": 8.09475,
+      "p95": 8.719166
+    },
+    "mach": {
+      "median": 0.027125,
+      "p95": 0.042167
+    }
+  }
+}

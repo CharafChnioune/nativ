@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "suite": "embeddings",
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "profile": "m3_max_128gb",
+  "model": "Qwen3-VL-Embedding-8B-bf16",
+  "probe_sha256": "34c9706e77554c539a850748ba587f784e0551b96eec8c11acb85e1740d60acb",
+  "repetitions": 4,
+  "timestamp": "2027-01-01T23:02:37.582157+00:00",
+  "model_files": {
+    "revision": null,
+    "weights_bytes": 16289679580,
+    "dtype": "bfloat16",
+    "quantization": {},
+    "file_sha256": {
+      "added_tokens.json": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
+      "chat_template.jinja": "a47e6afb389f86f45be7810f17d2686fd42b2bec7ba6e6958abf85845af258c5",
+      "config.json": "65737f950dfaea780f0cb0e1e4f7ea04b13dec1952a2945a4a084c5ea6eb221e",
+      "config_sentence_transformers.json": "ab0d95430e4a88750bf613c7bea69cf878818a77c4047150599e1b586a7e8ab0",
+      "model-00001-of-00004.safetensors": "990948c371c8bfad8a0d1540b5837b39588723c0135e2ce86bdb4d62b5fa2bcb",
+      "model-00002-of-00004.safetensors": "9e69aeb9e263367ba7a1fd4f3d6c3acc82241f0563a03fb4c04778eb39e36195",
+      "model-00003-of-00004.safetensors": "5768da7b1195585bed2a8b6584206bc779b5b7490c7bdf42d02755f73c58ee3f",
+      "model-00004-of-00004.safetensors": "7aa8f372abf70d837ca213119b0a64af3562a25dee9dc0d497643273e0b50186",
+      "model.safetensors.index.json": "38d663752e8414a449b6b0875c8b93426a64b50f29c98abcaf8d26098c077b2a",
+      "modules.json": "e8a7a1593c7bf0f34022abf341a434f7e6cc32f99bad7a031f36b20cdddf1576",
+      "preprocessor_config.json": "d6ccdc0fe0f6b49aaeb3c10d2687289a057233ed685b30155202898a0e5e470f",
+      "processor_config.json": "2ff88ba7d9a3475603fd61664169df416c3cf63ebc3c8eac9cf16aa45b645d19",
+      "sentence_bert_config.json": "34fa8b72309d23362db7c6a619f63987daa41143c4092ad91e4bcfc247d45666",
+      "special_tokens_map.json": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+      "tokenizer.json": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a",
+      "tokenizer_config.json": "bfbbc1983aa3f46c0f496d90a37fbbea8047581fbd7250534f112445be84b5a6",
+      "video_preprocessor_config.json": "59c5c9eb52182eb14c06ffb10ca9effd29adce5f238a95de23ca14a38dbd2cb1",
+      "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    }
+  },
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-vlm": "0.8.6",
+    "mlx-audio": "0.6.13",
+    "numpy": "2.4.4"
+  },
+  "scope": "packaged ASGI service in process, no network, UI or playback",
+  "runs": [
+    {
+      "case": "embeddings",
+      "phase": "first",
+      "ok": true,
+      "input_sha256": "637aa8eb0a9684c2049e6a2024d89a68d20c18e3c3d6dd7bf7b67641e86a02f4",
+      "ms": 1015.344,
+      "process_cpu_ms": 3675.684,
+      "status": 200,
+      "peak_mlx_bytes": 16427361293,
+      "process_maxrss_bytes": 16701538304,
+      "route": null,
+      "provider": null,
+      "sha256": "d6d2d4a38e7811ff245c3e87b744ab3a31e42ac4c0643ecb161a3feb3143893b",
+      "shape": [
+        3,
+        4096
+      ],
+      "fixture_pass": true
+    },
+    {
+      "case": "embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "637aa8eb0a9684c2049e6a2024d89a68d20c18e3c3d6dd7bf7b67641e86a02f4",
+      "ms": 207.957,
+      "process_cpu_ms": 39.083,
+      "status": 200,
+      "peak_mlx_bytes": 16427361293,
+      "process_maxrss_bytes": 16701538304,
+      "route": null,
+      "provider": null,
+      "sha256": "d6d2d4a38e7811ff245c3e87b744ab3a31e42ac4c0643ecb161a3feb3143893b",
+      "shape": [
+        3,
+        4096
+      ],
+      "fixture_pass": true
+    },
+    {
+      "case": "embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "637aa8eb0a9684c2049e6a2024d89a68d20c18e3c3d6dd7bf7b67641e86a02f4",
+      "ms": 204.955,
+      "process_cpu_ms": 37.467,
+      "status": 200,
+      "peak_mlx_bytes": 16427361293,
+      "process_maxrss_bytes": 16701538304,
+      "route": null,
+      "provider": null,
+      "sha256": "d6d2d4a38e7811ff245c3e87b744ab3a31e42ac4c0643ecb161a3feb3143893b",
+      "shape": [
+        3,
+        4096
+      ],
+      "fixture_pass": true
+    },
+    {
+      "case": "embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "637aa8eb0a9684c2049e6a2024d89a68d20c18e3c3d6dd7bf7b67641e86a02f4",
+      "ms": 210.719,
+      "process_cpu_ms": 40.147,
+      "status": 200,
+      "peak_mlx_bytes": 16427361293,
+      "process_maxrss_bytes": 16701538304,
+      "route": null,
+      "provider": null,
+      "sha256": "d6d2d4a38e7811ff245c3e87b744ab3a31e42ac4c0643ecb161a3feb3143893b",
+      "shape": [
+        3,
+        4096
+      ],
+      "fixture_pass": true
+    },
+    {
+      "case": "embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "637aa8eb0a9684c2049e6a2024d89a68d20c18e3c3d6dd7bf7b67641e86a02f4",
+      "ms": 209.402,
+      "process_cpu_ms": 39.688,
+      "status": 200,
+      "peak_mlx_bytes": 16427361293,
+      "process_maxrss_bytes": 16701538304,
+      "route": null,
+      "provider": null,
+      "sha256": "d6d2d4a38e7811ff245c3e87b744ab3a31e42ac4c0643ecb161a3feb3143893b",
+      "shape": [
+        3,
+        4096
+      ],
+      "fixture_pass": true
+    }
+  ],
+  "server_sha256": "8a554f21b801ce9861227d61de4f862b2887b9615beb76be600d985f06c82a0e",
+  "initial_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 95,
+    "system_swap_bytes": 174462074,
+    "available_bytes": 114729484288,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 1032,
+    "cache_bytes": 0
+  },
+  "overlay": {
+    "nativ_generation.computer": "0d892a46084a030fd5894b3275893cf4468bb9462f8f787f5c66c11c1ef60b65",
+    "nativ_generation.host_admission": "bdc6144301cd7daaab148f94a0fa628657c0557f688baa0f2c88812dda474dc3",
+    "nativ_generation.model_memory": "8829ec2e978d42114c5cc929d702aa04101fb202763db724044cf923e3bb68d5"
+  },
+  "settings": {
+    "cases": [
+      "embeddings"
+    ],
+    "cache": "fresh process, files read for hashing"
+  },
+  "resident": [
+    {
+      "kind": "embedding",
+      "model": "Qwen3-VL-Embedding-8B-bf16",
+      "provider": "mlx-vlm",
+      "estimated_bytes": 20362099475
+    }
+  ],
+  "final_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 84,
+    "system_swap_bytes": 174462074,
+    "available_bytes": 97934147584,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 16290273088,
+    "cache_bytes": 0
+  },
+  "unload": {
+    "status": 200,
+    "remaining": 0,
+    "active": 0
+  },
+  "summary": {
+    "embeddings": {
+      "warm_n": 4,
+      "median_ms": 208.6795,
+      "p95_ms": 210.719,
+      "stdev_ms": 2.474
+    }
+  }
+}

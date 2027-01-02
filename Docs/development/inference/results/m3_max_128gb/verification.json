@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "reference_commit": "ea85c83433758661416581e08327fe407f050c69",
+  "worktree_initially_clean": true,
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "toolchain": {
+    "xcode": "27.3",
+    "swift": "6.4.4",
+    "build": "Debug",
+    "code_signing_allowed": false,
+    "external_power": true
+  },
+  "changed_production_sha256": {
+    "PythonDistribution/Overlay/nativ_generation/computer.py": {
+      "reference": "654be6fa463b7807c56b4b7b32280dee107202c12862d5fd14d9dcb6c0f3d2ef",
+      "candidate": "0d892a46084a030fd5894b3275893cf4468bb9462f8f787f5c66c11c1ef60b65"
+    },
+    "PythonDistribution/Overlay/nativ_generation/host_admission.py": {
+      "reference": "33e4e41b3d11db599d1e5b6bb9dcec5e268ff36f9c0743d36016df0e13b24e71",
+      "candidate": "bdc6144301cd7daaab148f94a0fa628657c0557f688baa0f2c88812dda474dc3"
+    },
+    "PythonDistribution/Overlay/nativ_generation/model_memory.py": {
+      "reference": "2539718738cd81744c4a49fa041f5dca8d4fa13d3b2ee150ce1975d2d278a6f9",
+      "candidate": "8829ec2e978d42114c5cc929d702aa04101fb202763db724044cf923e3bb68d5"
+    },
+    "PythonDistribution/Overlay/nativ_generation/workload_memory.py": {
+      "reference": "e8caba9c8e853fcb55fdcd59d298ca92bfc177ed913015cc33a44c80cd45af78",
+      "candidate": "0c68c59d25d9fd3d2bf96f18827b287c04ad3e75a7592a4ceb9ce603d3a914a3"
+    },
+    "Sources/Nativ/Features/Knowledge/Engine/KnowledgeSearchMath.swift": {
+      "reference": "8525344989f0873e853436da5028accb967b180cf3e583fe28f93c5737ea91ca",
+      "candidate": "417aab64ed701bb698eafed30892687aa5803cac18699f9283f57a9af961f8d9"
+    }
+  },
+  "verified_packaged_overlays": true,
+  "service_driver_sha256": {
+    "paired": "34c9706e77554c539a850748ba587f784e0551b96eec8c11acb85e1740d60acb",
+    "final": "0ac48f0ded53bd032486175ee5a304752594090d3fea26fb049855044e53c421"
+  },
+  "build": {
+    "python_resources_rebuilt": true,
+    "source_check_exit": 0,
+    "isolated_app_smoke_exit": 0,
+    "isolated_lifecycle_exit": 0
+  },
+  "native": {
+    "result": "Passed",
+    "totalTestCount": 2545,
+    "passedTests": 2534,
+    "failedTests": 0,
+    "skippedTests": 11,
+    "expectedFailures": 0,
+    "startTime": "2027-01-01T23:17:41.888000+00:00",
+    "finishTime": "2027-01-01T23:25:32.154000+00:00",
+    "required_coverage_check_exit": 0,
+    "required_classes": [
+      "AudioSessionCoordinatorTests",
+      "ChatGenerationToolTests",
+      "ChatKnowledgeTests",
+      "ComputerActionsTests",
+      "ComputerChatToolTests",
+      "ComputerChatVoiceTests",
+      "ComputerSpeechTests",
+      "GenerationArtifactTests",
+      "GenerationAttachmentTests",
+      "GenerationAudioCoordinationTests",
+      "GenerationClientTests",
+      "GenerationComputeLeaseTests",
+      "GenerationPersistenceTests",
+      "GenerationPlaybackTests",
+      "KnowledgeChunkerTests",
+      "KnowledgeEngineTests",
+      "KnowledgeLibraryTests",
+      "KnowledgeSearchMathTests",
+      "KnowledgeStoreTests",
+      "LFM3BackendTests",
+      "LiveTranslationIntegrationTests",
+      "MeetingContextTests",
+      "MeetingEvidenceBuilderTests",
+      "MeetingLocatorTests",
+      "MeetingNameInferenceTests",
+      "MeetingOCRDetectorTests",
+      "MeetingProviderParserTests",
+      "MeetingSpeakerFusionTests",
+      "MeetingSpeakerNamingTests",
+      "MusicPresentationStateTests",
+      "PublicSourceToolTests",
+      "PublicSourcesTests",
+      "SoftwareUpdaterTests",
+      "StudioBudgetTests",
+      "StudioCalendarTests",
+      "StudioCanvasTests",
+      "StudioCrewTests",
+      "StudioDiscoveryTests",
+      "StudioDossierTests",
+      "StudioDownloadTests",
+      "StudioEventTests",
+      "StudioFileTests",
+      "StudioJournalTests",
+      "StudioLearningTests",
+      "StudioLibraryTests",
+      "StudioManagerTests",
+      "StudioMontageTests",
+      "StudioNativeTests",
+      "StudioReceiptTests",
+      "StudioRunnerTests",
+      "StudioScheduleTests",
+      "StudioTemplateEvidenceTests",
+      "StudioTemplateTests",
+      "StudioToolCatalogTests",
+      "StudioWorkflowTests",
+      "TranslationAudioTests",
+      "TranslationContentGuardTests",
+      "TranslationDownloadReservationsTests",
+      "TranslationHostOperationGateTests",
+      "TranslationModelStoreTests",
+      "TranslationOmniCatalogTests",
+      "TranslationResourceAssessmentTests",
+      "TranslationRuntimeTests",
+      "VideoInputPreviewTests",
+      "VideoPresentationStateTests"
+    ],
+    "selected_regressions_passed": [
+      "ChatGenerationToolTests testModelCannotSelectEndpointOrPaidFallbackAndToolReturnsOnlyAReference",
+      "ChatResponseSpeechTests testCancellingDownloadPreventsServerStartupAndPlayback",
+      "GenerationChatTests testAutomaticChoiceNeverEnablesRemoteAndPrefersSelectedLocalModel",
+      "HuggingFaceDownloadOutputTests testDescribesInsufficientSpaceWithoutInternalOutput",
+      "KnowledgeStoreTests testEverythingSurvivesAReopenAndANewerIndexIsRefused",
+      "LiveTranslationIntegrationTests testOlderCascadePreferencesBecomeOmniAndKeepTheRest",
+      "LocalModelDiscoveryTests testAutomaticSpeechToTextIsParakeetOnMLXEvenWithOtherModelsInstalled",
+      "LocalModelDiscoveryTests testDictationWithoutLocalCacheStillAddressesTheSelectedModel",
+      "LocalModelDiscoveryTests testOfflineChatKeepsInstalledSelectionAndIgnoresRemoteOrSpecialistModels",
+      "LocalModelDiscoveryTests testPreservesASelectedSpeechModelAcrossDiscoveryChanges",
+      "StudioCrewTests testMLXErrorStopsWorkerWithoutFallback",
+      "StudioJournalTests testInterruptedMigrationIsRepeatableAndPreservesOpenActions",
+      "TranslationModelStoreTests testAlreadyCancelledVerificationDoesNotReturnAValidHash",
+      "TranslationModelStoreTests testIncompleteOrCorruptArtifactIsNeverInstalled",
+      "TranslationRuntimeTests testExplicitLocalRuntimeIntegration"
+    ],
+    "skipped_then_passed_in_opt_in": [
+      "AudioDiarizationTests testDiarizedWordAlignmentWithRealServer",
+      "AudioSummaryReferenceTests testSavedMeetingSummaryWithLocalModel",
+      "ChatCompactionTests testLiveCompactionAndReplay",
+      "GenerationChatTests testLocalModelProducesAnImageBrief",
+      "KnowledgeQualificationTests testRealFilesAreFoundThroughTheRealServer",
+      "MeetingActionsTests testTwoMeetingsWithLocalModel"
+    ],
+    "skipped_without_live_repeat": [
+      "AudioDiarizationTests testDiarizedTextOnlyModelWithRealServer",
+      "AudioDiarizationTests testServerWithRealModel",
+      "MeetingWorkbookTests testARealListKeepsItsShape",
+      "NativAudioClientTests testSpeakerEndpointsWithRealServer",
+      "PlanonTests testAmsiReadSources"
+    ]
+  },
+  "separate_model_integration": {
+    "result": "Passed",
+    "totalTestCount": 7,
+    "passedTests": 7,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "expectedFailures": 0,
+    "startTime": "2027-01-01T23:11:18.338000+00:00",
+    "finishTime": "2027-01-01T23:14:03.832000+00:00",
+    "tests": [
+      "AudioDiarizationTests testDiarizedWordAlignmentWithRealServer",
+      "AudioSummaryReferenceTests testSavedMeetingSummaryWithLocalModel",
+      "ChatCompactionTests testLiveCompactionAndReplay",
+      "GenerationChatTests testLocalModelProducesAnImageBrief",
+      "KnowledgeQualificationTests testRealFilesAreFoundThroughTheRealServer",
+      "MeetingActionsTests testTwoMeetingsWithLocalModel",
+      "TranslationRuntimeTests testExplicitLocalRuntimeIntegration"
+    ],
+    "scope": "Synthetic fixtures. Overlaps the native suite. See candidate/application.json."
+  },
+  "packaged_python": {
+    "total": 579,
+    "passed": 574,
+    "skipped": 5,
+    "failed": 0,
+    "selected_regressions_passed": [
+      "test_auto_and_explicit_routing",
+      "test_disconnect_cancels_the_forwarded_task",
+      "test_only_a_failure_before_sending_can_use_an_installed_offline_chat_model",
+      "test_preference_blocks_local_overrides_early_launch_and_busy_fallback",
+      "test_explicit_peer_never_falls_back_to_local",
+      "test_handshake_does_no_inference_and_explicit_turn_uses_selected_model"
+    ],
+    "skipped_then_passed_in_loopback": [
+      "test_on_demand_peer_and_split_with_only_one_cached_snapshot",
+      "test_native_mlx_ring_over_ipv4_ipv6_and_mixed_loopback",
+      "test_solo_and_split_openai_chat_and_stream_return_the_same_tokens"
+    ],
+    "skipped_without_local_reference": [
+      "test_demo_updates",
+      "test_uneven_input_independent_sessions_and_batch"
+    ]
+  },
+  "swift_package": {
+    "passed": 34,
+    "failed": 0,
+    "scope": "Also run by Xcode. Do not sum suite counts."
+  },
+  "pending": [
+    "Air-local measurements",
+    "Physical two-Mac trial",
+    "Microphone and acoustic latency",
+    "Human translation and voice quality",
+    "Energy and absolute temperature",
+    "Signed release and upgrade"
+  ]
+}

@@ -1,0 +1,3617 @@
+{
+  "schema_version": 1,
+  "reference_commit": "ea85c83433758661416581e08327fe407f050c69",
+  "profiles": {
+    "m3_max_128gb": {
+      "chip": "Apple M3 Max",
+      "memory_gb": 128,
+      "measurement_status": "partial"
+    },
+    "m5_air_16gb": {
+      "chip": "Apple M5",
+      "memory_gb": 16,
+      "measurement_status": "unmeasured",
+      "limitation": "An authenticated preflight found memory pressure and less than 5 GiB of free disk space. No local inference was attempted. Max and paired observations cannot qualify an Air configuration."
+    }
+  },
+  "common_metrics": [
+    "cold_load_ms",
+    "warm_latency_p50_ms",
+    "warm_latency_p95_ms",
+    "peak_rss_bytes",
+    "memory_pressure",
+    "swap_delta_bytes",
+    "energy_per_task_j",
+    "cpu_utilization",
+    "gpu_utilization",
+    "temperature_c",
+    "thermal_state",
+    "sustained_throughput"
+  ],
+  "workloads": [
+    {
+      "id": "chat",
+      "label": "Conversational and reasoning text",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatViewModel.swift",
+        "Sources/NativServerKit/NativChatClient.swift",
+        "Sources/NativServerKit/NativResponsesClient.swift",
+        "Sources/Nativ/Features/Chat/ChatGeneration.swift",
+        "Sources/Nativ/Features/Models/ModelCardDefaults.swift",
+        "PythonDistribution/Overlay/nativ_server.py",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py",
+        "PythonDistribution/Overlay/nativ_generation/automatic_output.py"
+      ],
+      "tests": [
+        "Tests/NativTests/ChatGenerationTests.swift",
+        "Tests/NativTests/ChatViewModelTests.swift",
+        "Tests/NativTests/NativPrefillProgressTests.swift",
+        "scripts/tests/test_request_diagnostics_streaming.py",
+        "scripts/tests/test_runtime_settings.py"
+      ],
+      "metrics": [
+        "ttft_ms",
+        "prefill_tokens_per_s",
+        "decode_tokens_per_s",
+        "tpot_ms",
+        "inter_token_ms",
+        "stream_completion_rate",
+        "task_success_rate",
+        "cache_hit_rate",
+        "context_tokens"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "streaming",
+        "reasoning",
+        "prompt_cache",
+        "continuation"
+      ],
+      "gaps": [
+        "Warm prefixes, long inputs and suspended responses need separate measurements."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Retain the selected checkpoint and profile. Warm concurrent speech responses were slower. The Qwen4 35B service rejected 8-bit KV batching.",
+          "evidence_scope": "synthetic_service",
+          "evidence": [
+            "results/m3_max_128gb/summary.json",
+            "results/m3_max_128gb/candidate/chat.json",
+            "results/m3_max_128gb/screening/apple.json",
+            "results/m3_max_128gb/candidate/mixed-schema.json",
+            "results/m3_max_128gb/candidate/thermal.json",
+            "results/m3_max_128gb/screening/kv8-repeat.json",
+            "results/m3_max_128gb/screening/prefix-control.json",
+            "results/m3_max_128gb/screening/prefix-repeat.json",
+            "results/m3_max_128gb/screening/prefix.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Preserve the selected model and bound output by measured headroom.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ]
+    },
+    {
+      "id": "chat_compaction",
+      "label": "Context compaction and continuation",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatCompactionState.swift",
+        "Sources/NativServerKit/NativResponsesClient.swift",
+        "Sources/Nativ/Features/Chat/ChatViewModel.swift",
+        "PythonDistribution/Overlay/nativ_generation/automatic_output.py",
+        "PythonDistribution/Overlay/nativ_generation/model_memory.py"
+      ],
+      "tests": [
+        "Tests/NativTests/ChatCompactionTests.swift",
+        "Tests/NativTests/ChatPromptAssemblyTests.swift",
+        "scripts/tests/test_memory_host_integration.py"
+      ],
+      "metrics": [
+        "fact_retention",
+        "tool_state_retention",
+        "compact_ms",
+        "resume_ms",
+        "tokens_saved"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "context_limits",
+        "continuation"
+      ],
+      "gaps": [
+        "A shorter prompt is not sufficient evidence of retained instructions or tool state."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Compare resumed and uninterrupted histories at fixed context.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "trials.md",
+            "results/m3_max_128gb/candidate/application.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Verify that admission can trim inactive work without losing the live conversation.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/responses/compact",
+        "/v1/responses/input_tokens"
+      ]
+    },
+    {
+      "id": "coding",
+      "label": "Coding and repository tasks",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatViewModel.swift",
+        "Sources/Nativ/Features/Chat/ChatGitWorktree.swift",
+        "Sources/Nativ/Features/Chat/Tools/ChatCodingAgentTool.swift",
+        "Sources/NativServerKit/NativChatClient.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/ChatCodingAgentToolTests.swift",
+        "Tests/NativTests/ChatGitWorktreeTests.swift",
+        "Tests/NativTests/ChatWorkTerminalTests.swift"
+      ],
+      "metrics": [
+        "ttft_ms",
+        "prefill_tokens_per_s",
+        "decode_tokens_per_s",
+        "tpot_ms",
+        "inter_token_ms",
+        "stream_completion_rate",
+        "executable_task_pass_rate",
+        "structured_patch_success"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "code",
+        "tools"
+      ],
+      "gaps": [
+        "External coding agents may use a separate provider. Keep them out of local engine comparisons."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Only Qwen4 solved one full repair. No model solved the image area or audio window cases. Preserve the selected checkpoint until broader executable tasks qualify a replacement.",
+          "evidence_scope": "bounded_repairs_and_synthetic_service",
+          "evidence": [
+            "results/m3_max_128gb/summary.json",
+            "results/m3_max_128gb/candidate/chat.json",
+            "results/m3_max_128gb/screening/apple.json",
+            "results/m3_max_128gb/screening/repairs-qwen4.json",
+            "results/m3_max_128gb/screening/repairs-27b.json",
+            "results/m3_max_128gb/screening/repairs-apple.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Run the same tasks with fitting installed models. Keep any checkpoint mismatches visible.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "tools",
+      "label": "Tool calling, agent loops and MCP",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatToolRegistry.swift",
+        "Sources/Nativ/Features/Chat/ChatViewModel.swift",
+        "Sources/NativServerKit/MCPClient.swift",
+        "Sources/NativServerKit/NativChatClient.swift",
+        "PythonDistribution/Overlay/nativ_server.py"
+      ],
+      "tests": [
+        "Tests/NativTests/ChatToolRegistryTests.swift",
+        "Tests/NativTests/MCPClientTests.swift",
+        "scripts/tests/test_qwen_tool_arguments.py",
+        "scripts/tests/test_deepseek_v41_tool_calls.py"
+      ],
+      "metrics": [
+        "call_selection_accuracy",
+        "arguments_valid_rate",
+        "task_success_rate",
+        "duplicate_call_rate",
+        "first_call_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "tools",
+        "tool_results",
+        "streaming"
+      ],
+      "gaps": [
+        "Generated tool arguments and successful actions must both be verified using inert tools."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Check multi-round loops and parser compatibility on the active model.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "results/m3_max_128gb/summary.json",
+            "results/m3_max_128gb/candidate/chat.json",
+            "results/m3_max_128gb/screening/apple.json",
+            "results/m3_max_128gb/candidate/application.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Require the same tool support despite a smaller available context.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions",
+        "/v1/responses"
+      ]
+    },
+    {
+      "id": "structured_output",
+      "label": "Constrained JSON and extraction",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/NativSettings.swift",
+        "Sources/NativServerKit/NativChatClient.swift",
+        "Sources/Nativ/Features/Chat/ChatViewModel.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingActionExtractor.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/NativSettingsTests.swift",
+        "Tests/NativTests/MeetingActionsTests.swift",
+        "Tests/NativTests/ChatGenerationTests.swift"
+      ],
+      "metrics": [
+        "json_valid_rate",
+        "schema_valid_rate",
+        "field_accuracy",
+        "first_valid_response_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "json_schema"
+      ],
+      "gaps": [
+        "Valid JSON can still contain unsupported facts."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Keep explicit schema enforcement for extraction. The raw integer sequence was wrapped in Markdown. Speculative decoding rejected the schema.",
+          "evidence_scope": "synthetic_service",
+          "evidence": [
+            "results/m3_max_128gb/summary.json",
+            "results/m3_max_128gb/candidate/chat.json",
+            "results/m3_max_128gb/screening/apple.json",
+            "results/m3_max_128gb/candidate/mixed-schema.json",
+            "results/m3_max_128gb/screening/dflash-repeat.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Check invalid and truncated output at the memory-limited token ceiling.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "vision",
+      "label": "Single and multiple image questions",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected vision-capable language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatAttachmentValidator.swift",
+        "Sources/Nativ/Features/Chat/ChatViewModel.swift",
+        "Sources/NativServerKit/NativChatClient.swift",
+        "Sources/NativServerKit/NativResponsesClient.swift",
+        "PythonDistribution/Overlay/nativ_server.py"
+      ],
+      "tests": [
+        "Tests/NativTests/ChatAttachmentValidatorTests.swift",
+        "Tests/NativTests/ChatAttachmentFormatTests.swift",
+        "Tests/NativTests/ChatDocumentContextBuilderTests.swift"
+      ],
+      "metrics": [
+        "vqa_accuracy",
+        "preprocess_ms",
+        "encoder_ms",
+        "visual_tokens",
+        "ttft_ms",
+        "image_cache_hit_rate"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "vision",
+        "images",
+        "text"
+      ],
+      "gaps": [
+        "An image preload estimate excludes the resizing, encoding and prompt cost of a new request."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected vision-capable language model",
+          "precision": "installed precision",
+          "reason": "Measure multiple images and repeated references on the current vision checkpoint.",
+          "evidence_scope": "synthetic_service",
+          "evidence": [
+            "results/m3_max_128gb/summary.json",
+            "results/m3_max_128gb/candidate/chat.json",
+            "results/m3_max_128gb/screening/apple.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected vision-capable language model",
+          "precision": "installed precision",
+          "reason": "Exercise realistic resolutions and reject requests outside admission instead of losing images.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions",
+        "/v1/responses"
+      ]
+    },
+    {
+      "id": "video_understanding",
+      "label": "Video question answering via the server",
+      "surface": "server_api",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "request-selected video-capable language model"
+      ],
+      "entry_points": [
+        "PythonDistribution/Overlay/nativ_server.py",
+        "PythonDistribution/Overlay/nativ_routing.py",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py",
+        "Sources/Nativ/Features/Developer/DeveloperView.swift"
+      ],
+      "tests": [
+        "scripts/tests/test_request_diagnostics.py",
+        "scripts/tests/test_memory_host_integration.py"
+      ],
+      "metrics": [
+        "temporal_accuracy",
+        "sample_frames",
+        "sampling_ms",
+        "encoder_ms",
+        "visual_tokens",
+        "ttft_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "video",
+        "text",
+        "frame_sampling"
+      ],
+      "gaps": [
+        "The upstream OpenAI parser accepts video references. Actual frame support depends on the active checkpoint."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "request-selected video-capable language model",
+          "precision": "installed precision",
+          "reason": "Qualify temporal questions and frame selection with a matching video model.",
+          "evidence_scope": "knowledge_frame_and_speech_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md",
+            "results/m3_max_128gb/candidate/application.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "request-selected video-capable language model",
+          "precision": "installed precision",
+          "reason": "Measure per-frame growth before long clips. Keep unsupported checkpoints unavailable.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "multimodal_audio",
+      "label": "Audio content in multimodal chat",
+      "surface": "server_api",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "request-selected audio-capable language model"
+      ],
+      "entry_points": [
+        "PythonDistribution/Overlay/nativ_server.py",
+        "PythonDistribution/Overlay/nativ_routing.py",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py",
+        "Sources/Nativ/Features/Developer/DeveloperView.swift"
+      ],
+      "tests": [
+        "scripts/tests/test_request_diagnostics.py",
+        "scripts/tests/test_memory_host_integration.py"
+      ],
+      "metrics": [
+        "answer_accuracy",
+        "input_audio_seconds",
+        "audio_encoder_ms",
+        "first_token_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "input_audio",
+        "text"
+      ],
+      "gaps": [
+        "Audio chat requires a multimodal checkpoint. The dedicated speech recognizer API has a different contract."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "request-selected audio-capable language model",
+          "precision": "installed precision",
+          "reason": "Match source audio and prompts across supported omni models.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "request-selected audio-capable language model",
+          "precision": "installed precision",
+          "reason": "Check audio duration limits and memory before claiming support.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "speculative_decoding",
+      "label": "Draft and target verification",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "configured language model",
+        "configured compatible draft model",
+        "z-lab/Qwen3.8-27B-DFlash2"
+      ],
+      "entry_points": [
+        "Sources/Nativ/NativSettings.swift",
+        "Sources/Nativ/NativRuntimeSettingsController.swift",
+        "Sources/NativServerKit/NativRuntimeSettingsClient.swift",
+        "Sources/Nativ/Features/Models/LocalModelDiscovery.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/NativRuntimeSettingsTests.swift",
+        "Tests/NativTests/LocalModelDiscoveryTests.swift",
+        "scripts/tests/test_runtime_settings.py"
+      ],
+      "metrics": [
+        "draft_acceptance_rate",
+        "target_agreement",
+        "decode_tokens_per_s",
+        "ttft_ms",
+        "extra_resident_bytes"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "speculative_drafter",
+        "compatible_target"
+      ],
+      "gaps": [
+        "Speed and extra residency vary by target, prompt type and draft settings."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "configured target and draft pair",
+          "precision": "installed precision",
+          "reason": "Keep the draft opt-in. The installed DFlash pair accelerated a predictable array but rejected structured output and raised memory use.",
+          "evidence_scope": "matched_draft_screen",
+          "evidence": [
+            "results/m3_max_128gb/screening/qwen-base.json",
+            "results/m3_max_128gb/screening/qwen-dflash.json",
+            "results/m3_max_128gb/screening/qwen-control.json",
+            "results/m3_max_128gb/screening/dflash-repeat.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "configured target and draft pair",
+          "precision": "installed precision",
+          "reason": "Require separate headroom for the drafter and a sustained gain on the same target.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions",
+        "/v1/settings"
+      ]
+    },
+    {
+      "id": "moe_offload",
+      "label": "Mixture of experts and expert offload",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored",
+        "DeepSeek V4.1 via mlx_vlm.moe_offload"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Models/LocalModelDiscovery.swift",
+        "PythonDistribution/Overlay/nativ_server.py",
+        "PythonDistribution/Overlay/nativ_generation/memory.py",
+        "PythonDistribution/Overlay/nativ_generation/model_memory.py"
+      ],
+      "tests": [
+        "scripts/tests/test_nano_discovery.py",
+        "scripts/tests/test_offloaded_route_weights.py",
+        "scripts/tests/test_deepseek_v41_tool_calls.py",
+        "scripts/verify_nemochonk.py"
+      ],
+      "metrics": [
+        "routing_agreement",
+        "expert_cache_hit_rate",
+        "disk_read_bytes",
+        "load_ms",
+        "decode_tokens_per_s"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "moe",
+        "expert_routing",
+        "storage_budget"
+      ],
+      "gaps": [
+        "NemoChonk and DeepSeek use different loaders. Only an offload folder qualifies for the latter path."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "configured expert model",
+          "precision": "installed precision",
+          "reason": "Profile resident weights and misses separately from disk-backed experts.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "configured expert model",
+          "precision": "installed precision",
+          "reason": "Keep admission checks. No fit claim for large models without a complete working set.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "distributed_chat",
+      "label": "One chat model split across Macs",
+      "surface": "paired_macs",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected compatible pipeline model",
+        "mlx-community/GLM-4.7-Flash-4bit"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Developer/ClusterPanel.swift",
+        "PythonDistribution/Overlay/nativ_cluster.py",
+        "PythonDistribution/Overlay/nativ_cluster_plan.py",
+        "PythonDistribution/Overlay/nativ_cluster_assets.py",
+        "PythonDistribution/Overlay/nativ_cluster_transport.py",
+        "PythonDistribution/Overlay/nativ_routing.py"
+      ],
+      "tests": [
+        "scripts/tests/test_cluster_planning.py",
+        "scripts/tests/test_cluster_sessions.py",
+        "scripts/tests/test_cluster_runtime.py",
+        "scripts/tests/test_amsi_gateway.py"
+      ],
+      "metrics": [
+        "token_agreement",
+        "prefill_ms",
+        "decode_tokens_per_s",
+        "round_trip_ms",
+        "traffic_bytes",
+        "ram_per_rank",
+        "release_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "pipeline_parallelism",
+        "pinned_revision",
+        "authenticated_peers"
+      ],
+      "gaps": [
+        "Same-host simulation cannot establish interconnect behavior. Tensor and expert parallelism are separate research questions."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected compatible pipeline model",
+          "precision": "installed precision",
+          "reason": "Prefer an admitted whole model under Automatic. Test split mode on the actual pair.",
+          "evidence_scope": "single_host_loopback",
+          "evidence": [
+            "replay.md",
+            "results/m3_max_128gb/verification.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected compatible pipeline model",
+          "precision": "installed precision",
+          "reason": "Verify shared-weight duplication leaves enough local memory before joining a split.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions",
+        "/v1/amsi/preview"
+      ]
+    },
+    {
+      "id": "decisions",
+      "label": "Typed classification and prediction",
+      "surface": "server_api",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "explicit or preloaded decision model"
+      ],
+      "entry_points": [
+        "PythonDistribution/Overlay/nativ_routing.py",
+        "PythonDistribution/Overlay/nativ_server.py",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py"
+      ],
+      "tests": [
+        "scripts/tests/test_memory_host_integration.py",
+        "scripts/tests/test_amsi_gateway.py"
+      ],
+      "metrics": [
+        "accuracy",
+        "macro_f1",
+        "calibration_error",
+        "latency_ms",
+        "invalid_output_rate"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "decision",
+        "typed_questions"
+      ],
+      "gaps": [
+        "Server API only. No configured decision model or task labels are assumed."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "explicit or preloaded decision model",
+          "precision": "installed precision",
+          "reason": "Test fixed questions against labeled examples with the requested classifier.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "explicit or preloaded decision model",
+          "precision": "installed precision",
+          "reason": "Only admit a supported decision model with bounded input and workspace.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/decisions"
+      ]
+    },
+    {
+      "id": "routines",
+      "label": "Scheduled chat and tool execution",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "routine.modelID"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Routines/RoutineRunner.swift",
+        "Sources/Nativ/Features/Routines/RoutineRunCoordinator.swift",
+        "Sources/NativServerKit/NativChatClient.swift",
+        "PythonDistribution/Overlay/nativ_server.py"
+      ],
+      "tests": [
+        "Tests/NativTests/ScheduledCapabilityTests.swift",
+        "Tests/NativTests/ScheduledTaskChatLinkerTests.swift",
+        "Tests/NativTests/ChatToolRegistryTests.swift"
+      ],
+      "metrics": [
+        "task_success_rate",
+        "schedule_to_completion_ms",
+        "duplicate_side_effect_rate"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "tools",
+        "model_pin"
+      ],
+      "gaps": [
+        "Scheduler delays, tool authorization and inference time must be measured independently."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "routine.modelID",
+          "precision": "installed precision",
+          "reason": "Keep each routine's selected model and tool policy.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "routine.modelID",
+          "precision": "installed precision",
+          "reason": "Exercise delayed readiness, cancellation and memory competition with interactive requests.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "studio",
+      "label": "Agent Studio, teams and learning trials",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "CrewAI 1.15.54 orchestration"
+      ],
+      "models": [
+        "per-node model or selected chat model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/AgentStudio/StudioInference.swift",
+        "Sources/Nativ/Features/AgentStudio/StudioCrew.swift",
+        "Sources/Nativ/Features/AgentStudio/StudioLearningTrial.swift",
+        "PythonDistribution/Overlay/nativ_studio/__main__.py",
+        "PythonDistribution/Overlay/nativ_generation/peer_studio.py"
+      ],
+      "tests": [
+        "Tests/NativTests/StudioRunnerTests.swift",
+        "Tests/NativTests/StudioCrewTests.swift",
+        "Tests/NativTests/StudioLearningTests.swift",
+        "scripts/tests/test_studio_peers.py"
+      ],
+      "metrics": [
+        "task_success_rate",
+        "valid_tool_calls",
+        "total_model_turns",
+        "retry_count",
+        "elapsed_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "tools",
+        "streaming",
+        "peer_choice"
+      ],
+      "gaps": [
+        "CrewAI coordinates work. Count the model host once and record memory retries separately."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "per-node model or selected chat model",
+          "precision": "installed precision",
+          "reason": "Verify named node models, task completion and paired replies.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "per-node model or selected chat model",
+          "precision": "installed precision",
+          "reason": "Keep the approved node destination and measure retries under pressure.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "document_studio",
+      "label": "Document agents and structured edits",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected document-capable language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/DocumentStudio/DocumentStudioStore.swift",
+        "Sources/Nativ/Features/DocumentStudio/DocumentAgent.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingLive.swift",
+        "Sources/NativServerKit/NativChatClient.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/DocumentStudioTests.swift",
+        "Tests/NativTests/MeetingLiveTests.swift"
+      ],
+      "metrics": [
+        "field_accuracy",
+        "layout_validation_rate",
+        "tool_success_rate",
+        "edit_latency_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "tools",
+        "streaming"
+      ],
+      "gaps": [
+        "The model proposes changes while native writers render the outputs."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected document-capable language model",
+          "precision": "installed precision",
+          "reason": "Verify tool arguments against the rendered document and source facts.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected document-capable language model",
+          "precision": "installed precision",
+          "reason": "Measure serial model rounds beside live transcription. Preserve requested formatting.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "computer_use",
+      "label": "Computer action planning",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected tool-capable chat model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/ComputerUse/AmsiTaskServer.swift",
+        "Sources/Nativ/Features/ComputerUse/ComputerChatTool.swift",
+        "Sources/Nativ/Features/ComputerUse/AmsiHands.swift",
+        "Sources/NativServerKit/NativChatClient.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/AmsiTaskServerTests.swift",
+        "Tests/NativTests/ComputerChatToolTests.swift",
+        "Tests/NativTests/ComputerActionsTests.swift"
+      ],
+      "metrics": [
+        "fixture_task_success_rate",
+        "action_accuracy",
+        "step_latency_ms",
+        "steps_to_completion"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "tools",
+        "observation"
+      ],
+      "gaps": [
+        "Use a consented test app and synthetic screen content. Keep display and input checks separate from inference."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected tool-capable chat model",
+          "precision": "installed precision",
+          "reason": "Retain explicit control permissions and selected vision and tool capabilities.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected tool-capable chat model",
+          "precision": "installed precision",
+          "reason": "Qualify the same action sequence with permitted screen observations under memory limits.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "dictation",
+      "label": "Microphone dictation and extension",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "mlx-community/parakeet-tdt-0.6b-v3",
+        "selected speech model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VoiceCapture/VoiceCaptureCoordinator.swift",
+        "Sources/Nativ/Features/Extensions/VoiceDictationExtension.swift",
+        "Sources/Nativ/Features/Models/LocalModelDiscovery.swift",
+        "Sources/NativServerKit/NativAudioClient.swift",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py"
+      ],
+      "tests": [
+        "Tests/NativTests/VoiceDictationTranscriptTests.swift",
+        "Tests/NativTests/AudioTests.swift",
+        "Tests/NativTests/LocalModelDiscoveryTests.swift",
+        "scripts/tests/test_speech_preload_thread.py"
+      ],
+      "metrics": [
+        "wer",
+        "cer",
+        "real_time_factor",
+        "final_ms",
+        "final_to_insert_ms",
+        "false_activation_rate"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "transcribe",
+        "file_upload",
+        "plain_text"
+      ],
+      "gaps": [
+        "Desktop dictation sends a completed clip. First partial text applies to streaming endpoints only."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "explicit speech model or mlx-community/parakeet-tdt-0.6b-v3",
+          "precision": "installed precision",
+          "reason": "Retain explicit selections and the Parakeet default. Cohere 2.0 restored offline and is an accuracy finalist on synthetic Dutch only.",
+          "evidence_scope": "synthetic_service",
+          "evidence": [
+            "dictation.md",
+            "results/m3_max_128gb/candidate/dictation.json",
+            "results/m3_max_128gb/verification.json",
+            "results/m3_max_128gb/reference/disconnect.json",
+            "results/m3_max_128gb/candidate/disconnect.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "explicit speech model or mlx-community/parakeet-tdt-0.6b-v3",
+          "precision": "installed precision",
+          "reason": "Retain the same accuracy requirement. Measure final delay after repeated short turns.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/transcriptions"
+      ]
+    },
+    {
+      "id": "recordings",
+      "label": "Saved recordings and retranscription",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "mlx-community/parakeet-tdt-0.6b-v3",
+        "selected speech model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VoiceCapture/AudioCaptureLibrary.swift",
+        "Sources/Nativ/Features/Models/LocalModelDiscovery.swift",
+        "Sources/NativServerKit/NativAudioClient.swift",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py"
+      ],
+      "tests": [
+        "Tests/NativTests/AudioTests.swift",
+        "Tests/NativTests/AudioRecordExportTests.swift"
+      ],
+      "metrics": [
+        "wer",
+        "cer",
+        "real_time_factor",
+        "final_ms",
+        "peak_audio_bytes"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "transcribe",
+        "long_recording"
+      ],
+      "gaps": [
+        "A long, materialized recording has a different memory cost from dictation."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "explicit speech model or mlx-community/parakeet-tdt-0.6b-v3",
+          "precision": "installed precision",
+          "reason": "Compare full recordings and timestamp coverage with the current model.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "explicit speech model or mlx-community/parakeet-tdt-0.6b-v3",
+          "precision": "installed precision",
+          "reason": "Exercise long clips under pressure and verify cancellation and retry.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/transcriptions"
+      ]
+    },
+    {
+      "id": "document_asr",
+      "label": "Live document and meeting turns",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "mlx-community/parakeet-tdt-0.6b-v3",
+        "selected speech model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/DocumentStudio/DocumentStudioStore.swift",
+        "Sources/Nativ/Features/DocumentStudio/DocumentListening.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingLive.swift",
+        "Sources/Nativ/Features/Models/LocalModelDiscovery.swift",
+        "Sources/NativServerKit/NativAudioClient.swift",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py"
+      ],
+      "tests": [
+        "Tests/NativTests/DocumentStudioTests.swift",
+        "Tests/NativTests/MeetingLiveTests.swift"
+      ],
+      "metrics": [
+        "wer",
+        "cer",
+        "real_time_factor",
+        "final_ms",
+        "dropped_turns",
+        "backlog_ms"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "transcribe",
+        "turn_segmentation"
+      ],
+      "gaps": [
+        "A turn-by-turn HTTP upload does not guarantee streaming partials."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "explicit speech model or mlx-community/parakeet-tdt-0.6b-v3",
+          "precision": "installed precision",
+          "reason": "Check segment order while a document agent edits a draft.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "explicit speech model or mlx-community/parakeet-tdt-0.6b-v3",
+          "precision": "installed precision",
+          "reason": "Test backpressure during a meeting with the document model active.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/transcriptions"
+      ]
+    },
+    {
+      "id": "streaming_asr",
+      "label": "Streaming transcription API",
+      "surface": "server_api",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "requested streaming ASR model"
+      ],
+      "entry_points": [
+        "PythonDistribution/Overlay/nativ_routing.py",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py",
+        "PythonDistribution/Overlay/nativ_server.py"
+      ],
+      "tests": [
+        "scripts/tests/test_speech_preload_thread.py",
+        "scripts/tests/test_memory_host_integration.py"
+      ],
+      "metrics": [
+        "wer",
+        "cer",
+        "real_time_factor",
+        "final_ms",
+        "first_partial_ms",
+        "partial_revisions",
+        "interrupt_ms"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "stt_realtime",
+        "websocket"
+      ],
+      "gaps": [
+        "A realtime reservation competes with the shared audio queue. Ordinary file ASR does not establish support."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "requested streaming ASR model",
+          "precision": "installed precision",
+          "reason": "Keep the requested streaming model and check partial-to-final consistency.",
+          "evidence_scope": "paced_synthetic_smoke",
+          "evidence": [
+            "dictation.md",
+            "results/dictation/m3-disconnect.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "requested streaming ASR model",
+          "precision": "installed precision",
+          "reason": "Test partial and final timing through long sessions without starving the voice queue.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/transcriptions/realtime"
+      ]
+    },
+    {
+      "id": "computer_speech",
+      "label": "Spoken commands and hands-free input",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13",
+        "nativ_earlybird on MLX"
+      ],
+      "models": [
+        "mlx-community/cohere-transcribe-2.0-8bit",
+        "mlx-community/cohere-transcribe-2.0-nano-8bit",
+        "mlx-community/nemotron-labs-unified-asr-0.6b-8bit",
+        "sahilmahendrakar/Earlybird-29M"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/ComputerUse/CommandRecognizer.swift",
+        "Sources/Nativ/Features/ComputerUse/ComputerSpeech.swift",
+        "Sources/Nativ/Features/ComputerUse/ComputerChatVoice.swift",
+        "PythonDistribution/Overlay/nativ_generation/computer.py",
+        "PythonDistribution/Overlay/nativ_earlybird/model.py"
+      ],
+      "tests": [
+        "Tests/NativTests/ComputerSpeechTests.swift",
+        "Tests/NativTests/ComputerChatVoiceTests.swift",
+        "scripts/tests/test_computer_speech.py",
+        "scripts/tests/test_earlybird_port.py",
+        "scripts/benchmark_computer_speech.py"
+      ],
+      "metrics": [
+        "wer",
+        "cer",
+        "real_time_factor",
+        "final_ms",
+        "first_partial_ms",
+        "hypothesis_revisions",
+        "command_accuracy"
+      ],
+      "baseline_providers": [
+        "mlx-audio",
+        "nativ_earlybird"
+      ],
+      "required_capabilities": [
+        "command_input",
+        "replaceable_partials",
+        "final_transcript"
+      ],
+      "gaps": [
+        "Cohere uses a final pass. Nemotron and Earlybird can send partials. Test Dutch and English separately."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "mlx-community/cohere-transcribe-2.0-8bit",
+          "precision": "8-bit",
+          "reason": "Above 24 GiB the existing default is Cohere Transcribe 2. Compare Nano and Unified on the same commands.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md",
+            "results/m3_max_128gb/verification.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "mlx-community/cohere-transcribe-2.0-nano-8bit",
+          "precision": "8-bit",
+          "reason": "At or below 24 GiB the existing default is Cohere Nano. Preserve explicit choices and measure sustained command accuracy.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/amsi/computer/speech"
+      ]
+    },
+    {
+      "id": "meeting_asr",
+      "label": "Diarized meeting transcription",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "mlx-community/parakeet-tdt-0.6b-v3",
+        "nativ-community/Nemotron-3-Diarization",
+        "selected speech model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VoiceCapture/AudioCaptureLibrary.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingAudioAnalysis.swift",
+        "Sources/NativServerKit/NativAudioClient.swift",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py"
+      ],
+      "tests": [
+        "Tests/NativTests/AudioDiarizationTests.swift",
+        "Tests/NativTests/SystemAudioMeetingRecorderTests.swift",
+        "Tests/NativTests/MeetingLiveTests.swift"
+      ],
+      "metrics": [
+        "wer",
+        "cer",
+        "real_time_factor",
+        "final_ms",
+        "speaker_attributed_wer",
+        "missing_segments"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "diarized_json",
+        "sse",
+        "speaker_ids",
+        "transcription"
+      ],
+      "gaps": [
+        "The meeting path can choose its speech model directly. It also needs the separate diarization weights."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "explicit speech model or mlx-community/parakeet-tdt-0.6b-v3 with nativ-community/Nemotron-3-Diarization",
+          "precision": "installed precision",
+          "reason": "Validate overlap, channel alignment and attribution on timestamped reference turns.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "trials.md",
+            "results/m3_max_128gb/candidate/application.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "explicit speech model or mlx-community/parakeet-tdt-0.6b-v3 with nativ-community/Nemotron-3-Diarization",
+          "precision": "installed precision",
+          "reason": "Test long dual-source captures and bounded workspace alongside diarization.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/transcriptions"
+      ]
+    },
+    {
+      "id": "diarization",
+      "label": "Speaker segmentation",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "nativ-community/Nemotron-3-Diarization"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VoiceCapture/MeetingAudioAnalysis.swift",
+        "Sources/Nativ/Features/VoiceCapture/AudioDiarization.swift",
+        "Sources/NativServerKit/NativAudioClient.swift",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py"
+      ],
+      "tests": [
+        "Tests/NativTests/AudioDiarizationTests.swift",
+        "Tests/NativTests/MeetingSpeakerFusionTests.swift"
+      ],
+      "metrics": [
+        "diarization_error_rate",
+        "overlap_recall",
+        "speaker_count_error",
+        "real_time_factor"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "speaker_ids",
+        "segments",
+        "overlap"
+      ],
+      "gaps": [
+        "Missing voices and overlaps need a labeled mix of multiple speakers."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "nativ-community/Nemotron-3-Diarization",
+          "precision": "installed precision",
+          "reason": "Retain speaker IDs across overlap and channel tests.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "results/m3_max_128gb/summary.json",
+            "trials.md",
+            "results/m3_max_128gb/candidate/application.json",
+            "results/m3_max_128gb/reference/diarization.json",
+            "results/m3_max_128gb/candidate/diarization.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "nativ-community/Nemotron-3-Diarization",
+          "precision": "installed precision",
+          "reason": "Profile windowed analysis and memory peaks during long files.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/transcriptions",
+        "/v1/audio/diarizations"
+      ]
+    },
+    {
+      "id": "speaker_embeddings",
+      "label": "Speaker vectors and profile matching",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "nativ-community/SpeechBrain-ECAPA-VoxCeleb-20M"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VoiceCapture/MeetingAudioAnalysis.swift",
+        "Sources/Nativ/Features/VoiceCapture/AudioSpeakerRecognition.swift",
+        "Sources/Nativ/Features/VoiceCapture/AudioSpeakerProfile.swift",
+        "Sources/NativServerKit/NativAudioClient.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/AudioSpeakerProfileTests.swift",
+        "Tests/NativTests/MeetingSpeakerNamingTests.swift"
+      ],
+      "metrics": [
+        "false_match_rate",
+        "false_reject_rate",
+        "vector_latency_ms",
+        "profile_compatibility"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "speaker_embeddings",
+        "window_selection",
+        "comparable_vectors"
+      ],
+      "gaps": [
+        "Changing vector space invalidates enrolled profiles. Test only with authorized or public voices."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "nativ-community/SpeechBrain-ECAPA-VoxCeleb-20M",
+          "precision": "installed precision",
+          "reason": "Retain the model and revision used for enrolled profiles.",
+          "evidence_scope": "synthetic_service",
+          "evidence": [
+            "results/m3_max_128gb/summary.json",
+            "trials.md",
+            "results/m3_max_128gb/reference/speaker_embeddings.json",
+            "results/m3_max_128gb/candidate/speaker_embeddings.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "nativ-community/SpeechBrain-ECAPA-VoxCeleb-20M",
+          "precision": "installed precision",
+          "reason": "Keep vector compatibility and test the cost of isolated windows.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/speaker_embeddings"
+      ]
+    },
+    {
+      "id": "meeting_names",
+      "label": "Speaker identity hints and evidence fusion",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VoiceCapture/MeetingNameInference.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingSpeakerFusion.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingSpeakerNaming.swift",
+        "Sources/Nativ/Features/VoiceCapture/AudioCaptureLibrary.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/MeetingNameInferenceTests.swift",
+        "Tests/NativTests/MeetingSpeakerNamingTests.swift",
+        "Tests/NativTests/MeetingSpeakerFusionTests.swift"
+      ],
+      "metrics": [
+        "identity_precision",
+        "incorrect_assignment_rate",
+        "unsupported_name_rate",
+        "inference_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "json_schema",
+        "evidence_alignment"
+      ],
+      "gaps": [
+        "A name in a transcript can refer to an absent person. Test self-introductions and false positives."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Compare supported name assignments with and without visual evidence.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Check input truncation and abstention on short introductions.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "meeting_summary",
+      "label": "Meeting and recording summaries",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VoiceCapture/AudioSummaryGenerator.swift",
+        "Sources/Nativ/Features/VoiceCapture/AudioCaptureLibrary.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingLive.swift",
+        "Sources/NativServerKit/NativChatClient.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/AudioSummaryTests.swift",
+        "Tests/NativTests/MeetingLiveTests.swift"
+      ],
+      "metrics": [
+        "fact_precision",
+        "key_point_recall",
+        "elapsed_ms",
+        "chunks"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "chunking"
+      ],
+      "gaps": [
+        "Long transcripts cross chunk boundaries and share the app's serial model queue."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Verify claims against long input and timestamped evidence.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "trials.md",
+            "results/m3_max_128gb/candidate/application.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Retain chunk budgets and verify name and number preservation.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "meeting_actions",
+      "label": "Meeting actions, decisions and updates",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected language model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VoiceCapture/MeetingActionExtractor.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingLive.swift",
+        "Sources/Nativ/Features/VoiceCapture/AudioCaptureLibrary.swift",
+        "Sources/NativServerKit/NativChatClient.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/MeetingActionsTests.swift",
+        "Tests/NativTests/MeetingLiveTests.swift"
+      ],
+      "metrics": [
+        "action_precision",
+        "action_recall",
+        "owner_accuracy",
+        "due_date_accuracy",
+        "valid_quote_rate",
+        "elapsed_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text",
+        "json_schema",
+        "evidence_quotes"
+      ],
+      "gaps": [
+        "This is chat-based extraction. The separate decision endpoint takes typed questions."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Measure updates against labeled decisions with exact source quotes.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "workloads.md",
+            "landscape.md",
+            "results/m3_max_128gb/candidate/application.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected language model",
+          "precision": "installed precision",
+          "reason": "Retain context chunking and test duplicated or dropped actions.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "wake_word",
+      "label": "Wake word detection and ASR confirmation",
+      "surface": "app",
+      "runtimes": [
+        "Core ML",
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "HeyNativ.mlpackage",
+        "mlx-community/parakeet-tdt-0.6b-v3"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VoiceCapture/VoiceWakeWordModel.swift",
+        "Sources/Nativ/Features/VoiceCapture/VoiceWakeWordMonitor.swift",
+        "Sources/Nativ/Features/VoiceCapture/VoiceCaptureCoordinator.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/VoiceWakeWordTests.swift",
+        "Tests/NativTests/VoiceWakeWordPowerPolicyTests.swift"
+      ],
+      "metrics": [
+        "false_activations_per_hour",
+        "false_reject_rate",
+        "detection_ms",
+        "confirmation_ms",
+        "idle_power_w"
+      ],
+      "baseline_providers": [
+        "Core ML",
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "always_listening",
+        "local_trigger",
+        "asr_confirmation"
+      ],
+      "gaps": [
+        "Separate default Core ML detection from optional server confirmation and recording."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "Core ML",
+          "model": "HeyNativ.mlpackage",
+          "precision": "bundled weights",
+          "reason": "Retain the bundled detector. Verify false activations and wake latency.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "Core ML",
+          "model": "HeyNativ.mlpackage",
+          "precision": "bundled weights",
+          "reason": "Preserve idle power policy and test on battery with the same detector.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/transcriptions"
+      ]
+    },
+    {
+      "id": "vad",
+      "label": "Turn endpointing and translation speech filter",
+      "surface": "app",
+      "runtimes": [
+        "WebRTC libfvad",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "WebRTC VAD mode 2",
+        "mlx-community/silero-vad"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/LiveTranslation/TranslationVoiceActivityDetector.swift",
+        "Sources/Nativ/Features/ComputerUse/ComputerSpeech.swift",
+        "PythonDistribution/Overlay/nativ_speech_helper.py",
+        "PythonDistribution/Overlay/nativ_speech_vad/README.md"
+      ],
+      "tests": [
+        "Tests/NativTests/TranslationAudioTests.swift",
+        "scripts/tests/test_speech_helper.py"
+      ],
+      "metrics": [
+        "false_voice_rate",
+        "missed_speech_rate",
+        "endpoint_ms",
+        "interruption_ms",
+        "short_word_recall"
+      ],
+      "baseline_providers": [
+        "WebRTC VAD + mlx-audio"
+      ],
+      "required_capabilities": [
+        "pcm16",
+        "frame_vad",
+        "turn_vad"
+      ],
+      "gaps": [
+        "Swift WebRTC VAD decides turn boundaries. Silero separately screens a completed Translate turn."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "WebRTC VAD + mlx-audio",
+          "model": "WebRTC VAD mode 2 and bundled Silero",
+          "precision": "bundled weights",
+          "reason": "Retain both stages. Test room noise, mixed speech and clipped starts.",
+          "evidence_scope": "synthetic_helper",
+          "evidence": [
+            "trials.md",
+            "translation.md",
+            "results/m3_max_128gb/candidate/cascade.json",
+            "results/m3_max_128gb/reference/translate-default.json",
+            "results/m3_max_128gb/reference/translate-LFM3-Omni-2B.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "WebRTC VAD + mlx-audio",
+          "model": "WebRTC VAD mode 2 and bundled Silero",
+          "precision": "bundled weights",
+          "reason": "Time waits and CPU use during continuous listening and speech playback.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "audio_translation",
+      "label": "Dedicated speech translation API",
+      "surface": "server_api",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "request-selected translation-capable speech model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Developer/DeveloperView.swift",
+        "PythonDistribution/Overlay/nativ_routing.py",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py",
+        "PythonDistribution/Overlay/nativ_server.py"
+      ],
+      "tests": [
+        "scripts/tests/test_memory_host_integration.py",
+        "scripts/tests/test_amsi_gateway.py"
+      ],
+      "metrics": [
+        "chrf",
+        "omission_rate",
+        "numeric_accuracy",
+        "real_time_factor",
+        "final_ms"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "audio_translate",
+        "translated_text"
+      ],
+      "gaps": [
+        "The endpoint delegates task support to the speech checkpoint. It does not provide both spoken translation directions."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "request-selected translation-capable speech model",
+          "precision": "installed precision",
+          "reason": "Verify the requested model actually implements translation.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "request-selected translation-capable speech model",
+          "precision": "installed precision",
+          "reason": "Check unsupported tasks fail clearly and measure final transcript latency.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/translations"
+      ]
+    },
+    {
+      "id": "translation",
+      "label": "Live Translate, Fast and captions",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13",
+        "nativ_speech_helper"
+      ],
+      "models": [
+        "abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+        "LiquidAI/LFM3-Omni-2B",
+        "selected LFM3-Omni build"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/LiveTranslation/LiveTranslationCoordinator.swift",
+        "Sources/Nativ/Features/LiveTranslation/TranslationRuntimeController.swift",
+        "Sources/NativTranslationKit/Backends/LFM3RealtimeBackend.swift",
+        "PythonDistribution/Overlay/nativ_speech_helper.py",
+        "PythonDistribution/Overlay/nativ_generation/peer_translation.py"
+      ],
+      "tests": [
+        "Tests/NativTests/LiveTranslationIntegrationTests.swift",
+        "Tests/NativTests/TranslationRuntimeTests.swift",
+        "Tests/NativTranslationKitTests/LFM3BackendTests.swift",
+        "scripts/tests/test_speech_helper.py",
+        "scripts/tests/test_peer_translation.py"
+      ],
+      "metrics": [
+        "meaning_preservation",
+        "critical_errors",
+        "audible_delay_p50_ms",
+        "audible_delay_p95_ms",
+        "average_lagging_ms",
+        "chrf",
+        "omissions",
+        "hallucinations",
+        "revisions",
+        "first_partial_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "speech_to_speech",
+        "nl_es",
+        "es_nl",
+        "captions",
+        "interruption",
+        "interleaved_speech"
+      ],
+      "gaps": [
+        "Require human speech in both directions and first audible output timing. Helper PCM alone cannot qualify this route."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected LFM3-Omni or abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+          "precision": "selected precision or 8-bit default",
+          "reason": "Keep the installed selection. Both Omni variants made critical errors in synthetic trials. Human meaning and acoustic latency are unavailable.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "trials.md",
+            "translation.md",
+            "results/m3_max_128gb/candidate/cascade.json",
+            "results/m3_max_128gb/reference/translate-default.json",
+            "results/m3_max_128gb/reference/translate-LFM3-Omni-2B.json",
+            "results/m3_max_128gb/candidate/application.json",
+            "results/m3_max_128gb/screening/apple-cascade.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected LFM3-Omni or abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+          "precision": "selected precision or 8-bit default",
+          "reason": "Use the same criteria on the Air. Do not silently lower precision or switch hosts.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/realtime"
+      ]
+    },
+    {
+      "id": "translation_fixed_voice",
+      "label": "Live Translate, Fixed voice",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13",
+        "nativ_speech_helper"
+      ],
+      "models": [
+        "abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+        "LiquidAI/LFM3-Omni-2B",
+        "selected LFM3-Omni build"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/LiveTranslation/LiveTranslationCoordinator.swift",
+        "Sources/Nativ/Features/LiveTranslation/TranslationRuntimeController.swift",
+        "Sources/NativTranslationKit/Backends/LFM3RealtimeBackend.swift",
+        "PythonDistribution/Overlay/nativ_speech_helper.py",
+        "PythonDistribution/Overlay/nativ_generation/peer_translation.py",
+        "Sources/NativTranslationKit/Backends/LFM3SpeechSynthesizer.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/LiveTranslationIntegrationTests.swift",
+        "Tests/NativTests/TranslationRuntimeTests.swift",
+        "Tests/NativTranslationKitTests/LFM3BackendTests.swift",
+        "scripts/tests/test_speech_helper.py",
+        "scripts/tests/test_peer_translation.py"
+      ],
+      "metrics": [
+        "meaning_preservation",
+        "critical_errors",
+        "audible_delay_p50_ms",
+        "audible_delay_p95_ms",
+        "average_lagging_ms",
+        "chrf",
+        "omissions",
+        "hallucinations",
+        "revisions",
+        "voice_consistency"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "speech_to_speech",
+        "nl_es",
+        "es_nl",
+        "captions",
+        "interruption",
+        "fixed_voice"
+      ],
+      "gaps": [
+        "Require human speech in both directions and first audible output timing. Helper PCM alone cannot qualify this route."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected LFM3-Omni or abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+          "precision": "selected precision or 8-bit default",
+          "reason": "Keep the installed selection. Both Omni variants made critical errors in synthetic trials. Human meaning and acoustic latency are unavailable.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "trials.md",
+            "translation.md",
+            "results/m3_max_128gb/candidate/cascade.json",
+            "results/m3_max_128gb/reference/translate-default.json",
+            "results/m3_max_128gb/reference/translate-LFM3-Omni-2B.json",
+            "results/m3_max_128gb/candidate/application.json",
+            "results/m3_max_128gb/screening/apple-cascade.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected LFM3-Omni or abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+          "precision": "selected precision or 8-bit default",
+          "reason": "Use the same criteria on the Air. Do not silently lower precision or switch hosts.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/realtime",
+        "/tts"
+      ]
+    },
+    {
+      "id": "live_voice",
+      "label": "Signed application voice sessions",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+        "LiquidAI/LFM3-Omni-2B",
+        "gradium/phonon-40m-nl",
+        "gradium/phonon-40m-en"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/ComputerUse/AmsiAppAPI.swift",
+        "Sources/Nativ/Features/ComputerUse/AmsiPhoneMac.swift",
+        "PythonDistribution/Overlay/nativ_generation/live_voice.py",
+        "PythonDistribution/Overlay/nativ_generation/live_session.py"
+      ],
+      "tests": [
+        "Tests/NativTests/AmsiAppAPITests.swift",
+        "scripts/tests/test_live_voice.py",
+        "scripts/tests/test_amsi_apps.py"
+      ],
+      "metrics": [
+        "first_audio_ms",
+        "interrupt_ms",
+        "stale_audio_frames",
+        "tool_success_rate",
+        "context_retention"
+      ],
+      "baseline_providers": [
+        "mlx-vlm",
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "audio_turns",
+        "voice_choice",
+        "tools",
+        "interruption"
+      ],
+      "gaps": [
+        "Native Omni speech and optional Phonon use different synthesis paths. Preserve single-host session ownership."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+          "precision": "installed precision",
+          "reason": "Retain installed voice and model preferences across interruptions and tool results.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "abliter8-ai/lfm3-2b-omni-abliter8-mlx",
+          "precision": "installed precision",
+          "reason": "Check turn history limits, audio contention and recovery under memory pressure.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/amsi/voice/"
+      ]
+    },
+    {
+      "id": "realtime_voicechat",
+      "label": "Upstream VoiceChat session API",
+      "surface": "server_api",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "requested VoiceChat model"
+      ],
+      "entry_points": [
+        "PythonDistribution/Overlay/nativ_server.py",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py",
+        "PythonDistribution/Requirements/mlx-vlm-server-macos-arm64.txt"
+      ],
+      "tests": [
+        "scripts/tests/test_memory_host_integration.py"
+      ],
+      "metrics": [
+        "session_start_ms",
+        "first_audio_ms",
+        "flush_ms",
+        "cancel_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "create_session",
+        "websocket",
+        "pcm_audio"
+      ],
+      "gaps": [
+        "Upstream session engine has its own single-session worker. Its route name overlaps the helper on a separate port."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "requested VoiceChat model",
+          "precision": "installed precision",
+          "reason": "Require a compatible create_session model and explicit single-session checks.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "requested VoiceChat model",
+          "precision": "installed precision",
+          "reason": "Verify the worker releases resident memory on close or unload.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/realtime"
+      ]
+    },
+    {
+      "id": "tts",
+      "label": "Read aloud and speech API",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "mlx-community/chatterbox-fp16",
+        "mlx-community/S3TokenizerV2",
+        "selected voice"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatSpeechPreparation.swift",
+        "Sources/Nativ/Features/Chat/ChatResponseSpeech.swift",
+        "Sources/NativServerKit/NativAudioClient.swift",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py"
+      ],
+      "tests": [
+        "Tests/NativTests/ChatResponseSpeechTests.swift",
+        "scripts/tests/test_speech_preload_thread.py"
+      ],
+      "metrics": [
+        "first_audio_ms",
+        "real_time_factor",
+        "gap_ms",
+        "intelligibility",
+        "listener_preference"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "tts",
+        "language_selection",
+        "playback"
+      ],
+      "gaps": [
+        "Default Chatterbox requires the S3 tokenizer. File completion time differs from audible start."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "selected voice or mlx-community/chatterbox-fp16",
+          "precision": "selected precision or FP16 default",
+          "reason": "Retain selected voice and compare broad language coverage with listeners.",
+          "evidence_scope": "synthetic_service",
+          "evidence": [
+            "results/m3_max_128gb/candidate/tts.json",
+            "results/m3_max_128gb/screening/chatterbox-fp16.json",
+            "results/m3_max_128gb/screening/chatterbox-multilingual-v3.json",
+            "results/m3_max_128gb/reference/tts.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "selected voice or mlx-community/chatterbox-fp16",
+          "precision": "selected precision or FP16 default",
+          "reason": "Measure playback gaps and model residency when chat is active.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/speech"
+      ]
+    },
+    {
+      "id": "spoken_answers",
+      "label": "Amsi conversational answers",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "gradium/phonon-40m-nl",
+        "gradium/phonon-40m-en",
+        "mlx-community/chatterbox-fp16"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatSpeechPreparation.swift",
+        "Sources/Nativ/Features/ComputerUse/ComputerChatVoice.swift",
+        "Sources/Nativ/Features/ComputerUse/LiveConversationReply.swift",
+        "Sources/NativServerKit/NativAudioClient.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/ComputerChatVoiceTests.swift",
+        "Tests/NativTests/ChatResponseSpeechTests.swift"
+      ],
+      "metrics": [
+        "language_accuracy",
+        "first_audio_ms",
+        "interruption_ms",
+        "real_time_factor",
+        "naturalness"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "tts",
+        "language_detection",
+        "installed_voice"
+      ],
+      "gaps": [
+        "Phonon requires an installed language match. Short answers may use the previous utterance to infer language."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "installed matching Phonon or read-aloud selection",
+          "precision": "installed precision",
+          "reason": "Retain Phonon when installed and matching. Otherwise preserve read aloud.",
+          "evidence_scope": "synthetic_service",
+          "evidence": [
+            "results/m3_max_128gb/candidate/tts.json",
+            "results/m3_max_128gb/screening/chatterbox-fp16.json",
+            "results/m3_max_128gb/screening/chatterbox-multilingual-v3.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "installed matching Phonon or read-aloud selection",
+          "precision": "installed precision",
+          "reason": "Use the same explicit language fallback and test short answers with chat resident.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/speech"
+      ]
+    },
+    {
+      "id": "work_pane_translation",
+      "label": "Translate selected text, web pages or documents",
+      "surface": "app",
+      "runtimes": [
+        "Apple Translation"
+      ],
+      "models": [
+        "translationPresentation"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatWorkPane.swift",
+        "Sources/Nativ/Features/Chat/ChatWorkBrowser.swift",
+        "Sources/Nativ/Features/Chat/ChatWorkDocument.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/ChatWorkTests.swift",
+        "Tests/NativTests/ChatWorkBrowserTests.swift"
+      ],
+      "metrics": [
+        "selection_accuracy",
+        "extraction_ms",
+        "presentation_ms",
+        "language_pair_availability",
+        "meaning_preservation"
+      ],
+      "baseline_providers": [
+        "Apple Translation"
+      ],
+      "required_capabilities": [
+        "explicit_user_action",
+        "translated_text",
+        "native_presentation"
+      ],
+      "gaps": [
+        "The system translation sheet owns language support. Extraction tests cover input selection only. Offline operation must be verified per installed pair."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "Apple Translation",
+          "model": "translationPresentation",
+          "precision": "OS managed",
+          "reason": "Keep native presentation and check selected text, page extraction and document text separately.",
+          "evidence_scope": "installed_text_engine_only",
+          "evidence": [
+            "results/m3_max_128gb/screening/apple.json",
+            "results/m3_max_128gb/verification.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "Apple Translation",
+          "model": "translationPresentation",
+          "precision": "OS managed",
+          "reason": "Check installed language availability and offline behavior independently on the Air.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "chat_search",
+      "label": "Chat history tokenization and lemma search",
+      "surface": "app",
+      "runtimes": [
+        "Apple NaturalLanguage"
+      ],
+      "models": [
+        "NLTagger"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatSearch.swift",
+        "Sources/Nativ/Features/Chat/ChatTextSearch.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/ChatSearchTests.swift",
+        "Tests/NativTests/ChatTextSearchTests.swift"
+      ],
+      "metrics": [
+        "index_build_ms",
+        "search_ms",
+        "match_recall",
+        "false_match_rate",
+        "cancellation_ms"
+      ],
+      "baseline_providers": [
+        "Apple NaturalLanguage"
+      ],
+      "required_capabilities": [
+        "language_tags",
+        "lemma_tags",
+        "exact_phrases",
+        "match_ranges"
+      ],
+      "gaps": [
+        "NaturalLanguage tagging depends on language and text. Lexical matching and quoted spans must remain intact."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "Apple NaturalLanguage",
+          "model": "NLTagger",
+          "precision": "OS managed",
+          "reason": "Keep the existing index and verify ranges, language variants and cancellation on long histories.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "Apple NaturalLanguage",
+          "model": "NLTagger",
+          "precision": "OS managed",
+          "reason": "Check bounded memory when building language alternatives and indexing large conversations.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "language_detection",
+      "label": "Language identification and content guard",
+      "surface": "app",
+      "runtimes": [
+        "Apple NaturalLanguage"
+      ],
+      "models": [
+        "NLLanguageRecognizer"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Chat/ChatSpeechPreparation.swift",
+        "Sources/Nativ/Features/Chat/ChatResponseSpeech.swift",
+        "Sources/Nativ/Features/DocumentStudio/DocumentAgent.swift",
+        "Sources/NativTranslationKit/TranslationContentGuard.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/ChatResponseSpeechTests.swift",
+        "Tests/NativTests/DocumentStudioTests.swift",
+        "Tests/NativTranslationKitTests/TranslationContentGuardTests.swift"
+      ],
+      "metrics": [
+        "language_accuracy",
+        "short_text_accuracy",
+        "false_rejection_rate",
+        "latency_ms"
+      ],
+      "baseline_providers": [
+        "Apple NaturalLanguage"
+      ],
+      "required_capabilities": [
+        "language_detection"
+      ],
+      "gaps": [
+        "Check ambiguous names, short replies and code-switching with labeled examples."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "Apple NaturalLanguage",
+          "model": "NLLanguageRecognizer",
+          "precision": "OS managed",
+          "reason": "Retain native language recognition for the current locale.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "Apple NaturalLanguage",
+          "model": "NLLanguageRecognizer",
+          "precision": "OS managed",
+          "reason": "Verify classification parity on the Air's installed OS and locale.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ocr",
+      "label": "OCR in Knowledge, Artifacts and meeting windows",
+      "surface": "app",
+      "runtimes": [
+        "Apple Vision"
+      ],
+      "models": [
+        "RecognizeTextRequest or VNRecognizeTextRequest"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeMedia.swift",
+        "Sources/Nativ/Features/Artifacts/ArtifactsView.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingWindowOCR.swift",
+        "Sources/Nativ/Features/VoiceCapture/MeetingOCRDetector.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/MeetingObservationTests.swift",
+        "Tests/NativTests/KnowledgeEngineTests.swift",
+        "Tests/NativTests/ArtifactFileIndexTests.swift"
+      ],
+      "metrics": [
+        "cer",
+        "word_recall",
+        "name_precision",
+        "page_ms",
+        "peak_rss_bytes"
+      ],
+      "baseline_providers": [
+        "Apple Vision"
+      ],
+      "required_capabilities": [
+        "ocr",
+        "native_capture"
+      ],
+      "gaps": [
+        "Test scanned pages and consented synthetic window images separately."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "Apple Vision",
+          "model": "RecognizeTextRequest or VNRecognizeTextRequest",
+          "precision": "OS managed",
+          "reason": "Keep native Vision and verify recognition across image scales.",
+          "evidence_scope": "document_search_with_scan",
+          "evidence": [
+            "workloads.md",
+            "landscape.md",
+            "results/m3_max_128gb/candidate/application.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "Apple Vision",
+          "model": "RecognizeTextRequest or VNRecognizeTextRequest",
+          "precision": "OS managed",
+          "reason": "Measure OCR with capture active and verify UI responsiveness.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "embeddings",
+      "label": "Text embeddings for libraries and Smart Search",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "mlx-community/Qwen3-VL-Embedding-2B-bf16",
+        "mlx-community/Qwen3-VL-Embedding-8B",
+        "installed text-capable embedding model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeModelCatalog.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeEmbeddingProfile.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeClients.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeIndexer.swift",
+        "Sources/NativServerKit/NativEmbeddingsClient.swift",
+        "PythonDistribution/Overlay/nativ_generation/workload_memory.py"
+      ],
+      "tests": [
+        "Tests/NativTests/KnowledgeEngineTests.swift",
+        "Tests/NativTests/KnowledgeStoreTests.swift",
+        "Tests/NativTests/KnowledgeQualificationTests.swift",
+        "scripts/tests/test_embedding_positions.py",
+        "scripts/benchmarks/knowledge/measure.py"
+      ],
+      "metrics": [
+        "recall_at_10",
+        "ndcg_at_10",
+        "passage_rate",
+        "query_ms",
+        "vector_compatibility"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "text_embeddings",
+        "profile_tag",
+        "compatible_vectors"
+      ],
+      "gaps": [
+        "A profile tag includes model, vector length and prompt revision. Compatibility still needs retrieval checks against existing indexes."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "installed text embedder selected by KnowledgeModelCatalog",
+          "precision": "installed precision",
+          "reason": "Retain the selected text model and its dimensions. Compare 2B and 8B on a disposable index.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "results/m3_max_128gb/summary.json",
+            "results/m3_max_128gb/candidate/embeddings.json",
+            "results/m3_max_128gb/candidate/application.json",
+            "results/m3_max_128gb/reference/embeddings.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "installed text embedder selected by KnowledgeModelCatalog",
+          "precision": "installed precision",
+          "reason": "Protect existing index tags and test batch memory beside chat.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/embeddings"
+      ]
+    },
+    {
+      "id": "image_embeddings",
+      "label": "Image embeddings and text-to-image retrieval",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "mlx-community/Qwen3-VL-Embedding-2B-bf16",
+        "mlx-community/Qwen3-VL-Embedding-8B",
+        "nativ-community/Mistral-Multimodal-Embed-1B-bf16"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeModelCatalog.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeEmbeddingProfile.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeClients.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeIndexer.swift",
+        "PythonDistribution/Overlay/nativ_server.py",
+        "PythonDistribution/Overlay/nativ_generation/workload_memory.py"
+      ],
+      "tests": [
+        "Tests/NativTests/KnowledgeEngineTests.swift",
+        "Tests/NativTests/KnowledgeQualificationTests.swift",
+        "scripts/tests/test_embedding_positions.py",
+        "scripts/benchmarks/knowledge/measure.py",
+        "scripts/tests/test_memory_policy.py"
+      ],
+      "metrics": [
+        "image_recall_at_10",
+        "text_after_image_agreement",
+        "encode_ms",
+        "peak_rss_bytes"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "visual_embeddings",
+        "image_query",
+        "profile_tag"
+      ],
+      "gaps": [
+        "A visual-only model cannot replace document embeddings. Measure alternation between images and text."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "installed visual embedder selected by KnowledgeModelCatalog",
+          "precision": "installed precision",
+          "reason": "Preserve both installed profiles. Qwen uses a pixel area for its size limit. Existing index identity and dimensions remain unchanged.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "results/m3_max_128gb/summary.json",
+            "results/m3_max_128gb/reference/qwen-image-search.json",
+            "results/m3_max_128gb/candidate/qwen-image-search.json",
+            "results/m3_max_128gb/candidate/application.json",
+            "results/m3_max_128gb/screening/metal-summary.json",
+            "results/m3_max_128gb/screening/observed-images.json",
+            "results/m3_max_128gb/reference/image_embeddings.json",
+            "results/m3_max_128gb/candidate/image_embeddings.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "installed visual embedder selected by KnowledgeModelCatalog",
+          "precision": "installed precision",
+          "reason": "Test visual batch size and alternating model loads, including memory reclaim.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/embeddings"
+      ]
+    },
+    {
+      "id": "retrieval",
+      "label": "Knowledge and Artifacts hybrid retrieval",
+      "surface": "app",
+      "runtimes": [
+        "Swift and SQLite FTS5",
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "active text and image embedders",
+        "optional reranker"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Knowledge/KnowledgeHub.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeRetriever.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeStore.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeSearchMath.swift",
+        "Sources/Nativ/Features/Artifacts/ArtifactsView.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/KnowledgeEngineTests.swift",
+        "Tests/NativTests/KnowledgeSearchMathTests.swift",
+        "Tests/NativTests/ChatKnowledgeTests.swift",
+        "Tests/NativTests/ArtifactIndexFingerprintTests.swift"
+      ],
+      "metrics": [
+        "recall_at_10",
+        "mrr",
+        "ndcg_at_10",
+        "query_ms",
+        "index_ms",
+        "fallback_rate"
+      ],
+      "baseline_providers": [
+        "Swift and SQLite FTS5",
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "word_search",
+        "vector_search",
+        "index_compatibility"
+      ],
+      "gaps": [
+        "A lexical fallback can mask missing embeddings. Report the path that returned each result."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "exact_search_updated",
+          "provider": "Swift and SQLite FTS5",
+          "model": "active Knowledge selection",
+          "precision": "existing Float16 storage and Float32 scoring",
+          "reason": "Identical order and score bits across 18 cases. Keep Accelerate and limit ranking work for large collections.",
+          "evidence_scope": "paired_swift_exact_ranking",
+          "evidence": [
+            "results/m3_max_128gb/retrieval.json",
+            "results/m3_max_128gb/profile.json",
+            "trials.md",
+            "results/m3_max_128gb/candidate/application.json",
+            "results/m3_max_128gb/verification.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "Swift and SQLite FTS5",
+          "model": "active Knowledge selection",
+          "precision": "installed precision",
+          "reason": "Keep lexical search available if an optional model is missing or busy.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/embeddings",
+        "/v1/rerank"
+      ]
+    },
+    {
+      "id": "rerank",
+      "label": "Text and image reranking",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "mlx-community/Qwen3-VL-Reranker-2B-bf16",
+        "installed reranker"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeRetriever.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeClients.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeModelCatalog.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/KnowledgeEngineTests.swift",
+        "Tests/NativTests/KnowledgeQualificationTests.swift",
+        "scripts/benchmarks/knowledge/measure.py"
+      ],
+      "metrics": [
+        "ndcg_at_10",
+        "top_1_accuracy",
+        "latency_ms",
+        "timeout_rate"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "reranking",
+        "scored_indices",
+        "optional_images"
+      ],
+      "gaps": [
+        "Compare retrieval with reranking off and on. A timeout preserves the fused order."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "installed reranker if available",
+          "precision": "installed precision",
+          "reason": "Retain the compatible installed reranker and evaluate visual candidates separately.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "installed reranker if available",
+          "precision": "installed precision",
+          "reason": "Test the current depth and timeout with the embedding model resident.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/rerank"
+      ]
+    },
+    {
+      "id": "knowledge_asr",
+      "label": "Knowledge audio ingestion",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6",
+        "mlx-audio 0.6.13"
+      ],
+      "models": [
+        "mlx-community/whisper-large-v3-turbo-asr-fp16",
+        "selected speech model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/Knowledge/KnowledgeHub.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeMedia.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeClients.swift",
+        "Sources/Nativ/Features/Knowledge/Engine/KnowledgeModelCatalog.swift"
+      ],
+      "tests": [
+        "Tests/NativTests/KnowledgeEngineTests.swift",
+        "Tests/NativTests/KnowledgeLibraryTests.swift"
+      ],
+      "metrics": [
+        "wer",
+        "cer",
+        "real_time_factor",
+        "final_ms",
+        "timestamp_mae_ms",
+        "retrieval_recall"
+      ],
+      "baseline_providers": [
+        "mlx-audio"
+      ],
+      "required_capabilities": [
+        "transcribe",
+        "verbose_json",
+        "segments"
+      ],
+      "gaps": [
+        "An explicit installed ASR selection takes priority. The automatic search prefers multilingual Whisper."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "preferred installed ASR or multilingual Whisper",
+          "precision": "installed precision",
+          "reason": "Preserve timestamps through ingestion and retrieval.",
+          "evidence_scope": "synthetic_application",
+          "evidence": [
+            "workloads.md",
+            "landscape.md",
+            "results/m3_max_128gb/candidate/application.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-audio",
+          "model": "preferred installed ASR or multilingual Whisper",
+          "precision": "installed precision",
+          "reason": "Profile memory per chunk and retry after competing requests.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/audio/transcriptions"
+      ]
+    },
+    {
+      "id": "image_generation",
+      "label": "Image generation",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected image model",
+        "mlx-community/flux2-klein-4b-8bit"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/ImageGeneration/ImageGenerationViewModel.swift",
+        "Sources/Nativ/Features/Chat/Tools/ChatImageTool.swift",
+        "Sources/Nativ/Features/Models/MLXImageModelResolver.swift",
+        "Sources/NativServerKit/NativImageClient.swift",
+        "PythonDistribution/Patches/image_execution.py",
+        "PythonDistribution/Patches/manifest.json"
+      ],
+      "tests": [
+        "Tests/NativTests/MLXImageModelResolverTests.swift",
+        "Tests/NativTests/ImageSamplingDefaultsTests.swift",
+        "Tests/NativTests/ImageSessionSynchronizationTests.swift",
+        "scripts/tests/test_image_execution_patch.py",
+        "scripts/tests/test_folder_image_defaults.py"
+      ],
+      "metrics": [
+        "prompt_adherence",
+        "visual_defects",
+        "time_per_image_ms",
+        "peak_rss_bytes",
+        "cancellation_drain_ms"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "image_generation",
+        "seed",
+        "resolution"
+      ],
+      "gaps": [
+        "The pinned patch serializes MLX work. Cancelling an observer can precede actual compute release."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected image model",
+          "precision": "installed precision",
+          "reason": "Six identical 512 × 512 fixed-seed RGB hashes. Keep existing settings pending full-resolution comparisons and human review.",
+          "evidence_scope": "synthetic_render_and_app_brief",
+          "evidence": [
+            "workloads.md",
+            "landscape.md",
+            "results/m3_max_128gb/candidate/application.json",
+            "results/m3_max_128gb/reference/render.json",
+            "results/m3_max_128gb/candidate/render.json"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected image model",
+          "precision": "installed precision",
+          "reason": "Validate memory admission at each resolution. Do not equate fitting weights with fitting inference.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/images/generations"
+      ]
+    },
+    {
+      "id": "image_edit",
+      "label": "Image editing",
+      "surface": "app",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "selected editing model"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/ImageGeneration/ImageGenerationViewModel.swift",
+        "Sources/Nativ/Features/Chat/Tools/ChatImageTool.swift",
+        "Sources/Nativ/Features/Models/MLXImageModelResolver.swift",
+        "Sources/NativServerKit/NativImageClient.swift",
+        "PythonDistribution/Patches/image_execution.py",
+        "PythonDistribution/Patches/manifest.json"
+      ],
+      "tests": [
+        "Tests/NativTests/MLXImageModelResolverTests.swift",
+        "Tests/NativTests/ImageSamplingDefaultsTests.swift",
+        "Tests/NativTests/ImageSessionSynchronizationTests.swift",
+        "scripts/tests/test_image_execution_patch.py",
+        "scripts/tests/test_folder_image_defaults.py"
+      ],
+      "metrics": [
+        "prompt_adherence",
+        "visual_defects",
+        "time_per_image_ms",
+        "peak_rss_bytes",
+        "cancellation_drain_ms",
+        "source_preservation"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "image_edit",
+        "input_image",
+        "seed",
+        "resolution"
+      ],
+      "gaps": [
+        "The pinned patch serializes MLX work. Cancelling an observer can precede actual compute release."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected editing model",
+          "precision": "installed precision",
+          "reason": "Check full-resolution quality and repeated generation through the patched endpoint.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "selected editing model",
+          "precision": "installed precision",
+          "reason": "Validate memory admission at each resolution. Do not equate fitting weights with fitting inference.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/images/edits"
+      ]
+    },
+    {
+      "id": "mesh_generation",
+      "label": "Image-to-3D Gaussian splat API",
+      "surface": "server_api",
+      "runtimes": [
+        "mlx-vlm 0.8.6"
+      ],
+      "models": [
+        "explicit mesh generation model"
+      ],
+      "entry_points": [
+        "PythonDistribution/Overlay/nativ_server.py",
+        "PythonDistribution/Overlay/nativ_routing.py",
+        "PythonDistribution/Overlay/nativ_generation/host_admission.py"
+      ],
+      "tests": [
+        "scripts/tests/test_memory_host_integration.py",
+        "scripts/tests/test_amsi_gateway.py"
+      ],
+      "metrics": [
+        "ply_valid_rate",
+        "view_consistency",
+        "queue_ms",
+        "generation_ms",
+        "peak_rss_bytes"
+      ],
+      "baseline_providers": [
+        "mlx-vlm"
+      ],
+      "required_capabilities": [
+        "mesh_generation",
+        "input_image",
+        "ply"
+      ],
+      "gaps": [
+        "The upstream job API is host-only. Removing a job record does not establish worker cancellation."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "explicit mesh generation model",
+          "precision": "installed precision",
+          "reason": "Measure an explicit compatible model on the compute Mac.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "mlx-vlm",
+          "model": "explicit mesh generation model",
+          "precision": "installed precision",
+          "reason": "Check job admission and one-at-a-time execution before claiming a fit.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/meshes"
+      ]
+    },
+    {
+      "id": "music",
+      "label": "Local song and instrumental generation",
+      "surface": "app",
+      "runtimes": [
+        "mlx-audio 0.6.4",
+        "mlx-audio 0.6.10",
+        "mlx-audio 0.6.12",
+        "mlx-audio source 1e8264a"
+      ],
+      "models": [
+        "mlx-community/MiniMax-Music3-mxfp8",
+        "stabilityai/stable-audio-3-small-music",
+        "stabilityai/stable-audio-3-medium",
+        "ACE-Music/acestep-v15-xl-turbo",
+        "ACE-Music/ACE-Music-V1-Flash"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/MusicGeneration/MusicGenerationViewModel.swift",
+        "Sources/Nativ/Features/Shared/GenerationWorkspaceModel.swift",
+        "Sources/NativServerKit/NativGenerationClient.swift",
+        "PythonDistribution/Overlay/nativ_music/catalog.py",
+        "PythonDistribution/Overlay/nativ_music/workers.py",
+        "PythonDistribution/Overlay/nativ_generation/service.py",
+        "PythonDistribution/Overlay/nativ_generation/runtimes.py"
+      ],
+      "tests": [
+        "Tests/NativTests/GenerationClientTests.swift",
+        "scripts/tests/test_music_installation.py",
+        "scripts/tests/test_music_workers.py",
+        "scripts/tests/test_music_providers.py",
+        "scripts/benchmarks/music/qualify.py"
+      ],
+      "metrics": [
+        "duration_error_s",
+        "prompt_adherence",
+        "clipping_rate",
+        "listener_preference",
+        "generation_s",
+        "peak_rss_bytes",
+        "cancellation_ms"
+      ],
+      "baseline_providers": [
+        "nativ_music"
+      ],
+      "required_capabilities": [
+        "local_profile",
+        "installed_assets",
+        "audio_output",
+        "duration_contract"
+      ],
+      "gaps": [
+        "Runtime versions are isolated per profile. Legacy MPS ACE-Step 1.5 Turbo is disabled. Compare equivalent vocal and instrumental jobs separately."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "nativ_music",
+          "model": "selected local music profile",
+          "precision": "profile-specific weights",
+          "reason": "Retain each installed compatible profile and measure full-duration output and cleanup.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "nativ_music",
+          "model": "selected local music profile",
+          "precision": "profile-specific weights",
+          "reason": "Check admitted duration and peak memory before local generation. Never substitute a hosted job.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/music/generations"
+      ]
+    },
+    {
+      "id": "video_generation",
+      "label": "Text and image conditioned video generation",
+      "surface": "app",
+      "runtimes": [
+        "mlx-video 87db56a",
+        "xocialize/ltx-2-mlx 8ebae0a",
+        "mlx-vlm 0.7.12 H3"
+      ],
+      "models": [
+        "prince-canuma/LTX-2.3-distilled",
+        "mlx-community/ltx-2.5-mlx",
+        "Anes1032/Wan2.2-TI2V-5B-mlx-q8",
+        "MiniMaxAI/MiniMax-H3"
+      ],
+      "entry_points": [
+        "Sources/Nativ/Features/VideoGeneration/VideoGenerationViewModel.swift",
+        "Sources/Nativ/Features/Shared/GenerationWorkspaceModel.swift",
+        "Sources/NativServerKit/NativGenerationClient.swift",
+        "PythonDistribution/Overlay/nativ_video/catalog.py",
+        "PythonDistribution/Overlay/nativ_video/workers.py",
+        "PythonDistribution/Overlay/nativ_generation/service.py",
+        "PythonDistribution/Overlay/nativ_generation/runtimes.py"
+      ],
+      "tests": [
+        "Tests/NativTests/GenerationClientTests.swift",
+        "scripts/tests/test_video_catalog.py",
+        "scripts/tests/test_video_runtime.py",
+        "scripts/tests/test_video_workers.py",
+        "scripts/benchmarks/video/qualify.py"
+      ],
+      "metrics": [
+        "temporal_consistency",
+        "prompt_adherence",
+        "decoded_frames",
+        "time_per_frame_ms",
+        "peak_rss_bytes",
+        "cancellation_ms"
+      ],
+      "baseline_providers": [
+        "nativ_video"
+      ],
+      "required_capabilities": [
+        "local_profile",
+        "installed_assets",
+        "frame_grid",
+        "output_codec"
+      ],
+      "gaps": [
+        "LTX 2.3 is text-only in this catalog. MiniMax H3 has an independent license gate. Model fit requires a measured preset."
+      ],
+      "recommendations": {
+        "m3_max_128gb": {
+          "status": "provisional",
+          "provider": "nativ_video",
+          "model": "selected local video profile",
+          "precision": "profile-specific weights",
+          "reason": "Retain the selected profile and qualify each supported input role, resolution and frame count.",
+          "evidence_scope": "source_and_tests_only",
+          "evidence": [
+            "workloads.md",
+            "landscape.md"
+          ]
+        },
+        "m5_air_16gb": {
+          "status": "provisional",
+          "provider": "nativ_video",
+          "model": "selected local video profile",
+          "precision": "profile-specific weights",
+          "reason": "Keep oversized jobs unavailable locally. Do not change resolution, route or cloud consent.",
+          "evidence_scope": "unmeasured",
+          "evidence": [
+            "replay.md"
+          ]
+        }
+      },
+      "routes": [
+        "/v1/video/generations"
+      ]
+    }
+  ],
+  "evidence_root": "Docs/development/inference",
+  "adoption_rule": "Preserve explicit choices. No model or provider replacement qualified. Missing results do not authorize a change."
+}

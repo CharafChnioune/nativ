@@ -1,0 +1,181 @@
+{
+  "suite": "coding",
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "probe_sha256": "b28cf8305a8cd686b8fbec30e13f554227157fc029d62da1cd134fb6ed2e67e3",
+  "timestamp": "2027-01-01T23:33:24.763044+00:00",
+  "max_tokens": 192,
+  "sampling": "greedy",
+  "scope": "Bounded single-expression repairs. Three problems, warm repeats share weights.",
+  "runs": [
+    {
+      "case": "system_reserve",
+      "phase": "warmup",
+      "ms": 6584.475,
+      "input_sha256": "591d9e12cdd9ea3228230fdb5f75559b1fe5fccce6ddb778b737391457b5ed97",
+      "output_sha256": "9a194dbca202b13d0189aa28534202fd01b3f9a0c0d233bbe35ad643944e5888",
+      "ok": true,
+      "expression": "min(16 * GIB, max(4 * GIB, (physical + 4 * GIB - 1) // (4 * GIB) * (4 * GIB)))",
+      "checks_passed": 2,
+      "checks": 6,
+      "fixture_pass": false,
+      "initial_checks_passed": 2
+    },
+    {
+      "case": "image_area",
+      "phase": "warmup",
+      "ms": 3277.337,
+      "input_sha256": "741eb13265a4bfc84e465cc18f74cf6280e0ed8cb2033e1e5b6f1fefb0cb9c09",
+      "output_sha256": "c4fe73b2f17a90637d0668a061f4aacd99517f6953b9a48a524475f356bb554b",
+      "ok": true,
+      "expression": "count * max(edge * edge if edge == pixel_limit else edge * edge, 1048576) * 128",
+      "checks_passed": 6,
+      "checks": 10,
+      "fixture_pass": false,
+      "initial_checks_passed": 6
+    },
+    {
+      "case": "audio_window",
+      "phase": "warmup",
+      "ms": 1873.695,
+      "input_sha256": "1501fa4364e6c7da604e4f6e61ecb79c3fa9fb5220df356cdd0b5b9f57f7aa9b",
+      "output_sha256": "c6db6a85abcf32969056b8e0990f0a2df49322c1113429451fef0477fe8da777",
+      "ok": true,
+      "expression": "32 * max(pcm_bytes, samples * 4)",
+      "checks_passed": 5,
+      "checks": 7,
+      "fixture_pass": false,
+      "initial_checks_passed": 5
+    },
+    {
+      "case": "system_reserve",
+      "phase": "warm",
+      "ms": 3987.071,
+      "input_sha256": "591d9e12cdd9ea3228230fdb5f75559b1fe5fccce6ddb778b737391457b5ed97",
+      "output_sha256": "9a194dbca202b13d0189aa28534202fd01b3f9a0c0d233bbe35ad643944e5888",
+      "ok": true,
+      "expression": "min(16 * GIB, max(4 * GIB, (physical + 4 * GIB - 1) // (4 * GIB) * (4 * GIB)))",
+      "checks_passed": 2,
+      "checks": 6,
+      "fixture_pass": false,
+      "initial_checks_passed": 2
+    },
+    {
+      "case": "image_area",
+      "phase": "warm",
+      "ms": 3226.385,
+      "input_sha256": "741eb13265a4bfc84e465cc18f74cf6280e0ed8cb2033e1e5b6f1fefb0cb9c09",
+      "output_sha256": "c4fe73b2f17a90637d0668a061f4aacd99517f6953b9a48a524475f356bb554b",
+      "ok": true,
+      "expression": "count * max(edge * edge if edge == pixel_limit else edge * edge, 1048576) * 128",
+      "checks_passed": 6,
+      "checks": 10,
+      "fixture_pass": false,
+      "initial_checks_passed": 6
+    },
+    {
+      "case": "audio_window",
+      "phase": "warm",
+      "ms": 1890.984,
+      "input_sha256": "1501fa4364e6c7da604e4f6e61ecb79c3fa9fb5220df356cdd0b5b9f57f7aa9b",
+      "output_sha256": "c6db6a85abcf32969056b8e0990f0a2df49322c1113429451fef0477fe8da777",
+      "ok": true,
+      "expression": "32 * max(pcm_bytes, samples * 4)",
+      "checks_passed": 5,
+      "checks": 7,
+      "fixture_pass": false,
+      "initial_checks_passed": 5
+    },
+    {
+      "case": "system_reserve",
+      "phase": "warm",
+      "ms": 4009.679,
+      "input_sha256": "591d9e12cdd9ea3228230fdb5f75559b1fe5fccce6ddb778b737391457b5ed97",
+      "output_sha256": "9a194dbca202b13d0189aa28534202fd01b3f9a0c0d233bbe35ad643944e5888",
+      "ok": true,
+      "expression": "min(16 * GIB, max(4 * GIB, (physical + 4 * GIB - 1) // (4 * GIB) * (4 * GIB)))",
+      "checks_passed": 2,
+      "checks": 6,
+      "fixture_pass": false,
+      "initial_checks_passed": 2
+    },
+    {
+      "case": "image_area",
+      "phase": "warm",
+      "ms": 3229.584,
+      "input_sha256": "741eb13265a4bfc84e465cc18f74cf6280e0ed8cb2033e1e5b6f1fefb0cb9c09",
+      "output_sha256": "c4fe73b2f17a90637d0668a061f4aacd99517f6953b9a48a524475f356bb554b",
+      "ok": true,
+      "expression": "count * max(edge * edge if edge == pixel_limit else edge * edge, 1048576) * 128",
+      "checks_passed": 6,
+      "checks": 10,
+      "fixture_pass": false,
+      "initial_checks_passed": 6
+    },
+    {
+      "case": "audio_window",
+      "phase": "warm",
+      "ms": 1891.105,
+      "input_sha256": "1501fa4364e6c7da604e4f6e61ecb79c3fa9fb5220df356cdd0b5b9f57f7aa9b",
+      "output_sha256": "c6db6a85abcf32969056b8e0990f0a2df49322c1113429451fef0477fe8da777",
+      "ok": true,
+      "expression": "32 * max(pcm_bytes, samples * 4)",
+      "checks_passed": 5,
+      "checks": 7,
+      "fixture_pass": false,
+      "initial_checks_passed": 5
+    }
+  ],
+  "model": "ailexleon/Huihui-Qwen3.8-27B-abliterated-mlx-8Bit",
+  "model_files": {
+    "revision": "0aa7243af15e8156fe7346e2597bb393a972963e",
+    "weights_bytes": 29501218479,
+    "dtype": null,
+    "quantization": {
+      "bits": 8,
+      "group_size": 64,
+      "mode": "affine"
+    },
+    "file_sha256": {
+      "chat_template.jinja": "0af1e396568d92bf10507fb58260f62ed6a72fd07ccaab53dc680dd4eb334a02",
+      "config.json": "8f80874ac3ad8fa386d3f6dc0ea85377f703376e009a03dee0360e08e289a25d",
+      "generation_config.json": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e",
+      "model-00001-of-00006.safetensors": "c7921fe72af5c961c3c4230ea25068ed6d1e502d5ecb2b4a53b7c9c213effa0c",
+      "model-00002-of-00006.safetensors": "0f2dd55393a2c46d20f1ef0f8993cb6007729470c3b064032f59087f24a0fe1f",
+      "model-00003-of-00006.safetensors": "09661012221c84114f6bdbcdaaf86b8faa38a2ed9297ede023a3fdfc26678fe2",
+      "model-00004-of-00006.safetensors": "0bcf526c38bd266b667a87cb4203228a49aa36171ecdfea24a9f9d95b8c12109",
+      "model-00005-of-00006.safetensors": "6805ee40e6ee4547ae115e60b30798cf32eef91c4c7a97e10423033df1359ec7",
+      "model-00006-of-00006.safetensors": "3e7e0ed02be542380f387400de61a317e467364901178e9ad8b0ca9c5ebc6254",
+      "model.safetensors.index.json": "4301ca600788afb2a45c0aa367140d6144ecf617d0a51a8187fc6755d65301f8",
+      "preprocessor_config.json": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+      "processor_config.json": "45fc17c8dd2474af6b493b52483c26c0584b0082d368c480f9fa611e73070040",
+      "tokenizer.json": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+      "tokenizer_config.json": "792fa3f0cb88b111e54ef3134c873531008c4df471d108da17903426e308aa7b",
+      "video_preprocessor_config.json": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+      "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+  },
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-vlm": "0.8.6"
+  },
+  "resident": [
+    {
+      "kind": "text_generation",
+      "model": "Huihui-Qwen3.8-27B-abliterated-mlx-8Bit",
+      "provider": "mlx-vlm"
+    }
+  ],
+  "remaining": 0,
+  "rescored_with_sha256": "26b634b251f585bca1d194d41df1a96daec6e9002db3208c55494031d831cd6b",
+  "scoring_note": "Unary plus and minus now use the same integer operator rules as binary plus and minus. Rescored the original text. Two passes in separate processes produced identical output digests."
+}

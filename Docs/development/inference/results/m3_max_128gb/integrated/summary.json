@@ -1,0 +1,522 @@
+{
+  "chat": {
+    "suite": "chat",
+    "model": "Huihui-Qwen4-35B-A3B-abliterated-4bit",
+    "profile": "m3_max_128gb",
+    "provider": [
+      "mlx-vlm"
+    ],
+    "provider_verified": true,
+    "status": "screening_only",
+    "cases": {
+      "chat": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36562153397,
+          "process_maxrss_bytes": 36520378368,
+          "p50_ms": 298.361,
+          "p95_ms": 312.547,
+          "sd_ms": 10.520610105882666,
+          "first_delta_ms": 255.189,
+          "service_tpot_ms": 9.238,
+          "cache_n": 0,
+          "prompt_n": 39,
+          "prompt_per_second": 332.42012420015317,
+          "predicted_per_second": 48.547863007786724
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36562228754,
+          "process_maxrss_bytes": 36555898880,
+          "p50_ms": 187.102,
+          "p95_ms": 187.579,
+          "sd_ms": 0.5846215299946965,
+          "first_delta_ms": 144.512,
+          "service_tpot_ms": 9.497,
+          "cache_n": 0,
+          "prompt_n": 39,
+          "prompt_per_second": 335.5545899735635,
+          "predicted_per_second": 48.55125010603975
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -37.29
+      },
+      "coding": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36588765037,
+          "process_maxrss_bytes": 36520378368,
+          "p50_ms": 450.952,
+          "p95_ms": 467.107,
+          "sd_ms": 14.412644552614214,
+          "first_delta_ms": 262.985,
+          "service_tpot_ms": 16.859,
+          "cache_n": 0,
+          "prompt_n": 47,
+          "prompt_per_second": 374.9932661167268,
+          "predicted_per_second": 51.46619086775088
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36588782307,
+          "process_maxrss_bytes": 36555898880,
+          "p50_ms": 328.288,
+          "p95_ms": 330.108,
+          "sd_ms": 1.6795162994148134,
+          "first_delta_ms": 152.088,
+          "service_tpot_ms": 16.948,
+          "cache_n": 0,
+          "prompt_n": 47,
+          "prompt_per_second": 379.8614220243241,
+          "predicted_per_second": 51.506235468811965
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -27.2
+      },
+      "decode": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 0,
+          "peak_mlx_bytes": 36588876409,
+          "process_maxrss_bytes": 36520378368,
+          "p50_ms": 2190.29,
+          "p95_ms": 2228.213,
+          "sd_ms": 30.021964109631508,
+          "first_delta_ms": 301.124,
+          "service_tpot_ms": 19.594,
+          "cache_n": 0,
+          "prompt_n": 47,
+          "prompt_per_second": 370.79904791391306,
+          "predicted_per_second": 50.41945200006441
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 0,
+          "peak_mlx_bytes": 36588877875,
+          "process_maxrss_bytes": 36555898880,
+          "p50_ms": 2041.739,
+          "p95_ms": 2045.225,
+          "sd_ms": 19.253438376906434,
+          "first_delta_ms": 151.791,
+          "service_tpot_ms": 19.393,
+          "cache_n": 0,
+          "prompt_n": 47,
+          "prompt_per_second": 380.42420564093356,
+          "predicted_per_second": 50.83468500915968
+        },
+        "all_checks_passed": false,
+        "median_change_percent": -6.78
+      },
+      "structured_output": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36550281473,
+          "process_maxrss_bytes": 36520378368,
+          "p50_ms": 393.764,
+          "p95_ms": 421.159,
+          "sd_ms": 16.11264132081805,
+          "first_delta_ms": 250.602,
+          "service_tpot_ms": 16.833,
+          "cache_n": 0,
+          "prompt_n": 36,
+          "prompt_per_second": 310.84805849083193,
+          "predicted_per_second": 49.74703066390587
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36550278273,
+          "process_maxrss_bytes": 36555898880,
+          "p50_ms": 287.468,
+          "p95_ms": 289.654,
+          "sd_ms": 1.4647716545591565,
+          "first_delta_ms": 143.749,
+          "service_tpot_ms": 16.893,
+          "cache_n": 0,
+          "prompt_n": 36,
+          "prompt_per_second": 314.5558518731574,
+          "predicted_per_second": 49.39194981369389
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -26.99
+      },
+      "tools": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36788065921,
+          "process_maxrss_bytes": 36520378368,
+          "p50_ms": 884.221,
+          "p95_ms": 887.287,
+          "sd_ms": 4.834791653559998,
+          "first_delta_ms": 647.548,
+          "service_tpot_ms": 8.038,
+          "cache_n": 0,
+          "prompt_n": 171,
+          "prompt_per_second": 722.2741478454934,
+          "predicted_per_second": 51.76150884877852
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36788081811,
+          "process_maxrss_bytes": 36555898880,
+          "p50_ms": 778.062,
+          "p95_ms": 779.375,
+          "sd_ms": 3.691816761433296,
+          "first_delta_ms": 537.483,
+          "service_tpot_ms": 8.231,
+          "cache_n": 0,
+          "prompt_n": 171,
+          "prompt_per_second": 723.6032883659428,
+          "predicted_per_second": 50.94160332215155
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -12.01
+      },
+      "vision": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36696198873,
+          "process_maxrss_bytes": 36520378368,
+          "p50_ms": 380.652,
+          "p95_ms": 382.006,
+          "sd_ms": 8.153206240492144,
+          "first_delta_ms": 357.459,
+          "cache_n": 0,
+          "prompt_n": 100,
+          "prompt_per_second": 495.3012430387556,
+          "predicted_per_second": 44.1109168875135
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36696215559,
+          "process_maxrss_bytes": 36555898880,
+          "p50_ms": 255.894,
+          "p95_ms": 263.813,
+          "sd_ms": 4.887714291977383,
+          "first_delta_ms": 231.914,
+          "cache_n": 0,
+          "prompt_n": 100,
+          "prompt_per_second": 504.67539610277737,
+          "predicted_per_second": 46.71569071783401
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -32.77
+      },
+      "multi_image": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36819632406,
+          "process_maxrss_bytes": 36520378368,
+          "p50_ms": 560.72,
+          "p95_ms": 578.687,
+          "sd_ms": 15.686710075729739,
+          "first_delta_ms": 415.938,
+          "service_tpot_ms": 20.086,
+          "cache_n": 0,
+          "prompt_n": 175,
+          "prompt_per_second": 708.1018636524946,
+          "predicted_per_second": 39.28050115136987
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 36819632409,
+          "process_maxrss_bytes": 36556095488,
+          "p50_ms": 402.348,
+          "p95_ms": 408.48,
+          "sd_ms": 5.368542850097538,
+          "first_delta_ms": 281.612,
+          "service_tpot_ms": 15.972,
+          "cache_n": 0,
+          "prompt_n": 175,
+          "prompt_per_second": 723.9075267787105,
+          "predicted_per_second": 50.592387529095504
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -28.24
+      },
+      "context_128": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 37597853817,
+          "process_maxrss_bytes": 36520378368,
+          "p50_ms": 898.12,
+          "p95_ms": 900.847,
+          "sd_ms": 2.836191871741605,
+          "first_delta_ms": 818.497,
+          "service_tpot_ms": 14.214,
+          "cache_n": 0,
+          "prompt_n": 685,
+          "prompt_per_second": 1016.4223311346562,
+          "predicted_per_second": 50.13856041942503
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 37597409283,
+          "process_maxrss_bytes": 36556095488,
+          "p50_ms": 785.084,
+          "p95_ms": 788.654,
+          "sd_ms": 4.647872775080349,
+          "first_delta_ms": 704.357,
+          "service_tpot_ms": 14.215,
+          "cache_n": 0,
+          "prompt_n": 685,
+          "prompt_per_second": 1019.5609343760506,
+          "predicted_per_second": 50.01901786088825
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -12.59
+      },
+      "context_640": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 38646158801,
+          "process_maxrss_bytes": 36520378368,
+          "p50_ms": 3334.829,
+          "p95_ms": 3344.864,
+          "sd_ms": 6.507126119365811,
+          "first_delta_ms": 3245.919,
+          "service_tpot_ms": 15.441,
+          "cache_n": 0,
+          "prompt_n": 3245,
+          "prompt_per_second": 1047.405086169935,
+          "predicted_per_second": 46.329072506250355
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 38646158803,
+          "process_maxrss_bytes": 36556095488,
+          "p50_ms": 3196.586,
+          "p95_ms": 3207.219,
+          "sd_ms": 6.209407083879622,
+          "first_delta_ms": 3108.104,
+          "service_tpot_ms": 15.964,
+          "cache_n": 0,
+          "prompt_n": 3245,
+          "prompt_per_second": 1058.1221843251687,
+          "predicted_per_second": 45.820173782846936
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -4.15
+      }
+    }
+  },
+  "embeddings": {
+    "suite": "embeddings",
+    "model": "Qwen3-VL-Embedding-8B-bf16",
+    "profile": "m3_max_128gb",
+    "provider": [
+      "mlx-vlm"
+    ],
+    "provider_verified": true,
+    "status": "screening_only",
+    "cases": {
+      "embeddings": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 16427361293,
+          "process_maxrss_bytes": 16711204864,
+          "p50_ms": 216.107,
+          "p95_ms": 217.613,
+          "sd_ms": 0.9813472032534284
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 16427361293,
+          "process_maxrss_bytes": 16697425920,
+          "p50_ms": 180.624,
+          "p95_ms": 181.035,
+          "sd_ms": 0.4260880190758732
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -16.42,
+        "identical_vectors": true
+      }
+    }
+  },
+  "image_embeddings": {
+    "suite": "image_embeddings",
+    "model": "nativ-community/Mistral-Multimodal-Embed-1B-bf16",
+    "profile": "m3_max_128gb",
+    "provider": [
+      "mlx-vlm"
+    ],
+    "provider_verified": true,
+    "status": "screening_only",
+    "cases": {
+      "image_embeddings": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 3248284288,
+          "process_maxrss_bytes": 3004858368,
+          "p50_ms": 252.561,
+          "p95_ms": 255.545,
+          "sd_ms": 2.1648926840222997
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": 3,
+          "peak_mlx_bytes": 3248284288,
+          "process_maxrss_bytes": 2996060160,
+          "p50_ms": 185.734,
+          "p95_ms": 186.173,
+          "sd_ms": 1.5493582542459357
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -26.46,
+        "identical_vectors": true
+      }
+    }
+  },
+  "tts": {
+    "suite": "tts",
+    "model": "gradium/phonon-40m-nl",
+    "profile": "m3_max_128gb",
+    "provider": [
+      "mlx-audio"
+    ],
+    "provider_verified": true,
+    "status": "screening_only",
+    "cases": {
+      "tts": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": null,
+          "peak_mlx_bytes": 1167573276,
+          "process_maxrss_bytes": 360185856,
+          "p50_ms": 154.558,
+          "p95_ms": 154.748,
+          "sd_ms": 2.036799040979089,
+          "first_pcm_ms": 102.181,
+          "rtf": 0.04953782051282051
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": null,
+          "peak_mlx_bytes": 1167573252,
+          "process_maxrss_bytes": 347537408,
+          "p50_ms": 121.938,
+          "p95_ms": 123.243,
+          "sd_ms": 0.8623265042894086,
+          "first_pcm_ms": 68.407,
+          "rtf": 0.03908269230769231
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -21.11
+      }
+    }
+  },
+  "speaker_embeddings": {
+    "suite": "speaker_embeddings",
+    "model": "nativ-community/SpeechBrain-ECAPA-VoxCeleb-20M",
+    "profile": "m3_max_128gb",
+    "provider": [
+      "mlx-audio"
+    ],
+    "provider_verified": true,
+    "status": "screening_only",
+    "cases": {
+      "speaker_embeddings": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": null,
+          "peak_mlx_bytes": 185459880,
+          "process_maxrss_bytes": 292618240,
+          "p50_ms": 52.752,
+          "p95_ms": 56.936,
+          "sd_ms": 3.474085395227546
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": null,
+          "peak_mlx_bytes": 185459040,
+          "process_maxrss_bytes": 271482880,
+          "p50_ms": 15.924,
+          "p95_ms": 15.979,
+          "sd_ms": 0.2408865569792821
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -69.81
+      }
+    }
+  },
+  "diarization": {
+    "suite": "diarization",
+    "model": "nativ-community/Nemotron-3-Diarization",
+    "profile": "m3_max_128gb",
+    "provider": [
+      "mlx-audio"
+    ],
+    "provider_verified": true,
+    "status": "screening_only",
+    "cases": {
+      "diarization": {
+        "reference": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": null,
+          "peak_mlx_bytes": 246365646,
+          "process_maxrss_bytes": 455884800,
+          "p50_ms": 59.876,
+          "p95_ms": 62.194,
+          "sd_ms": 3.499371562628543
+        },
+        "candidate": {
+          "attempts": 3,
+          "successful": 3,
+          "fixture_passes": null,
+          "peak_mlx_bytes": 243268786,
+          "process_maxrss_bytes": 432291840,
+          "p50_ms": 15.927,
+          "p95_ms": 19.461,
+          "sd_ms": 2.115901935345775
+        },
+        "all_checks_passed": true,
+        "median_change_percent": -73.4
+      }
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "selected": [
+    "translation",
+    "knowledge",
+    "meeting",
+    "summary",
+    "actions",
+    "brief",
+    "compact"
+  ],
+  "result": "Passed",
+  "passed": 7,
+  "skipped": 0,
+  "failed": 0,
+  "fixture": "synthetic",
+  "resident": [
+    {
+      "kind": "audio_diarization",
+      "model": "Nemotron-3-Diarization",
+      "provider": "mlx-audio",
+      "estimated_bytes": 1272374044
+    },
+    {
+      "kind": "text_generation",
+      "model": "Huihui-Qwen4-35B-A3B-abliterated-4bit",
+      "provider": "mlx-vlm",
+      "estimated_bytes": 44437661668
+    },
+    {
+      "kind": "embedding",
+      "model": "Qwen3-VL-Embedding-8B-bf16",
+      "provider": "mlx-vlm",
+      "estimated_bytes": 20362099475
+    },
+    {
+      "kind": "stt",
+      "model": "parakeet-tdt-0.6b-v3",
+      "provider": "mlx-audio",
+      "estimated_bytes": 5016577472
+    }
+  ],
+  "tests": [
+    {
+      "name": "AudioDiarizationTests testDiarizedWordAlignmentWithRealServer",
+      "seconds": 1.794
+    },
+    {
+      "name": "AudioSummaryReferenceTests testSavedMeetingSummaryWithLocalModel",
+      "seconds": 10.377
+    },
+    {
+      "name": "ChatCompactionTests testLiveCompactionAndReplay",
+      "seconds": 32.773
+    },
+    {
+      "name": "GenerationChatTests testLocalModelProducesAnImageBrief",
+      "seconds": 11.421
+    },
+    {
+      "name": "KnowledgeQualificationTests testRealFilesAreFoundThroughTheRealServer",
+      "seconds": 34.576
+    },
+    {
+      "name": "MeetingActionsTests testTwoMeetingsWithLocalModel",
+      "seconds": 8.044
+    },
+    {
+      "name": "TranslationRuntimeTests testExplicitLocalRuntimeIntegration",
+      "seconds": 28.539
+    }
+  ],
+  "translation": [
+    {
+      "mode": "direct",
+      "pair": "nl-en",
+      "received_bytes": 176640,
+      "commit_to_received_audio_ms": 2404.676,
+      "audible_ms": null
+    },
+    {
+      "mode": "twoPass",
+      "pair": "nl-en",
+      "received_bytes": 399360,
+      "commit_to_received_audio_ms": 468.866,
+      "audible_ms": null
+    },
+    {
+      "mode": "direct",
+      "pair": "nl-es",
+      "received_bytes": 257280,
+      "commit_to_received_audio_ms": 294.644,
+      "audible_ms": null
+    },
+    {
+      "mode": "twoPass",
+      "pair": "nl-es",
+      "received_bytes": 453120,
+      "commit_to_received_audio_ms": 467.807,
+      "audible_ms": null
+    },
+    {
+      "mode": "direct",
+      "pair": "es-nl",
+      "received_bytes": 215040,
+      "commit_to_received_audio_ms": 279.413,
+      "audible_ms": null
+    },
+    {
+      "mode": "twoPass",
+      "pair": "es-nl",
+      "received_bytes": 476160,
+      "commit_to_received_audio_ms": 432.449,
+      "audible_ms": null
+    }
+  ],
+  "knowledge": [
+    "Knowledge qualification: indexed 4 files, 64 passages in 29.670158708 seconds",
+    "rooster.pdf: ready  1 passages, 1 with vectors",
+    "jaarverslag.pdf: ready  60 passages, 60 with vectors",
+    "memo.aiff: ready  1 passages, 1 with vectors",
+    "presentatie.mp4: ready  2 passages, 2 with vectors",
+    "Hoeveel geld verdiende het filiaal in het noorden van het land? -> jaarverslag.pdf · p. 37 (0.02) | jaarverslag.pdf · p. 36 (0.02) | jaarverslag.pdf · p. 54 (0.02) in 0.26379425 seconds",
+    "Wie maakt op dinsdag het kantoor schoon? -> rooster.pdf · p. 1 (0.02) | memo.aiff · 00:00:00-00:00:06 (0.02) | jaarverslag.pdf · p. 42 (0.02) in 0.242425208 seconds",
+    "Wanneer verhuizen we naar Amersfoort? -> memo.aiff · 00:00:00-00:00:06 (0.02) | jaarverslag.pdf · p. 47 (0.02) | jaarverslag.pdf · p. 7 (0.02) in 0.176716083 seconds",
+    "Hoe hoog is het budget volgens de presentatie? -> presentatie.mp4 · 00:00:00-00:00:04 (0.02) | presentatie.mp4 · 00:00:00 (0.02) | jaarverslag.pdf · p. 58 (0.02) in 0.24449425 seconds"
+  ]
+}

@@ -1,0 +1,911 @@
+{
+  "schema_version": 1,
+  "suite": "cascade",
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "profile": "m3_max_128gb",
+  "timestamp": "2027-01-01T22:54:16.329258+00:00",
+  "probe_sha256": "7ebafc3b28ed665bfceeb731f9c1585fead52667cba483265ac0e61e78fa32e6",
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-vlm": "0.8.6",
+    "mlx-audio": "0.6.13",
+    "numpy": "2.4.4"
+  },
+  "scope": "In-process offline ASGI, synthetic turns only, no endpoints, UI or playback",
+  "models": {
+    "stt": {
+      "id": "mlx-community/cohere-transcribe-2.0-8bit",
+      "revision": "062c60e1cbad7fdb2591235b569fb8ba6b709f8b",
+      "weights_bytes": 2567665059,
+      "dtype": "bfloat16",
+      "quantization": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "file_sha256": {
+        "config.json": "9f549dacb6e740d85d5ff8900cd0fc68d8388a8265a18f78f19a1a20018370ed",
+        "generation_config.json": "66f1c7bee7c16a0ec29b660a9c178693aa3aebc527b5b49491eae5485f947bf4",
+        "model.safetensors": "e9b0b6e871d69f3a79567a335775d1db33cf88c5cfec6f90f2f0f2bdb43f8571",
+        "model.safetensors.index.json": "6b7e26740d5bca27189ccf01dd7ad9b51a1c31cc1c73ec9cc83ce7befde6cf13",
+        "processor_config.json": "c6b8badb39b4621af0348edf9c2fca088ff178d8b6e664933c5023ced493b773",
+        "special_tokens_map.json": "d385b32b139031cd70ae6d5010b6ad47803e4e5e672418a8e2a10353eddb09bf",
+        "tokenizer.json": "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5",
+        "tokenizer_config.json": "9acb489676f6933e83f121cb0974d1f055b283dca5b7bf7c99cc647c7942abc3"
+      }
+    }
+  },
+  "runs": [
+    {
+      "fixture": "appointment",
+      "source": "nl",
+      "target": "es",
+      "input_seconds": 3.13175,
+      "input_sha256": "400ea2575674b343638a26abb23c8c0d6aa95fef8a129327a49310b5b80f066d",
+      "ms": 3323.648,
+      "asr_ms": 1552.439,
+      "translation_ms": 921.014,
+      "file_synthesis_ms": 850.195,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "De afspraak is donderdag om half vier, niet om vier uur.",
+      "caption": "La cita es el jueves a las cuatro y media, no a las cuatro.",
+      "missing_markers": [
+        "time"
+      ],
+      "output_samples": 51196,
+      "chrf2": 84.473,
+      "ok": true,
+      "fixture_pass": false,
+      "case": "nl_es",
+      "phase": "first",
+      "process_cpu_ms": 1708.78,
+      "process_maxrss_bytes": 2807824384,
+      "peak_mlx_bytes": 2609619528,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108221415424,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "appointment",
+      "source": "es",
+      "target": "nl",
+      "input_seconds": 3.1416875,
+      "input_sha256": "aebeed87f1f9213d88cb46d0daacc66313f9b9cba41e80d727f66770f954719c",
+      "ms": 1736.928,
+      "asr_ms": 206.396,
+      "translation_ms": 569.046,
+      "file_synthesis_ms": 961.486,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "La cita es el jueves a las tres y media, no a las cuatro.",
+      "caption": "De afspraak is donderdag om drie\u00ebnhalf uur, niet om vier uur.",
+      "missing_markers": [
+        "time"
+      ],
+      "output_samples": 54195,
+      "chrf2": 80.919,
+      "ok": true,
+      "fixture_pass": false,
+      "case": "es_nl",
+      "phase": "warmup",
+      "process_cpu_ms": 118.574,
+      "process_maxrss_bytes": 2807988224,
+      "peak_mlx_bytes": 2607385326,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108205441024,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "books",
+      "source": "nl",
+      "target": "es",
+      "input_seconds": 2.798625,
+      "input_sha256": "66eab97a85f466a2fcbec8db3bfeb2ca01a17b3e90bfcc9505838a5613f592b1",
+      "ms": 1413.334,
+      "asr_ms": 209.517,
+      "translation_ms": 354.935,
+      "file_synthesis_ms": 848.882,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "Op 12 mei brengt Sofia drie boeken naar Madrid.",
+      "caption": "El 12 de mayo, Sofia traer\u00e1 tres libros a Madrid.",
+      "missing_markers": [],
+      "output_samples": 47497,
+      "chrf2": 56.276,
+      "ok": true,
+      "fixture_pass": true,
+      "case": "nl_es",
+      "phase": "warmup",
+      "process_cpu_ms": 121.889,
+      "process_maxrss_bytes": 2808037376,
+      "peak_mlx_bytes": 2604058597,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108122734592,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "books",
+      "source": "es",
+      "target": "nl",
+      "input_seconds": 2.5039375,
+      "input_sha256": "a677050f0a80970d9f1d2f46246ecad963f8df957eeea5cf474cc73d5ccd2e39",
+      "ms": 1468.855,
+      "asr_ms": 165.02,
+      "translation_ms": 351.56,
+      "file_synthesis_ms": 952.275,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "El 12 de mayo Sof\u00eda lleva tres libros a Madrid.",
+      "caption": "Op 12 mei brengt Sof\u00eda drie boeken naar Madrid.",
+      "missing_markers": [],
+      "output_samples": 44778,
+      "chrf2": 74.007,
+      "ok": true,
+      "fixture_pass": true,
+      "case": "es_nl",
+      "phase": "warmup",
+      "process_cpu_ms": 115.22,
+      "process_maxrss_bytes": 2808250368,
+      "peak_mlx_bytes": 2616760420,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108117966848,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "appointment",
+      "source": "nl",
+      "target": "es",
+      "input_seconds": 3.13175,
+      "input_sha256": "400ea2575674b343638a26abb23c8c0d6aa95fef8a129327a49310b5b80f066d",
+      "ms": 1545.519,
+      "asr_ms": 199.932,
+      "translation_ms": 447.616,
+      "file_synthesis_ms": 897.971,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "De afspraak is donderdag om half vier, niet om vier uur.",
+      "caption": "La cita es el jueves a las cuatro y media, no a las cuatro.",
+      "missing_markers": [
+        "time"
+      ],
+      "output_samples": 51196,
+      "chrf2": 84.473,
+      "ok": true,
+      "fixture_pass": false,
+      "case": "nl_es",
+      "phase": "warm",
+      "process_cpu_ms": 121.585,
+      "process_maxrss_bytes": 2808315904,
+      "peak_mlx_bytes": 2607352539,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108015910912,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "appointment",
+      "source": "es",
+      "target": "nl",
+      "input_seconds": 3.1416875,
+      "input_sha256": "aebeed87f1f9213d88cb46d0daacc66313f9b9cba41e80d727f66770f954719c",
+      "ms": 1690.891,
+      "asr_ms": 227.49,
+      "translation_ms": 509.717,
+      "file_synthesis_ms": 953.684,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "La cita es el jueves a las tres y media, no a las cuatro.",
+      "caption": "De afspraak is donderdag om drie\u00ebnhalf uur, niet om vier uur.",
+      "missing_markers": [
+        "time"
+      ],
+      "output_samples": 54195,
+      "chrf2": 80.919,
+      "ok": true,
+      "fixture_pass": false,
+      "case": "es_nl",
+      "phase": "warm",
+      "process_cpu_ms": 121.495,
+      "process_maxrss_bytes": 2808332288,
+      "peak_mlx_bytes": 2609619528,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108110905344,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "books",
+      "source": "nl",
+      "target": "es",
+      "input_seconds": 2.798625,
+      "input_sha256": "66eab97a85f466a2fcbec8db3bfeb2ca01a17b3e90bfcc9505838a5613f592b1",
+      "ms": 1370.333,
+      "asr_ms": 196.423,
+      "translation_ms": 328.587,
+      "file_synthesis_ms": 845.323,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "Op 12 mei brengt Sofia drie boeken naar Madrid.",
+      "caption": "El 12 de mayo, Sofia traer\u00e1 tres libros a Madrid.",
+      "missing_markers": [],
+      "output_samples": 47497,
+      "chrf2": 56.276,
+      "ok": true,
+      "fixture_pass": true,
+      "case": "nl_es",
+      "phase": "warm",
+      "process_cpu_ms": 117.014,
+      "process_maxrss_bytes": 2808332288,
+      "peak_mlx_bytes": 2604058597,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108132745216,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "books",
+      "source": "es",
+      "target": "nl",
+      "input_seconds": 2.5039375,
+      "input_sha256": "a677050f0a80970d9f1d2f46246ecad963f8df957eeea5cf474cc73d5ccd2e39",
+      "ms": 1494.467,
+      "asr_ms": 166.457,
+      "translation_ms": 354.802,
+      "file_synthesis_ms": 973.208,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "El 12 de mayo Sof\u00eda lleva tres libros a Madrid.",
+      "caption": "Op 12 mei brengt Sof\u00eda drie boeken naar Madrid.",
+      "missing_markers": [],
+      "output_samples": 44778,
+      "chrf2": 74.007,
+      "ok": true,
+      "fixture_pass": true,
+      "case": "es_nl",
+      "phase": "warm",
+      "process_cpu_ms": 115.99,
+      "process_maxrss_bytes": 2808332288,
+      "peak_mlx_bytes": 2616760420,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108171919360,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "appointment",
+      "source": "nl",
+      "target": "es",
+      "input_seconds": 3.13175,
+      "input_sha256": "400ea2575674b343638a26abb23c8c0d6aa95fef8a129327a49310b5b80f066d",
+      "ms": 1513.514,
+      "asr_ms": 218.215,
+      "translation_ms": 451.31,
+      "file_synthesis_ms": 843.989,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "De afspraak is donderdag om half vier, niet om vier uur.",
+      "caption": "La cita es el jueves a las cuatro y media, no a las cuatro.",
+      "missing_markers": [
+        "time"
+      ],
+      "output_samples": 51196,
+      "chrf2": 84.473,
+      "ok": true,
+      "fixture_pass": false,
+      "case": "nl_es",
+      "phase": "warm",
+      "process_cpu_ms": 120.372,
+      "process_maxrss_bytes": 2808332288,
+      "peak_mlx_bytes": 2607352539,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108156043264,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "appointment",
+      "source": "es",
+      "target": "nl",
+      "input_seconds": 3.1416875,
+      "input_sha256": "aebeed87f1f9213d88cb46d0daacc66313f9b9cba41e80d727f66770f954719c",
+      "ms": 1595.064,
+      "asr_ms": 183.865,
+      "translation_ms": 497.824,
+      "file_synthesis_ms": 913.375,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "La cita es el jueves a las tres y media, no a las cuatro.",
+      "caption": "De afspraak is donderdag om drie\u00ebnhalf uur, niet om vier uur.",
+      "missing_markers": [
+        "time"
+      ],
+      "output_samples": 54195,
+      "chrf2": 80.919,
+      "ok": true,
+      "fixture_pass": false,
+      "case": "es_nl",
+      "phase": "warm",
+      "process_cpu_ms": 122.336,
+      "process_maxrss_bytes": 2808332288,
+      "peak_mlx_bytes": 2607385326,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 107960975360,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "books",
+      "source": "nl",
+      "target": "es",
+      "input_seconds": 2.798625,
+      "input_sha256": "66eab97a85f466a2fcbec8db3bfeb2ca01a17b3e90bfcc9505838a5613f592b1",
+      "ms": 1387.609,
+      "asr_ms": 194.496,
+      "translation_ms": 337.329,
+      "file_synthesis_ms": 855.784,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "Op 12 mei brengt Sofia drie boeken naar Madrid.",
+      "caption": "El 12 de mayo, Sofia traer\u00e1 tres libros a Madrid.",
+      "missing_markers": [],
+      "output_samples": 47497,
+      "chrf2": 56.276,
+      "ok": true,
+      "fixture_pass": true,
+      "case": "nl_es",
+      "phase": "warm",
+      "process_cpu_ms": 145.115,
+      "process_maxrss_bytes": 2808332288,
+      "peak_mlx_bytes": 2604058597,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 107978670080,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "books",
+      "source": "es",
+      "target": "nl",
+      "input_seconds": 2.5039375,
+      "input_sha256": "a677050f0a80970d9f1d2f46246ecad963f8df957eeea5cf474cc73d5ccd2e39",
+      "ms": 1561.309,
+      "asr_ms": 240.72,
+      "translation_ms": 359.782,
+      "file_synthesis_ms": 960.807,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "El 12 de mayo Sof\u00eda lleva tres libros a Madrid.",
+      "caption": "Op 12 mei brengt Sof\u00eda drie boeken naar Madrid.",
+      "missing_markers": [],
+      "output_samples": 44778,
+      "chrf2": 74.007,
+      "ok": true,
+      "fixture_pass": true,
+      "case": "es_nl",
+      "phase": "warm",
+      "process_cpu_ms": 132.316,
+      "process_maxrss_bytes": 2808332288,
+      "peak_mlx_bytes": 2622566968,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108010012672,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "appointment",
+      "source": "nl",
+      "target": "es",
+      "input_seconds": 3.13175,
+      "input_sha256": "400ea2575674b343638a26abb23c8c0d6aa95fef8a129327a49310b5b80f066d",
+      "ms": 1499.036,
+      "asr_ms": 190.701,
+      "translation_ms": 443.513,
+      "file_synthesis_ms": 864.822,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "De afspraak is donderdag om half vier, niet om vier uur.",
+      "caption": "La cita es el jueves a las cuatro y media, no a las cuatro.",
+      "missing_markers": [
+        "time"
+      ],
+      "output_samples": 51196,
+      "chrf2": 84.473,
+      "ok": true,
+      "fixture_pass": false,
+      "case": "nl_es",
+      "phase": "warm",
+      "process_cpu_ms": 121.749,
+      "process_maxrss_bytes": 2808397824,
+      "peak_mlx_bytes": 2607352539,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108044599296,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "appointment",
+      "source": "es",
+      "target": "nl",
+      "input_seconds": 3.1416875,
+      "input_sha256": "aebeed87f1f9213d88cb46d0daacc66313f9b9cba41e80d727f66770f954719c",
+      "ms": 1778.985,
+      "asr_ms": 245.303,
+      "translation_ms": 516.662,
+      "file_synthesis_ms": 1017.02,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "La cita es el jueves a las tres y media, no a las cuatro.",
+      "caption": "De afspraak is donderdag om drie\u00ebnhalf uur, niet om vier uur.",
+      "missing_markers": [
+        "time"
+      ],
+      "output_samples": 54195,
+      "chrf2": 80.919,
+      "ok": true,
+      "fixture_pass": false,
+      "case": "es_nl",
+      "phase": "warm",
+      "process_cpu_ms": 126.692,
+      "process_maxrss_bytes": 2808430592,
+      "peak_mlx_bytes": 2607385326,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108008079360,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "books",
+      "source": "nl",
+      "target": "es",
+      "input_seconds": 2.798625,
+      "input_sha256": "66eab97a85f466a2fcbec8db3bfeb2ca01a17b3e90bfcc9505838a5613f592b1",
+      "ms": 1456.709,
+      "asr_ms": 203.524,
+      "translation_ms": 353.881,
+      "file_synthesis_ms": 899.304,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "Op 12 mei brengt Sofia drie boeken naar Madrid.",
+      "caption": "El 12 de mayo, Sofia traer\u00e1 tres libros a Madrid.",
+      "missing_markers": [],
+      "output_samples": 47497,
+      "chrf2": 56.276,
+      "ok": true,
+      "fixture_pass": true,
+      "case": "nl_es",
+      "phase": "warm",
+      "process_cpu_ms": 125.689,
+      "process_maxrss_bytes": 2808430592,
+      "peak_mlx_bytes": 2604058597,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108068864000,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "books",
+      "source": "es",
+      "target": "nl",
+      "input_seconds": 2.5039375,
+      "input_sha256": "a677050f0a80970d9f1d2f46246ecad963f8df957eeea5cf474cc73d5ccd2e39",
+      "ms": 1506.544,
+      "asr_ms": 186.357,
+      "translation_ms": 367.923,
+      "file_synthesis_ms": 952.264,
+      "first_pcm_ms": null,
+      "audible_ms": null,
+      "transcript": "El 12 de mayo Sof\u00eda lleva tres libros a Madrid.",
+      "caption": "Op 12 mei brengt Sof\u00eda drie boeken naar Madrid.",
+      "missing_markers": [],
+      "output_samples": 44778,
+      "chrf2": 74.007,
+      "ok": true,
+      "fixture_pass": true,
+      "case": "es_nl",
+      "phase": "warm",
+      "process_cpu_ms": 119.705,
+      "process_maxrss_bytes": 2808430592,
+      "peak_mlx_bytes": 2617069684,
+      "memory": {
+        "active_count": 0,
+        "waiting_count": 0,
+        "pressure": "normal",
+        "available_bytes": 108083216384,
+        "active_mlx_bytes": 2579388368,
+        "system_swap_bytes": null,
+        "prefix_cache_bytes": 0,
+        "resident": [
+          {
+            "kind": "stt",
+            "model": "cohere-transcribe-2.0-8bit",
+            "provider": "mlx-audio",
+            "estimated_bytes": 5135330118
+          }
+        ]
+      }
+    }
+  ],
+  "system_gpu_percent_by_ms": [
+    [
+      27.652,
+      10
+    ],
+    [
+      1063.381,
+      11
+    ],
+    [
+      2102.137,
+      62
+    ],
+    [
+      3131.699,
+      12
+    ],
+    [
+      4163.573,
+      9
+    ],
+    [
+      5202.853,
+      32
+    ],
+    [
+      6238.996,
+      0
+    ],
+    [
+      7271.839,
+      44
+    ],
+    [
+      8310.935,
+      74
+    ],
+    [
+      9346.828,
+      19
+    ],
+    [
+      10381.019,
+      0
+    ],
+    [
+      11419.501,
+      30
+    ],
+    [
+      12456.357,
+      0
+    ],
+    [
+      13488.454,
+      37
+    ],
+    [
+      14527.719,
+      73
+    ],
+    [
+      15565.788,
+      13
+    ],
+    [
+      16604.64,
+      9
+    ],
+    [
+      17633.018,
+      49
+    ],
+    [
+      18672.924,
+      13
+    ],
+    [
+      19710.935,
+      57
+    ],
+    [
+      20748.903,
+      62
+    ],
+    [
+      21785.531,
+      13
+    ],
+    [
+      22824.097,
+      52
+    ],
+    [
+      23862.719,
+      50
+    ],
+    [
+      24896.76,
+      14
+    ],
+    [
+      25931.238,
+      48
+    ]
+  ],
+  "energy_j": null,
+  "temperature_c": null,
+  "swift_sha256": "d65bf793c3c163b0a0f7a35e86670161da76ce85d03abc2646e1062c5564eb47",
+  "status": "unqualified",
+  "system_prompt": null,
+  "translation_engine": "Translation",
+  "system_voices": {
+    "nl": "Xander",
+    "es": "M\u00f3nica"
+  },
+  "human_turns": 0,
+  "human_accuracy": null,
+  "audible_delay_ms": null,
+  "average_lagging_ms": null,
+  "vad_included": false,
+  "server_sha256": "8a554f21b801ce9861227d61de4f862b2887b9615beb76be600d985f06c82a0e",
+  "initial_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 95,
+    "system_swap_bytes": 174462074,
+    "available_bytes": 112014196736,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 1032,
+    "cache_bytes": 0
+  },
+  "overlay": {
+    "nativ_generation.computer": "0d892a46084a030fd5894b3275893cf4468bb9462f8f787f5c66c11c1ef60b65",
+    "nativ_generation.host_admission": "bdc6144301cd7daaab148f94a0fa628657c0557f688baa0f2c88812dda474dc3",
+    "nativ_generation.model_memory": "8829ec2e978d42114c5cc929d702aa04101fb202763db724044cf923e3bb68d5"
+  },
+  "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "final_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 95,
+    "system_swap_bytes": 174462074,
+    "available_bytes": 108077350912,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 2579388368,
+    "cache_bytes": 0
+  },
+  "after_unload": {
+    "active_count": 0,
+    "waiting_count": 0,
+    "pressure": "normal",
+    "available_bytes": 110700462080,
+    "active_mlx_bytes": 151124,
+    "system_swap_bytes": null,
+    "prefix_cache_bytes": 0,
+    "resident": []
+  },
+  "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "summary": {
+    "es_nl": {
+      "warm_n": 6,
+      "median_ms": 1578.1865,
+      "p95_ms": 1778.985,
+      "stdev_ms": 110.964
+    },
+    "nl_es": {
+      "warm_n": 6,
+      "median_ms": 1477.8725,
+      "p95_ms": 1545.519,
+      "stdev_ms": 70.662
+    }
+  }
+}

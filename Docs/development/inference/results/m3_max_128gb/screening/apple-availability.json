@@ -1,0 +1,17 @@
+{
+  "dictationTranscriber" : [
+    "en_US",
+    "nl_NL"
+  ],
+  "os" : "Version 27.2.1 (Build 26B131)",
+  "speechTranscriber" : [
+
+  ],
+  "systemLanguageModel" : "available",
+  "translation" : {
+    "en-es" : "installed",
+    "es-nl" : "installed",
+    "nl-en" : "installed",
+    "nl-es" : "installed"
+  }
+}

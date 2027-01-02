@@ -1,0 +1,23 @@
+--- a/scripts/inference/run.py
++++ b/scripts/inference/run.py
+@@ -163,12 +163 @@
+-                # HTTP 200 can precede a rejected request. Never archive arbitrary server messages.
+-                detail = str(message["error"])
+-                limits = {
+-                    "Structured response_format is not supported with speculative decoding":
+-                        "incompatible_speculative_schema",
+-                    "QSAKVCache does not support quantized continuous batching":
+-                        "incompatible_quantized_cache",
+-                }
+-                row["stream_error"] = next((name for message,name in limits.items() if message in detail),
+-                                           "rejected_stream")
+-                row.update(ok=False, fixture_pass=False)
+-                return
++                raise ValueError("Stream error")
+@@ -355 +344 @@
+-        from nativ_generation import computer, host_admission, model_memory, workload_memory
++        from nativ_generation import computer, host_admission, model_memory
+@@ -357,2 +346 @@
+-                      overlay={m.__name__:digest(Path(m.__file__)) for m in
+-                               (computer,host_admission,model_memory,workload_memory)})
++                      overlay={m.__name__:digest(Path(m.__file__)) for m in (computer,host_admission,model_memory)})

@@ -1,0 +1,27 @@
+{
+  "tool": "Instruments Time Profiler",
+  "scope": "Stacks containing KnowledgeMatrix.top",
+  "reference": {
+    "inclusive_samples": 9981,
+    "leaf_binary_samples": {
+      "libBLAS.dylib": 6196,
+      "benchmark": 3663,
+      "libsystem_platform.dylib": 82,
+      "libsystem_malloc.dylib": 15,
+      "libswiftCore.dylib": 12,
+      "libsystem_kernel.dylib": 12,
+      "libvDSP.dylib": 1
+    }
+  },
+  "candidate": {
+    "inclusive_samples": 6227,
+    "leaf_binary_samples": {
+      "libBLAS.dylib": 6048,
+      "benchmark": 167,
+      "libsystem_malloc.dylib": 5,
+      "libsystem_platform.dylib": 4,
+      "libsystem_kernel.dylib": 2,
+      "libswiftCore.dylib": 1
+    }
+  }
+}

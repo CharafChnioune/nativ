@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "suite": "image_embeddings",
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "profile": "m3_max_128gb",
+  "model": "nativ-community/Mistral-Multimodal-Embed-1B-bf16",
+  "probe_sha256": "6d3ba50e2f7a01e4cdb71875c22866c294997898b467281173c209049117e6ca",
+  "repetitions": 3,
+  "timestamp": "2027-01-02T13:25:10.320095+00:00",
+  "model_files": {
+    "revision": "625384b8f5ea38fa937235ec1c544a48dfec9566",
+    "weights_bytes": 2483290282,
+    "dtype": "bfloat16",
+    "quantization": {},
+    "file_sha256": {
+      "config.json": "935f98840b57ba95118de130968f133ca461f40208434ba2646455fcffb7cc66",
+      "conversion.json": "b107171d65e36075c5b18f338541f15a02d8550822f1363a3ea252d931076f86",
+      "model.safetensors": "bcaf394c300bc47bbdc3d6397db749c744c85a4fcbb4d9f12091023e73387553",
+      "model.safetensors.index.json": "a8d0ee30d46c2ebe380e1689d227da10d163375fd3b10fe9fd70a78107bf3bcf",
+      "preprocessor_config.json": "be42b32349094b70d620e53713ec5150820e9e8e0aab7da2d4f5037864697f14",
+      "special_tokens_map.json": "519458cfd4f17687d907ac4b50d8e2fc7aef5dd3b8e92ff340988b96539264af",
+      "tokenizer.json": "4cf03ba7a9f5527b5fb6f948b14d683a17a12e152ff9c7195aef3964b2e98471",
+      "tokenizer_config.json": "399d57fdfa013b068350b27466f1e5ffc61870117e469aa8d4a2bb73ac653571"
+    }
+  },
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-vlm": "0.8.6",
+    "mlx-audio": "0.6.13",
+    "numpy": "2.4.4"
+  },
+  "scope": "packaged ASGI service in process, no network, UI or playback",
+  "runs": [
+    {
+      "case": "image_embeddings",
+      "phase": "first",
+      "ok": true,
+      "input_sha256": "0ea5cb073838068e0dca0292974c8c660c3f2d8958989ddd2f401ba459a5e623",
+      "ms": 1327.845,
+      "process_cpu_ms": 1265.402,
+      "status": 200,
+      "peak_mlx_bytes": 3248284288,
+      "process_maxrss_bytes": 3004858368,
+      "route": null,
+      "provider": null,
+      "sha256": "7e7879b4bd268778fd7ce3e3257dddf4b597df0f3cb492e63be13e122a687a26",
+      "shape": [
+        3,
+        1024
+      ],
+      "fixture_pass": true
+    },
+    {
+      "case": "image_embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "0ea5cb073838068e0dca0292974c8c660c3f2d8958989ddd2f401ba459a5e623",
+      "ms": 252.561,
+      "process_cpu_ms": 81.002,
+      "status": 200,
+      "peak_mlx_bytes": 3248284288,
+      "process_maxrss_bytes": 3004858368,
+      "route": null,
+      "provider": null,
+      "sha256": "7e7879b4bd268778fd7ce3e3257dddf4b597df0f3cb492e63be13e122a687a26",
+      "shape": [
+        3,
+        1024
+      ],
+      "fixture_pass": true
+    },
+    {
+      "case": "image_embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "0ea5cb073838068e0dca0292974c8c660c3f2d8958989ddd2f401ba459a5e623",
+      "ms": 255.545,
+      "process_cpu_ms": 84.825,
+      "status": 200,
+      "peak_mlx_bytes": 3248284288,
+      "process_maxrss_bytes": 3004858368,
+      "route": null,
+      "provider": null,
+      "sha256": "7e7879b4bd268778fd7ce3e3257dddf4b597df0f3cb492e63be13e122a687a26",
+      "shape": [
+        3,
+        1024
+      ],
+      "fixture_pass": true
+    },
+    {
+      "case": "image_embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "0ea5cb073838068e0dca0292974c8c660c3f2d8958989ddd2f401ba459a5e623",
+      "ms": 251.336,
+      "process_cpu_ms": 80.121,
+      "status": 200,
+      "peak_mlx_bytes": 3248284288,
+      "process_maxrss_bytes": 3004858368,
+      "route": null,
+      "provider": null,
+      "sha256": "7e7879b4bd268778fd7ce3e3257dddf4b597df0f3cb492e63be13e122a687a26",
+      "shape": [
+        3,
+        1024
+      ],
+      "fixture_pass": true
+    }
+  ],
+  "server_sha256": "8a554f21b801ce9861227d61de4f862b2887b9615beb76be600d985f06c82a0e",
+  "initial_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 94,
+    "system_swap_bytes": 224395264,
+    "available_bytes": 108812795904,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 1032,
+    "cache_bytes": 0
+  },
+  "overlay": {
+    "nativ_generation.computer": "654be6fa463b7807c56b4b7b32280dee107202c12862d5fd14d9dcb6c0f3d2ef",
+    "nativ_generation.host_admission": "33e4e41b3d11db599d1e5b6bb9dcec5e268ff36f9c0743d36016df0e13b24e71",
+    "nativ_generation.memory": "e8d0b60a8e86d650e1951559d91bb726f908765f3594d70bed5a191501061636",
+    "nativ_generation.model_memory": "2539718738cd81744c4a49fa041f5dca8d4fa13d3b2ee150ce1975d2d278a6f9",
+    "nativ_generation.workload_memory": "e8caba9c8e853fcb55fdcd59d298ca92bfc177ed913015cc33a44c80cd45af78"
+  },
+  "settings": {
+    "cases": [
+      "image_embeddings"
+    ],
+    "cache": "fresh process, files read for hashing"
+  },
+  "resident": [
+    {
+      "kind": "embedding",
+      "model": "Mistral-Multimodal-Embed-1B-bf16",
+      "provider": null,
+      "estimated_bytes": 3104112853,
+      "selection": null
+    }
+  ],
+  "final_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 92,
+    "system_swap_bytes": 224395264,
+    "available_bytes": 106060808192,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 2483249684,
+    "cache_bytes": 0
+  },
+  "unload": {
+    "status": 200,
+    "remaining": 0,
+    "active": 0
+  },
+  "summary": {
+    "image_embeddings": {
+      "warm_n": 3,
+      "median_ms": 252.561,
+      "p95_ms": 255.545,
+      "stdev_ms": 2.165
+    }
+  }
+}

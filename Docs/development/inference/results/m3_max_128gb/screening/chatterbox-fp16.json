@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "suite": "tts",
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "profile": "m3_max_128gb",
+  "model": "mlx-community/chatterbox-fp16",
+  "probe_sha256": "0f422981d1a68aa7cdae92655176f3d269e55dc844e0f66f05b2db8e1a6ec308",
+  "repetitions": 3,
+  "timestamp": "2027-01-01T22:54:56.521001+00:00",
+  "model_files": {
+    "revision": "4923fcca09086356aeab5191a2348c5a17a23694",
+    "weights_bytes": 2574573376,
+    "dtype": null,
+    "quantization": {},
+    "file_sha256": {
+      "Cangjie5_TC.json": "7073fd9de919443ae88e0bd2449917a65fe54898a4413ed1edcc4b67f28bce8c",
+      "conds.safetensors": "709e5a7fa80e010a011c8244f553853aed7a49c106fff54008fbd89a0f5a6148",
+      "config.json": "022fb7f8158c59ee2947459404621a1ddf026f2cb300087db03e0f630b4ca299",
+      "model.safetensors": "8455018319208ce1dc9098536187e6439b735fb8f2939709efee2af250689c38",
+      "tokenizer.json": "df81a7ca7c31796cbe97f7a7142d5a53b12e88e12417ebe98f66602cafaf0461"
+    }
+  },
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-vlm": "0.8.6",
+    "mlx-audio": "0.6.13",
+    "numpy": "2.4.4"
+  },
+  "scope": "packaged ASGI service in process, no network, UI or playback",
+  "runs": [
+    {
+      "case": "tts",
+      "phase": "first",
+      "ok": true,
+      "input_sha256": "b746b87293b45a7ed55f05781ff2f85b293a4fa9b3f55319a9ac0fa19f34c15b",
+      "ms": 4068.345,
+      "process_cpu_ms": 1519.873,
+      "status": 200,
+      "peak_mlx_bytes": 4135726244,
+      "process_maxrss_bytes": 3332636672,
+      "route": null,
+      "provider": null,
+      "first_pcm_ms": 4067.164,
+      "seconds": 3.44,
+      "chunks": 1,
+      "rtf": 1.182658430232558
+    },
+    {
+      "case": "tts",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "b746b87293b45a7ed55f05781ff2f85b293a4fa9b3f55319a9ac0fa19f34c15b",
+      "ms": 1638.028,
+      "process_cpu_ms": 635.206,
+      "status": 200,
+      "peak_mlx_bytes": 4147105678,
+      "process_maxrss_bytes": 3333308416,
+      "route": null,
+      "provider": null,
+      "first_pcm_ms": 1637.204,
+      "seconds": 3.52,
+      "chunks": 1,
+      "rtf": 0.46534886363636363
+    },
+    {
+      "case": "tts",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "b746b87293b45a7ed55f05781ff2f85b293a4fa9b3f55319a9ac0fa19f34c15b",
+      "ms": 1868.867,
+      "process_cpu_ms": 719.341,
+      "status": 200,
+      "peak_mlx_bytes": 4195958894,
+      "process_maxrss_bytes": 3333472256,
+      "route": null,
+      "provider": null,
+      "first_pcm_ms": 1867.629,
+      "seconds": 4.0,
+      "chunks": 1,
+      "rtf": 0.46721675
+    },
+    {
+      "case": "tts",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "b746b87293b45a7ed55f05781ff2f85b293a4fa9b3f55319a9ac0fa19f34c15b",
+      "ms": 1665.944,
+      "process_cpu_ms": 641.561,
+      "status": 200,
+      "peak_mlx_bytes": 4147105678,
+      "process_maxrss_bytes": 3333799936,
+      "route": null,
+      "provider": null,
+      "first_pcm_ms": 1664.842,
+      "seconds": 3.52,
+      "chunks": 1,
+      "rtf": 0.4732795454545454
+    }
+  ],
+  "server_sha256": "8a554f21b801ce9861227d61de4f862b2887b9615beb76be600d985f06c82a0e",
+  "initial_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 95,
+    "system_swap_bytes": 174462074,
+    "available_bytes": 111580381184,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 1032,
+    "cache_bytes": 0
+  },
+  "overlay": {
+    "nativ_generation.computer": "0d892a46084a030fd5894b3275893cf4468bb9462f8f787f5c66c11c1ef60b65",
+    "nativ_generation.host_admission": "bdc6144301cd7daaab148f94a0fa628657c0557f688baa0f2c88812dda474dc3",
+    "nativ_generation.model_memory": "8829ec2e978d42114c5cc929d702aa04101fb202763db724044cf923e3bb68d5"
+  },
+  "settings": {
+    "cases": [
+      "tts"
+    ],
+    "cache": "fresh process, files read for hashing"
+  },
+  "resident": [
+    {
+      "kind": "tts",
+      "model": "chatterbox-fp16",
+      "provider": "mlx-audio",
+      "estimated_bytes": 5149146752
+    }
+  ],
+  "final_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 92,
+    "system_swap_bytes": 174462074,
+    "available_bytes": 107675615232,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 3270241284,
+    "cache_bytes": 0
+  },
+  "unload": {
+    "status": 200,
+    "remaining": 0,
+    "active": 0
+  },
+  "summary": {
+    "tts": {
+      "warm_n": 3,
+      "median_ms": 1665.944,
+      "p95_ms": 1868.867,
+      "stdev_ms": 125.992
+    }
+  }
+}

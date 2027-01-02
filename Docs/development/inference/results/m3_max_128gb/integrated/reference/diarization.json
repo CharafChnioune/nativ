@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "suite": "diarization",
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "profile": "m3_max_128gb",
+  "model": "nativ-community/Nemotron-3-Diarization",
+  "probe_sha256": "6d3ba50e2f7a01e4cdb71875c22866c294997898b467281173c209049117e6ca",
+  "repetitions": 3,
+  "timestamp": "2027-01-02T13:25:38.665457+00:00",
+  "model_files": {
+    "revision": "152692e5b935510fe3669cb716db57183607af1b",
+    "weights_bytes": 198632220,
+    "dtype": "bfloat16",
+    "quantization": {},
+    "file_sha256": {
+      "config.json": "f215091252bc54f8dcc7d682962a659e03a6bcb26d1c86e4728b8c6730130eb4",
+      "model.safetensors": "21e8427d1795c9c46c5800f56b16061734ffd0dcadd71d9bcf0b4d6ef7261da5"
+    }
+  },
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-vlm": "0.8.6",
+    "mlx-audio": "0.6.13",
+    "numpy": "2.4.4"
+  },
+  "scope": "packaged ASGI service in process, no network, UI or playback",
+  "runs": [
+    {
+      "case": "diarization",
+      "phase": "first",
+      "ok": true,
+      "input_sha256": "23e9ce4920f5a01d64958a34c29f10f6e2fb1c2fa692d1b698656916c46ad072",
+      "ms": 1483.604,
+      "process_cpu_ms": 1238.266,
+      "status": 200,
+      "peak_mlx_bytes": 243268786,
+      "process_maxrss_bytes": 453328896,
+      "route": null,
+      "provider": null,
+      "fields": [
+        "model",
+        "revision",
+        "segments"
+      ],
+      "segments": 1
+    },
+    {
+      "case": "diarization",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "23e9ce4920f5a01d64958a34c29f10f6e2fb1c2fa692d1b698656916c46ad072",
+      "ms": 62.194,
+      "process_cpu_ms": 35.676,
+      "status": 200,
+      "peak_mlx_bytes": 246365646,
+      "process_maxrss_bytes": 455819264,
+      "route": null,
+      "provider": null,
+      "fields": [
+        "model",
+        "revision",
+        "segments"
+      ],
+      "segments": 1
+    },
+    {
+      "case": "diarization",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "23e9ce4920f5a01d64958a34c29f10f6e2fb1c2fa692d1b698656916c46ad072",
+      "ms": 59.876,
+      "process_cpu_ms": 39.126,
+      "status": 200,
+      "peak_mlx_bytes": 238152638,
+      "process_maxrss_bytes": 455884800,
+      "route": null,
+      "provider": null,
+      "fields": [
+        "model",
+        "revision",
+        "segments"
+      ],
+      "segments": 1
+    },
+    {
+      "case": "diarization",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "23e9ce4920f5a01d64958a34c29f10f6e2fb1c2fa692d1b698656916c46ad072",
+      "ms": 55.316,
+      "process_cpu_ms": 36.132,
+      "status": 200,
+      "peak_mlx_bytes": 233241742,
+      "process_maxrss_bytes": 455884800,
+      "route": null,
+      "provider": null,
+      "fields": [
+        "model",
+        "revision",
+        "segments"
+      ],
+      "segments": 1
+    }
+  ],
+  "server_sha256": "8a554f21b801ce9861227d61de4f862b2887b9615beb76be600d985f06c82a0e",
+  "initial_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 94,
+    "system_swap_bytes": 224395264,
+    "available_bytes": 109039009792,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 1032,
+    "cache_bytes": 0
+  },
+  "overlay": {
+    "nativ_generation.computer": "654be6fa463b7807c56b4b7b32280dee107202c12862d5fd14d9dcb6c0f3d2ef",
+    "nativ_generation.host_admission": "33e4e41b3d11db599d1e5b6bb9dcec5e268ff36f9c0743d36016df0e13b24e71",
+    "nativ_generation.memory": "e8d0b60a8e86d650e1951559d91bb726f908765f3594d70bed5a191501061636",
+    "nativ_generation.model_memory": "2539718738cd81744c4a49fa041f5dca8d4fa13d3b2ee150ce1975d2d278a6f9",
+    "nativ_generation.workload_memory": "e8caba9c8e853fcb55fdcd59d298ca92bfc177ed913015cc33a44c80cd45af78"
+  },
+  "settings": {
+    "cases": [
+      "diarization"
+    ],
+    "cache": "fresh process, files read for hashing"
+  },
+  "resident": [
+    {
+      "kind": "audio_diarization",
+      "model": "Nemotron-3-Diarization",
+      "provider": null,
+      "estimated_bytes": 1272374044,
+      "selection": null
+    }
+  ],
+  "final_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 94,
+    "system_swap_bytes": 224395264,
+    "available_bytes": 108492308480,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 198622078,
+    "cache_bytes": 0
+  },
+  "unload": {
+    "status": 200,
+    "remaining": 0,
+    "active": 0
+  },
+  "summary": {
+    "diarization": {
+      "warm_n": 3,
+      "median_ms": 59.876,
+      "p95_ms": 62.194,
+      "stdev_ms": 3.499
+    }
+  }
+}

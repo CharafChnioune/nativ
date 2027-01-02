@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "suite": "image_generation",
+  "model": "Qwen-Image-2.1-Uncensored-Omni",
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "timestamp": "2027-01-01T23:26:34.236425+00:00",
+  "probe_sha256": "f3930d8b750577ce9200f75ea59af7dd38cba00de780d5f50d4994744ca01d48",
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-vlm": "0.8.6",
+    "numpy": "2.4.4",
+    "pillow": "12.2.0"
+  },
+  "scope": "Packaged local ASGI. PNG response with fixed settings. No human evaluation.",
+  "settings": {
+    "prompt": "One large bright red apple centered against a plain white background, studio photograph.",
+    "n": 1,
+    "size": "512x512",
+    "seed": 1087,
+    "steps": 8,
+    "guidance": 1.0,
+    "response_format": "b64_json"
+  },
+  "weights_bytes": 33115613656,
+  "file_sha256": {
+    "model_index.json": "cf1ecd104ea090855d60d8cec0895c1e9d6ee41b2f87e231b678beecd1cf7809",
+    "nativ_sampling.json": "a0f872782f7da488b2821e2aaf7de12a37b2fc51a17db45f2ba81b248048fd46",
+    "processor/added_tokens.json": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
+    "processor/chat_template.jinja": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+    "processor/merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+    "processor/preprocessor_config.json": "93585062a80db5e8ca038efc7726a3e6411d9db948472d81d63c6303993be8c5",
+    "processor/special_tokens_map.json": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+    "processor/tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "processor/tokenizer_config.json": "81ec7bb9530159b326c0bef1d0b6c33d392090524014ea3f0123a3c1eb9c2af5",
+    "processor/video_preprocessor_config.json": "59c5c9eb52182eb14c06ffb10ca9effd29adce5f238a95de23ca14a38dbd2cb1",
+    "processor/vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    "scheduler/scheduler_config.json": "5d6ddf326e7a1f63a7920dac94f70df2adf3710a92fe7ce3f7bfd30d559f37e4",
+    "text_encoder/config.json": "6001331949f7f86ab6d791a80b12246d4f8da5159fa08c3e62368a39f36d63a9",
+    "text_encoder/generation_config.json": "4d9818c3d27895c0058828a5f68bc7a4de80c3ae1bcdac90936ce24178063f59",
+    "text_encoder/model-00001-of-00004.safetensors": "dde00291b5f7fb92013895310a3da0ddba78674df9f10d505d375243dc01fc6f",
+    "text_encoder/model-00002-of-00004.safetensors": "9047faccc0a6d98496a52d55f27be1c94a9c259d1e283fbea0128d054a948d42",
+    "text_encoder/model-00003-of-00004.safetensors": "8c54187654c0176b73ae73785bf791dc9a14c9df7fb4310083a09d42048cb57e",
+    "text_encoder/model-00004-of-00004.safetensors": "5311532aaaeae3259eb6a7b2c600636be1159adf7ded35f53579f7d0e7d43cdd",
+    "text_encoder/model.safetensors.index.json": "859146bff8db1d617fca8b457a5223edff963bb70076b3645f2189fe0540a147",
+    "transformer/config.json": "56ae3281c4e6c2d1aa3658252d187488071815fd79bef15808bb0205fc1a2241",
+    "transformer/diffusion_pytorch_model.safetensors": "fcdb247a3b9a16c820a1f12358ce0de2b970d914202090f84dfaa82039f19c4b",
+    "vae/config.json": "9785d527b278cb8b210e9f48a8028d92a4190968ce7e24c8fc85d9d1b82f6ba2",
+    "vae/diffusion_pytorch_model.safetensors": "a07a1b7c4ee2966a1b3bdc37de9b4f983d56937e46619f709a80b6e490675417"
+  },
+  "runs": [
+    {
+      "phase": "first",
+      "status": 200,
+      "ok": true,
+      "ms": 12174.964,
+      "process_cpu_ms": 8405.036,
+      "peak_mlx_bytes": 35785065366,
+      "process_maxrss_bytes": 30730977280,
+      "pixel_sha256": "80f73360c6a272ddf2ba53cc4345f4a6a130ccb375528b5dfc2c0d18d990ce87",
+      "red_fraction": 0.3053703308105469,
+      "fixture_pass": true,
+      "resident": [
+        {
+          "kind": "image_generation",
+          "model": "Qwen-Image-2.1-Uncensored-Omni",
+          "provider": "mlx-vlm",
+          "estimated_bytes": 49673420484
+        }
+      ]
+    },
+    {
+      "phase": "warm",
+      "status": 200,
+      "ok": true,
+      "ms": 11569.483,
+      "process_cpu_ms": 2990.281,
+      "peak_mlx_bytes": 35846827778,
+      "process_maxrss_bytes": 30735712256,
+      "pixel_sha256": "80f73360c6a272ddf2ba53cc4345f4a6a130ccb375528b5dfc2c0d18d990ce87",
+      "red_fraction": 0.3053703308105469,
+      "fixture_pass": true,
+      "resident": [
+        {
+          "kind": "image_generation",
+          "model": "Qwen-Image-2.1-Uncensored-Omni",
+          "provider": "mlx-vlm",
+          "estimated_bytes": 49673420484
+        }
+      ]
+    },
+    {
+      "phase": "warm",
+      "status": 200,
+      "ok": true,
+      "ms": 12044.945,
+      "process_cpu_ms": 4310.286,
+      "peak_mlx_bytes": 35846827778,
+      "process_maxrss_bytes": 30735810560,
+      "pixel_sha256": "80f73360c6a272ddf2ba53cc4345f4a6a130ccb375528b5dfc2c0d18d990ce87",
+      "red_fraction": 0.3053703308105469,
+      "fixture_pass": true,
+      "resident": [
+        {
+          "kind": "image_generation",
+          "model": "Qwen-Image-2.1-Uncensored-Omni",
+          "provider": "mlx-vlm",
+          "estimated_bytes": 49673420484
+        }
+      ]
+    }
+  ],
+  "server_sha256": "8a554f21b801ce9861227d61de4f862b2887b9615beb76be600d985f06c82a0e",
+  "initial_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 95,
+    "system_swap_bytes": 166073466,
+    "available_bytes": 113701814272,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 1032,
+    "cache_bytes": 0
+  },
+  "overlay": {
+    "nativ_generation.host_admission": "bdc6144301cd7daaab148f94a0fa628657c0557f688baa0f2c88812dda474dc3",
+    "nativ_generation.model_memory": "8829ec2e978d42114c5cc929d702aa04101fb202763db724044cf923e3bb68d5",
+    "nativ_generation.workload_memory": "0c68c59d25d9fd3d2bf96f18827b287c04ad3e75a7592a4ceb9ce603d3a914a3"
+  },
+  "final_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 88,
+    "system_swap_bytes": 166073466,
+    "available_bytes": 78476460032,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 30381903230,
+    "cache_bytes": 4391190684
+  },
+  "unload": {
+    "remaining": 0,
+    "active": 0
+  },
+  "summary": {
+    "warm_n": 2,
+    "median_ms": 11807.214,
+    "p95_ms": 12044.945,
+    "stdev_ms": 336.202
+  }
+}

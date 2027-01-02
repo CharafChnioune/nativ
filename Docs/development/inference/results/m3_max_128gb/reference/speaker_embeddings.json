@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "suite": "speaker_embeddings",
+  "hardware": {
+    "chip": "Apple M3 Max",
+    "machine": "Mac15,9",
+    "product": "MacBook Pro",
+    "memory_gib": 128,
+    "gpu_cores": "40",
+    "cpu_cores": 16,
+    "os": "27.2.1",
+    "os_build": "26B131",
+    "profile": "m3_max_128gb"
+  },
+  "profile": "m3_max_128gb",
+  "model": "nativ-community/SpeechBrain-ECAPA-VoxCeleb-20M",
+  "probe_sha256": "34c9706e77554c539a850748ba587f784e0551b96eec8c11acb85e1740d60acb",
+  "repetitions": 4,
+  "timestamp": "2027-01-01T22:59:30.826135+00:00",
+  "model_files": {
+    "revision": "3cc25e4706672a667a493c6d2a5d862e27a373e6",
+    "weights_bytes": 41637032,
+    "dtype": null,
+    "quantization": {},
+    "file_sha256": {
+      "artifact_manifest.json": "f410b4873012ff9f39c8849e3e73663cbd1e647c61208a4942116380aad616c5",
+      "config.json": "787aff832a8a91f3ba5d5df09c62f9bcdabb885aa267299fac014cdc0f0d608e",
+      "model.safetensors": "76ea14d750a69f900c1545d586f8069f1805c38e7226a2eebf4c90b4dd5804c3",
+      "validation.json": "4a68ff290b46a7d86a5e1acec388bbf82755c154aa875152eee7a2d1b96fb769"
+    }
+  },
+  "versions": {
+    "mlx": "0.32.5",
+    "mlx-vlm": "0.8.6",
+    "mlx-audio": "0.6.13",
+    "numpy": "2.4.4"
+  },
+  "scope": "packaged ASGI service in process, no network, UI or playback",
+  "runs": [
+    {
+      "case": "speaker_embeddings",
+      "phase": "first",
+      "ok": true,
+      "input_sha256": "d87d98f384b852f82313790782cbe9573196cb25e6c585851903adaa64cb23cd",
+      "ms": 1011.477,
+      "process_cpu_ms": 634.79,
+      "status": 200,
+      "peak_mlx_bytes": 185459112,
+      "process_maxrss_bytes": 270581760,
+      "route": null,
+      "provider": null,
+      "fields": [
+        "duration",
+        "embedding",
+        "model",
+        "revision"
+      ],
+      "dimensions": 192
+    },
+    {
+      "case": "speaker_embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "d87d98f384b852f82313790782cbe9573196cb25e6c585851903adaa64cb23cd",
+      "ms": 54.63,
+      "process_cpu_ms": 33.311,
+      "status": 200,
+      "peak_mlx_bytes": 186348408,
+      "process_maxrss_bytes": 272334848,
+      "route": null,
+      "provider": null,
+      "fields": [
+        "duration",
+        "embedding",
+        "model",
+        "revision"
+      ],
+      "dimensions": 192
+    },
+    {
+      "case": "speaker_embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "d87d98f384b852f82313790782cbe9573196cb25e6c585851903adaa64cb23cd",
+      "ms": 54.189,
+      "process_cpu_ms": 34.325,
+      "status": 200,
+      "peak_mlx_bytes": 186348408,
+      "process_maxrss_bytes": 272482304,
+      "route": null,
+      "provider": null,
+      "fields": [
+        "duration",
+        "embedding",
+        "model",
+        "revision"
+      ],
+      "dimensions": 192
+    },
+    {
+      "case": "speaker_embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "d87d98f384b852f82313790782cbe9573196cb25e6c585851903adaa64cb23cd",
+      "ms": 54.349,
+      "process_cpu_ms": 34.375,
+      "status": 200,
+      "peak_mlx_bytes": 177616242,
+      "process_maxrss_bytes": 272482304,
+      "route": null,
+      "provider": null,
+      "fields": [
+        "duration",
+        "embedding",
+        "model",
+        "revision"
+      ],
+      "dimensions": 192
+    },
+    {
+      "case": "speaker_embeddings",
+      "phase": "warm",
+      "ok": true,
+      "input_sha256": "d87d98f384b852f82313790782cbe9573196cb25e6c585851903adaa64cb23cd",
+      "ms": 49.73,
+      "process_cpu_ms": 33.234,
+      "status": 200,
+      "peak_mlx_bytes": 172893802,
+      "process_maxrss_bytes": 272482304,
+      "route": null,
+      "provider": null,
+      "fields": [
+        "duration",
+        "embedding",
+        "model",
+        "revision"
+      ],
+      "dimensions": 192
+    }
+  ],
+  "server_sha256": "8a554f21b801ce9861227d61de4f862b2887b9615beb76be600d985f06c82a0e",
+  "initial_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 95,
+    "system_swap_bytes": 174462074,
+    "available_bytes": 114086952960,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 1032,
+    "cache_bytes": 0
+  },
+  "overlay": {
+    "nativ_generation.computer": "654be6fa463b7807c56b4b7b32280dee107202c12862d5fd14d9dcb6c0f3d2ef",
+    "nativ_generation.host_admission": "33e4e41b3d11db599d1e5b6bb9dcec5e268ff36f9c0743d36016df0e13b24e71",
+    "nativ_generation.model_memory": "2539718738cd81744c4a49fa041f5dca8d4fa13d3b2ee150ce1975d2d278a6f9"
+  },
+  "settings": {
+    "cases": [
+      "speaker_embeddings"
+    ],
+    "cache": "fresh process, files read for hashing"
+  },
+  "resident": [
+    {
+      "kind": "audio_speaker_embedding",
+      "model": "SpeechBrain-ECAPA-VoxCeleb-20M",
+      "provider": null,
+      "estimated_bytes": 1115378856
+    }
+  ],
+  "final_memory": {
+    "physical_memory_bytes": 137438953472,
+    "system_free_percent": 95,
+    "system_swap_bytes": 174462074,
+    "available_bytes": 113564893184,
+    "pressure": "normal",
+    "device_limit_bytes": 115448725504,
+    "active_mlx_bytes": 41680084,
+    "cache_bytes": 0
+  },
+  "unload": {
+    "status": 200,
+    "remaining": 0,
+    "active": 0
+  },
+  "summary": {
+    "speaker_embeddings": {
+      "warm_n": 4,
+      "median_ms": 54.269,
+      "p95_ms": 54.63,
+      "stdev_ms": 2.337
+    }
+  }
+}
